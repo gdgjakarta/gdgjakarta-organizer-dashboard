@@ -17,6 +17,18 @@ export interface AudienceOptionDefinition {
   category: "attendees_tickets" | "checkin" | "chapter_community";
   description: string;
   badge?: string;
+  /** Chapter-wide segments resolve without a Bevy event; everything else needs one. */
+  requiresEvent?: boolean;
+}
+
+/**
+ * True when the segment can only be resolved with a Bevy event selected.
+ * Chapter-wide segments (all members, never registered, chapter teams) work without one.
+ */
+export function audienceRequiresEvent(audienceType: AudienceType | undefined): boolean {
+  if (!audienceType) return true;
+  const option = AUDIENCE_OPTIONS.find((o) => o.id === audienceType);
+  return option?.requiresEvent ?? true;
 }
 
 export const AUDIENCE_OPTIONS: AudienceOptionDefinition[] = [
@@ -80,6 +92,7 @@ export const AUDIENCE_OPTIONS: AudienceOptionDefinition[] = [
     category: "chapter_community",
     description: "All registered members of the GDG Jakarta community chapter.",
     badge: "All Members",
+    requiresEvent: false,
   },
   {
     id: "chapter_members_without_ticket",
@@ -94,6 +107,7 @@ export const AUDIENCE_OPTIONS: AudienceOptionDefinition[] = [
     category: "chapter_community",
     description: "Community members who have never completed an event registration.",
     badge: "Inactive",
+    requiresEvent: false,
   },
   {
     id: "event_chapter_teams",
@@ -101,5 +115,6 @@ export const AUDIENCE_OPTIONS: AudienceOptionDefinition[] = [
     category: "chapter_community",
     description: "Core organizers, facilitators, and chapter committee leads.",
     badge: "Team",
+    requiresEvent: false,
   },
 ];

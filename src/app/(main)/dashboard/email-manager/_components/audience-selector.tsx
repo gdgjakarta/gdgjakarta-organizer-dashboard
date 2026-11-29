@@ -30,8 +30,12 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-import { type ResolvedRecipient, resolveAudienceRecipientsAction } from "../_actions/resolve-audience-recipients";
-import { AUDIENCE_OPTIONS, type AudienceType } from "../_types/audience";
+import {
+  type AudienceBreakdown,
+  type ResolvedRecipient,
+  resolveAudienceRecipientsAction,
+} from "../_actions/resolve-audience-recipients";
+import { AUDIENCE_OPTIONS, type AudienceType, audienceRequiresEvent } from "../_types/audience";
 
 interface AudienceSelectorProps {
   eventId?: string;
@@ -70,6 +74,7 @@ export function AudienceSelector({
 }: AudienceSelectorProps) {
   const [internalAudience, setInternalAudience] = useState<AudienceType | undefined>(selectedAudience);
   const [recipientCount, setRecipientCount] = useState<number | null>(null);
+  const [breakdown, setBreakdown] = useState<AudienceBreakdown | null>(null);
   const [recipients, setRecipients] = useState<ResolvedRecipient[]>([]);
   const [sampleRecipients, setSampleRecipients] = useState<ResolvedRecipient[]>([]);
   const [isResolving, setIsResolving] = useState(false);
@@ -87,7 +92,7 @@ export function AudienceSelector({
   useEffect(() => {
     let isCancelled = false;
 
-    if (!eventId || !activeAudience) {
+    if ((!eventId && audienceRequiresEvent(activeAudience)) || !activeAudience) {
       setRecipientCount(null);
       setRecipients([]);
       setSampleRecipients([]);
@@ -99,13 +104,14 @@ export function AudienceSelector({
     setIsResolving(true);
     onResolvingChangeRef.current?.(true);
 
-    void resolveAudienceRecipientsAction(eventId, activeAudience)
+    void resolveAudienceRecipientsAction(eventId ?? "", activeAudience)
       .then((res) => {
         if (isCancelled) return;
         setIsResolving(false);
         onResolvingChangeRef.current?.(false);
         if (res.success) {
           setRecipientCount(res.totalCount);
+          setBreakdown(res.breakdown ?? null);
           setRecipients(res.recipients);
           setSampleRecipients(res.sampleRecipients);
           onSelectAudienceRef.current(activeAudience, { count: res.totalCount, recipients: res.recipients });
@@ -146,7 +152,7 @@ export function AudienceSelector({
     }
   };
 
-  const isEnabled = Boolean(eventId) && !disabled && !isLoadingEvent;
+  const isEnabled = !disabled && !isLoadingEvent;
   const showResolvingState = isResolving || isLoadingEvent;
 
   return (
@@ -156,14 +162,16 @@ export function AudienceSelector({
           <Select value={activeAudience ?? ""} onValueChange={handleAudienceChange} disabled={!isEnabled}>
             <SelectTrigger
               className={cn(
-                "h-auto min-h-10 w-full px-3 py-2 text-left font-normal",
+                "h-auto min-h-12 w-full px-5 py-3 text-left font-normal",
                 error && "border-destructive ring-1 ring-destructive",
                 !selectedAudience && "text-muted-foreground",
               )}
             >
               <SelectValue
                 placeholder={
-                  !eventId ? "Select an event above first to choose audience" : "Select audience recipient segment..."
+                  !eventId
+                    ? "Select audience (chapter segments work without an event)..."
+                    : "Select audience recipient segment..."
                 }
               />
             </SelectTrigger>
@@ -176,13 +184,16 @@ export function AudienceSelector({
                 </SelectLabel>
                 {AUDIENCE_OPTIONS.filter((o) => o.category === "attendees_tickets").map((opt) => {
                   const Icon = CATEGORY_ICONS[opt.id];
+                  const needsEvent = (opt.requiresEvent ?? true) && !eventId;
                   return (
-                    <SelectItem key={opt.id} value={opt.id} className="cursor-pointer py-2">
+                    <SelectItem key={opt.id} value={opt.id} disabled={needsEvent} className="cursor-pointer py-2">
                       <div className="flex items-start gap-2.5 text-left">
                         <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                         <div className="flex flex-col">
                           <span className="font-medium text-foreground text-sm">{opt.label}</span>
-                          <span className="text-muted-foreground text-xs">{opt.description}</span>
+                          <span className="text-muted-foreground text-xs">
+                            {needsEvent ? "Select a Bevy event above to use this segment." : opt.description}
+                          </span>
                         </div>
                       </div>
                     </SelectItem>
@@ -198,13 +209,16 @@ export function AudienceSelector({
                 </SelectLabel>
                 {AUDIENCE_OPTIONS.filter((o) => o.category === "checkin").map((opt) => {
                   const Icon = CATEGORY_ICONS[opt.id];
+                  const needsEvent = (opt.requiresEvent ?? true) && !eventId;
                   return (
-                    <SelectItem key={opt.id} value={opt.id} className="cursor-pointer py-2">
+                    <SelectItem key={opt.id} value={opt.id} disabled={needsEvent} className="cursor-pointer py-2">
                       <div className="flex items-start gap-2.5 text-left">
                         <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                         <div className="flex flex-col">
                           <span className="font-medium text-foreground text-sm">{opt.label}</span>
-                          <span className="text-muted-foreground text-xs">{opt.description}</span>
+                          <span className="text-muted-foreground text-xs">
+                            {needsEvent ? "Select a Bevy event above to use this segment." : opt.description}
+                          </span>
                         </div>
                       </div>
                     </SelectItem>
@@ -220,13 +234,16 @@ export function AudienceSelector({
                 </SelectLabel>
                 {AUDIENCE_OPTIONS.filter((o) => o.category === "chapter_community").map((opt) => {
                   const Icon = CATEGORY_ICONS[opt.id];
+                  const needsEvent = (opt.requiresEvent ?? true) && !eventId;
                   return (
-                    <SelectItem key={opt.id} value={opt.id} className="cursor-pointer py-2">
+                    <SelectItem key={opt.id} value={opt.id} disabled={needsEvent} className="cursor-pointer py-2">
                       <div className="flex items-start gap-2.5 text-left">
                         <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                         <div className="flex flex-col">
                           <span className="font-medium text-foreground text-sm">{opt.label}</span>
-                          <span className="text-muted-foreground text-xs">{opt.description}</span>
+                          <span className="text-muted-foreground text-xs">
+                            {needsEvent ? "Select a Bevy event above to use this segment." : opt.description}
+                          </span>
                         </div>
                       </div>
                     </SelectItem>
@@ -257,6 +274,16 @@ export function AudienceSelector({
                     {recipientCount.toLocaleString()} {recipientCount === 1 ? "Recipient" : "Recipients"}
                   </span>
                 </Badge>
+                {breakdown && (
+                  <span className="text-muted-foreground text-xs">
+                    Bevy {breakdown.bevyTotal.toLocaleString()} · {breakdown.droppedNoEmail.toLocaleString()} without
+                    email
+                    {breakdown.droppedByFilter > 0 ? ` · ${breakdown.droppedByFilter.toLocaleString()} filtered` : ""}
+                    {breakdown.duplicatesRemoved > 0
+                      ? ` · ${breakdown.duplicatesRemoved.toLocaleString()} duplicates`
+                      : ""}
+                  </span>
+                )}
                 {recipientCount > 0 && (
                   <Button
                     type="button"

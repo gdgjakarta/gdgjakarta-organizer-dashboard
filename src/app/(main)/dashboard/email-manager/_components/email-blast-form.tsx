@@ -62,6 +62,7 @@ import { fetchSheetsList } from "../_actions/fetch-sheets-list";
 import type { AudienceType, ResolvedRecipient } from "../_actions/resolve-audience-recipients";
 import { sendEmailBlast } from "../_actions/send-email-blast";
 import { sendQuickEmail } from "../_actions/send-quick-email";
+import { audienceRequiresEvent } from "../_types/audience";
 import {
   type AttendeeDynamicPlaceholders,
   buildDefaultEventPlaceholders,
@@ -103,7 +104,7 @@ import {
 
 const formSchema = z
   .object({
-    eventId: z.string().min(1, { message: "Event is required." }),
+    eventId: z.string().optional(),
     recipientSource: z.enum(["audience", "spreadsheet", "single"]),
     recipientEmail: z.string().optional(),
     cc: z.string().optional(),
@@ -140,7 +141,7 @@ const formSchema = z
 export type FormValues = z.infer<typeof formSchema>;
 
 export interface EmailBlastFormProps {
-  onSuccess?: () => void;
+  onSuccess?: (campaignId?: string) => void;
   showHeader?: boolean;
   publishedEvents?: PublishedEventOption[];
   selectedEvent?: PublishedEventOption;
@@ -149,6 +150,7 @@ export interface EmailBlastFormProps {
   isLoadingEvents?: boolean;
   isLoadingEventDetail?: boolean;
   onSelectEvent?: (event: PublishedEventOption) => void;
+  onClearEvent?: () => void;
   onChangePlaceholders?: (placeholders: EventDynamicPlaceholders) => void;
   onResetPlaceholders?: () => void;
   onChangeAttendeePlaceholders?: (placeholders: AttendeeDynamicPlaceholders) => void;
@@ -191,6 +193,7 @@ export function EmailBlastForm({
   isLoadingEvents: propIsLoadingEvents,
   isLoadingEventDetail: propIsLoadingDetail,
   onSelectEvent: propOnSelectEvent,
+  onClearEvent: propOnClearEvent,
   onChangePlaceholders: propOnChangePlaceholders,
   onResetPlaceholders: propOnResetPlaceholders,
   onChangeAttendeePlaceholders: propOnChangeAttendeePlaceholders,
@@ -320,7 +323,7 @@ export function EmailBlastForm({
       cc: "",
       bcc: "",
       recipientName: "",
-      audienceType: "ticket_all",
+      audienceType: selectedEvent?.id ? "ticket_all" : "",
       spreadsheetUrl: "",
       sheetName: "",
       headerRow: 1,
@@ -403,7 +406,6 @@ export function EmailBlastForm({
 
   const lastFetchedUrl = useRef("");
   const lastFetchedSheetName = useRef("");
-  const hasInitializedEventRef = useRef(false);
   const dismissedTokensRef = useRef<Set<string>>(new Set());
 
   // Function to load detail event and autofill dynamic placeholders + header banner
@@ -486,11 +488,6 @@ export function EmailBlastForm({
         if (!isMounted) return;
         if (res.success && res.events) {
           setInternalEvents(res.events);
-          if (res.events.length > 0 && !hasInitializedEventRef.current) {
-            hasInitializedEventRef.current = true;
-            const first = res.events[0];
-            void loadEventDetail(first);
-          }
         } else {
           toast.error("Could not load Bevy events", {
             description: res.error,
@@ -509,15 +506,22 @@ export function EmailBlastForm({
     return () => {
       isMounted = false;
     };
-  }, [propEvents, loadEventDetail]);
+  }, [propEvents]);
 
   // Keep form values in sync when controlled selectedEvent or eventPlaceholders change
   useEffect(() => {
     if (selectedEvent?.id && selectedEvent.id !== eventId) {
       setIsResolvingAudience(true);
       setValue("eventId", selectedEvent.id, { shouldValidate: true });
+    } else if (!selectedEvent && eventId) {
+      setValue("eventId", "", { shouldValidate: true });
+      if (audienceRequiresEvent(audienceType as AudienceType)) {
+        setValue("audienceType", "", { shouldValidate: true });
+        setRecipientCount(0);
+        setResolvedRecipients([]);
+      }
     }
-  }, [selectedEvent?.id, eventId, setValue]);
+  }, [selectedEvent, eventId, setValue, audienceType]);
 
   useEffect(() => {
     if (eventPlaceholders?.EventBannerUrl && !headerUrlValue) {
@@ -610,6 +614,19 @@ export function EmailBlastForm({
       setTemplateBaseline((prev) => ({ ...prev, subject: nextSubj }));
     }
   };
+
+  const handleClearEvent = useCallback(() => {
+    setValue("eventId", "", { shouldValidate: true });
+    setInternalSelectedEvent(undefined);
+    if (propOnClearEvent) {
+      propOnClearEvent();
+    }
+    if (audienceRequiresEvent(audienceType as AudienceType)) {
+      setValue("audienceType", "", { shouldValidate: true });
+      setRecipientCount(0);
+      setResolvedRecipients([]);
+    }
+  }, [propOnClearEvent, setValue, audienceType]);
 
   const handlePlaceholderChange = useCallback(
     (key: string, val: string) => {
@@ -1134,7 +1151,7 @@ export function EmailBlastForm({
         }
 
         const result = await sendQuickEmail({
-          eventId: data.eventId,
+          eventId: data.eventId ?? "",
           eventTitle: eventPlaceholders?.EventName || eventTitle,
           recipientEmail: data.recipientEmail || "",
           cc: data.cc?.trim() || undefined,
@@ -1207,7 +1224,7 @@ export function EmailBlastForm({
       }
 
       const result = await sendEmailBlast({
-        eventId: data.eventId,
+        eventId: data.eventId ?? "",
         eventTitle,
         recipientSource: data.recipientSource,
         audienceType: isSheetSource ? undefined : data.audienceType,
@@ -1258,7 +1275,7 @@ export function EmailBlastForm({
         body: defaultHtmlTemplate,
       });
       onTemplateChange?.(null);
-      onSuccess?.();
+      onSuccess?.(result.campaignId);
     } catch (error: unknown) {
       console.error(error);
       const msg = extractApiMessage(error, "Failed to dispatch email.");
@@ -1575,6 +1592,7 @@ export function EmailBlastForm({
                 events={publishedEvents}
                 selectedEventId={eventId}
                 onSelectEvent={handleSelectEvent}
+                onClearEvent={handleClearEvent}
                 isLoading={isLoadingEvents}
                 isLoadingDetail={isLoadingEventDetail}
                 disabled={isSubmitting}
@@ -1583,7 +1601,8 @@ export function EmailBlastForm({
                 isRefreshing={isRefreshingEvents}
               />
               <FieldDescription>
-                Select the Bevy chapter event this communication campaign is associated with.
+                Optional. Pick a Bevy event to link this campaign to. Without one, the subject is used as the campaign
+                title and the Bevy Event Audience tab is unavailable.
               </FieldDescription>
               {errors.eventId && <FieldError>{errors.eventId.message}</FieldError>}
             </FieldContent>
@@ -1700,7 +1719,7 @@ export function EmailBlastForm({
                     onAudienceTypeChange={handleAudienceTypeChange}
                     onResolvingChange={setIsResolvingAudience}
                     isLoadingEvent={isLoadingEventDetail}
-                    disabled={isSubmitting || !eventId || isLoadingEventDetail}
+                    disabled={isSubmitting || isLoadingEventDetail}
                   />
                   <FieldDescription>
                     Filter confirmed attendees, check-in status, ticket types, or chapter members directly from Bevy.

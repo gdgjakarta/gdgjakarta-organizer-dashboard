@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { CheckCircle2, ExternalLink, FileSpreadsheet, Info, Mail, Send, Sparkles, Users } from "lucide-react";
+import { CheckCircle2, Clock, ExternalLink, FileSpreadsheet, Info, Mail, Send, Sparkles, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,7 @@ import {
   STANDARD_ATTENDEE_PLACEHOLDER_KEYS,
   STANDARD_EVENT_PLACEHOLDER_KEYS,
 } from "../_types/placeholders";
+import { BulkEmailCampaignList } from "./bulk-email-campaign-list";
 import { EmailBlastForm } from "./email-blast-form";
 
 const CLIENT_EVENTS_CACHE_KEY = "gdg_email_published_events_cache_v1";
@@ -143,6 +144,19 @@ export function EmailManager() {
     }
   }, []);
 
+  const handleClearEvent = useCallback(() => {
+    setSelectedEvent(undefined);
+    setEventPlaceholders((prev) => {
+      const customEntries: Record<string, string> = {};
+      for (const [k, v] of Object.entries(prev)) {
+        if (!STANDARD_EVENT_PLACEHOLDER_KEYS.includes(k)) {
+          customEntries[k] = v;
+        }
+      }
+      return { ...buildDefaultEventPlaceholders(), ...customEntries };
+    });
+  }, []);
+
   // Force refresh handler triggered by organizer
   const handleRefreshEvents = useCallback(async () => {
     setIsRefreshingEvents(true);
@@ -159,8 +173,8 @@ export function EmailManager() {
           const matched = res.events.find((e) => e.id === selectedEvent.id);
           if (matched) {
             void handleSelectEvent(matched, true);
-          } else if (res.events.length > 0) {
-            void handleSelectEvent(res.events[0], true);
+          } else {
+            handleClearEvent();
           }
         }
       } else {
@@ -176,9 +190,10 @@ export function EmailManager() {
     } finally {
       setIsRefreshingEvents(false);
     }
-  }, [handleSelectEvent, selectedEvent]);
+  }, [handleSelectEvent, handleClearEvent, selectedEvent]);
 
-  // Initial load of published events: read client cache first, then fetch if needed
+  // Initial load of published events: read client cache first, then fetch if needed.
+  // No event is auto-selected; the organizer chooses one or stays on "No event".
   useEffect(() => {
     let isMounted = true;
 
@@ -189,7 +204,6 @@ export function EmailManager() {
         if (isMounted) {
           setPublishedEvents(cached);
           setIsLoadingEvents(false);
-          void handleSelectEvent(cached[0]);
         }
         return;
       }
@@ -202,9 +216,6 @@ export function EmailManager() {
         if (res.success && res.events) {
           setPublishedEvents(res.events);
           writeClientEventsCache(res.events);
-          if (res.events.length > 0) {
-            void handleSelectEvent(res.events[0]);
-          }
         } else {
           toast.error("Could not load Bevy events", {
             description: res.error,
@@ -224,7 +235,7 @@ export function EmailManager() {
     return () => {
       isMounted = false;
     };
-  }, [handleSelectEvent]);
+  }, []);
 
   const handleResetPlaceholders = () => {
     if (selectedEvent) {
@@ -293,6 +304,10 @@ export function EmailManager() {
               <Send className="size-3.5" />
               Email Composer (Single &amp; Bulk)
             </TabsTrigger>
+            <TabsTrigger value="campaigns" className="gap-2 text-xs">
+              <Clock className="size-3.5" />
+              Campaign Progress
+            </TabsTrigger>
             <TabsTrigger value="documentation" className="gap-2 text-xs">
               <Info className="size-3.5" />
               Integration &amp; Guide
@@ -310,13 +325,21 @@ export function EmailManager() {
             isLoadingEvents={isLoadingEvents}
             isLoadingEventDetail={isLoadingEventDetail}
             onSelectEvent={handleSelectEvent}
+            onClearEvent={handleClearEvent}
             onChangePlaceholders={setEventPlaceholders}
             onResetPlaceholders={handleResetPlaceholders}
             onChangeAttendeePlaceholders={setAttendeePlaceholders}
             onResetAttendeePlaceholders={handleResetAttendeePlaceholders}
             onRefreshEvents={handleRefreshEvents}
             isRefreshingEvents={isRefreshingEvents}
+            onSuccess={(campaignId) => {
+              if (campaignId) setActiveTab("campaigns");
+            }}
           />
+        </TabsContent>
+
+        <TabsContent value="campaigns" className="space-y-4 pt-2">
+          <BulkEmailCampaignList />
         </TabsContent>
 
         {/* Tab 2: Documentation & Integration Guide */}

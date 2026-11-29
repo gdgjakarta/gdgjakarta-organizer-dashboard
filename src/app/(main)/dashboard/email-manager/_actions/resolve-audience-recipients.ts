@@ -2,7 +2,12 @@
 
 import { getAllBevyChapterMembers, getAllBevyEventAttendees, getBevyChapterTeams } from "@/lib/bevy/client";
 
-import { AUDIENCE_OPTIONS, type AudienceOptionDefinition, type AudienceType } from "../_types/audience";
+import {
+  AUDIENCE_OPTIONS,
+  type AudienceOptionDefinition,
+  type AudienceType,
+  audienceRequiresEvent,
+} from "../_types/audience";
 
 export type { AudienceOptionDefinition, AudienceType };
 
@@ -16,6 +21,14 @@ export interface ResolvedRecipient {
   status?: string;
 }
 
+export interface AudienceBreakdown {
+  bevyTotal: number;
+  fetched: number;
+  droppedNoEmail: number;
+  droppedByFilter: number;
+  duplicatesRemoved: number;
+}
+
 export interface ResolveAudienceResult {
   success: boolean;
   audienceType: AudienceType;
@@ -23,6 +36,7 @@ export interface ResolveAudienceResult {
   totalCount: number;
   sampleRecipients: ResolvedRecipient[];
   recipients: ResolvedRecipient[];
+  breakdown?: AudienceBreakdown;
   error?: string;
 }
 
@@ -36,7 +50,9 @@ export async function resolveAudienceRecipientsAction(
   const option = AUDIENCE_OPTIONS.find((o) => o.id === audienceType);
   const audienceLabel = option?.label || audienceType;
 
-  if (!eventId) {
+  const needsEvent = audienceRequiresEvent(audienceType);
+
+  if (!eventId && needsEvent) {
     return {
       success: false,
       audienceType,
@@ -50,6 +66,10 @@ export async function resolveAudienceRecipientsAction(
 
   try {
     let resolvedList: ResolvedRecipient[] = [];
+    let bevyMembersTotal = 0;
+    let bevyMembersFetched = 0;
+    let droppedNoEmail = 0;
+    let droppedByFilter = 0;
 
     // Branch A: Event Attendee-based Segments
     if (
@@ -153,6 +173,8 @@ export async function resolveAudienceRecipientsAction(
     ) {
       const membersRes = await getAllBevyChapterMembers();
       const members = membersRes?.results ?? [];
+      bevyMembersTotal = membersRes?.count ?? 0;
+      bevyMembersFetched = members.length;
 
       // If we need to filter out ticket holders, get current event attendee emails
       let attendeeEmailSet = new Set<string>();
@@ -164,15 +186,21 @@ export async function resolveAudienceRecipientsAction(
       resolvedList = members
         .filter((m) => {
           const email = (m.user?.email || "").trim().toLowerCase();
-          if (!email) return false;
+          if (!email) {
+            droppedNoEmail += 1;
+            return false;
+          }
 
           if (audienceType === "chapter_members_without_ticket") {
-            return !attendeeEmailSet.has(email);
+            const keep = !attendeeEmailSet.has(email);
+            if (!keep) droppedByFilter += 1;
+            return keep;
           }
 
           if (audienceType === "chapter_members_never_registered") {
             // Bevy member events_registered_count or status
             const regCount = (m as { events_registered_count?: number }).events_registered_count ?? 0;
+            if (regCount !== 0) droppedByFilter += 1;
             return regCount === 0;
           }
 
@@ -203,6 +231,19 @@ export async function resolveAudienceRecipientsAction(
       }
     }
 
+    const breakdown: AudienceBreakdown | undefined =
+      audienceType === "chapter_members" ||
+      audienceType === "chapter_members_without_ticket" ||
+      audienceType === "chapter_members_never_registered"
+        ? {
+            bevyTotal: bevyMembersTotal,
+            fetched: bevyMembersFetched,
+            droppedNoEmail,
+            droppedByFilter,
+            duplicatesRemoved: resolvedList.length - deduplicated.length,
+          }
+        : undefined;
+
     return {
       success: true,
       audienceType,
@@ -210,6 +251,7 @@ export async function resolveAudienceRecipientsAction(
       totalCount: deduplicated.length,
       sampleRecipients: deduplicated.slice(0, 10),
       recipients: deduplicated,
+      breakdown,
     };
   } catch (error) {
     console.error(`[resolveAudienceRecipientsAction] Error resolving for ${audienceType}:`, error);

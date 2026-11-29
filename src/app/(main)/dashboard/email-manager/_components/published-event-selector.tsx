@@ -17,6 +17,7 @@ interface PublishedEventSelectorProps {
   events: PublishedEventOption[];
   selectedEventId?: string;
   onSelectEvent: (event: PublishedEventOption) => void;
+  onClearEvent?: () => void;
   isLoading?: boolean;
   isLoadingDetail?: boolean;
   disabled?: boolean;
@@ -29,6 +30,7 @@ export function PublishedEventSelector({
   events,
   selectedEventId,
   onSelectEvent,
+  onClearEvent,
   isLoading = false,
   isLoadingDetail = false,
   disabled = false,
@@ -92,7 +94,7 @@ export function PublishedEventSelector({
     return (
       <div className="flex items-center gap-2 py-1 text-muted-foreground text-sm">
         <Calendar className="size-4 text-muted-foreground" />
-        <span>Select Bevy event...</span>
+        <span>{onClearEvent ? "No event (optional)" : "Select Bevy event..."}</span>
       </div>
     );
   };
@@ -125,6 +127,22 @@ export function PublishedEventSelector({
             <CommandInput placeholder="Search Bevy events by title or date..." />
             <CommandList className="max-h-80">
               <CommandEmpty>No events found on Bevy.</CommandEmpty>
+              {onClearEvent && (
+                <CommandGroup>
+                  <CommandItem
+                    value="no event none"
+                    data-checked={!selectedEventId}
+                    onSelect={() => {
+                      onClearEvent();
+                      setOpen(false);
+                    }}
+                    className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-muted-foreground transition-colors aria-selected:bg-accent"
+                  >
+                    <Calendar className="size-4" />
+                    <span className="text-sm">No event (subject becomes the campaign title)</span>
+                  </CommandItem>
+                </CommandGroup>
+              )}
               <CommandGroup
                 heading={
                   <div className="flex items-center justify-between pr-1">

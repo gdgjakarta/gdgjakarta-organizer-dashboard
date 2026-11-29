@@ -17,7 +17,7 @@ const recipientItemSchema = z
   .catchall(z.string());
 
 const bulkEmailSchema = z.object({
-  eventId: z.string().min(1, "Event is required"),
+  eventId: z.string().optional().default(""),
   eventTitle: z.string().optional(),
   recipientSource: z.enum(["audience", "spreadsheet"]).default("audience"),
   audienceType: z.string().optional(),
@@ -108,7 +108,7 @@ export async function sendEmailBlast(data: BulkEmailInput) {
 
   const payload = {
     eventId: validData.eventId,
-    eventTitle: validData.eventTitle || "",
+    eventTitle: validData.eventTitle || validData.subject,
     recipientSource: validData.recipientSource,
     audience: isSheet ? "" : validData.audienceType || "",
     audienceLabel,
