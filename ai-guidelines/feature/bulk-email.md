@@ -138,8 +138,27 @@ transactional and counted against the reserve.
 
 ## 5. Operational notes
 
-- Campaign progress lives in the n8n Data Tables; the dashboard intentionally does not poll them. `sendEmailBlast`
-  returns the campaign id for manual inspection in n8n executions.
+- Campaign progress is read from n8n on demand through three published webhooks: `Bulk Email Status`
+  (`ogzESzkwyNXIAiwn`, `/api/bulk-email-status`), `Bulk Email Campaigns` (`NvsCUXP18AREZU3J`,
+  `/api/bulk-email-campaigns`), and `Bulk Email Recipients` (`4XYv8LeGIoPi18fi`, `/api/bulk-email-recipients`).
+  `bulk-email-campaign-progress.tsx` polls the status every 30s **only while** a campaign is `queued` or `sending`;
+  completed campaigns are read once. The dashboard never reads the Data Tables directly.
+- Retry is `Bulk Email Retry` (`tuRrdRjIChsbEVRS`, `/api/bulk-email-retry`). It resets failed recipients to
+  `pending` and the campaign to `queued`, then refuses (409) anything that is not `completed`. It sends nothing
+  itself — the throttled worker does the sending under the daily cap.
+- Event unbinding is `Bulk Email Unbind Event` (`wX1GaADd7lBgGpwo`, `/api/bulk-email-unbind-event`, POST
+  `{ campaignId }`). It clears `event_id` on the campaign row and returns 404 for an unknown campaign. Content and
+  queue state are untouched: only the `[[EventId]]` token renders empty for recipients not yet sent, because the
+  worker's `Render Email Template` reads `event_title`, `event_id`, and `header_url` per batch. `[[EventName]]` comes
+  from `event_title`, so the visible email body does not change. The dashboard button lives in the progress panel
+  footer and hides once `event_id` is empty.
+- A no-event campaign is **labelled by its subject** in both `bulk-email-campaign-list.tsx` (`campaignDisplayTitle`)
+  and `bulk-email-campaign-progress.tsx` (title falls back to `campaign.subject` when `eventId` is empty). This is a
+  display rule only: `event_title` is deliberately left untouched on detach, because the worker renders
+  `[[EventName]]` from it and rewriting it mid-send would change the body for recipients not yet sent.
+- Sending a campaign with no event is supported: `eventId` is optional end to end, chapter-wide segments
+  (`chapter_members`, `chapter_members_never_registered`, `event_chapter_teams`) resolve without one, and the
+  ingest falls back to the email subject as `event_title` so the campaign still has a readable label.
 - There is no MCP tool to delete Data Table rows; clean up test rows with a temporary workflow that uses
   `deleteRows`.
 - n8n credentials: SMTP `vXvzJ712DNsZfnX8`, header auth `OhKNMRKIAMZomRhC`.
