@@ -1219,7 +1219,10 @@ export function EmailBlastForm({
         subject: blastSubject,
         headerUrl: data.headerUrl,
         body: blastBody,
-        recipients: data.recipientSource === "audience" ? resolvedRecipients : undefined,
+        recipients:
+          data.recipientSource === "audience"
+            ? resolvedRecipients.map((r) => ({ ...r, isCheckedIn: String(r.isCheckedIn ?? false) }))
+            : undefined,
       });
 
       if (!result.success) {

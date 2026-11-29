@@ -41,7 +41,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { sendQuickEmail } from "@/app/(main)/dashboard/email-manager/_actions/send-quick-email";
+import { BulkEmailSwitchDialog } from "@/app/(main)/dashboard/_components/bulk-email-switch-dialog";
+import { queueQuickEmailBulk, sendQuickEmail } from "@/app/(main)/dashboard/email-manager/_actions/send-quick-email";
 import {
   getFeatureTemplateOverrides,
   venueTicketHtmlTemplate,
@@ -87,6 +88,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { hasTeamOperationalAccess } from "@/lib/auth-roles";
 import type { BevyAttendee, CheckInRateResult } from "@/lib/bevy/types";
 import { formatFirestoreDate } from "@/lib/date-utils";
+import { exceedsSingleSendLimit } from "@/lib/email-rate-limit";
 import { buildApprovedAttendeePayload } from "@/lib/events/approved-attendee-webhook";
 import { validateAttendeeApprovalCapacity, validateBatchApprovalCapacity } from "@/lib/events/capacity-validator";
 import {
@@ -143,6 +145,7 @@ import {
   fetchRegistrantsCheckInRatesAction,
 } from "@/server/bevy-actions";
 import {
+  queueAttendeeNoticeBlastAction,
   rejectAttendeeAction,
   resendInterestEmailAction,
   sendCancelAttendeeEmailAction,
@@ -176,6 +179,14 @@ interface RegistrantsTabProps {
   event?: FirestoreEvent;
   onSwitchTab?: (tab: string) => void;
 }
+
+/** Guard dialog copy per batch action that queues attendee notices. */
+const BULK_GUARD_ACTION_LABELS: Record<"rejected" | "waitlisted" | "cancelled" | "interest", string> = {
+  rejected: "send the regret email",
+  waitlisted: "send the waitlist notification",
+  cancelled: "send the cancellation notice",
+  interest: "resend the interest reminder",
+};
 
 const STATUS_VARIANTS: Record<RegistrationStatus, { label: string; badgeClass: string; dotClass: string }> = {
   pending: {
@@ -658,6 +669,12 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
   const [isCancelling, setIsCancelling] = useState(false);
   const [rejectConfirmRegistration, setRejectConfirmRegistration] = useState<FirestoreRegistration | null>(null);
   const [isBatchRejectConfirmOpen, setIsBatchRejectConfirmOpen] = useState(false);
+  // Guard shown when a batch action would exceed the single Send Email API budget.
+  const [bulkEmailGuard, setBulkEmailGuard] = useState<{
+    kind: "rejected" | "waitlisted" | "cancelled" | "interest";
+    count: number;
+    reason?: string;
+  } | null>(null);
   const [capacityAlert, setCapacityAlert] = useState<{
     open: boolean;
     title: string;
@@ -931,6 +948,76 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
     [eventId, user?.email],
   );
 
+  /** Event-level Venue Ticket email data, shared by the single-send and bulk-queue paths. */
+  const buildVenueTicketEmailTemplate = useCallback(() => {
+    const startDate = firestoreEventDoc?.start_date || event?.start_date;
+    const endDate = firestoreEventDoc?.end_date || event?.end_date;
+    const eventDateStr = startDate ? formatFirestoreDate(startDate, "EEEE, MMM dd, yyyy") : "Upcoming Event";
+    const startTimeStr = startDate ? formatFirestoreDate(startDate, "hh:mm a") : "";
+    const endTimeStr = endDate ? formatFirestoreDate(endDate, "hh:mm a") : "";
+    const eventTimeStr = startTimeStr ? (endTimeStr ? `${startTimeStr} - ${endTimeStr}` : startTimeStr) : "TBA";
+    const venueName =
+      firestoreEventDoc?.venue?.name ||
+      event?.venue?.name ||
+      ((firestoreEventDoc as unknown as Record<string, unknown> | null)?.venue_name as string) ||
+      ((event as unknown as Record<string, unknown> | undefined)?.venue_name as string) ||
+      "Event Venue";
+    const venueAddress =
+      firestoreEventDoc?.venue?.address ||
+      event?.venue?.address ||
+      ((firestoreEventDoc as unknown as Record<string, unknown> | null)?.venue_address as string) ||
+      ((event as unknown as Record<string, unknown> | undefined)?.venue_address as string) ||
+      "Jakarta, Indonesia";
+    const eventVenueUrl =
+      firestoreEventDoc?.google_maps_url ||
+      event?.google_maps_url ||
+      firestoreEventDoc?.venue?.google_maps_url ||
+      event?.venue?.google_maps_url ||
+      firestoreEventDoc?.venue?.url ||
+      event?.venue?.url ||
+      firestoreEventDoc?.venue_map_url ||
+      event?.venue_map_url ||
+      venueTicketConfig?.venue_guide_url ||
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venueName} ${venueAddress}`.trim())}`;
+    const bannerUrl =
+      firestoreEventDoc?.banner_url ||
+      event?.banner_url ||
+      (event as { banner?: { url?: string }; cropped_banner_url?: string } | undefined)?.banner?.url ||
+      (event as { cropped_banner_url?: string } | undefined)?.cropped_banner_url ||
+      ((firestoreEventDoc as unknown as Record<string, unknown> | null)?.image_url as string) ||
+      ((event as unknown as Record<string, unknown> | undefined)?.image_url as string);
+    const eventTitle = firestoreEventDoc?.title || event?.title || "GDG Jakarta Event";
+    const savedVenueTicketOverride = getFeatureTemplateOverrides().venue_ticket;
+
+    return {
+      eventId,
+      eventTitle,
+      subject: savedVenueTicketOverride?.subject || `Your Venue Ticket: ${eventTitle}`,
+      body: savedVenueTicketOverride?.body || venueTicketHtmlTemplate,
+      headerUrl: savedVenueTicketOverride?.headerUrl || bannerUrl,
+      venueGuideUrl: eventVenueUrl,
+      vehicleTicketUrl: venueTicketConfig?.vehicle_ticket_url,
+      eventDetails: {
+        formattedDate: eventDateStr,
+        formattedTime: eventTimeStr,
+        venueName,
+        venueAddress,
+        bannerUrl,
+      },
+    };
+  }, [eventId, firestoreEventDoc, event, venueTicketConfig]);
+
+  const buildVenueTicketPlaceholders = useCallback(
+    (reg: FirestoreRegistration) => ({
+      VenueTicketUrl: reg.venue_ticket_url ?? "",
+      TicketType: reg.ticket_name || "Confirmed Entry Pass",
+      TicketCode: reg.attendee_code || `#${reg.bevy_attendee_id || reg.id.slice(0, 8)}`,
+      AttendeeId: String(reg.bevy_attendee_id || reg.id),
+      CheckinStatus: reg.is_checked_in ? "Checked In" : "Not Checked In",
+    }),
+    [],
+  );
+
   const handleSendVenueTicketEmail = useCallback(
     async (reg: FirestoreRegistration, existingToken?: string): Promise<boolean> => {
       if (!reg.venue_ticket_file_id || !reg.venue_ticket_url) {
@@ -993,69 +1080,13 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
             ],
           };
         });
-        const startDate = firestoreEventDoc?.start_date || event?.start_date;
-        const endDate = firestoreEventDoc?.end_date || event?.end_date;
-        const eventDateStr = startDate ? formatFirestoreDate(startDate, "EEEE, MMM dd, yyyy") : "Upcoming Event";
-        const startTimeStr = startDate ? formatFirestoreDate(startDate, "hh:mm a") : "";
-        const endTimeStr = endDate ? formatFirestoreDate(endDate, "hh:mm a") : "";
-        const eventTimeStr = startTimeStr ? (endTimeStr ? `${startTimeStr} - ${endTimeStr}` : startTimeStr) : "TBA";
-        const venueName =
-          firestoreEventDoc?.venue?.name ||
-          event?.venue?.name ||
-          ((firestoreEventDoc as unknown as Record<string, unknown> | null)?.venue_name as string) ||
-          ((event as unknown as Record<string, unknown> | undefined)?.venue_name as string) ||
-          "Event Venue";
-        const venueAddress =
-          firestoreEventDoc?.venue?.address ||
-          event?.venue?.address ||
-          ((firestoreEventDoc as unknown as Record<string, unknown> | null)?.venue_address as string) ||
-          ((event as unknown as Record<string, unknown> | undefined)?.venue_address as string) ||
-          "Jakarta, Indonesia";
-        const eventVenueUrl =
-          firestoreEventDoc?.google_maps_url ||
-          event?.google_maps_url ||
-          firestoreEventDoc?.venue?.google_maps_url ||
-          event?.venue?.google_maps_url ||
-          firestoreEventDoc?.venue?.url ||
-          event?.venue?.url ||
-          firestoreEventDoc?.venue_map_url ||
-          event?.venue_map_url ||
-          venueTicketConfig?.venue_guide_url ||
-          `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venueName} ${venueAddress}`.trim())}`;
-        const bannerUrl =
-          firestoreEventDoc?.banner_url ||
-          event?.banner_url ||
-          (event as { banner?: { url?: string }; cropped_banner_url?: string } | undefined)?.banner?.url ||
-          (event as { cropped_banner_url?: string } | undefined)?.cropped_banner_url ||
-          ((firestoreEventDoc as unknown as Record<string, unknown> | null)?.image_url as string) ||
-          ((event as unknown as Record<string, unknown> | undefined)?.image_url as string);
-        const eventTitle = firestoreEventDoc?.title || event?.title || "GDG Jakarta Event";
-        const savedVenueTicketOverride = getFeatureTemplateOverrides().venue_ticket;
+        const template = buildVenueTicketEmailTemplate();
 
         const emailRes = await sendQuickEmail({
-          eventId,
-          eventTitle,
-          subject: savedVenueTicketOverride?.subject || `Your Venue Ticket: ${eventTitle}`,
-          body: savedVenueTicketOverride?.body || venueTicketHtmlTemplate,
+          ...template,
           recipientEmail: reg.member_email,
           recipientName: reg.member_name,
-          headerUrl: savedVenueTicketOverride?.headerUrl || bannerUrl,
-          venueGuideUrl: eventVenueUrl,
-          vehicleTicketUrl: venueTicketConfig?.vehicle_ticket_url,
-          eventDetails: {
-            formattedDate: eventDateStr,
-            formattedTime: eventTimeStr,
-            venueName,
-            venueAddress,
-            bannerUrl,
-          },
-          customAttendeePlaceholders: {
-            VenueTicketUrl: reg.venue_ticket_url,
-            TicketType: reg.ticket_name || "Confirmed Entry Pass",
-            TicketCode: reg.attendee_code || `#${reg.bevy_attendee_id || reg.id.slice(0, 8)}`,
-            AttendeeId: String(reg.bevy_attendee_id || reg.id),
-            CheckinStatus: reg.is_checked_in ? "Checked In" : "Not Checked In",
-          },
+          customAttendeePlaceholders: buildVenueTicketPlaceholders(reg),
         });
 
         if (!emailRes.success) {
@@ -1079,7 +1110,104 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
         setSendingVenueTicketRegId(null);
       }
     },
-    [user?.email, firestoreEventDoc, event, eventId, venueTicketConfig],
+    [user?.email, eventId, buildVenueTicketEmailTemplate, buildVenueTicketPlaceholders],
+  );
+
+  /**
+   * Bulk Venue Ticket delivery: keeps the per-recipient Drive permission grant and Firestore bookkeeping,
+   * but queues the emails through the throttled Send Bulk Email API instead of one Send Email API call each.
+   */
+  const handleSendVenueTicketsBulk = useCallback(
+    async (regs: FirestoreRegistration[]): Promise<{ success: boolean; sentCount: number; error?: string }> => {
+      const eligible = regs.filter((r) => r.venue_ticket_file_id && r.venue_ticket_url && r.member_email);
+      if (eligible.length === 0) {
+        return { success: false, sentCount: 0, error: "No registrant has an assigned Venue Ticket and email." };
+      }
+
+      setSendingVenueTicketRegId("bulk");
+      try {
+        let token = getCachedDriveAccessToken(user?.email) || (await requestDriveAccessToken(user?.email));
+        const sharedAt = new Date().toISOString();
+        const shared: FirestoreRegistration[] = [];
+        const failed: string[] = [];
+
+        for (const reg of eligible) {
+          const fileId = reg.venue_ticket_file_id;
+          if (!fileId) continue;
+          try {
+            if (!reg.venue_ticket_shared_at) {
+              try {
+                await grantDriveReaderPermission(fileId, reg.member_email, token);
+              } catch (err) {
+                const isAuthError =
+                  (err instanceof Error &&
+                    (err.message.includes("401") ||
+                      err.message.toLowerCase().includes("unauthenticated") ||
+                      err.message.toLowerCase().includes("credentials"))) ||
+                  !getCachedDriveAccessToken(user?.email);
+                if (!isAuthError) throw err;
+                token = await requestDriveAccessToken(user?.email, true);
+                await grantDriveReaderPermission(fileId, reg.member_email, token);
+              }
+            }
+            await recordVenueTicketGrantedShare(eventId, {
+              fileId,
+              email: reg.member_email,
+              registrationId: reg.id,
+              sharedAt,
+            });
+            shared.push(reg);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : "Drive permission failed.";
+            failed.push(`${reg.member_name}: ${msg}`);
+          }
+        }
+
+        if (shared.length === 0) {
+          return {
+            success: false,
+            sentCount: 0,
+            error: failed[0] ?? "Could not grant Drive access to any selected registrant.",
+          };
+        }
+
+        const template = buildVenueTicketEmailTemplate();
+        const queueRes = await queueQuickEmailBulk({
+          ...template,
+          audienceLabel: `Venue Tickets (${shared.length})`,
+          recipients: shared.map((reg) => ({
+            email: reg.member_email,
+            name: reg.member_name,
+            customAttendeePlaceholders: buildVenueTicketPlaceholders(reg),
+          })),
+        });
+
+        if (!queueRes.success) {
+          return { success: false, sentCount: 0, error: queueRes.error ?? "Failed to queue the Venue Ticket emails." };
+        }
+
+        const sentAt = new Date().toISOString();
+        const patches = new Map<string, Partial<FirestoreRegistration>>();
+        for (const reg of shared) {
+          const patch = await markRegistrationVenueTicketDelivered(reg.id, { sharedAt, sentAt });
+          patches.set(reg.id, patch);
+        }
+        setRegistrationsList((prev) => prev.map((r) => (patches.has(r.id) ? { ...r, ...patches.get(r.id) } : r)));
+        const refreshedConfig = await getEventVenueTicketConfig(eventId);
+        if (refreshedConfig) setVenueTicketConfig(refreshedConfig);
+
+        if (failed.length > 0) {
+          toast.warning(`${failed.length} registrant(s) could not be shared; the rest were queued for delivery.`);
+        }
+        return { success: true, sentCount: shared.length };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to queue Venue Ticket emails.";
+        return { success: false, sentCount: 0, error: msg };
+      } finally {
+        setSendingVenueTicketRegId(null);
+      }
+    },
+    [user?.email, eventId, buildVenueTicketEmailTemplate, buildVenueTicketPlaceholders],
   );
 
   const eventTitleRef = useRef(firestoreEventDoc?.title || event?.title || "GDG Jakarta Event");
@@ -3687,7 +3815,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
     }
   };
 
-  const handleBatchReject = async () => {
+  const handleBatchReject = async (options: { bulkEmail?: boolean; force?: boolean } = {}) => {
     if (selectedIds.size === 0) return;
     const toReject = registrationsList.filter(
       (r) =>
@@ -3701,14 +3829,20 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
       return;
     }
 
+    // Over the single-send budget: offer the throttled bulk queue before anything is sent.
+    if (!options.bulkEmail && !options.force && exceedsSingleSendLimit(toReject.length)) {
+      setIsBatchRejectConfirmOpen(false);
+      setBulkEmailGuard({ kind: "rejected", count: toReject.length });
+      return;
+    }
+
     setIsBatchRejecting(true);
     try {
       const reviewerPayload = user ? { id: user.id, name: user.name, email: user.email } : undefined;
       let successCount = 0;
       const failedErrors: string[] = [];
 
-      // Process one by one sequentially
-      for (const reg of toReject) {
+      const prepared = toReject.map((reg) => {
         const isPaid =
           reg.status === "paid_waitlisted" ||
           reg.status === "paid_and_registered" ||
@@ -3719,64 +3853,104 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
           reg.session_title ??
           (reg.answers?.session_title as string | undefined) ??
           currentEvent.sessions?.find((s) => s.id === reg.session_id)?.title;
-
-        const res = await rejectAttendeeAction({
-          registrationId: reg.id,
-          eventId,
-          attendeeName: reg.member_name,
-          attendeeEmail: reg.member_email,
-          reviewer: reviewerPayload,
-          eventData: currentEvent,
-          previousStatus: reg.status,
+        return {
+          reg,
           isPaid,
-          invoiceNumber: reg.payment_invoice_number,
           paidAmount: paidAmountNum > 0 ? formatRupiah(paidAmountNum) : undefined,
           sessionName,
-        });
+        };
+      });
 
-        if (res.success) {
-          let rejectNote: string | undefined;
-          if (isPaid) {
-            rejectNote =
-              "Batch rejected from Paid Waitlist by organizer. Attendee remains eligible to submit a refund request.";
-          } else if (reg.status === "waitlisted") {
-            rejectNote = "Batch rejected from Waitlist by organizer.";
-          }
-          await updateRegistrationStatusAction(reg.id, eventId, "rejected", reviewerPayload, rejectNote);
-          let clearedPatch: Partial<FirestoreRegistration> = {};
-          if (reg.venue_ticket_file_id) {
-            clearedPatch = await assignSingleRegistrationVenueTicket(reg.id, null);
-            if (reg.member_email) {
-              await revokeVenueTicketAccessForItems(
-                [{ fileId: reg.venue_ticket_file_id, email: reg.member_email, registrationId: reg.id }],
-                { eventId, userEmail: user?.email },
-              );
-            }
-          }
-          successCount++;
-          const now = new Date().toISOString();
-          setRegistrationsList((prev) =>
-            prev.map((r) =>
-              r.id === reg.id
-                ? {
-                    ...r,
-                    ...clearedPatch,
-                    status: "rejected",
-                    reviewed_at: now,
-                    reviewed_by_id: user?.id ?? r.reviewed_by_id,
-                    reviewed_by_name: user?.name ?? r.reviewed_by_name,
-                    reviewed_by_email: user?.email ?? r.reviewed_by_email,
-                  }
-                : r,
-            ),
-          );
-        } else {
-          failedErrors.push(`${reg.member_name}: ${res.error ?? "Failed to reject"}`);
+      let queuedCount = 0;
+      if (options.bulkEmail) {
+        const bulkRes = await queueAttendeeNoticeBlastAction({
+          eventId,
+          kind: "rejected",
+          eventData: currentEvent,
+          recipients: prepared.map(({ reg, isPaid, paidAmount, sessionName }) => ({
+            registrationId: reg.id,
+            name: reg.member_name,
+            email: reg.member_email,
+            isPaid,
+            previousStatus: reg.status,
+            invoiceNumber: reg.payment_invoice_number,
+            paidAmount,
+            sessionName,
+          })),
+        });
+        if (!bulkRes.success) {
+          toast.error(bulkRes.error ?? "Failed to queue the rejection emails.");
+          return;
         }
+        queuedCount = bulkRes.queuedRecipients ?? prepared.length;
+      }
+
+      // Process one by one sequentially
+      for (const { reg, isPaid, paidAmount, sessionName } of prepared) {
+        if (!options.bulkEmail) {
+          const res = await rejectAttendeeAction({
+            registrationId: reg.id,
+            eventId,
+            attendeeName: reg.member_name,
+            attendeeEmail: reg.member_email,
+            reviewer: reviewerPayload,
+            eventData: currentEvent,
+            previousStatus: reg.status,
+            isPaid,
+            invoiceNumber: reg.payment_invoice_number,
+            paidAmount,
+            sessionName,
+          });
+
+          if (!res.success) {
+            failedErrors.push(`${reg.member_name}: ${res.error ?? "Failed to reject"}`);
+            continue;
+          }
+        }
+
+        let rejectNote: string | undefined;
+        if (isPaid) {
+          rejectNote =
+            "Batch rejected from Paid Waitlist by organizer. Attendee remains eligible to submit a refund request.";
+        } else if (reg.status === "waitlisted") {
+          rejectNote = "Batch rejected from Waitlist by organizer.";
+        }
+        await updateRegistrationStatusAction(reg.id, eventId, "rejected", reviewerPayload, rejectNote);
+        let clearedPatch: Partial<FirestoreRegistration> = {};
+        if (reg.venue_ticket_file_id) {
+          clearedPatch = await assignSingleRegistrationVenueTicket(reg.id, null);
+          if (reg.member_email) {
+            await revokeVenueTicketAccessForItems(
+              [{ fileId: reg.venue_ticket_file_id, email: reg.member_email, registrationId: reg.id }],
+              { eventId, userEmail: user?.email },
+            );
+          }
+        }
+        successCount++;
+        const now = new Date().toISOString();
+        setRegistrationsList((prev) =>
+          prev.map((r) =>
+            r.id === reg.id
+              ? {
+                  ...r,
+                  ...clearedPatch,
+                  status: "rejected",
+                  reviewed_at: now,
+                  reviewed_by_id: user?.id ?? r.reviewed_by_id,
+                  reviewed_by_name: user?.name ?? r.reviewed_by_name,
+                  reviewed_by_email: user?.email ?? r.reviewed_by_email,
+                }
+              : r,
+          ),
+        );
       }
 
       if (successCount > 0) {
-        toast.success(`Successfully rejected ${successCount} applicant(s) and sent regret emails.`);
+        toast.success(
+          options.bulkEmail
+            ? `Rejected ${successCount} applicant(s) and queued ${queuedCount} regret email(s) via the Bulk Email API.`
+            : `Successfully rejected ${successCount} applicant(s) and sent regret emails.`,
+        );
       }
       if (failedErrors.length > 0) {
         toast.error(`Rejection failed for ${failedErrors.length} applicant(s):`, {
@@ -3793,11 +3967,16 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
     }
   };
 
-  const handleBatchResendInterestEmail = async () => {
+  const handleBatchResendInterestEmail = async (options: { bulkEmail?: boolean; force?: boolean } = {}) => {
     if (selectedIds.size === 0) return;
     const toResend = registrationsList.filter((r) => selectedIds.has(r.id) && r.status === "pending");
     if (toResend.length === 0) {
       toast.info("No selected attendees are currently pending review.");
+      return;
+    }
+
+    if (!options.bulkEmail && !options.force && exceedsSingleSendLimit(toResend.length)) {
+      setBulkEmailGuard({ kind: "interest", count: toResend.length });
       return;
     }
 
@@ -3806,25 +3985,49 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
       let successCount = 0;
       const failedErrors: string[] = [];
 
-      // Process one by one sequentially
-      for (const reg of toResend) {
-        const res = await resendInterestEmailAction({
-          registrationId: reg.id,
+      let queuedCount = 0;
+      if (options.bulkEmail) {
+        const bulkRes = await queueAttendeeNoticeBlastAction({
           eventId,
-          attendeeName: reg.member_name,
-          attendeeEmail: reg.member_email,
+          kind: "interest",
           eventData: currentEvent,
+          recipients: toResend.map((reg) => ({
+            registrationId: reg.id,
+            name: reg.member_name,
+            email: reg.member_email,
+          })),
         });
+        if (!bulkRes.success) {
+          toast.error(bulkRes.error ?? "Failed to queue the interest emails.");
+          return;
+        }
+        queuedCount = bulkRes.queuedRecipients ?? toResend.length;
+        successCount = queuedCount;
+      } else {
+        // Process one by one sequentially
+        for (const reg of toResend) {
+          const res = await resendInterestEmailAction({
+            registrationId: reg.id,
+            eventId,
+            attendeeName: reg.member_name,
+            attendeeEmail: reg.member_email,
+            eventData: currentEvent,
+          });
 
-        if (res.success) {
-          successCount++;
-        } else {
-          failedErrors.push(`${reg.member_name}: ${res.error ?? "Failed to send"}`);
+          if (res.success) {
+            successCount++;
+          } else {
+            failedErrors.push(`${reg.member_name}: ${res.error ?? "Failed to send"}`);
+          }
         }
       }
 
       if (successCount > 0) {
-        toast.success(`Successfully resent interest email to ${successCount} applicant(s).`);
+        toast.success(
+          options.bulkEmail
+            ? `Queued ${queuedCount} interest email(s) via the Bulk Email API.`
+            : `Successfully resent interest email to ${successCount} applicant(s).`,
+        );
       }
       if (failedErrors.length > 0) {
         toast.error(`Failed to resend interest email to ${failedErrors.length} applicant(s):`, {
@@ -3840,7 +4043,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
     }
   };
 
-  const handleBatchWaitlist = async () => {
+  const handleBatchWaitlist = async (options: { bulkEmail?: boolean; force?: boolean } = {}) => {
     if (selectedIds.size === 0) return;
     const eligibleRegistrations = registrationsList.filter(
       (r) => selectedIds.has(r.id) && r.status !== "approved" && r.status !== "waitlisted",
@@ -3851,6 +4054,11 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
       return;
     }
 
+    if (!options.bulkEmail && !options.force && exceedsSingleSendLimit(eligibleRegistrations.length)) {
+      setBulkEmailGuard({ kind: "waitlisted", count: eligibleRegistrations.length });
+      return;
+    }
+
     setIsBatchWaitlisting(true);
     try {
       let successCount = 0;
@@ -3858,40 +4066,66 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
       const reviewerPayload = user ? { id: user.id, name: user.name, email: user.email } : undefined;
       const now = new Date().toISOString();
 
-      for (const reg of eligibleRegistrations) {
-        const res = await sendWaitlistAttendeeEmailAction({
-          registrationId: reg.id,
+      let queuedCount = 0;
+      if (options.bulkEmail) {
+        const bulkRes = await queueAttendeeNoticeBlastAction({
           eventId,
-          attendeeName: reg.member_name,
-          attendeeEmail: reg.member_email,
-          reviewer: reviewerPayload,
+          kind: "waitlisted",
           eventData: currentEvent,
+          recipients: eligibleRegistrations.map((reg) => ({
+            registrationId: reg.id,
+            name: reg.member_name,
+            email: reg.member_email,
+          })),
         });
-
-        if (res.success) {
-          await updateRegistrationStatusAction(reg.id, eventId, "waitlisted", reviewerPayload);
-          successCount++;
-          setRegistrationsList((prev) =>
-            prev.map((r) =>
-              r.id === reg.id
-                ? {
-                    ...r,
-                    status: "waitlisted",
-                    reviewed_at: now,
-                    reviewed_by_id: user?.id ?? r.reviewed_by_id,
-                    reviewed_by_name: user?.name ?? r.reviewed_by_name,
-                    reviewed_by_email: user?.email ?? r.reviewed_by_email,
-                  }
-                : r,
-            ),
-          );
-        } else {
-          failedErrors.push(`${reg.member_name}: ${res.error ?? "Failed to send waitlist email"}`);
+        if (!bulkRes.success) {
+          toast.error(bulkRes.error ?? "Failed to queue the waitlist emails.");
+          return;
         }
+        queuedCount = bulkRes.queuedRecipients ?? eligibleRegistrations.length;
+      }
+
+      for (const reg of eligibleRegistrations) {
+        if (!options.bulkEmail) {
+          const res = await sendWaitlistAttendeeEmailAction({
+            registrationId: reg.id,
+            eventId,
+            attendeeName: reg.member_name,
+            attendeeEmail: reg.member_email,
+            reviewer: reviewerPayload,
+            eventData: currentEvent,
+          });
+
+          if (!res.success) {
+            failedErrors.push(`${reg.member_name}: ${res.error ?? "Failed to send waitlist email"}`);
+            continue;
+          }
+        }
+
+        await updateRegistrationStatusAction(reg.id, eventId, "waitlisted", reviewerPayload);
+        successCount++;
+        setRegistrationsList((prev) =>
+          prev.map((r) =>
+            r.id === reg.id
+              ? {
+                  ...r,
+                  status: "waitlisted",
+                  reviewed_at: now,
+                  reviewed_by_id: user?.id ?? r.reviewed_by_id,
+                  reviewed_by_name: user?.name ?? r.reviewed_by_name,
+                  reviewed_by_email: user?.email ?? r.reviewed_by_email,
+                }
+              : r,
+          ),
+        );
       }
 
       if (successCount > 0) {
-        toast.success(`Successfully moved ${successCount} applicant(s) to waitlist and sent notifications.`);
+        toast.success(
+          options.bulkEmail
+            ? `Moved ${successCount} applicant(s) to waitlist and queued ${queuedCount} notification(s) via the Bulk Email API.`
+            : `Successfully moved ${successCount} applicant(s) to waitlist and sent notifications.`,
+        );
       }
       if (failedErrors.length > 0) {
         toast.error(`Waitlist email failed for ${failedErrors.length} applicant(s):`, {
@@ -3921,10 +4155,22 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
         toast.info("All selected attendees are already approved or rejected.");
         return;
       }
+      // Large batches skip the simple confirm and go straight to the email-service guard.
+      if (exceedsSingleSendLimit(toReject.length)) {
+        setBulkEmailGuard({ kind: "rejected", count: toReject.length });
+        return;
+      }
       setIsBatchRejectConfirmOpen(true);
       return;
     }
     if (newStatus === "waitlisted") {
+      const toWaitlist = registrationsList.filter(
+        (r) => selectedIds.has(r.id) && r.status !== "approved" && r.status !== "waitlisted",
+      );
+      if (toWaitlist.length > 0 && exceedsSingleSendLimit(toWaitlist.length)) {
+        setBulkEmailGuard({ kind: "waitlisted", count: toWaitlist.length });
+        return;
+      }
       void handleBatchWaitlist();
       return;
     }
@@ -4206,14 +4452,20 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
     }
   };
 
-  const handleBatchCancel = async () => {
+  const handleBatchCancel = async (options: { bulkEmail?: boolean; force?: boolean; reason?: string } = {}) => {
     if (selectedIds.size === 0) return;
-    const trimmedReason = cancelReason.trim();
+    const trimmedReason = (options.reason ?? cancelReason).trim();
     if (!trimmedReason) {
       toast.error("Please provide a cancellation reason.");
       return;
     }
     const regsToCancel = registrationsList.filter((r) => selectedIds.has(r.id));
+
+    if (!options.bulkEmail && !options.force && exceedsSingleSendLimit(regsToCancel.length)) {
+      setIsBatchCancelConfirmOpen(false);
+      setBulkEmailGuard({ kind: "cancelled", count: regsToCancel.length, reason: trimmedReason });
+      return;
+    }
 
     setIsCancelling(true);
     try {
@@ -4222,26 +4474,48 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
       const cancelledRegs: FirestoreRegistration[] = [];
       const reviewerPayload = user ? { id: user.id, name: user.name, email: user.email } : undefined;
 
+      let queuedCount = 0;
+      if (options.bulkEmail) {
+        const bulkRes = await queueAttendeeNoticeBlastAction({
+          eventId,
+          kind: "cancelled",
+          eventData: currentEvent,
+          cancellationReason: trimmedReason,
+          recipients: regsToCancel.map((reg) => ({
+            registrationId: reg.id,
+            name: reg.member_name,
+            email: reg.member_email,
+          })),
+        });
+        if (!bulkRes.success) {
+          toast.error(bulkRes.error ?? "Failed to queue the cancellation emails.");
+          return;
+        }
+        queuedCount = bulkRes.queuedRecipients ?? regsToCancel.length;
+      }
+
       for (const reg of regsToCancel) {
         try {
           const email = (reg.member_email || "").toLowerCase().trim();
           const matchedBevyAttendeeId = reg.bevy_attendee_id ?? (email ? bevyAttendeesMap.get(email)?.id : undefined);
 
-          // 1. Send cancellation email
-          const emailRes = await sendCancelAttendeeEmailAction({
-            registrationId: reg.id,
-            eventId,
-            attendeeName: reg.member_name,
-            attendeeEmail: reg.member_email,
-            cancellationReason: trimmedReason,
-            reviewer: reviewerPayload,
-            eventData: currentEvent,
-          });
+          // 1. Send cancellation email (skipped when the notice was queued through the Bulk Email API)
+          if (!options.bulkEmail) {
+            const emailRes = await sendCancelAttendeeEmailAction({
+              registrationId: reg.id,
+              eventId,
+              attendeeName: reg.member_name,
+              attendeeEmail: reg.member_email,
+              cancellationReason: trimmedReason,
+              reviewer: reviewerPayload,
+              eventData: currentEvent,
+            });
 
-          if (!emailRes.success) {
-            console.warn(`[handleBatchCancel] Failed to email ${reg.member_email}:`, emailRes.error);
-            failCount++;
-            continue;
+            if (!emailRes.success) {
+              console.warn(`[handleBatchCancel] Failed to email ${reg.member_email}:`, emailRes.error);
+              failCount++;
+              continue;
+            }
           }
 
           // 2. Delete registration
@@ -4291,7 +4565,11 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
       }
 
       if (successCount > 0 && failCount === 0) {
-        toast.success(`Cancelled ${successCount} registration${successCount === 1 ? "" : "s"} and sent notifications.`);
+        toast.success(
+          options.bulkEmail
+            ? `Cancelled ${successCount} registration${successCount === 1 ? "" : "s"} and queued ${queuedCount} cancellation email(s) via the Bulk Email API.`
+            : `Cancelled ${successCount} registration${successCount === 1 ? "" : "s"} and sent notifications.`,
+        );
       } else if (successCount > 0 && failCount > 0) {
         toast.warning(`Cancelled ${successCount} registration(s); ${failCount} failed to process.`);
       } else {
@@ -6951,6 +7229,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
           });
         }}
         onSendVenueTicketEmail={handleSendVenueTicketEmail}
+        onSendVenueTicketsBulk={handleSendVenueTicketsBulk}
         sendingRegistrationId={sendingVenueTicketRegId}
       />
 
@@ -7195,7 +7474,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
               onClick={(e) => {
                 e.preventDefault();
                 if (cancelReason.trim()) {
-                  void handleBatchCancel();
+                  void handleBatchCancel({ reason: cancelReason });
                 }
               }}
             >
@@ -7211,6 +7490,36 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Guard: switch a large batch from the Send Email API to the throttled Bulk Email API */}
+      <BulkEmailSwitchDialog
+        open={bulkEmailGuard !== null}
+        onOpenChange={(open) => {
+          if (!open) setBulkEmailGuard(null);
+        }}
+        recipientCount={bulkEmailGuard?.count ?? 0}
+        actionLabel={bulkEmailGuard ? BULK_GUARD_ACTION_LABELS[bulkEmailGuard.kind] : "send the notification"}
+        bulkNote="Status changes and deletions are applied to the dashboard immediately."
+        isSubmitting={isBatchRejecting || isBatchWaitlisting || isBatchResendingInterest || isCancelling}
+        onSendWithBulkApi={() => {
+          const guard = bulkEmailGuard;
+          setBulkEmailGuard(null);
+          if (!guard) return;
+          if (guard.kind === "rejected") void handleBatchReject({ bulkEmail: true });
+          else if (guard.kind === "waitlisted") void handleBatchWaitlist({ bulkEmail: true });
+          else if (guard.kind === "cancelled") void handleBatchCancel({ bulkEmail: true, reason: guard.reason });
+          else void handleBatchResendInterestEmail({ bulkEmail: true });
+        }}
+        onSendIndividually={() => {
+          const guard = bulkEmailGuard;
+          setBulkEmailGuard(null);
+          if (!guard) return;
+          if (guard.kind === "rejected") void handleBatchReject({ force: true });
+          else if (guard.kind === "waitlisted") void handleBatchWaitlist({ force: true });
+          else if (guard.kind === "cancelled") void handleBatchCancel({ force: true, reason: guard.reason });
+          else void handleBatchResendInterestEmail({ force: true });
+        }}
+      />
 
       {/* Confirmation Dialog: Single Attendee Removal */}
       <AlertDialog

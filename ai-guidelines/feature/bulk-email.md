@@ -1,0 +1,147 @@
+# Bulk Email Feature — Throttled Queue & Single-Send Guard
+
+Everything the dashboard sends goes out as `info@gdgjakarta.org` through the Google Workspace SMTP relay, whose
+budget is **10,000 unique recipients per rolling 24 hours** (and at most 100 recipients per transaction). Blasts,
+tickets, receipts, OTP codes, and speaker mail all share that budget, so a single large batch could silently starve
+transactional mail for the rest of the day.
+
+This feature has two halves:
+
+1. **A throttled send path** (n8n `Send Bulk Email API` ingest + `Bulk Email Sender Worker`) for anything above a
+   handful of recipients.
+2. **A guard** in every dashboard batch action that would otherwise loop over the single Send Email API, so the
+   organizer chooses the queue *before* the first message goes out.
+
+---
+
+## 1. Rate-limit constants — `src/lib/email-rate-limit.ts`
+
+| Export | Value | Meaning |
+|---|---|---|
+| `SINGLE_SEND_BULK_THRESHOLD` | `50` | Above this recipient count a batch action must ask before sending one-by-one. |
+| `SINGLE_SEND_MAX_RECIPIENTS` | `300` | Above this the single-send path is refused entirely; only the bulk queue is offered. |
+| `SMTP_DAILY_RECIPIENT_LIMIT` | `10_000` | Google Workspace relay budget per rolling 24h. |
+| `SMTP_TRANSACTIONAL_RESERVE` | `1_000` | Recipients the worker leaves free for transactional mail. |
+
+Helpers: `exceedsSingleSendLimit(n)` and `requiresBulkEmailApi(n)`.
+
+---
+
+## 2. Send paths
+
+### Single Send Email API (transactional, one recipient)
+
+- `sendEmailWebhookAction` → n8n `Send Email API` (`zVX1KbeOSai9ceum`).
+- `sendQuickEmail` (`src/app/(main)/dashboard/email-manager/_actions/send-quick-email.ts`) renders event tokens
+  once and sends to a single recipient.
+
+### Send Bulk Email API (queued, many recipients)
+
+- Entry point: `sendEmailBlast` (`src/app/(main)/dashboard/email-manager/_actions/send-email-blast.ts`) →
+  `POST /webhook/api/send-bulk-email` (n8n `a4KjxFIayiWXJtok`).
+- Ingest validates and deduplicates the address list, writes one `queued` row into the `bulk_email_campaigns`
+  Data Table and one `pending` row per recipient into `bulk_email_recipients`, then responds immediately with
+  `{ campaignId, totalRecipients, duplicatesRemoved, estimatedDays }`.
+- Worker `DN8u2fdGriBSUTUM` runs every 15 minutes, picks the oldest `queued` campaign, and sends it in batches of
+  10 with a 5-second wait, at most 200 recipients per run.
+- A rolling 24h cap of 9,000 recipients is tracked in `bulk_email_send_log` (`DAILY_CAP`), keeping ~1,000/day for
+  transactional mail. `bulk_email_worker_state` holds the run lock and the pause timestamp.
+- Quota replies from the relay (`5.4.5`, `4.7.x`, `421`, `454`, rate/sending-limit wording) leave the recipient row
+  `pending` and pause the worker for 3 hours; any other error marks the row `failed`.
+- `appendAttribution` is off, so no n8n footer is added to the mail.
+
+### Per-recipient personalisation
+
+The worker receives the rendered subject/HTML (already containing event-level tokens) plus one row object per
+recipient. It replaces `[[Key]]` **exactly** (case-sensitive, no surrounding whitespace) in both subject and body
+using the row fields. Recipient rows therefore contain:
+
+- `name`, `email`, `firstName`, `lastName`, `ticketType`, `status` (worker aliases), and
+- any extra string key from the dashboard, which is exposed to the worker as `[[Key]]`.
+
+`send-email-blast.ts` keeps those extras via a `catchall(z.string())` zod schema and a
+`BulkEmailRecipient` type: extra keys must be **strings**. Booleans and numbers have to be stringified before the
+call (for example `isCheckedIn: String(reg.isChecked_in ?? false)`).
+
+Helpers that already do the token plumbing:
+
+- `queueQuickEmailBulk()` in `send-quick-email.ts` — same template, many recipients, `customAttendeePlaceholders`
+  become `[[VenueTicketUrl]]`, `[[TicketCode]]`, and so on.
+- `queueAttendeeNoticeBlastAction()` in `src/server/email-template-actions.ts` — rejection / waitlist /
+  cancellation / interest-reminder notices.
+
+### The sentinel round-trip (important)
+
+Notice templates are rendered **once per template-key group**, not per recipient. Recipient-specific values inside
+the template would otherwise be frozen at the first attendee's data. To avoid that, the render step substitutes
+sentinel strings (`__GDG_BULK_*_7c41__`) for name, email, invoice number, paid amount, session name, and
+cancellation reason, and after rendering the sentinels are swapped back to `[[Name]]`, `[[Email]]`,
+`[[InvoiceNumber]]`, `[[PaidAmount]]`, `[[SessionName]]`, `[[CancellationReason]]`. Never render a notice per
+recipient for bulk sends; extend the sentinel list instead.
+
+Recipients are grouped by `resolveNoticeTemplateKey()` because one batch can mix attendees who need different
+templates (paid vs free rejection, for example). Each group becomes its own campaign, and the action returns
+`campaignIds`, `queuedRecipients`, and `templateKeys`.
+
+---
+
+## 3. The guard — `BulkEmailSwitchDialog`
+
+`src/app/(main)/dashboard/_components/bulk-email-switch-dialog.tsx` is the shared confirmation dialog. It explains
+the relay budget, then offers:
+
+- **Cancel** — nothing is sent or changed.
+- **Send individually** — the original one-by-one path; disabled above `SINGLE_SEND_MAX_RECIPIENTS`.
+- **Use Bulk Email API** — the throttled queue.
+
+Pass `bulkUnavailableReason` for batches that have no queueable equivalent (regenerated payment links, whose URLs
+are unique per recipient). In that mode the dialog becomes warn-only: the bulk button disappears and the single
+action is a confirm-to-proceed.
+
+Side effects stay explicit through the `bulkNote` prop, because status changes and deletions still happen in the
+dashboard immediately — only the email is queued.
+
+### Guarded batch actions
+
+| Surface | Handler | Guard behaviour |
+|---|---|---|
+| Registrants → Reject | `handleBatchReject` | Guard above 50; bulk path queues the regret email, then applies status per registrant. |
+| Registrants → Waitlist | `handleBatchWaitlist` | Guard above 50; bulk path queues the waitlist notice, then updates status. |
+| Registrants → Resend interest email | `handleBatchResendInterestEmail` | Guard above 50; bulk path queues the reminder instead of looping. |
+| Registrants → Cancel | `handleBatchCancel` | Guard above 50 *after* the reason is collected; bulk path queues the cancellation notice, then runs `deleteEventRegistrationAction` per registrant. |
+| Registrants → Venue Tickets | `handleSendVenueTicketsBulk` (via `VenueTicketDriveDialog`) | Guard above 50; bulk path still grants Drive reader permission per recipient, then queues the templated Venue Ticket email through `queueQuickEmailBulk`. |
+| Registrants → Regenerate payment links | `handleBatchGenerate` (`resend-payment-link-dialog.tsx`) | Warn-only above 50 when "Send Payment Link Email" is on: each link is unique, so the queue cannot be used. Suggests turning the email off or splitting the batch. |
+
+`BulkEmailSwitchDialog` is rendered once per surface with a `bulkEmailGuard` state object
+(`{ kind, count, reason? }`) that records what the organizer was confirming, so the chosen path replays the exact
+same action with `{ bulkEmail: true }` or `{ force: true }`.
+
+**Not guarded on purpose:** batch approve. It registers attendees through the Bevy `Add Bevy Attendee` webhook,
+which needs a Bevy attendee code per person and cannot be replayed from a queue; ticket mail there is
+transactional and counted against the reserve.
+
+---
+
+## 4. Adding a new bulk email surface
+
+1. If the email is a notice template, add/extend a `kind` in `queueAttendeeNoticeBlastAction` instead of writing a
+   new renderer, and extend the sentinel list if a new per-recipient value is needed.
+2. If it is a free-form quick email, use `queueQuickEmailBulk` and pass per-recipient values in
+   `customAttendeePlaceholders` (all strings, exact `[[Key]]` casing).
+3. In the UI, add a `bulkEmailGuard` state, call `exceedsSingleSendLimit(count)` before the loop, and render
+   `BulkEmailSwitchDialog`.
+4. Keep non-email side effects outside the queue decision: apply statuses/deletions synchronously and note that in
+   `bulkNote`.
+5. Verify with `npm run check` (Biome + TypeScript) and add the new surface to the table above.
+
+---
+
+## 5. Operational notes
+
+- Campaign progress lives in the n8n Data Tables; the dashboard intentionally does not poll them. `sendEmailBlast`
+  returns the campaign id for manual inspection in n8n executions.
+- There is no MCP tool to delete Data Table rows; clean up test rows with a temporary workflow that uses
+  `deleteRows`.
+- n8n credentials: SMTP `vXvzJ712DNsZfnX8`, header auth `OhKNMRKIAMZomRhC`.
+- Do not lower the worker's 3-hour pause on quota errors — the relay budget is daily, so retrying sooner only
+  burns more of it.

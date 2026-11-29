@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { format } from "date-fns";
 import {
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { BulkEmailSwitchDialog } from "@/app/(main)/dashboard/_components/bulk-email-switch-dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,6 +43,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { exceedsSingleSendLimit, SINGLE_SEND_BULK_THRESHOLD } from "@/lib/email-rate-limit";
 import { buildRegistrationPaymentPayload } from "@/lib/events/doku-payment";
 import { getEffectiveRegistrationStatus, getRegistrationPaymentDeadline } from "@/lib/events/payment-deadline";
 import { calculatePaymentGatewayFee } from "@/lib/events/payment-fee";
@@ -207,10 +209,15 @@ export function ResendPaymentLinkDialog({
   }, [event, registration]);
 
   const [emailTemplate, setEmailTemplate] = useState<string>(defaultTemplate);
+  const [isRateLimitNoticeOpen, setIsRateLimitNoticeOpen] = useState(false);
+  /** Set once the organizer accepts the single-send relay warning for this batch. */
+  const rateLimitAcknowledgedRef = useRef(false);
 
   const handleClose = () => {
     if (batchProgress) return;
     setIsConfirmOpen(false);
+    setIsRateLimitNoticeOpen(false);
+    rateLimitAcknowledgedRef.current = false;
     setGeneratedResult(null);
     setBatchResults(null);
     setHasCopied(false);
@@ -234,6 +241,13 @@ export function ResendPaymentLinkDialog({
 
   const handleBatchGenerate = async () => {
     if (!registrations || registrations.length === 0 || !event) return;
+
+    // Guard: every regenerated payment link ships its own email through the single Send Email API, so a large
+    // batch burns the shared 10k/24h Google Workspace relay budget before it finishes. Warn once per batch.
+    if (sendEmail && !rateLimitAcknowledgedRef.current && exceedsSingleSendLimit(registrations.length)) {
+      setIsRateLimitNoticeOpen(true);
+      return;
+    }
 
     const rows: BatchResultRow[] = [];
     const updatedRegs: FirestoreRegistration[] = [];
@@ -886,6 +900,27 @@ export function ResendPaymentLinkDialog({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Guard: payment link emails cannot be queued (each URL is unique), so warn before the relay burst. */}
+      <BulkEmailSwitchDialog
+        open={isRateLimitNoticeOpen}
+        onOpenChange={(open) => {
+          if (!open) setIsRateLimitNoticeOpen(false);
+        }}
+        recipientCount={registrations?.length ?? 0}
+        actionLabel="send their regenerated payment link email"
+        bulkUnavailableReason={`Each payment link is unique per attendee, so these emails cannot be queued through the Send Bulk Email API. Turn off "Send Payment Link Email" to regenerate the links silently, or split the batch into groups of ${SINGLE_SEND_BULK_THRESHOLD} or fewer.`}
+        isSubmitting={isSubmitting}
+        onSendIndividually={() => {
+          rateLimitAcknowledgedRef.current = true;
+          setIsRateLimitNoticeOpen(false);
+          if (isBulk) {
+            void handleBatchGenerate();
+          } else {
+            void handleGenerateAndResend();
+          }
+        }}
+      />
     </>
   );
 }

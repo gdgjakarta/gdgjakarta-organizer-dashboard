@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 
+import type { BulkEmailRecipient } from "@/app/(main)/dashboard/email-manager/_actions/send-email-blast";
+import { sendEmailBlast } from "@/app/(main)/dashboard/email-manager/_actions/send-email-blast";
 import { validateEmailRecipients } from "@/lib/email-recipients";
 import {
   adjustBodyEmailForApprovedWebhook,
@@ -1088,6 +1090,269 @@ export async function sendPaidWaitlistAttendeeEmailAction(
     return {
       success: false,
       error: errorMsg,
+      details: err,
+    };
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Bulk attendee notices (queued through the Send Bulk Email API)             */
+/* -------------------------------------------------------------------------- */
+
+export type AttendeeNoticeKind = "rejected" | "waitlisted" | "cancelled" | "interest";
+
+const bulkNoticeRecipientSchema = z.object({
+  registrationId: z.string().optional(),
+  name: z.string().min(1, "Recipient name is required"),
+  email: z.string().email("Valid recipient email is required"),
+  isPaid: z.boolean().optional(),
+  previousStatus: z.string().optional(),
+  invoiceNumber: z.string().optional(),
+  paidAmount: z.string().optional(),
+  sessionName: z.string().optional(),
+});
+
+const bulkNoticeSchema = z.object({
+  eventId: z.string().min(1, "Event is required"),
+  kind: z.enum(["rejected", "waitlisted", "cancelled", "interest"]),
+  recipients: z.array(bulkNoticeRecipientSchema).min(1, "At least one recipient is required"),
+  cancellationReason: z.string().optional(),
+});
+
+export type BulkNoticeRecipient = z.input<typeof bulkNoticeRecipientSchema>;
+
+export interface QueueAttendeeNoticeBlastInput {
+  eventId: string;
+  kind: AttendeeNoticeKind;
+  recipients: BulkNoticeRecipient[];
+  cancellationReason?: string;
+  eventData?: FirestoreEvent;
+}
+
+export interface QueueAttendeeNoticeBlastResult extends EmailDispatchResult {
+  campaignIds?: string[];
+  queuedRecipients?: number;
+  templateKeys?: string[];
+}
+
+/**
+ * Sentinels substituted for the attendee identity while rendering one template for the whole batch.
+ * They are swapped back into [[token]]s so the bulk worker can personalise each recipient.
+ */
+const BULK_SENTINELS = {
+  name: "__GDG_BULK_NAME_7c41__",
+  email: "__GDG_BULK_EMAIL_7c41__",
+  invoiceNumber: "__GDG_BULK_INVOICE_7c41__",
+  paidAmount: "__GDG_BULK_PAID_7c41__",
+  sessionName: "__GDG_BULK_SESSION_7c41__",
+  cancellationReason: "__GDG_BULK_REASON_7c41__",
+} as const;
+
+const BULK_TOKENS = {
+  name: "[[Name]]",
+  email: "[[Email]]",
+  invoiceNumber: "[[InvoiceNumber]]",
+  paidAmount: "[[PaidAmount]]",
+  sessionName: "[[SessionName]]",
+  cancellationReason: "[[CancellationReason]]",
+} as const;
+
+async function resolveEventRecord(
+  eventId: string,
+  eventData?: FirestoreEvent,
+): Promise<Partial<FirestoreEvent> | null> {
+  if (eventData) return eventData;
+  const { getBevyEventById } = await import("@/lib/bevy/client");
+  const fetched = await getBevyEventById(eventId);
+  if (!fetched) return null;
+  return {
+    id: String(fetched.id),
+    title: fetched.title,
+    status: (fetched.status as FirestoreEvent["status"]) ?? "Published",
+    start_date: fetched.start_date ?? "",
+    end_date: fetched.end_date ?? "",
+    requires_approval: false,
+    total_registrations: 0,
+    total_approved: 0,
+    total_checked_in: 0,
+    banner_url: fetched.picture?.url,
+    picture_url: fetched.picture?.url,
+    created_at: "",
+    updated_at: "",
+    audience_type: fetched.audience_type,
+    is_virtual: Boolean(fetched.is_virtual),
+    event_type_title: fetched.event_type_title,
+    venue: fetched.venue as FirestoreEvent["venue"],
+    url: fetched.url,
+    static_url: fetched.static_url,
+  };
+}
+
+/** Renders the notice once with sentinels, then turns every sentinel back into a worker token. */
+function renderBulkNoticeTemplate(
+  templateKey: EmailTemplateKey,
+  event: Partial<FirestoreEvent>,
+  options: { withCancellationReason?: boolean } = {},
+): { subject: string; body: string } {
+  const rendered = buildRenderedEmailForAttendee({
+    templateKey,
+    attendee: { name: BULK_SENTINELS.name, email: BULK_SENTINELS.email },
+    event,
+    invoiceNumber: BULK_SENTINELS.invoiceNumber,
+    paidAmount: BULK_SENTINELS.paidAmount,
+    sessionName: BULK_SENTINELS.sessionName,
+    cancellationReason: options.withCancellationReason ? BULK_SENTINELS.cancellationReason : undefined,
+  });
+
+  const tokenize = (input: string) => {
+    let output = input;
+    for (const key of Object.keys(BULK_SENTINELS) as (keyof typeof BULK_SENTINELS)[]) {
+      output = output.split(BULK_SENTINELS[key]).join(BULK_TOKENS[key]);
+    }
+    return output;
+  };
+
+  return { subject: tokenize(rendered.subjectEmail), body: tokenize(rendered.bodyEmail) };
+}
+
+function resolveNoticeTemplateKey(
+  kind: AttendeeNoticeKind,
+  recipient: z.output<typeof bulkNoticeRecipientSchema>,
+  event: Partial<FirestoreEvent>,
+): EmailTemplateKey {
+  if (kind === "rejected") {
+    if (recipient.previousStatus === "paid_waitlisted" || recipient.isPaid) return "rejected_paid_waitlisted";
+    if (recipient.previousStatus === "waitlisted") return "rejected_waitlisted";
+    return resolveRejectedTemplateKeyForEvent(event);
+  }
+  if (kind === "waitlisted") return "waitlisted";
+  if (kind === "cancelled") return "cancelled";
+  return "interest";
+}
+
+const NOTICE_AUDIENCE_LABELS: Record<AttendeeNoticeKind, string> = {
+  rejected: "Rejected applicants",
+  waitlisted: "Waitlisted applicants",
+  cancelled: "Cancelled registrations",
+  interest: "Pending review reminders",
+};
+
+/**
+ * Server Action: queues a batch of attendee notices (reject / waitlist / cancel / interest) through the
+ * throttled Send Bulk Email API instead of firing one Send Email API request per recipient.
+ * Recipients are grouped by template key so each group keeps its own subject and body.
+ */
+export async function queueAttendeeNoticeBlastAction(
+  input: QueueAttendeeNoticeBlastInput,
+): Promise<QueueAttendeeNoticeBlastResult> {
+  if (!(await isAuthorizedOrganizerSession())) {
+    return { success: false, error: "Unauthorized: Organizer session required." };
+  }
+
+  const parsed = bulkNoticeSchema.safeParse(input);
+  if (!parsed.success) {
+    const errorMsg = parsed.error.issues.map((i) => i.message).join(", ");
+    return { success: false, error: `Invalid bulk notice data: ${errorMsg}` };
+  }
+  const { data } = parsed;
+
+  const cleanReason = (data.cancellationReason || "").trim();
+  if (data.kind === "cancelled" && !cleanReason) {
+    return { success: false, error: "Cancellation reason is required." };
+  }
+
+  try {
+    const event = await resolveEventRecord(data.eventId, input.eventData);
+    if (!event) {
+      return { success: false, error: "Event not found." };
+    }
+
+    const eventTitle = (event.title as string | undefined) || "GDG Jakarta Event";
+    const headerUrl = event.banner_url || event.picture_url;
+    const reasonHtml = cleanReason ? cleanReason.replace(/\n/g, "<br>") : "";
+
+    const groups = new Map<EmailTemplateKey, BulkEmailRecipient[]>();
+    for (const recipient of data.recipients) {
+      const templateKey = resolveNoticeTemplateKey(data.kind, recipient, event);
+      const { firstName, lastName } = splitFullName(recipient.name);
+      const cleanEmail = recipient.email.trim().toLowerCase();
+      const row: BulkEmailRecipient = {
+        name: recipient.name,
+        email: cleanEmail,
+        firstName: firstName || "Attendee",
+        lastName: lastName || firstName || "-",
+        Name: recipient.name,
+        Email: cleanEmail,
+        FirstName: firstName || "Attendee",
+        LastName: lastName || firstName || "-",
+        InvoiceNumber: recipient.invoiceNumber ?? "",
+        PaidAmount: recipient.paidAmount ?? "",
+        SessionName: recipient.sessionName ?? "",
+        CancellationReason: reasonHtml,
+      };
+      const existing = groups.get(templateKey);
+      if (existing) {
+        existing.push(row);
+      } else {
+        groups.set(templateKey, [row]);
+      }
+    }
+
+    const campaignIds: string[] = [];
+    const templateKeys: string[] = [];
+    const failures: string[] = [];
+    let queuedRecipients = 0;
+
+    for (const [templateKey, recipients] of groups) {
+      const { subject, body } = renderBulkNoticeTemplate(templateKey, event, {
+        withCancellationReason: data.kind === "cancelled",
+      });
+
+      const result = await sendEmailBlast({
+        eventId: data.eventId,
+        eventTitle,
+        recipientSource: "audience",
+        audienceType: `dashboard_${data.kind}`,
+        audienceLabel: `${NOTICE_AUDIENCE_LABELS[data.kind]} (${recipients.length})`,
+        subject,
+        headerUrl,
+        body,
+        recipients,
+      });
+
+      if (!result.success) {
+        failures.push(`${templateKey}: ${result.error ?? "Failed to queue campaign."}`);
+        continue;
+      }
+      if (result.campaignId) campaignIds.push(result.campaignId);
+      templateKeys.push(templateKey);
+      queuedRecipients += result.totalRecipients ?? recipients.length;
+    }
+
+    if (queuedRecipients === 0) {
+      return {
+        success: false,
+        error: failures[0] ?? "Failed to queue the bulk email campaign.",
+        details: failures,
+      };
+    }
+
+    return {
+      success: true,
+      campaignIds,
+      templateKeys,
+      queuedRecipients,
+      message:
+        failures.length > 0
+          ? `Queued ${queuedRecipients} of ${data.recipients.length} emails; ${failures.length} campaign(s) failed to queue.`
+          : `Queued ${queuedRecipients} emails through the Bulk Email API.`,
+      details: failures.length > 0 ? failures : undefined,
+    };
+  } catch (err) {
+    console.error("[Queue Attendee Notice Blast] Exception:", err);
+    return {
+      success: false,
+      error: extractApiMessage(err, "Failed to queue the bulk attendee notice."),
       details: err,
     };
   }

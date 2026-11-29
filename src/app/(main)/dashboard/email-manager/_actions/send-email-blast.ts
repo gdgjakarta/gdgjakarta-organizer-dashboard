@@ -4,14 +4,17 @@ import { z } from "zod";
 
 import { extractApiMessage } from "@/lib/utils";
 
-const recipientItemSchema = z.object({
-  name: z.string(),
-  email: z.string().email(),
-  firstName: z.string().optional(),
-  lastName: z.string().optional(),
-  ticketType: z.string().optional(),
-  status: z.string().optional(),
-});
+// Extra string keys are kept so the bulk worker can fill per-recipient [[Key]] tokens.
+const recipientItemSchema = z
+  .object({
+    name: z.string(),
+    email: z.string().email(),
+    firstName: z.string().optional(),
+    lastName: z.string().optional(),
+    ticketType: z.string().optional(),
+    status: z.string().optional(),
+  })
+  .catchall(z.string());
 
 const bulkEmailSchema = z.object({
   eventId: z.string().min(1, "Event is required"),
@@ -29,7 +32,20 @@ const bulkEmailSchema = z.object({
   recipients: z.array(recipientItemSchema).optional(),
 });
 
-export type BulkEmailInput = z.infer<typeof bulkEmailSchema>;
+/** A bulk recipient row: the standard fields plus any extra string key used as a [[token]]. */
+export type BulkEmailRecipient = {
+  name: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  ticketType?: string;
+  status?: string;
+  [token: string]: string | undefined;
+};
+
+export type BulkEmailInput = Omit<z.infer<typeof bulkEmailSchema>, "recipients"> & {
+  recipients?: BulkEmailRecipient[];
+};
 
 export async function sendEmailBlast(data: BulkEmailInput) {
   // Validate the incoming data securely on the server
@@ -157,11 +173,14 @@ export async function sendEmailBlast(data: BulkEmailInput) {
       : `Successfully queued bulk email campaign for ${totalCount.toLocaleString()} recipients.`;
 
     const cleanSuccessMessage = extractApiMessage(responseJson || responseText, defaultSuccessMessage);
+    const campaign = (responseJson ?? {}) as { campaignId?: string; totalRecipients?: number };
 
     return {
       success: true,
+      queued: true,
       message: cleanSuccessMessage,
-      totalRecipients: totalCount,
+      campaignId: campaign.campaignId,
+      totalRecipients: campaign.totalRecipients ?? totalCount,
     };
   } catch (error) {
     console.error("[sendEmailBlast] Exception:", error);

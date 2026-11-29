@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { BulkEmailSwitchDialog } from "@/app/(main)/dashboard/_components/bulk-email-switch-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -39,6 +40,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatFirestoreDate } from "@/lib/date-utils";
+import { exceedsSingleSendLimit } from "@/lib/email-rate-limit";
 import type { FirestoreEvent, FirestoreRegistration } from "@/lib/firestore/types";
 import {
   checkDriveReaderPermission,
@@ -72,6 +74,10 @@ interface VenueTicketDriveDialogProps {
   onConfigUpdated: (config: EventVenueTicketConfig) => void;
   onRegistrationsPatched: (updatesByRegId: Map<string, Partial<FirestoreRegistration>>) => void;
   onSendVenueTicketEmail: (reg: FirestoreRegistration, sharedToken?: string) => Promise<boolean>;
+  /** Queues the same Venue Ticket email for many recipients through the throttled Bulk Email API. */
+  onSendVenueTicketsBulk?: (
+    regs: FirestoreRegistration[],
+  ) => Promise<{ success: boolean; sentCount: number; error?: string }>;
   sendingRegistrationId?: string | null;
 }
 
@@ -84,6 +90,7 @@ export function VenueTicketDriveDialog({
   onConfigUpdated,
   onRegistrationsPatched,
   onSendVenueTicketEmail,
+  onSendVenueTicketsBulk,
   sendingRegistrationId,
 }: VenueTicketDriveDialogProps) {
   const user = useAuthStore((s) => s.user);
@@ -103,6 +110,7 @@ export function VenueTicketDriveDialog({
   >("all");
   const [seqRangeOption, setSeqRangeOption] = useState<string>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkEmailGuard, setBulkEmailGuard] = useState<{ target: "pending" | "selected"; count: number } | null>(null);
   const [page, setPage] = useState(1);
   const pageSize = 50;
 
@@ -416,8 +424,39 @@ export function VenueTicketDriveDialog({
     setSelectedIds(new Set());
   };
 
-  const handleBulkSendPending = async () => {
+  const queueBulkVenueTickets = async (regs: FirestoreRegistration[], description: string) => {
+    if (!onSendVenueTicketsBulk) {
+      toast.error("Bulk venue ticket delivery is unavailable. Send them individually instead.");
+      return;
+    }
+    setIsBulkSending(true);
+    try {
+      const res = await onSendVenueTicketsBulk(regs);
+      if (!res.success) {
+        toast.error(res.error ?? "Failed to queue the venue ticket emails.");
+        return;
+      }
+      toast.success(`Granted view access and queued ${res.sentCount} ${description} via the Bulk Email API.`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to queue the venue ticket emails.";
+      toast.error(msg);
+    } finally {
+      setIsBulkSending(false);
+    }
+  };
+
+  const handleBulkSendPending = async (options: { bulkEmail?: boolean; force?: boolean } = {}) => {
     if (pendingSendRegistrants.length === 0) return;
+
+    if (!options.bulkEmail && !options.force && exceedsSingleSendLimit(pendingSendRegistrants.length)) {
+      setBulkEmailGuard({ target: "pending", count: pendingSendRegistrants.length });
+      return;
+    }
+
+    if (options.bulkEmail) {
+      await queueBulkVenueTickets(pendingSendRegistrants, "Venue Ticket email(s)");
+      return;
+    }
 
     setIsBulkSending(true);
     setBulkProgress({ current: 0, total: pendingSendRegistrants.length });
@@ -454,9 +493,20 @@ export function VenueTicketDriveDialog({
     }
   };
 
-  const handleBulkSendSelected = async () => {
+  const handleBulkSendSelected = async (options: { bulkEmail?: boolean; force?: boolean } = {}) => {
     if (selectedWithTicket.length === 0) {
       toast.error("None of the selected registrants have an assigned venue ticket file.");
+      return;
+    }
+
+    if (!options.bulkEmail && !options.force && exceedsSingleSendLimit(selectedWithTicket.length)) {
+      setBulkEmailGuard({ target: "selected", count: selectedWithTicket.length });
+      return;
+    }
+
+    if (options.bulkEmail) {
+      await queueBulkVenueTickets(selectedWithTicket, "selected Venue Ticket email(s)");
+      setSelectedIds(new Set());
       return;
     }
 
@@ -889,7 +939,7 @@ export function VenueTicketDriveDialog({
                   type="button"
                   size="xs"
                   disabled={isBulkSending || isSyncing || selectedWithTicket.length === 0}
-                  onClick={handleBulkSendSelected}
+                  onClick={() => void handleBulkSendSelected()}
                   className="h-7 gap-1.5 text-xs"
                 >
                   {isBulkSending ? <Loader2 className="size-3 animate-spin" /> : <Send className="size-3" />}
@@ -1140,7 +1190,7 @@ export function VenueTicketDriveDialog({
                 type="button"
                 size="sm"
                 disabled={isSyncing || isBulkSending || isCheckingAccess || selectedWithTicket.length === 0}
-                onClick={handleBulkSendSelected}
+                onClick={() => void handleBulkSendSelected()}
                 className="gap-1.5 text-xs"
               >
                 {isBulkSending ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
@@ -1155,7 +1205,7 @@ export function VenueTicketDriveDialog({
                 type="button"
                 size="sm"
                 disabled={isSyncing || isBulkSending || isCheckingAccess || pendingSendRegistrants.length === 0}
-                onClick={handleBulkSendPending}
+                onClick={() => void handleBulkSendPending()}
                 className="gap-1.5 text-xs"
               >
                 {isBulkSending ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
@@ -1169,6 +1219,30 @@ export function VenueTicketDriveDialog({
           </div>
         </DialogFooter>
       </DialogContent>
+
+      {/* Guard: large venue ticket batches go through the throttled Bulk Email API queue */}
+      <BulkEmailSwitchDialog
+        open={bulkEmailGuard !== null}
+        onOpenChange={(next) => {
+          if (!next) setBulkEmailGuard(null);
+        }}
+        recipientCount={bulkEmailGuard?.count ?? 0}
+        actionLabel="send their Venue Ticket email"
+        bulkNote="Drive view access is still granted per registrant before the emails are queued."
+        isSubmitting={isBulkSending}
+        onSendWithBulkApi={() => {
+          const target = bulkEmailGuard?.target;
+          setBulkEmailGuard(null);
+          if (target === "pending") void handleBulkSendPending({ bulkEmail: true });
+          else if (target === "selected") void handleBulkSendSelected({ bulkEmail: true });
+        }}
+        onSendIndividually={() => {
+          const target = bulkEmailGuard?.target;
+          setBulkEmailGuard(null);
+          if (target === "pending") void handleBulkSendPending({ force: true });
+          else if (target === "selected") void handleBulkSendSelected({ force: true });
+        }}
+      />
     </Dialog>
   );
 }

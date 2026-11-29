@@ -332,6 +332,13 @@ Keep a component inside its route until it is reused by another feature. Do not 
     - **Generate Payment Link**: Automatically shown when a paid ticket or bundle is detected (`price > 0`). Creates a pending registration (`waiting_for_payment`), generates a DOKU payment invoice via `generatePaymentLinkAction`, and emails the payment checkout link to the attendee.
 
 
+- **Throttled Bulk Email Blasts (n8n `Send Bulk Email API` + `Bulk Email Sender Worker`) & Single-Send Guard**:
+  - **Why**: Google Workspace SMTP relay allows 10,000 unique recipients / 24h per user, shared between blasts and transactional mail from `info@gdgjakarta.org`.
+  - **Ingest (`a4KjxFIayiWXJtok`, `/webhook/api/send-bulk-email`, same payload)**: Deduplicates emails, inserts `pending` rows into n8n Data Table `bulk_email_recipients` and a `queued` row into `bulk_email_campaigns`, then responds right away with `{ campaignId, totalRecipients, duplicatesRemoved, estimatedDays }`. `sendEmailBlast` returns `campaignId`.
+  - **Worker (`DN8u2fdGriBSUTUM`, every 15 min)**: Sends the oldest queued campaign in batches of 10 (5s wait), max 200 per run, and stops at 9,000 per rolling 24h (`bulk_email_send_log`), leaving ~1,000/day for transactional mail. Marks each row `sent`/`failed`. On a quota reply (`5.4.5`, `4.7.x`, `421`, `454`), the row stays `pending` and the worker pauses 3h (`bulk_email_worker_state`). `appendAttribution` is off.
+  - **Per-Recipient Tokens**: `send-email-blast.ts` keeps extra recipient keys via `catchall(z.string())` (`BulkEmailRecipient`); the worker replaces `[[Key]]` exactly (strings only, `String(...)` booleans first). `queueQuickEmailBulk()` and `queueAttendeeNoticeBlastAction()` render notices once per template key using `__GDG_BULK_*_7c41__` sentinels that are swapped back to `[[Name]]` / `[[Email]]` / `[[InvoiceNumber]]` / `[[PaidAmount]]` / `[[SessionName]]` / `[[CancellationReason]]`.
+  - **Guard (`src/lib/email-rate-limit.ts` + `BulkEmailSwitchDialog`)**: `SINGLE_SEND_BULK_THRESHOLD = 50` (ask before looping the Send Email API), `SINGLE_SEND_MAX_RECIPIENTS = 300` (single-send refused). Guarded surfaces: batch reject, waitlist, resend interest, cancel (reason preserved), and Venue Ticket bulk delivery. Payment-link regeneration uses the warn-only `bulkUnavailableReason` mode because each URL is unique. Batch approve stays transactional through the Bevy webhook. Details in `ai-guidelines/feature/bulk-email.md`.
+
 ## Code conventions
 
 - TypeScript strict mode is enabled. Use precise types and avoid `any`.
