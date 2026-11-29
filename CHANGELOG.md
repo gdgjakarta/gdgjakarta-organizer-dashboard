@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.80] - 2026-11-29
+
+### Added
+- **Throttled Bulk Email Queue (`Send Bulk Email API` + `Bulk Email Sender Worker`)**:
+  - Email blasts now queue into n8n Data Tables (`bulk_email_campaigns`, `bulk_email_recipients`) and drain through a 15-minute worker in batches of 10, capped at 9,000 recipients per rolling 24 h so the Google Workspace SMTP relay limit (10,000/day) is never exhausted.
+  - Per-recipient progress is tracked (`pending` / `sent` / `failed`); a relay quota reply keeps the row `pending` and pauses sending for 3 hours instead of burning the daily budget.
+
+### Improved
+- **Batch Email Guard (`BulkEmailSwitchDialog`, `src/lib/email-rate-limit.ts`)**:
+  - Any dashboard batch above 50 recipients now asks before looping the single Send Email API and offers **Use Bulk Email API** instead; batches above 300 can no longer single-send.
+  - Guarded actions: batch reject, waitlist, resend interest, cancel (cancellation reason preserved), and Venue Ticket delivery. Payment-link regeneration warns only because each link is unique, and batch approve stays transactional through the Bevy webhook.
+- **Failure Alerts for Bulk Email Workflows**:
+  - The n8n ingest and worker now report failures through one shared error workflow that emails the workflow name, execution link, failed node, and error message to `info@gdgjakarta.org`.
+
+---
+
 ## [1.0.79] - 2026-11-28
 
 ### Improved

@@ -16,10 +16,37 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.80",
+    releaseDate: "2026-11-29",
+    title: "Throttled Bulk Email Queue & Batch Guard",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Email blasts now queue into n8n Data Tables and drain through a 15-minute worker in batches of 10, capped at 9,000 recipients per rolling 24 hours so the Google Workspace SMTP relay limit is never exhausted.",
+      },
+      {
+        category: "Added",
+        text: "Every recipient row tracks its own pending, sent, or failed status, and a relay quota reply pauses sending for 3 hours instead of spending the daily budget.",
+      },
+      {
+        category: "Improved",
+        text: "Any dashboard batch above 50 recipients now asks before looping the single Send Email API and offers to use the throttled Bulk Email API instead; batches above 300 can no longer single-send.",
+      },
+      {
+        category: "Improved",
+        text: "Batch reject, waitlist, resend interest, cancel, and Venue Ticket delivery are covered by the guard, while payment-link regeneration warns only and batch approve stays transactional.",
+      },
+      {
+        category: "Improved",
+        text: "The n8n bulk email workflows now report failures through one shared error workflow that emails the workflow, execution link, failed node, and error message to info@gdgjakarta.org.",
+      },
+    ],
+  },
+  {
     version: "1.0.79",
     releaseDate: "2026-11-28",
     title: "Short Links Form & UX Polish",
-    badge: "Latest",
     items: [
       {
         category: "Improved",
