@@ -145,3 +145,21 @@ transactional and counted against the reserve.
 - n8n credentials: SMTP `vXvzJ712DNsZfnX8`, header auth `OhKNMRKIAMZomRhC`.
 - Do not lower the worker's 3-hour pause on quota errors — the relay budget is daily, so retrying sooner only
   burns more of it.
+
+### Failure notifications (shared error workflow)
+
+`GDG Jakarta Shared Error Workflow` (`RmrmdKQSSJoSERDG`) is the single error handler for both the ingest
+(`a4KjxFIayiWXJtok`) and the worker (`DN8u2fdGriBSUTUM`), linked through `settings.errorWorkflow` on each — not
+through an Error Trigger node inside the bulk workflows. It runs `On Workflow Error` → `Set Error Details` →
+`Alert by Relay Email` and mails `info@gdgjakarta.org` the workflow name, execution link, failed node, error text,
+and WIB timestamp.
+
+- Change the recipient or wording in that one workflow; the bulk workflows need no edit.
+- The relay alert is the only channel: the previous Gmail API branch was removed because its OAuth credential's
+  Google Cloud project was deleted (`Project #928482485288 has been deleted`), and a failing channel made the error
+  workflow itself end in `error`. Keep notification branches to credentials that are known good, and prefer the
+  SMTP relay that the blasts already use.
+- Test any change by pointing a throwaway published workflow at it, firing it, and checking the error workflow's
+  own execution status is `success` (a self-test that ends in `error` means the notification branch is broken).
+- The worker also surfaces problems per recipient in `bulk_email_recipients.status` / `error`, so the alert is for
+  workflow-level failures; quota pauses are expected and are not reported as errors.
