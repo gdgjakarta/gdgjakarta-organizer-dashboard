@@ -16,10 +16,37 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.81",
+    releaseDate: "2026-11-29",
+    title: "No-Event Email Blasts & Campaign Progress",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Bulk campaigns now have a live progress panel that reads campaign status, recipients, and failures from n8n and polls every 30 seconds only while a campaign is queued or sending.",
+      },
+      {
+        category: "Added",
+        text: "Retry Failed resets failed recipients on completed campaigns only, and Detach Event unbinds a campaign from its event without changing queue state or email content.",
+      },
+      {
+        category: "Added",
+        text: "Email blasts can be sent without an event: the composer starts on No event, chapter-wide audiences resolve without one, and the subject becomes the campaign label.",
+      },
+      {
+        category: "Improved",
+        text: "No-event campaigns are displayed by their subject in the campaign list and progress panel, while the stored event title is left unchanged so the EventName token stays stable for recipients not yet sent.",
+      },
+      {
+        category: "Improved",
+        text: "The audience selector reports fetched members, dropped missing emails, dropped by filter, and duplicates removed, and campaign lists show the newest campaigns first with readable audience labels and shimmer skeletons.",
+      },
+    ],
+  },
+  {
     version: "1.0.80",
     releaseDate: "2026-11-29",
     title: "Throttled Bulk Email Queue & Batch Guard",
-    badge: "Latest",
     items: [
       {
         category: "Added",

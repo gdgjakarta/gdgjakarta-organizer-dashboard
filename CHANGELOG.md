@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.81] - 2026-11-29
+
+### Added
+- **Campaign Progress, Retry & Event Detach (`/dashboard/email-manager`)**:
+  - Bulk campaigns now have a live progress panel backed by the published n8n status, campaigns, recipients, and retry webhooks, polling every 30 seconds only while a campaign is `queued` or `sending`.
+  - **Retry Failed** resets failed recipients on completed campaigns only (non-completed returns 409), and **Detach Event** unbinds a campaign from its event without touching queue state or email content.
+- **No-Event Email Blasts**:
+  - The composer starts on **No event** and no longer auto-selects the first published event; chapter-wide audiences (`chapter_members`, `chapter_members_never_registered`, `event_chapter_teams`) resolve without one, and the email subject becomes the campaign label when no event is bound.
+  - A no-event campaign is displayed by its subject in the campaign list and progress panel, while `event_title` is deliberately left unchanged so `[[EventName]]` stays stable for recipients not yet sent.
+
+### Improved
+- **Audience Breakdown**: The audience selector reports fetched members, dropped missing emails, dropped by filter, and duplicates removed so organizers can see why a segment differs from the Bevy total.
+- **Campaign List UI**: Campaigns are listed newest first with a readable audience label, and polling or loading states use shimmer skeletons.
+
+---
+
 ## [1.0.80] - 2026-11-29
 
 ### Added
