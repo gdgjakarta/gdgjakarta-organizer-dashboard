@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-import { collection, limit, onSnapshot, query, where } from "firebase/firestore";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { toast } from "sonner";
 
 import {
@@ -178,7 +178,10 @@ interface UsePrintStationOptions {
   /** Start Print Station switch: while on, this laptop takes jobs from the queue. */
   isStationRunning: boolean;
   userEmail?: string;
-  /** Optional target event ID to watch for real-time check-in transitions (`is_checked_in: true`). */
+  /**
+   * Event currently selected on `/dashboard/printers` (template preview, sample badge, manual prints).
+   * Deliberately NOT used to scope the real-time check-in watcher, which covers every event.
+   */
   selectedEventId?: string;
   /** Wraps a rendered label body into the full document the worker prints. */
   buildDocument?: (
@@ -234,7 +237,7 @@ export interface PrintStationState {
  *   automatically enters `print_jobs`.
  */
 export function usePrintStation(options: UsePrintStationOptions): PrintStationState {
-  const { isStationRunning, userEmail, recentJobs, selectedEventId } = options;
+  const { isStationRunning, userEmail, recentJobs } = options;
 
   const [stationId, setStationId] = React.useState<string | null>(null);
   const [health, setHealth] = React.useState<PrintWorkerHealth | null>(null);
@@ -729,7 +732,10 @@ export function usePrintStation(options: UsePrintStationOptions): PrintStationSt
   }, [isStationRunning, drain]);
 
   // Real-Time Check-In Watcher: while Print Station is running, watch `event_registrations` for `is_checked_in == true`
-  // so any check-in anywhere in the dashboard (or via external sync) with Auto-Print enabled is guaranteed to enqueue.
+  // across EVERY event, not just the one selected for template previewing on `/dashboard/printers`, so a check-in from
+  // the QR scanner, the Registrants table, or the Bevy/n8n sync always reaches the print queue.
+  // Per-event `printer_config` (template, paper size, `auto_print_on_checkin`, `enabled: false`) is still honoured by
+  // `enqueueCheckInBadgeIfEnabled`, which resolves the config from the registration's own `event_id`.
   React.useEffect(() => {
     if (!isStationRunning || !isLeaderTab) return;
 
@@ -739,13 +745,10 @@ export function usePrintStation(options: UsePrintStationOptions): PrintStationSt
     const seenCheckInAt = new Map<string, number>();
     let initialSnapshotDone = false;
 
-    const q = selectedEventId
-      ? query(
-          collection(db, "event_registrations"),
-          where("event_id", "==", String(selectedEventId)),
-          where("is_checked_in", "==", true),
-        )
-      : query(collection(db, "event_registrations"), where("is_checked_in", "==", true), limit(100));
+    // `is_checked_in` is the only predicate, so Firestore's automatic single-field index covers it and no composite
+    // index is needed. The collection is small (~1.3k registrations); re-attaching bills the initial docs once and
+    // only deltas afterwards.
+    const q = query(collection(db, "event_registrations"), where("is_checked_in", "==", true));
 
     const unsubscribe = onSnapshot(
       q,
@@ -814,7 +817,7 @@ export function usePrintStation(options: UsePrintStationOptions): PrintStationSt
     );
 
     return () => unsubscribe();
-  }, [isStationRunning, isLeaderTab, selectedEventId]);
+  }, [isStationRunning, isLeaderTab]);
 
   // Sweep: fail jobs whose laptop stopped answering mid-print, and drop long-dead laptops from the list.
   React.useEffect(() => {
