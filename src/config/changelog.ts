@@ -16,10 +16,33 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.83",
+    releaseDate: "2026-11-30",
+    title: "Brand Naming & Print Station Check-In Fixes",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added ai-guidelines/brand-messaging.md, the canonical guide for GDG naming: the Google Developer Groups program name versus a single chapter (Google Developer Group [CITY] or GDG [CITY]), organizer titles, community boilerplate, and a pre-ship copy audit.",
+      },
+      {
+        category: "Changed",
+        text: "Every chapter reference now reads Google Developer Group (GDG) Jakarta across public pages, SEO metadata, dashboard UI, email templates, sponsor documents, signed PDFs, certificates, and the X.509 signing certificate subject.",
+      },
+      {
+        category: "Changed",
+        text: "References to the global program stay plural as Google Developer Groups, and legacy GDG Lead roles now render as GDG Organizer.",
+      },
+      {
+        category: "Fixed",
+        text: "The print station live check-in watcher normalizes registration documents and accepts both ISO strings and Firestore Timestamps for checked_in_at, so externally synced check-ins are no longer missed or reprinted.",
+      },
+    ],
+  },
+  {
     version: "1.0.82",
     releaseDate: "2026-11-30",
     title: "Bulk Email Daily Cap Clarity",
-    badge: "Latest",
     items: [
       {
         category: "Added",

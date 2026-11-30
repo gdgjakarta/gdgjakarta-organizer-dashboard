@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.83] - 2026-11-30
+
+### Added
+- **Brand Messaging & Naming Guide (`ai-guidelines/brand-messaging.md`)**: Canonical reference for GDG naming, wired into `AGENTS.md` and the AI guidelines index.
+  - Distinguishes the umbrella program (`Google Developer Groups`, always plural, abbreviated `GDG`) from a single chapter (`Google Developer Group [CITY]` / `GDG [CITY]`).
+  - Documents organizer titles, standard community boilerplate, where each canonical string lives, and a pre-ship copy audit command.
+
+### Changed
+- **Chapter Naming Everywhere**: Every chapter reference now reads `Google Developer Group (GDG) Jakarta` — public pages, SEO metadata, dashboard account badge, email templates, sponsor documents and emails, signed PDFs, certificates, and the X.509 signing certificate subject. References to the global program were kept as `Google Developer Groups`.
+- **Organizer Title (`GDG Lead` → `GDG Organizer`)**: Legacy `gdg_lead` role values now render the approved `GDG Organizer` label in role badges.
+
+### Fixed
+- **Print Station Live Check-In Watcher**: Registration documents are normalized and `checked_in_at` accepts both ISO strings and Firestore Timestamps, so externally synced check-ins are compared against their previous timestamp instead of being missed or reprinted.
+
+---
+
 ## [1.0.82] - 2026-11-30
 
 ### Added
