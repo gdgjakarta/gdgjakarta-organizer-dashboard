@@ -2,16 +2,22 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { AlertTriangle, CheckCircle2, Clock, Mail, RefreshCw, Send } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Mail, PauseCircle, RefreshCw, Send } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-import { type BulkEmailCampaignSummary, fetchBulkEmailCampaignListAction } from "../_actions/bulk-email-status";
+import {
+  type BulkEmailCampaignSummary,
+  fetchBulkEmailBudgetAction,
+  fetchBulkEmailCampaignListAction,
+} from "../_actions/bulk-email-status";
+import { type BulkEmailDailyBudget, dailyBudgetUsedPercent, isDailyCapReached } from "../_lib/bulk-email-budget";
 import { AUDIENCE_OPTIONS } from "../_types/audience";
 import { BulkEmailCampaignProgress } from "./bulk-email-campaign-progress";
 
@@ -37,7 +43,14 @@ function campaignDisplayTitle(campaign: BulkEmailCampaignSummary): string {
   return campaign.subject || campaign.eventTitle || "Bulk email campaign";
 }
 
-function statusBadge(status: string) {
+function statusBadge(status: string, dailyCapReached = false) {
+  if (dailyCapReached) {
+    return {
+      label: "Daily cap reached",
+      className: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+      icon: PauseCircle,
+    };
+  }
   switch (status) {
     case "queued":
       return { label: "Queued", className: "bg-muted text-muted-foreground", icon: Clock };
@@ -56,14 +69,16 @@ function statusBadge(status: string) {
 
 export function BulkEmailCampaignList() {
   const [campaigns, setCampaigns] = useState<BulkEmailCampaignSummary[] | null>(null);
+  const [budget, setBudget] = useState<BulkEmailDailyBudget | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setIsRefreshing(true);
-    const res = await fetchBulkEmailCampaignListAction();
+    const [res, budgetRes] = await Promise.all([fetchBulkEmailCampaignListAction(), fetchBulkEmailBudgetAction()]);
     setIsRefreshing(false);
+    setBudget(budgetRes.success ? budgetRes.budget : null);
     if (!res.success) {
       setError(res.error);
       return;
@@ -153,9 +168,21 @@ export function BulkEmailCampaignList() {
         ) : null}
 
         {campaigns?.map((c) => {
-          const badge = statusBadge(c.status);
+          const isActiveCampaign = c.status === "queued" || c.status === "sending";
+          const dailyCapReached = isActiveCampaign && isDailyCapReached(budget);
+          const badge = statusBadge(c.status, dailyCapReached);
           const BadgeIcon = badge.icon;
-          const isPaused = Boolean(c.pausedUntil) && (c.status === "queued" || c.status === "sending");
+          const isPaused = Boolean(c.pausedUntil) && isActiveCampaign;
+
+          let pauseNote: string | null = null;
+          if (dailyCapReached) {
+            const resumeSuffix = budget?.nextBudgetReleaseAt
+              ? ` · resumes ${formatTimestamp(budget.nextBudgetReleaseAt)}`
+              : "";
+            pauseNote = `Paused by the 24h cap${resumeSuffix}`;
+          } else if (isPaused) {
+            pauseNote = "Paused by SMTP quota";
+          }
           return (
             <button
               key={c.campaignId}
@@ -182,12 +209,36 @@ export function BulkEmailCampaignList() {
                   {audienceDisplayLabel(c.audienceLabel)}
                 </Badge>
                 <span>Created {formatTimestamp(c.createdAt)}</span>
-                {isPaused ? <span className="text-amber-600 dark:text-amber-400">Paused by SMTP quota</span> : null}
+                {pauseNote ? <span className="text-amber-600 dark:text-amber-400">{pauseNote}</span> : null}
                 {c.completedAt ? <span>Completed {formatTimestamp(c.completedAt)}</span> : null}
               </div>
             </button>
           );
         })}
+
+        {budget ? (
+          <div className="space-y-1.5 border-t pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+              <span className="text-muted-foreground">Daily relay budget (rolling 24h)</span>
+              <span
+                className={cn(
+                  "font-semibold tabular-nums",
+                  isDailyCapReached(budget) ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground",
+                )}
+              >
+                {budget.sentLast24h.toLocaleString()} / {budget.dailyCap.toLocaleString()} used
+                {isDailyCapReached(budget) && budget.nextBudgetReleaseAt
+                  ? ` · resumes ${formatTimestamp(budget.nextBudgetReleaseAt)}`
+                  : ""}
+              </span>
+            </div>
+            <Progress
+              value={dailyBudgetUsedPercent(budget)}
+              className={cn("h-1.5", isDailyCapReached(budget) && "[&>[data-slot=progress-indicator]]:bg-amber-500")}
+              aria-label="Daily relay budget used"
+            />
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );

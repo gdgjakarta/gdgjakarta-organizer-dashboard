@@ -143,6 +143,24 @@ transactional and counted against the reserve.
   `/api/bulk-email-campaigns`), and `Bulk Email Recipients` (`4XYv8LeGIoPi18fi`, `/api/bulk-email-recipients`).
   `bulk-email-campaign-progress.tsx` polls the status every 30s **only while** a campaign is `queued` or `sending`;
   completed campaigns are read once. The dashboard never reads the Data Tables directly.
+- **Daily budget in the UI.** A campaign larger than one daily budget pauses at 9,000 with the progress bar frozen,
+  which used to look like a stuck worker. The budget comes from its own tiny workflow, `Bulk Email Budget`
+  (`TCD0sC2j8VHDro8I`, `/api/bulk-email-budget`), which reads only `bulk_email_send_log` over the same rolling 24h
+  window the worker gates on and returns `dailyCap`, `sentLast24h`, `budgetRemaining`, `nextBudgetReleaseAt`, and
+  `windowHours`. `nextBudgetReleaseAt` is the oldest logged `run_at` + 24h, i.e. the moment the first slots free up.
+  `src/app/(main)/dashboard/email-manager/_lib/bulk-email-budget.ts` normalises the payload
+  (`toDailyBudget`, `isDailyCapReached`, `dailyBudgetUsedPercent`, `dailyBudgetsRemaining`), and
+  `fetchBulkEmailBudgetAction` (`_actions/bulk-email-status.ts`) is called alongside the campaign read by both the
+  progress panel and the campaign list. When the cap is reached and the campaign is still active, the panel swaps
+  the spinning "Sending" badge for an amber **Daily cap reached**, shows a "Daily relay budget (rolling 24h)" meter,
+  and explains the pause, the resume time, and how many more daily budgets the queue needs; the campaign list shows
+  the same badge plus a shared budget meter in its footer. This is presentation only — nothing is retried or sped
+  up, and the worker still resumes by itself. The budget read is decorative: if it fails the panel still renders,
+  just without the cap explanation.
+- **Never add the send-log read to `Bulk Email Status`.** It was tried: that workflow already pulls every recipient
+  row of the campaign (17k+ for a chapter blast) and adding a second full-table read crashed the execution with
+  `Workflow did not finish, possible out-of-memory issue`, returning Cloudflare 502s at the edge for every caller.
+  Keep heavy per-campaign reads and the small cross-campaign log read in separate workflows.
 - Retry is `Bulk Email Retry` (`tuRrdRjIChsbEVRS`, `/api/bulk-email-retry`). It resets failed recipients to
   `pending` and the campaign to `queued`, then refuses (409) anything that is not `completed`. It sends nothing
   itself — the throttled worker does the sending under the daily cap.

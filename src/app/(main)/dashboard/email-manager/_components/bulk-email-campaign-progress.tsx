@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { AlertTriangle, CheckCircle2, Clock, Loader2, Mail, RefreshCw, Send, Unlink } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Loader2, Mail, PauseCircle, RefreshCw, Send, Unlink } from "lucide-react";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -25,9 +25,16 @@ import { cn } from "@/lib/utils";
 
 import {
   type BulkEmailCampaignStatus,
+  fetchBulkEmailBudgetAction,
   fetchBulkEmailCampaignStatusAction,
   unbindBulkEmailCampaignEventAction,
 } from "../_actions/bulk-email-status";
+import {
+  type BulkEmailDailyBudget,
+  dailyBudgetsRemaining,
+  dailyBudgetUsedPercent,
+  isDailyCapReached,
+} from "../_lib/bulk-email-budget";
 
 const POLL_INTERVAL_MS = 30_000;
 const ACTIVE_STATUSES = new Set(["queued", "sending"]);
@@ -41,7 +48,14 @@ function formatTimestamp(value: string | null): string {
   return date.toLocaleString("en-GB", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
 }
 
-function statusBadge(status: string) {
+function statusBadge(status: string, dailyCapReached = false) {
+  if (dailyCapReached) {
+    return {
+      label: "Daily cap reached",
+      className: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+      icon: PauseCircle,
+    };
+  }
   switch (status) {
     case "queued":
       return { label: "Queued", className: "bg-muted text-muted-foreground", icon: Clock };
@@ -71,6 +85,8 @@ export function BulkEmailCampaignProgress({
   onEventUnbound?: () => void;
 }) {
   const [campaign, setCampaign] = useState<FoundCampaign | null>(null);
+  const [budget, setBudget] = useState<BulkEmailDailyBudget | null>(null);
+  const [budgetError, setBudgetError] = useState<string | null>(null);
   const [boundEventId, setBoundEventId] = useState(eventId ?? "");
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,9 +103,17 @@ export function BulkEmailCampaignProgress({
   const load = useCallback(
     async (manual: boolean) => {
       if (manual) setIsRefreshing(true);
-      const res = await fetchBulkEmailCampaignStatusAction(campaignId);
+      // The budget is decorative: when that read fails the panel still shows progress, just without
+      // the daily-cap explanation.
+      const [res, budgetRes] = await Promise.all([
+        fetchBulkEmailCampaignStatusAction(campaignId),
+        fetchBulkEmailBudgetAction(),
+      ]);
       if (manual) setIsRefreshing(false);
       setIsLoading(false);
+
+      setBudget(budgetRes.success ? budgetRes.budget : null);
+      setBudgetError(budgetRes.success ? null : budgetRes.error);
 
       if (!res.success) {
         setError(res.error);
@@ -201,15 +225,27 @@ export function BulkEmailCampaignProgress({
 
   if (!campaign) return null;
 
-  const badge = statusBadge(campaign.status);
+  const isActive = ACTIVE_STATUSES.has(campaign.status);
+  const isPaused = Boolean(campaign.pausedUntil) && isActive;
+  const dailyCapReached = isActive && isDailyCapReached(budget);
+  const badge = statusBadge(campaign.status, dailyCapReached);
   const BadgeIcon = badge.icon;
   const displayTitle =
     (boundEventId ? campaign.eventTitle : campaign.subject) || campaign.subject || "Bulk email campaign";
   const total = campaign.totalRecipients || campaign.sent + campaign.queued + campaign.failed;
   const done = campaign.sent + campaign.failed;
   const percent = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
-  const isActive = ACTIVE_STATUSES.has(campaign.status);
-  const isPaused = Boolean(campaign.pausedUntil) && isActive;
+  const budgetPercent = dailyBudgetUsedPercent(budget);
+  const budgetsNeeded = dailyBudgetsRemaining(campaign.queued, budget);
+
+  let footerNote: string | null = null;
+  if (campaign.completedAt) {
+    footerNote = `Completed ${formatTimestamp(campaign.completedAt)}`;
+  } else if (dailyCapReached) {
+    footerNote = `Waiting for the 24-hour budget · checked every ${POLL_INTERVAL_MS / 1000} seconds`;
+  } else if (isActive) {
+    footerNote = `Updates every ${POLL_INTERVAL_MS / 1000} seconds while sending`;
+  }
 
   return (
     <Card className="shadow-xs">
@@ -223,7 +259,11 @@ export function BulkEmailCampaignProgress({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Badge variant="outline" className={cn("gap-1 border-transparent font-semibold text-xs", badge.className)}>
-            {isActive ? <Loader2 className="size-3 animate-spin" /> : <BadgeIcon className="size-3" />}
+            {isActive && !dailyCapReached ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              <BadgeIcon className="size-3" />
+            )}
             {badge.label}
           </Badge>
           <Button
@@ -275,7 +315,59 @@ export function BulkEmailCampaignProgress({
           </div>
         </div>
 
-        {isPaused ? (
+        {isActive && budget ? (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className="text-muted-foreground">Daily relay budget (rolling 24h)</span>
+              <span
+                className={cn(
+                  "font-semibold tabular-nums",
+                  dailyCapReached ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground",
+                )}
+              >
+                {budget.sentLast24h.toLocaleString()} / {budget.dailyCap.toLocaleString()} used
+              </span>
+            </div>
+            <Progress
+              value={budgetPercent}
+              className={cn("h-1.5", dailyCapReached && "[&>[data-slot=progress-indicator]]:bg-amber-500")}
+              aria-label="Daily relay budget used"
+            />
+          </div>
+        ) : null}
+
+        {isActive && !budget && budgetError ? (
+          <p className="text-muted-foreground text-xs">
+            Daily relay budget unavailable ({budgetError}). A campaign that stops at exactly 9,000 sent is paused by the
+            24-hour limit, not by an error.
+          </p>
+        ) : null}
+
+        {dailyCapReached && budget ? (
+          <Alert className="border-amber-500/30 bg-amber-500/10">
+            <PauseCircle className="size-4" />
+            <AlertTitle>Paused by the 24-hour email limit</AlertTitle>
+            <AlertDescription>
+              <p>
+                The relay allows {budget.dailyCap.toLocaleString()} blast recipients per rolling 24 hours and that
+                budget is fully used right now. About 1,000 more are held back for tickets, OTPs and receipts.
+              </p>
+              <p>
+                {budget.nextBudgetReleaseAt
+                  ? `Sending resumes on its own around ${formatTimestamp(budget.nextBudgetReleaseAt)}, then keeps going at roughly the rate capacity frees up.`
+                  : "Sending resumes on its own as soon as the 24-hour window frees capacity."}
+              </p>
+              <p>
+                {campaign.queued.toLocaleString()} recipients are still queued and nothing is lost.
+                {budgetsNeeded
+                  ? ` Finishing the queue needs about ${budgetsNeeded} more daily budget${budgetsNeeded === 1 ? "" : "s"}.`
+                  : ""}
+              </p>
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {isPaused && !dailyCapReached ? (
           <Alert>
             <Clock className="size-4" />
             <AlertTitle>Paused by the SMTP daily quota</AlertTitle>
@@ -286,7 +378,7 @@ export function BulkEmailCampaignProgress({
           </Alert>
         ) : null}
 
-        {campaign.lastError && !isPaused ? (
+        {campaign.lastError && !isPaused && !dailyCapReached ? (
           <p className="text-muted-foreground text-xs">
             Last relay error: <span className="font-mono">{campaign.lastError}</span>
           </p>
@@ -333,13 +425,7 @@ export function BulkEmailCampaignProgress({
               <span>No event bound</span>
             )}
           </span>
-          <span>
-            {campaign.completedAt
-              ? `Completed ${formatTimestamp(campaign.completedAt)}`
-              : isActive
-                ? `Updates every ${POLL_INTERVAL_MS / 1000} seconds while sending`
-                : null}
-          </span>
+          <span>{footerNote}</span>
         </div>
       </CardContent>
 

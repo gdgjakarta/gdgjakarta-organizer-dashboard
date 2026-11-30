@@ -4,6 +4,8 @@ import { z } from "zod";
 
 import { extractApiMessage } from "@/lib/utils";
 
+import { type BulkEmailDailyBudget, toDailyBudget } from "../_lib/bulk-email-budget";
+
 const campaignIdSchema = z.string().min(1).max(200);
 
 export type BulkEmailFailure = {
@@ -93,6 +95,8 @@ const recipientsQuerySchema = z.object({
 export type BulkEmailCampaignListResult =
   | { success: true; campaigns: BulkEmailCampaignSummary[] }
   | { success: false; error: string };
+
+export type BulkEmailBudgetResult = { success: true; budget: BulkEmailDailyBudget } | { success: false; error: string };
 
 function resolveN8nWebhookBase(): string {
   return (process.env.N8N_WEBHOOK_BASE_URL ?? "https://n8n.gdgjakarta.com/webhook/api").trim().replace(/\/+$/, "");
@@ -285,6 +289,51 @@ export async function fetchBulkEmailCampaignListAction(): Promise<BulkEmailCampa
   }
 }
 
+/**
+ * Rolling 24h relay usage, read from the dedicated `Bulk Email Budget` webhook.
+ *
+ * It lives on its own endpoint because the campaign status webhook already returns every recipient row
+ * of the campaign (17k+ for a chapter blast); adding the send-log read there pushed that execution
+ * into out-of-memory crashes. This call reads only the small send log.
+ */
+export async function fetchBulkEmailBudgetAction(): Promise<BulkEmailBudgetResult> {
+  const url = `${resolveN8nWebhookBase()}/bulk-email-budget`;
+  const apiKey = resolveN8nApiKey();
+
+  try {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        "User-Agent": "GDG-Jakarta-Dashboard/1.0",
+        ...(apiKey ? { "x-api-key": apiKey } : {}),
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    });
+
+    const text = await response.text();
+    let json: unknown = null;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      // not JSON
+    }
+
+    if (!response.ok || !json || typeof json !== "object") {
+      return { success: false, error: extractApiMessage(json ?? text, `Budget service returned ${response.status}.`) };
+    }
+
+    const budget = toDailyBudget(json as Record<string, unknown>);
+    if (!budget) {
+      return { success: false, error: "The budget service did not report a daily cap." };
+    }
+    return { success: true, budget };
+  } catch (error) {
+    console.error("[fetchBulkEmailBudgetAction] Exception:", error);
+    return { success: false, error: extractApiMessage(error, "Could not load the daily relay budget.") };
+  }
+}
+
 export async function fetchBulkEmailCampaignStatusAction(campaignId: string): Promise<BulkEmailStatusResult> {
   const parsed = campaignIdSchema.safeParse(campaignId);
   if (!parsed.success) {
@@ -332,6 +381,8 @@ export async function fetchBulkEmailCampaignStatusAction(campaignId: string): Pr
       };
     }
 
+    // The status webhook carries only campaign and recipient state; the daily budget comes from
+    // `fetchBulkEmailBudgetAction`.
     return { success: true, status: json as BulkEmailCampaignStatus };
   } catch (error) {
     console.error("[fetchBulkEmailCampaignStatusAction] Exception:", error);
