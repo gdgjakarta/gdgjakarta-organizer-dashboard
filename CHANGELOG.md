@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.82] - 2026-11-30
+
+### Added
+- **Daily Cap Surfacing for Bulk Campaigns (`/dashboard/email-manager`)**: A campaign larger than one daily budget freezes at exactly 9,000 sent while the queue worker intentionally skips its runs, which used to look like a stalled "Sending" spinner.
+  - Campaigns now show an amber **Daily cap reached** badge instead of the spinner, with a "Daily relay budget (rolling 24h)" meter and an alert naming the resume time and how many more daily budgets the queue needs.
+  - The campaign list mirrors the badge and resume time, and adds a shared relay budget meter in its footer.
+
+### Improved
+- **Relay Budget Endpoint**: The rolling 24h relay usage is served by a dedicated, lightweight n8n `Bulk Email Budget` workflow that reads only the send log, keeping the per-campaign status endpoint fast and memory-safe.
+- **Honest Failure States**: When the budget read fails, the progress panel still renders and says the budget is unavailable instead of silently reverting to a frozen progress bar.
+
+---
+
 ## [1.0.81] - 2026-11-29
 
 ### Added

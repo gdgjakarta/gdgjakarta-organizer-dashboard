@@ -16,10 +16,33 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.82",
+    releaseDate: "2026-11-30",
+    title: "Bulk Email Daily Cap Clarity",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Bulk campaigns now show an amber Daily cap reached badge instead of a spinning Sending state when the 9,000 per 24 hours relay budget is exhausted, with a live relay budget meter and an alert naming when sending resumes.",
+      },
+      {
+        category: "Added",
+        text: "The campaign list shows the same daily cap badge and resume time, plus a shared relay budget meter in its footer, so organizers can see the limit at a glance.",
+      },
+      {
+        category: "Improved",
+        text: "Rolling 24 hour relay usage is served by a dedicated lightweight endpoint that reads only the send log, keeping campaign progress fast and memory-safe.",
+      },
+      {
+        category: "Improved",
+        text: "If the budget reading is unavailable the progress panel still renders and says so, instead of silently looking like a frozen progress bar.",
+      },
+    ],
+  },
+  {
     version: "1.0.81",
     releaseDate: "2026-11-29",
     title: "No-Event Email Blasts & Campaign Progress",
-    badge: "Latest",
     items: [
       {
         category: "Added",
