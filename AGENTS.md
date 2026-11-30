@@ -9,6 +9,7 @@ For in-depth architectural patterns, Bevy API session spoofing specifications, r
 - [4. Code Style & Preferences](file:///Users/fachridantm/Library/CloudStorage/OneDrive-uinjkt.ac.id/IdeaProjects/gdgjakarta-organizer-dashboard/ai-guidelines/4-code-style-preferences.md)
 - [5. Networking & Bevy API Session Spoofing](file:///Users/fachridantm/Library/CloudStorage/OneDrive-uinjkt.ac.id/IdeaProjects/gdgjakarta-organizer-dashboard/ai-guidelines/5-networking-and-bevy-api.md)
 - [6. Repository & Data Layer Architecture](file:///Users/fachridantm/Library/CloudStorage/OneDrive-uinjkt.ac.id/IdeaProjects/gdgjakarta-organizer-dashboard/ai-guidelines/6-repository-and-data-layer.md)
+- [7. Brand Messaging & Naming](file:///Users/fachridantm/IdeaProjects/gdgjakarta-organizer-dashboard/ai-guidelines/brand-messaging.md)
 
 Feature Guidelines:
 - [Authentication](file:///Users/fachridantm/Library/CloudStorage/OneDrive-uinjkt.ac.id/IdeaProjects/gdgjakarta-organizer-dashboard/ai-guidelines/feature/authentication.md) | [Events](file:///Users/fachridantm/Library/CloudStorage/OneDrive-uinjkt.ac.id/IdeaProjects/gdgjakarta-organizer-dashboard/ai-guidelines/feature/events.md) | [Attendees](file:///Users/fachridantm/Library/CloudStorage/OneDrive-uinjkt.ac.id/IdeaProjects/gdgjakarta-organizer-dashboard/ai-guidelines/feature/attendees.md) | [QR Scanner](file:///Users/fachridantm/Library/CloudStorage/OneDrive-uinjkt.ac.id/IdeaProjects/gdgjakarta-organizer-dashboard/ai-guidelines/feature/scanner.md) | [Members](file:///Users/fachridantm/Library/CloudStorage/OneDrive-uinjkt.ac.id/IdeaProjects/gdgjakarta-organizer-dashboard/ai-guidelines/feature/members.md) | [Profile](file:///Users/fachridantm/Library/CloudStorage/OneDrive-uinjkt.ac.id/IdeaProjects/gdgjakarta-organizer-dashboard/ai-guidelines/feature/profile.md) | [Tickets](file:///Users/fachridantm/Library/CloudStorage/OneDrive-uinjkt.ac.id/IdeaProjects/gdgjakarta-organizer-dashboard/ai-guidelines/feature/tickets.md) | [Printers](file:///Users/fachridantm/IdeaProjects/gdgjakarta-organizer-dashboard/ai-guidelines/feature/printers.md)
@@ -41,6 +42,17 @@ Member/user dashboard:
 This repository uses the shadcn `radix-nova` style. The shadcn CLI reports `base: "radix"`, which refers to Radix UI. Always inspect the local components in `src/components/ui/` because individual wrappers may use different primitives.
 
 - **Domain Usage Standard**: `gdgjakarta.com` is the primary production web application domain for all application routes, event pages, speaker handbooks, and email link targets. `gdgjakarta.org` is strictly reserved for Short.io URL shortening redirects (and verified email sender addresses); never construct deep application links using `gdgjakarta.org`. See `.agents/rules/domain-usage.md`.
+
+## Brand messaging & naming
+
+Applies to every surface this repo renders or sends (public pages, SEO metadata, dashboard UI, email templates, sponsor documents, PDFs, certificates, social copy). Full notes: [7. Brand Messaging & Naming](file:///Users/fachridantm/IdeaProjects/gdgjakarta-organizer-dashboard/ai-guidelines/brand-messaging.md).
+
+- **Umbrella program is plural**: `Google Developer Groups` / `Google Developer Groups (GDG)`. GDGs are local communities for developers to connect and learn together — an inclusive, global program open to anyone interested in tech.
+- **A single chapter is singular**: `Google Developer Group [CITY]` or `GDG [CITY]` (identifier = the city, e.g. `GDG New York`). This chapter is `Google Developer Group Jakarta`, `Google Developer Group (GDG) Jakarta`, or `GDG Jakarta`.
+- **Never** write `Google Developer Groups Jakarta`, `Google Developers Group`, or `Google Developer Groups (GDG) Jakarta` as the chapter name — "Group", not "Groups", and no extra "s" on Developer.
+- **No doubled acronym**: write `**GDG Jakarta** (Google Developer Group Jakarta)`, not `(Google Developer Group (GDG) Jakarta)`.
+- **Organizer titles**: `Google Developer Group Organizer` or `GDG Organizer`. Never `GDG Lead` / `Google Developer Group Lead` (legacy `gdg_lead` role keys still map to the `GDG Organizer` label in `src/components/role-badge.tsx`).
+- **Audit before shipping**: `rg -in "google developers? groups? jakarta|gdg lead|developer group lead" --glob '!node_modules' --glob '!.next' --glob '!.open-next' --glob '!.wrangler' .`
 
 <!-- BEGIN:nextjs-agent-rules -->
 

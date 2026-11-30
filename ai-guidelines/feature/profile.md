@@ -9,7 +9,7 @@ This guide outlines user profile presentation, chapter configuration, preference
 The Profile view (`src/app/(main)/dashboard/profile/page.tsx`) organizes user data into focused sections:
 
 1. **User Identity**: Avatar, display name, verified Google email, and user ID.
-2. **Community Association**: Active chapter badge (Google Developer Group Jakarta), official title/role, and Core Team status.
+2. **Community Association**: Active chapter badge (Google Developer Group (GDG) Jakarta), official title/role, and Core Team status.
 3. **Application Preferences**: Theme preset selection (Tangerine, Brutalist, Soft Pop), dark mode toggle, and layout density settings.
 4. **Session Management**: Session revocation, cache clearing, and secure logout.
 
