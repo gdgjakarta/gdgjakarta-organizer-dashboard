@@ -15,6 +15,7 @@ import {
   subscribePrintStations,
   upsertPrintStation,
 } from "@/lib/firestore/client";
+import { normalizeRegistrationDoc } from "@/lib/firestore/normalization";
 import type { FirestoreRegistration } from "@/lib/firestore/types";
 import { buildDeterministicCheckInJobId, enqueueCheckInBadgeIfEnabled } from "@/lib/printers/checkin-auto-print";
 import { fetchPrintWorkerHealth, type PrintWorkerHealth, printViaWorker } from "@/lib/printers/local-worker";
@@ -52,6 +53,18 @@ const MAX_CONSECUTIVE_CLAIM_ERRORS = 5;
 
 function newRandomDeviceId(): string {
   return `stn_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/**
+ * `checked_in_at` may be an ISO string (dashboard writes) or a Firestore Timestamp (n8n / external sync writes).
+ * Convert both to epoch milliseconds so the live check-in watcher can compare them safely.
+ */
+function checkedInAtMs(value: unknown): number {
+  if (typeof value === "string") return new Date(value).getTime();
+  if (value && typeof (value as { toMillis?: unknown }).toMillis === "function") {
+    return (value as { toMillis: () => number }).toMillis();
+  }
+  return 0;
 }
 
 /**
@@ -723,7 +736,7 @@ export function usePrintStation(options: UsePrintStationOptions): PrintStationSt
     const RECENT_CHECKIN_WINDOW_MS = 2 * 60 * 1000;
     const MAX_LIVE_BURST = 10;
     const watcherStartedAt = Date.now();
-    const seenCheckedInIds = new Set<string>();
+    const seenCheckInAt = new Map<string, number>();
     let initialSnapshotDone = false;
 
     const q = selectedEventId
@@ -741,7 +754,8 @@ export function usePrintStation(options: UsePrintStationOptions): PrintStationSt
         // never replays historical check-ins as brand-new "added" events.
         if (!initialSnapshotDone) {
           for (const docSnap of snap.docs) {
-            seenCheckedInIds.add(docSnap.id);
+            const reg = normalizeRegistrationDoc(docSnap.data() as Record<string, unknown>, docSnap.id);
+            seenCheckInAt.set(docSnap.id, checkedInAtMs(reg.checked_in_at));
           }
           if (!snap.metadata.fromCache) {
             initialSnapshotDone = true;
@@ -752,12 +766,13 @@ export function usePrintStation(options: UsePrintStationOptions): PrintStationSt
         const newlyCheckedIn: FirestoreRegistration[] = [];
         for (const change of snap.docChanges()) {
           if (change.type === "added" || change.type === "modified") {
-            const reg = { id: change.doc.id, ...(change.doc.data() as Omit<FirestoreRegistration, "id">) };
-            if (!reg.is_checked_in || seenCheckedInIds.has(reg.id)) continue;
-            seenCheckedInIds.add(reg.id);
+            const reg = normalizeRegistrationDoc(change.doc.data() as Record<string, unknown>, change.doc.id);
+            const checkedInMs = checkedInAtMs(reg.checked_in_at);
+            const previousMs = seenCheckInAt.get(reg.id) ?? 0;
+            seenCheckInAt.set(reg.id, checkedInMs);
+            if (!reg.is_checked_in || checkedInMs <= previousMs) continue;
 
             // Only auto-print genuinely recent check-ins (prevents Bevy sync or reconnects from reprinting old attendees).
-            const checkedInMs = reg.checked_in_at ? new Date(reg.checked_in_at).getTime() : 0;
             if (
               !checkedInMs ||
               Number.isNaN(checkedInMs) ||
@@ -767,7 +782,7 @@ export function usePrintStation(options: UsePrintStationOptions): PrintStationSt
             }
             newlyCheckedIn.push(reg);
           } else if (change.type === "removed") {
-            seenCheckedInIds.delete(change.doc.id);
+            seenCheckInAt.delete(change.doc.id);
           }
         }
 
