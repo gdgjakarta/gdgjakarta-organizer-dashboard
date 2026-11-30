@@ -284,7 +284,7 @@ export function ConfigurePrinterTemplateDataDialog({
                 <Input
                   value={sampleData.company || ""}
                   onChange={(e) => onSampleDataChange({ company: e.target.value })}
-                  placeholder="e.g. Google Developers Group"
+                  placeholder="e.g. Google Developer Group Jakarta"
                   className="h-8 text-xs"
                 />
               </div>

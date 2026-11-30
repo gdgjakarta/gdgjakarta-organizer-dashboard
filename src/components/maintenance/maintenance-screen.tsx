@@ -109,7 +109,7 @@ export function MaintenanceScreen({ config, onRefresh }: MaintenanceScreenProps)
           <GdgLogo size={42} className="h-7 w-auto" />
           <div className="flex flex-col">
             <span className="font-semibold text-foreground text-sm tracking-tight sm:text-base">
-              Google Developer Groups
+              Google Developer Group
             </span>
             <span className="font-medium text-muted-foreground text-xs">Jakarta</span>
           </div>

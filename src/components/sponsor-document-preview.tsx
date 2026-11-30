@@ -13,7 +13,7 @@ interface SponsorDocumentPreviewProps {
 }
 
 const DEFAULT_TEMPLATES: SponsorDocumentTemplatesConfig = {
-  org_name: "Google Developer Group Jakarta",
+  org_name: "Google Developer Group (GDG) Jakarta",
   org_address: "Jl. Rawa Belong 2C no. 3A, Palmerah, Jakarta Barat, DKI Jakarta, 11480",
   org_email: "info@gdgjakarta.org",
   org_phone: "+628559996648",

@@ -4,7 +4,7 @@ import { CertificateLookupForm } from "./_components/certificate-lookup-form";
 
 export const metadata: Metadata = {
   title: "Verify Certificate | GDG Jakarta",
-  description: "Verify the authenticity of official Google Developer Group Jakarta event certificates.",
+  description: "Verify the authenticity of official Google Developer Group (GDG) Jakarta event certificates.",
 };
 
 export default function CertificatesIndexPage() {

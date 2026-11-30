@@ -30,7 +30,7 @@ export function formatRoleTitle(role?: string | null, fallback = "Member"): stri
   // Known canonical mappings
   if (lower === "organizer") return "Organizer";
   if (lower === "gdg_organizer" || lower === "gdg-organizer" || lower === "gdg organizer") return "GDG Organizer";
-  if (lower === "gdg_lead" || lower === "gdg-lead" || lower === "gdg lead") return "GDG Lead";
+  if (lower === "gdg_lead" || lower === "gdg-lead" || lower === "gdg lead") return "GDG Organizer";
   if (
     lower === "gdg_co_organizer" ||
     lower === "gdg-co-organizer" ||

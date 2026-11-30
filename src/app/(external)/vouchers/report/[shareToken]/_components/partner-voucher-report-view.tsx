@@ -477,7 +477,7 @@ export function PartnerVoucherReportView({ shareToken }: PartnerVoucherReportVie
         <div className="space-y-1">
           <p className="font-semibold text-foreground">Privacy Protection Notice</p>
           <p>
-            To uphold Google Developer Groups Jakarta attendee privacy standards and comply with international privacy
+            To uphold Google Developer Group (GDG) Jakarta attendee privacy standards and comply with international privacy
             regulations, individual email addresses, full surnames, and phone numbers are cryptographically masked prior
             to browser transmission. If you require further attendee auditing, please contact the GDG Jakarta organizing
             team.

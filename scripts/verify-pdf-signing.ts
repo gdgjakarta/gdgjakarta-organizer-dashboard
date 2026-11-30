@@ -25,7 +25,7 @@ function createTestP12(passphrase: string): Buffer {
   cert.validity.notAfter = validTo;
   const attrs = [
     { name: "commonName", value: "GDG Jakarta Test Signer" },
-    { name: "organizationName", value: "Google Developer Group Jakarta" },
+    { name: "organizationName", value: "Google Developer Group (GDG) Jakarta" },
     { name: "countryName", value: "ID" },
   ];
   cert.setSubject(attrs);

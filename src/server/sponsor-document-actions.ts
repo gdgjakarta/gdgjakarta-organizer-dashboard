@@ -38,7 +38,7 @@ function getSponsorDocTypeLabel(docType: SponsorDocumentType): string {
 
 export async function getDefaultSponsorDocumentTemplatesConfig(): Promise<SponsorDocumentTemplatesConfig> {
   return {
-    org_name: "Google Developer Group Jakarta",
+    org_name: "Google Developer Group (GDG) Jakarta",
     org_address: "Jl. Rawa Belong 2C no. 3A, Palmerah, Jakarta Barat, DKI Jakarta, 11480",
     org_email: "info@gdgjakarta.org",
     org_phone: "+628559996648",
@@ -849,7 +849,7 @@ export async function sendSponsorDocumentEmailAction(
           <!-- Header -->
           <tr>
             <td style="padding:28px 32px;background:linear-gradient(135deg,#1a73e8 0%,#0d47a1 100%);color:#ffffff;">
-              <div style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:0.9;">Google Developer Group Jakarta</div>
+              <div style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:0.9;">Google Developer Group (GDG) Jakarta</div>
               <h1 style="margin:8px 0 0 0;font-size:22px;font-weight:700;line-height:1.3;">${docTypeLabel}</h1>
               <p style="margin:4px 0 0 0;font-size:13px;opacity:0.85;">Document No: ${doc.doc_number}</p>
             </td>
@@ -862,7 +862,7 @@ export async function sendSponsorDocumentEmailAction(
                 ${
                   customMessage?.trim()
                     ? customMessage.trim().replace(/\n/g, "<br/>")
-                    : `Thank you for partnering with <strong>Google Developer Group Jakarta</strong>${doc.event_title ? ` for <strong>${doc.event_title}</strong>` : ""}. Please find your official <strong>${docTypeLabel}</strong> ready for review.`
+                    : `Thank you for partnering with <strong>Google Developer Group (GDG) Jakarta</strong>${doc.event_title ? ` for <strong>${doc.event_title}</strong>` : ""}. Please find your official <strong>${docTypeLabel}</strong> ready for review.`
                 }
               </p>
 
@@ -916,7 +916,7 @@ export async function sendSponsorDocumentEmailAction(
               <p style="margin:0;font-size:12px;color:#6b7280;line-height:1.5;">
                 Warm regards,<br/>
                 <strong>${doc.organizer_signer_name}</strong><br/>
-                ${doc.organizer_signer_title} — Google Developer Group Jakarta
+                ${doc.organizer_signer_title} — Google Developer Group (GDG) Jakarta
               </p>
             </td>
           </tr>

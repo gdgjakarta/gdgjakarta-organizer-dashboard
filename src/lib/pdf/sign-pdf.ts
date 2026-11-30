@@ -383,7 +383,7 @@ function appendCertificateAuditPage(params: {
     color: rgb(0.102, 0.451, 0.91),
   });
 
-  page.drawText("GOOGLE DEVELOPER GROUP JAKARTA", {
+  page.drawText("GOOGLE DEVELOPER GROUP (GDG) JAKARTA", {
     x: margin,
     y: pageH - 30,
     size: 9.5,
@@ -503,7 +503,7 @@ function appendCertificateAuditPage(params: {
         ]
       : [
           ["Protection Standard", "SHA-256 Integrity Seal (X.509 .p12 secret not configured)"],
-          ["Authority", "Google Developer Group Jakarta Dashboard"],
+          ["Authority", "Google Developer Group (GDG) Jakarta Dashboard"],
           ["Tamper Detection", "Verify exact PDF bytes against signed SHA-256 on gdgjakarta.com"],
           ["Original PDF SHA-256", originalSha256],
           ["Note", "Configure PDF_SIGNING_P12_BASE64 to embed PKCS#7 X.509 signatures."],
@@ -766,9 +766,9 @@ export async function signPartnerPdfBuffer(params: SignPartnerPdfParams): Promis
   const ecertMetadata: SigningCertificateMetadata | undefined =
     canSignWithP12 && parsedP12
       ? {
-          subject_cn: parsedP12.status.subjectCn || "Google Developer Group Jakarta",
+          subject_cn: parsedP12.status.subjectCn || "Google Developer Group (GDG) Jakarta",
           organization: parsedP12.status.organization,
-          issuer_cn: parsedP12.status.issuerCn || "Google Developer Group Jakarta",
+          issuer_cn: parsedP12.status.issuerCn || "Google Developer Group (GDG) Jakarta",
           serial_number: parsedP12.status.serialNumber || "",
           fingerprint_sha256: parsedP12.status.fingerprintSha256 || "",
           valid_from: parsedP12.status.validFrom || signedAtIso,
@@ -904,9 +904,9 @@ export async function signRawPdfBytesWithEnvP12(
     sha256,
     ecertStatus: "signed_p12",
     ecertMetadata: {
-      subject_cn: parsedP12.status.subjectCn || "Google Developer Group Jakarta",
+      subject_cn: parsedP12.status.subjectCn || "Google Developer Group (GDG) Jakarta",
       organization: parsedP12.status.organization,
-      issuer_cn: parsedP12.status.issuerCn || "Google Developer Group Jakarta",
+      issuer_cn: parsedP12.status.issuerCn || "Google Developer Group (GDG) Jakarta",
       serial_number: parsedP12.status.serialNumber || "",
       fingerprint_sha256: parsedP12.status.fingerprintSha256 || "",
       valid_from: parsedP12.status.validFrom || signedAtIso,

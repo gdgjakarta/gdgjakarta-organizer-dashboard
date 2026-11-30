@@ -66,7 +66,7 @@ export function AccountChapterTab({ user, member }: AccountChapterTabProps) {
                 <GdgLogo size={40} className="h-6 w-auto" />
               </div>
               <div>
-                <CardTitle className="text-lg">Google Developer Group Jakarta</CardTitle>
+                <CardTitle className="text-lg">Google Developer Group (GDG) Jakarta</CardTitle>
                 <CardDescription>Official Google Developer Community Chapter in Indonesia</CardDescription>
               </div>
             </div>
@@ -81,7 +81,7 @@ export function AccountChapterTab({ user, member }: AccountChapterTabProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-muted-foreground text-sm leading-relaxed">
-            Google Developer Groups (GDG) Jakarta is an open community for developers interested in Google's developer
+            Google Developer Group (GDG) Jakarta is an open community for developers interested in Google's developer
             technology from Android, Flutter, Cloud, AI/ML to Web technologies. We host conferences, workshops,
             codelabs, and community meetups.
           </p>

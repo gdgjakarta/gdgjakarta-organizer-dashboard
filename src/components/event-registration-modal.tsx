@@ -2962,7 +2962,7 @@ export function EventRegistrationModal({
               <h3 className="font-semibold text-foreground text-xl tracking-tight">Join GDG Jakarta to Register</h3>
               <p className="mt-1.5 max-w-md text-muted-foreground text-sm leading-relaxed">
                 To attend <span className="font-medium text-foreground">&quot;{event.title}&quot;</span>, you need to be
-                a registered member of our Google Developer Groups Jakarta chapter. Sign in with Google to join our
+                a registered member of our Google Developer Group (GDG) Jakarta chapter. Sign in with Google to join our
                 community before registering.
               </p>
 

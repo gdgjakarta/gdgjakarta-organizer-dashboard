@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!cert) {
     return {
       title: "Certificate Verification | GDG Jakarta",
-      description: "Verify official Google Developer Group Jakarta event certificates.",
+      description: "Verify official Google Developer Group (GDG) Jakarta event certificates.",
     };
   }
 

@@ -91,7 +91,7 @@ export function PublicSignedDocumentVerifier({ document: doc }: PublicSignedDocu
               <div className="flex flex-wrap items-center gap-2">
                 <Badge className="bg-white/15 text-white hover:bg-white/20 border-white/25 text-[11px] gap-1">
                   <ShieldCheck className="h-3.5 w-3.5" />
-                  Verified by Google Developer Group Jakarta
+                  Verified by Google Developer Group (GDG) Jakarta
                 </Badge>
                 <Badge className="bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/25 border-emerald-300/30 text-[11px]">
                   {doc.ecert_status === "signed_p12" ? "X.509 PKCS#7 Certified" : "SHA-256 Tamper-Evident"}

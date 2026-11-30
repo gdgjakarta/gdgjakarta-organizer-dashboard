@@ -539,7 +539,7 @@ export const DEFAULT_FEATURED_EVENT_CONTENT: FeaturedEventContent = {
   badge: "Flagship Gathering",
   title: "DevFest Jakarta 2026",
   description:
-    "Join Google Developer Groups Jakarta for the largest annual community developer conference in Indonesia, featuring keynotes, hands-on workshops, and tech breakouts.",
+    "Join Google Developer Group (GDG) Jakarta for the largest annual community developer conference in Indonesia, featuring keynotes, hands-on workshops, and tech breakouts.",
   dateString: "Saturday, Nov 14, 2026 • 09:00 WIB",
   location: "Auditorium Google Indonesia, Jakarta",
   ctaText: "RSVP & Get Tickets",
@@ -574,7 +574,7 @@ export const DEFAULT_PAYMENT_POLICY_CONTENT: PaymentPolicyContent = {
       id: "section-1",
       order: 1,
       title: "Introduction",
-      body: "Google Developer Groups (GDG) Jakarta is a community-driven group aimed at learning, sharing, and connecting around Google technologies and developer tools. While many of our community gatherings, study jams, and meetups are free of charge, certain flagship conferences or specialized workshops may require a nominal commitment fee or ticket payment. This policy document explains our standards, payment mechanisms, merchandise terms, and verification procedures to ensure attendee safety and transparency.",
+      body: "Google Developer Group (GDG) Jakarta is a community-driven group aimed at learning, sharing, and connecting around Google technologies and developer tools. While many of our community gatherings, study jams, and meetups are free of charge, certain flagship conferences or specialized workshops may require a nominal commitment fee or ticket payment. This policy document explains our standards, payment mechanisms, merchandise terms, and verification procedures to ensure attendee safety and transparency.",
       bullets: [],
       isActive: true,
     },

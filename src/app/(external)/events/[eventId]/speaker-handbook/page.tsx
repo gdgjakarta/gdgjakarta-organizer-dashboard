@@ -175,7 +175,7 @@ export default async function SpeakerHandbookPage({ params, searchParams }: Page
               className="inline-block h-auto w-28 opacity-90"
             />
             <p className="text-muted-foreground text-xs">
-              Google Developer Group Jakarta &bull; Empowering developers across Indonesia
+              Google Developer Group (GDG) Jakarta &bull; Empowering developers across Indonesia
             </p>
           </div>
         </div>

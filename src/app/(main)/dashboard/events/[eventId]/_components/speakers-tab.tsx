@@ -1502,7 +1502,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
             </div>
             <div class="footer">
               <img src="https://assets.gdgjakarta.org/gdg-jakarta/gdg-sign-bubble-transparent.png" style="width: 110px; display: inline-block; margin-bottom: 6px;" alt="GDG Jakarta" />
-              <div>Google Developer Group Jakarta &bull; Empowering developers across Indonesia</div>
+              <div>Google Developer Group (GDG) Jakarta &bull; Empowering developers across Indonesia</div>
             </div>
           </div>
         </body>

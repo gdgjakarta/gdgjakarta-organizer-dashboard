@@ -84,7 +84,7 @@ export function PartnershipDevfest() {
 
             <p className="text-foreground/80 text-sm sm:text-base leading-relaxed">
               {devfest.description ||
-                "Our marquee annual developer conference organized by Google Developer Groups Jakarta."}
+                "Our marquee annual developer conference organized by Google Developer Group (GDG) Jakarta."}
             </p>
 
             {/* Dynamic Highlights */}

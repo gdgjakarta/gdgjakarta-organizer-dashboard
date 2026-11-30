@@ -22,14 +22,14 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "GDG Jakarta | Google Developer Groups Community Chapter",
   description:
-    "Connect, learn, and grow with the Google Developer Groups Jakarta community. Discover meetups, tech workshops, hackathons, and speaker sessions in Jakarta.",
+    "Connect, learn, and grow with the Google Developer Group (GDG) Jakarta community. Discover meetups, tech workshops, hackathons, and speaker sessions in Jakarta.",
   alternates: {
     canonical: "/",
   },
   openGraph: {
     title: "GDG Jakarta | Google Developer Groups Community Chapter",
     description:
-      "Connect, learn, and grow with the Google Developer Groups Jakarta community. Discover meetups, tech workshops, hackathons, and speaker sessions in Jakarta.",
+      "Connect, learn, and grow with the Google Developer Group (GDG) Jakarta community. Discover meetups, tech workshops, hackathons, and speaker sessions in Jakarta.",
     url: "/",
     siteName: APP_CONFIG.name,
     type: "website",
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "GDG Jakarta | Google Developer Groups Community Chapter",
     description:
-      "Connect, learn, and grow with the Google Developer Groups Jakarta community. Discover meetups, tech workshops, hackathons, and speaker sessions in Jakarta.",
+      "Connect, learn, and grow with the Google Developer Group (GDG) Jakarta community. Discover meetups, tech workshops, hackathons, and speaker sessions in Jakarta.",
     images: ["/og-image.jpg"],
   },
 };

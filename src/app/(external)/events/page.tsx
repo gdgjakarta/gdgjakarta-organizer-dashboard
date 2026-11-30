@@ -12,14 +12,14 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Events Directory",
   description:
-    "Discover upcoming and past Google Developer Groups Jakarta meetups, hackathons, DevFests, hands-on codelabs, and community gatherings.",
+    "Discover upcoming and past Google Developer Group (GDG) Jakarta meetups, hackathons, DevFests, hands-on codelabs, and community gatherings.",
   alternates: {
     canonical: "/events",
   },
   openGraph: {
     title: "Events Directory | GDG Jakarta",
     description:
-      "Discover upcoming and past Google Developer Groups Jakarta meetups, hackathons, DevFests, hands-on codelabs, and community gatherings.",
+      "Discover upcoming and past Google Developer Group (GDG) Jakarta meetups, hackathons, DevFests, hands-on codelabs, and community gatherings.",
     url: "/events",
     siteName: APP_CONFIG.name,
     type: "website",
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Events Directory | GDG Jakarta",
     description:
-      "Discover upcoming and past Google Developer Groups Jakarta meetups, hackathons, DevFests, hands-on codelabs, and community gatherings.",
+      "Discover upcoming and past Google Developer Group (GDG) Jakarta meetups, hackathons, DevFests, hands-on codelabs, and community gatherings.",
   },
 };
 

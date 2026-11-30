@@ -200,7 +200,7 @@ export function CommunityHero({ liveStats }: CommunityHeroProps = {}) {
 
             {/* Subtitle */}
             <p className="mt-6 max-w-xl text-left text-muted-foreground text-[14px] leading-relaxed">
-              Google Developer Groups (GDG) Jakarta is the premier hub for developers, creators, and engineers in
+              Google Developer Group (GDG) Jakarta is the premier hub for developers, creators, and engineers in
               Indonesia to learn Google technologies, build groundbreaking software, and connect directly with industry
               experts.
             </p>

@@ -245,7 +245,7 @@ export const defaultHtmlTemplate = `<!DOCTYPE html>
         <div class="start">
           <p>We are excited to share an update regarding <strong>[[EventName]]</strong>!</p>
           
-          <p>Thank you for being an active part of our Google Developer Groups Jakarta community. We have lined up insightful sessions and engaging activities designed to help you connect, learn, and grow.</p>
+          <p>Thank you for being an active part of our Google Developer Group (GDG) Jakarta community. We have lined up insightful sessions and engaging activities designed to help you connect, learn, and grow.</p>
 
           <!-- Important Notes Checklist -->
           <div class="checklist-box">
@@ -458,7 +458,7 @@ export const speakerInvitationHtmlTemplate = `<!DOCTYPE html>
         </div>
         
         <div class="start">
-          <p>On behalf of Google Developer Groups (GDG) Jakarta, we are excited to invite you as a <strong>[[PresenterRole]]</strong> at <strong>[[EventName]]</strong>!</p>
+          <p>On behalf of Google Developer Group (GDG) Jakarta, we are excited to invite you as a <strong>[[PresenterRole]]</strong> at <strong>[[EventName]]</strong>!</p>
           
           <p>Our community of engineers, builders, and tech enthusiasts in Jakarta is eager to learn from your expertise, real-world experience, and technical leadership.</p>
 

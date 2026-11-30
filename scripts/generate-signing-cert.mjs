@@ -44,8 +44,8 @@ function main() {
   cert.validity.notAfter = validTo;
 
   const attrs = [
-    { name: "commonName", value: "Google Developer Group Jakarta" },
-    { name: "organizationName", value: "Google Developer Group Jakarta" },
+    { name: "commonName", value: "Google Developer Group (GDG) Jakarta" },
+    { name: "organizationName", value: "Google Developer Group (GDG) Jakarta" },
     { name: "organizationalUnitName", value: "Partnership & Sponsorship" },
     { name: "localityName", value: "Jakarta" },
     { name: "stateOrProvinceName", value: "DKI Jakarta" },

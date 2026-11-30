@@ -63,7 +63,7 @@ export default function PrivacyPolicyPage() {
             Introduction
           </h2>
           <p>
-            Welcome to the <strong>Google Developer Groups (GDG) Jakarta Organizer & Community Dashboard</strong>{" "}
+            Welcome to the <strong>Google Developer Group (GDG) Jakarta Organizer & Community Dashboard</strong>{" "}
             (&quot;we&quot;, &quot;our&quot;, or &quot;us&quot;). GDG Jakarta is an independent, community-driven
             developer group for tech professionals, enthusiasts, and students in Jakarta, Indonesia who are interested
             in Google's developer technologies.

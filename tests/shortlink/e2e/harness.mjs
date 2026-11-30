@@ -809,7 +809,7 @@ function createHarnessState() {
       if (userOverrides) {
         authState.user = { ...authState.user, ...userOverrides };
       } else if (role === "executive") {
-        authState.user = { id: "exec-e2e-001", name: "GDG Lead Organizer", email: "lead@gdgjakarta.com" };
+        authState.user = { id: "exec-e2e-001", name: "GDG Organizer", email: "lead@gdgjakarta.com" };
       } else if (role === "organizer") {
         authState.user = { id: "org-e2e-001", name: "GDG Organizer", email: "organizer@gdgjakarta.com" };
       } else if (role === "member") {

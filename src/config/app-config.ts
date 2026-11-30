@@ -20,7 +20,7 @@ export const APP_CONFIG = {
     keywords: [
       "GDG Jakarta",
       "Google Developer Groups",
-      "Google Developer Groups Jakarta",
+      "Google Developer Group (GDG) Jakarta",
       "Tech Community Jakarta",
       "Developer Community Indonesia",
       "Tech Events Jakarta",

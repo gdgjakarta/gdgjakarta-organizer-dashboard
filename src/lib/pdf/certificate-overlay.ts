@@ -529,7 +529,7 @@ export async function renderBuiltInCertificatePdf(params: {
   for (const dot of dots) {
     page.drawCircle({ x: dot.x, y: 484, size: 2.8, color: dot.color });
   }
-  drawCentered("GOOGLE DEVELOPER GROUP JAKARTA", 464, 9.5, fontSemiBold, cInkMuted);
+  drawCentered("GOOGLE DEVELOPER GROUP (GDG) JAKARTA", 464, 9.5, fontSemiBold, cInkMuted);
   page.drawLine({ start: { x: 332, y: 452 }, end: { x: 388, y: 452 }, thickness: 0.75, color: cQrBorder });
 
   // C. Title Hierarchy
@@ -584,7 +584,7 @@ export async function renderBuiltInCertificatePdf(params: {
 
   // Left Column: Signer Block & Metadata
   const signerName = toWinAnsiSafe(params.signerName?.trim() || "GDG Jakarta Organizer Team");
-  const signerTitle = toWinAnsiSafe(params.signerTitle?.trim() || "Google Developer Group Jakarta");
+  const signerTitle = toWinAnsiSafe(params.signerTitle?.trim() || "Google Developer Group (GDG) Jakarta");
   page.drawLine({ start: { x: 56, y: 124 }, end: { x: 244, y: 124 }, thickness: 0.75, color: cBorderRule });
   page.drawText(signerName, { x: 56, y: 107, size: 11, font: fontBold, color: cInkPrimary });
   page.drawText(signerTitle, { x: 56, y: 93, size: 9.5, font: fontRegular, color: cInkMuted });

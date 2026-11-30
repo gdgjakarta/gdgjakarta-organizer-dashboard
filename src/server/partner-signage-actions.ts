@@ -454,7 +454,7 @@ export async function sendPartnerSignedDocumentEmailAction(input: {
 
     const introParagraph = input.customMessage?.trim()
       ? sanitizeEmailNoteHtml(input.customMessage.trim())
-      : `Please find the countersigned PDF copy of <strong>${safeDocTitle}</strong> from <strong>Google Developer Group Jakarta</strong>${doc.event_title ? ` regarding <strong>${escapeHtml(doc.event_title)}</strong>` : ""}. The document is cryptographically protected and ready for download via the direct link below.`;
+      : `Please find the countersigned PDF copy of <strong>${safeDocTitle}</strong> from <strong>Google Developer Group (GDG) Jakarta</strong>${doc.event_title ? ` regarding <strong>${escapeHtml(doc.event_title)}</strong>` : ""}. The document is cryptographically protected and ready for download via the direct link below.`;
 
     const htmlBody = `<!DOCTYPE html>
 <html>
@@ -470,7 +470,7 @@ export async function sendPartnerSignedDocumentEmailAction(input: {
         <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;box-shadow:0 4px 12px rgba(0,0,0,0.04);">
           <tr>
             <td style="padding:28px 32px;background:linear-gradient(135deg,#1a73e8 0%,#0d47a1 100%);color:#ffffff;">
-              <div style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:0.9;">Google Developer Group Jakarta</div>
+              <div style="font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:0.9;">Google Developer Group (GDG) Jakarta</div>
               <h1 style="margin:8px 0 0 0;font-size:21px;font-weight:700;line-height:1.3;">Signed Partnership Document</h1>
               <p style="margin:4px 0 0 0;font-size:13px;opacity:0.9;">${safeDocTitle}</p>
             </td>
@@ -546,7 +546,7 @@ export async function sendPartnerSignedDocumentEmailAction(input: {
               <p style="margin:0;font-size:12px;color:#6b7280;line-height:1.5;">
                 Warm regards,<br/>
                 <strong>${safeSignerName}</strong><br/>
-                ${safeSignerTitle} — Google Developer Group Jakarta
+                ${safeSignerTitle} — Google Developer Group (GDG) Jakarta
               </p>
             </td>
           </tr>

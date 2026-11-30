@@ -64,16 +64,16 @@ export async function generateMetadata({ params }: PublicEventDetailPageProps): 
 
   return {
     title: `${event.title} | GDG Jakarta`,
-    description: event.description_short ?? "Join us for this exciting Google Developer Groups Jakarta event!",
+    description: event.description_short ?? "Join us for this exciting Google Developer Group (GDG) Jakarta event!",
     openGraph: {
       title: event.title,
-      description: event.description_short ?? "Join us for this exciting Google Developer Groups Jakarta event!",
+      description: event.description_short ?? "Join us for this exciting Google Developer Group (GDG) Jakarta event!",
       images: ogImages.length > 0 ? ogImages : undefined,
     },
     twitter: {
       card: "summary_large_image",
       title: event.title,
-      description: event.description_short ?? "Join us for this exciting Google Developer Groups Jakarta event!",
+      description: event.description_short ?? "Join us for this exciting Google Developer Group (GDG) Jakarta event!",
       images: thumbnailImageUrl ? [thumbnailImageUrl] : undefined,
     },
   };
