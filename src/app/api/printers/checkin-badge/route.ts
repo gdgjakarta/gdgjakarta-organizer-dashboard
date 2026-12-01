@@ -46,6 +46,9 @@ const bodySchema = z.object({
   registration_id: z.string().min(1).optional(),
   attendee_id: z.union([z.string(), z.number()]).optional(),
   ticket_id: z.string().optional(),
+  /** Signed-in organizer who performed the check-in; shown as "Triggered by" on the print queue. */
+  organizer_name: z.string().optional(),
+  organizer_email: z.string().optional(),
   /** Manual reprint: skip the auto-print / enabled guards. */
   force: z.boolean().optional(),
   /** Render and return the job payload without writing it (verification only, prints nothing). */
@@ -191,7 +194,11 @@ export async function POST(req: NextRequest) {
         ? (eventDoc?.custom_questions as CustomQuestion[])
         : undefined,
       attendeeIdOverride: parsed.attendee_id ?? null,
-      triggeredBy: { name: "Check-in (Bevy sync)", email: "n8n@gdgjakarta.org" },
+      // The app sends the organizer who scanned the attendee, so the queue shows a real person rather than the sync.
+      triggeredBy: {
+        name: parsed.organizer_name?.trim() || "Check-in (KawalEvent App)",
+        email: parsed.organizer_email?.trim() || undefined,
+      },
     });
 
     const job = {
