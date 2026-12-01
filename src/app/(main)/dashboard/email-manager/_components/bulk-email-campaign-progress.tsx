@@ -2,7 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { AlertTriangle, CheckCircle2, Clock, Loader2, Mail, PauseCircle, RefreshCw, Send, Unlink } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  Mail,
+  PauseCircle,
+  RefreshCw,
+  RotateCcw,
+  Send,
+  Unlink,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -27,6 +38,7 @@ import {
   type BulkEmailCampaignStatus,
   fetchBulkEmailBudgetAction,
   fetchBulkEmailCampaignStatusAction,
+  retryBulkEmailCampaignAction,
   unbindBulkEmailCampaignEventAction,
 } from "../_actions/bulk-email-status";
 import {
@@ -94,6 +106,10 @@ export function BulkEmailCampaignProgress({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isUnbinding, setIsUnbinding] = useState(false);
   const [confirmUnbindOpen, setConfirmUnbindOpen] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [confirmRetryOpen, setConfirmRetryOpen] = useState(false);
+  // Stops the 30s poll once a campaign settles, and restarts it when a retry pushes it back to `queued`.
+  const [isPolling, setIsPolling] = useState(true);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -133,6 +149,7 @@ export function BulkEmailCampaignProgress({
   );
 
   useEffect(() => {
+    if (!isPolling) return;
     let cancelled = false;
 
     const tick = async () => {
@@ -140,6 +157,8 @@ export function BulkEmailCampaignProgress({
       if (cancelled) return;
       if (next && ACTIVE_STATUSES.has(next.status)) {
         timerRef.current = setTimeout(tick, POLL_INTERVAL_MS);
+      } else {
+        setIsPolling(false);
       }
     };
 
@@ -149,7 +168,7 @@ export function BulkEmailCampaignProgress({
       cancelled = true;
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [load]);
+  }, [load, isPolling]);
 
   const handleUnbindEvent = useCallback(async () => {
     setIsUnbinding(true);
@@ -169,6 +188,29 @@ export function BulkEmailCampaignProgress({
     });
     onEventUnbound?.();
   }, [campaignId, onEventUnbound]);
+
+  const handleRetryFailed = useCallback(async () => {
+    setIsRetrying(true);
+    const res = await retryBulkEmailCampaignAction(campaignId);
+    setIsRetrying(false);
+
+    if (!res.success) {
+      toast.error("Could not queue the retry", { description: res.error });
+      return;
+    }
+
+    setConfirmRetryOpen(false);
+    setIsPolling(true);
+    // Optimistic: the poll below confirms it, but this hides the button immediately so a second
+    // click cannot race the queue reset and get a 409 toast.
+    setCampaign((prev) =>
+      prev ? { ...prev, failed: 0, queued: prev.queued + prev.failed, status: "queued", completedAt: null } : prev,
+    );
+    toast.success("Retry queued", {
+      description:
+        "Failed recipients are pending again. The worker resends them over its next runs, inside the daily relay budget.",
+    });
+  }, [campaignId]);
 
   if (isLoading && !campaign) {
     return (
@@ -237,6 +279,8 @@ export function BulkEmailCampaignProgress({
   const percent = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
   const budgetPercent = dailyBudgetUsedPercent(budget);
   const budgetsNeeded = dailyBudgetsRemaining(campaign.queued, budget);
+  // The retry webhook only accepts a completed campaign; a stuck/frozen queue keeps its failures visible instead.
+  const canRetryFailed = campaign.status === "completed" && campaign.failed > 0;
 
   let footerNote: string | null = null;
   if (campaign.completedAt) {
@@ -424,6 +468,19 @@ export function BulkEmailCampaignProgress({
             ) : (
               <span>No event bound</span>
             )}
+            {canRetryFailed ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1 px-2 text-xs"
+                onClick={() => setConfirmRetryOpen(true)}
+                disabled={isRetrying || isUnbinding}
+              >
+                {isRetrying ? <Loader2 className="size-3 animate-spin" /> : <RotateCcw className="size-3" />}
+                Retry failed ({campaign.failed.toLocaleString()})
+              </Button>
+            ) : null}
           </span>
           <span>{footerNote}</span>
         </div>
@@ -458,6 +515,45 @@ export function BulkEmailCampaignProgress({
             <Button type="button" disabled={isUnbinding} onClick={() => void handleUnbindEvent()}>
               {isUnbinding ? <Loader2 className="size-3.5 animate-spin" /> : <Unlink className="size-3.5" />}
               Detach event
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={confirmRetryOpen} onOpenChange={(next) => !isRetrying && setConfirmRetryOpen(next)}>
+        <AlertDialogContent className="data-[size=default]:max-w-md sm:max-w-lg data-[size=default]:sm:max-w-lg">
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              <RotateCcw />
+            </AlertDialogMedia>
+            <AlertDialogTitle>
+              Retry {campaign.failed.toLocaleString()} failed recipient{campaign.failed === 1 ? "" : "s"}?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2.5 pt-1 text-left text-sm">
+              <span className="block text-foreground">
+                Every failed row goes back to pending and the campaign returns to the queue.
+              </span>
+              <span className="block text-muted-foreground text-xs leading-relaxed">
+                Nobody who already received this email is sent it again. The throttled worker resends the retried rows
+                in its next runs — about 10 at a time, every 15 minutes, inside the 9,000 per 24-hour relay budget — so
+                a large backlog takes a while to clear.
+              </span>
+              {budget && isDailyCapReached(budget) ? (
+                <span className="block rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-amber-800 text-xs leading-relaxed dark:text-amber-300">
+                  The daily relay budget is already used, so sending starts once
+                  {budget.nextBudgetReleaseAt
+                    ? ` about ${formatTimestamp(budget.nextBudgetReleaseAt)}`
+                    : " the 24-hour window frees up"}
+                  . The retry itself is still recorded now.
+                </span>
+              ) : null}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <AlertDialogCancel disabled={isRetrying}>Cancel</AlertDialogCancel>
+            <Button type="button" disabled={isRetrying} onClick={() => void handleRetryFailed()}>
+              {isRetrying ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" />}
+              Retry failed
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

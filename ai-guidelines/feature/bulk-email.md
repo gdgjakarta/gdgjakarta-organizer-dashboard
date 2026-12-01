@@ -163,7 +163,11 @@ transactional and counted against the reserve.
   Keep heavy per-campaign reads and the small cross-campaign log read in separate workflows.
 - Retry is `Bulk Email Retry` (`tuRrdRjIChsbEVRS`, `/api/bulk-email-retry`). It resets failed recipients to
   `pending` and the campaign to `queued`, then refuses (409) anything that is not `completed`. It sends nothing
-  itself — the throttled worker does the sending under the daily cap.
+  itself — the throttled worker does the sending under the daily cap. The dashboard button is **Retry failed (n)**
+  in the progress panel footer, next to Detach event: it calls `retryBulkEmailCampaignAction`, only renders while
+  `status === "completed" && failed > 0`, asks for confirmation, and hides itself optimistically after success
+  (also restarting the 30s poll via the `isPolling` state, since the campaign is `queued` again). The campaign list
+  has no equivalent button: its `Bulk Email Campaigns` summary endpoint carries no failed count.
 - Event unbinding is `Bulk Email Unbind Event` (`wX1GaADd7lBgGpwo`, `/api/bulk-email-unbind-event`, POST
   `{ campaignId }`). It clears `event_id` on the campaign row and returns 404 for an unknown campaign. Content and
   queue state are untouched: only the `[[EventId]]` token renders empty for recipients not yet sent, because the
