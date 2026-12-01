@@ -736,8 +736,13 @@ export function usePrintStation(options: UsePrintStationOptions): PrintStationSt
   // the QR scanner, the Registrants table, or the Bevy/n8n sync always reaches the print queue.
   // Per-event `printer_config` (template, paper size, `auto_print_on_checkin`, `enabled: false`) is still honoured by
   // `enqueueCheckInBadgeIfEnabled`, which resolves the config from the registration's own `event_id`.
+  //
+  // Runs on EVERY tab that has the station on, not only the leader tab: a stale tab from an older bundle can hold the
+  // leader lease, which silently disabled the watcher after a deploy. Duplicate enqueues are impossible because the job
+  // id is deterministic and created inside a transaction. `userEmail` gates the listener until auth is restored, so the
+  // first snapshot is never rejected by Firestore rules.
   React.useEffect(() => {
-    if (!isStationRunning || !isLeaderTab) return;
+    if (!isStationRunning || !userEmail) return;
 
     const RECENT_CHECKIN_WINDOW_MS = 2 * 60 * 1000;
     const MAX_LIVE_BURST = 10;
@@ -808,6 +813,14 @@ export function usePrintStation(options: UsePrintStationOptions): PrintStationSt
           void enqueueCheckInBadgeIfEnabled({
             eventId: String(reg.event_id),
             registration: reg,
+          }).then((res) => {
+            if (res.enqueued) {
+              console.info(`[Print Station] Queued badge ${res.jobId} for ${reg.member_name || reg.id}.`);
+            } else {
+              console.warn(
+                `[Print Station] Badge not queued for ${reg.member_name || reg.id}: ${res.error || "auto-print disabled"}.`,
+              );
+            }
           });
         }
       },
@@ -817,7 +830,7 @@ export function usePrintStation(options: UsePrintStationOptions): PrintStationSt
     );
 
     return () => unsubscribe();
-  }, [isStationRunning, isLeaderTab]);
+  }, [isStationRunning, userEmail]);
 
   // Sweep: fail jobs whose laptop stopped answering mid-print, and drop long-dead laptops from the list.
   React.useEffect(() => {
