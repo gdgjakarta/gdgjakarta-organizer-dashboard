@@ -16,10 +16,45 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.84",
+    releaseDate: "2026-12-01",
+    title: "Retry Failed Emails & Server-Side Badge Printing",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "The bulk campaign progress panel now has a Retry failed button next to Detach event, offered only for a completed campaign with failed recipients, with a confirmation dialog explaining exactly what gets resent.",
+      },
+      {
+        category: "Added",
+        text: "Retried recipients return to pending and the throttled worker resends them about 10 at a time every 15 minutes inside the 9,000 per 24 hours relay budget, so nobody who already received the campaign is emailed twice.",
+      },
+      {
+        category: "Added",
+        text: "Check-in badges can now be enqueued by a server webhook, so n8n can print even when no dashboard tab is open on the print station.",
+      },
+      {
+        category: "Improved",
+        text: "The campaign panel restarts its 30 second polling after a retry, since the campaign returns to the queue, and stops the timer once the campaign settles.",
+      },
+      {
+        category: "Fixed",
+        text: "The print station check-in watcher watches every event again, so check-ins on events other than the template preview event reach the print queue.",
+      },
+      {
+        category: "Fixed",
+        text: "The watcher runs on every tab with the station enabled instead of only the leader tab, so a stale tab after a deploy can no longer silently drop badges.",
+      },
+      {
+        category: "Fixed",
+        text: "The server webhook creates print jobs with a create-only precondition, so browser and server enqueues of the same check-in cannot duplicate a label or republish an already claimed job.",
+      },
+    ],
+  },
+  {
     version: "1.0.83",
     releaseDate: "2026-11-30",
     title: "Brand Naming & Print Station Check-In Fixes",
-    badge: "Latest",
     items: [
       {
         category: "Added",

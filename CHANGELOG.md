@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.84] - 2026-12-01
+
+### Added
+- **Retry Failed Recipients (`/dashboard/email-manager`)**: The campaign progress panel now offers a **Retry failed (n)** action next to *Detach event*.
+  - It is shown only for a `completed` campaign with failed recipients, which is the only state the retry endpoint accepts (anything else returns `409`), and it asks for confirmation first.
+  - The confirmation states what happens: failed rows return to `pending`, nobody who already received the campaign is emailed twice, and the throttled worker resends them about 10 at a time every 15 minutes inside the 9,000 per 24-hour relay budget — naming the resume time when that budget is already spent.
+- **Server-Side Check-In Badge Webhook (`POST /api/printers/checkin-badge`)**: Badges can now be enqueued without an open dashboard tab, so n8n can print when no browser is on the print station.
+  - Resolves the registration by `registration_id`, `attendee_id`, or `ticket_id`, renders the badge through the shared `lib/printers/badge-job.ts` builders so server and browser badges are identical, and writes the same deterministic `print_jobs` document the browser watcher uses.
+  - Authenticated with the `PRINT_WEBHOOK_SECRET` shared secret (falling back to `N8N_WEBHOOK_API_KEY`), and supports `dry_run` to inspect the payload without writing.
+
+### Improved
+- **Campaign Polling After Retry**: The progress panel restarts its 30-second polling after a retry, since the campaign returns to `queued`, and stops it once the campaign settles instead of holding an idle timer.
+
+### Fixed
+- **Print Station Watcher Coverage**: The real-time check-in watcher watches every event again instead of only the event selected for template preview, so a check-in on any other event reaches the print queue.
+- **Watcher Survives Deploys**: The watcher runs on every tab with the station enabled rather than only the tab holding the leader lease, so a stale tab from an older bundle can no longer disable it and silently drop badges. It is now gated on the authenticated organizer and logs enqueue results.
+- **No Duplicate or Republished Badge Jobs**: The server webhook creates the print job with a create-only precondition, so a browser and a server enqueue of the same check-in can no longer duplicate a label or republish a job the print station had already claimed.
+
+---
+
 ## [1.0.83] - 2026-11-30
 
 ### Added
