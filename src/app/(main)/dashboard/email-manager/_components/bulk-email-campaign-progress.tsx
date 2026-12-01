@@ -268,7 +268,10 @@ export function BulkEmailCampaignProgress({
   if (!campaign) return null;
 
   const isActive = ACTIVE_STATUSES.has(campaign.status);
-  const isPaused = Boolean(campaign.pausedUntil) && isActive;
+  // `paused_until` is only written by the worker and is never cleared, so a retried campaign would
+  // otherwise keep claiming a quota pause that expired days ago.
+  const pauseExpiresAt = campaign.pausedUntil ? new Date(campaign.pausedUntil).getTime() : 0;
+  const isPaused = isActive && pauseExpiresAt > Date.now();
   const dailyCapReached = isActive && isDailyCapReached(budget);
   const badge = statusBadge(campaign.status, dailyCapReached);
   const BadgeIcon = badge.icon;

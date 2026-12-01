@@ -168,6 +168,17 @@ transactional and counted against the reserve.
   `status === "completed" && failed > 0`, asks for confirmation, and hides itself optimistically after success
   (also restarting the 30s poll via the `isPolling` state, since the campaign is `queued` again). The campaign list
   has no equivalent button: its `Bulk Email Campaigns` summary endpoint carries no failed count.
+  - **`completed_at` must be `null`, never `""`.** Data Tables validate column types, so writing an empty string
+    into the `date` column failed the run with `DataTableValidationError: value '' does not match column type
+    'date'`. `Queue Campaign Again` maps `completed_at: "={{ null }}"` and also clears `last_error` so the retried
+    run does not keep yesterday's quota message.
+  - **`Reset Failed Recipients` has `alwaysOutputData`.** When zero rows match (a retry of a campaign that has no
+    failures left, or a second click after the reset already ran), the update node emits no items and the chain
+    silently stops before `Queue Campaign Again`, leaving the campaign `completed` with pending rows. The setting
+    keeps that branch alive.
+  - **`paused_until` is never cleared by the worker**, so the dashboard only treats a pause as active while the
+    timestamp is still in the future (`pauseExpiresAt > Date.now()`) in both the progress panel and the campaign
+    list. A stale pause otherwise reads as an active quota pause forever.
 - Event unbinding is `Bulk Email Unbind Event` (`wX1GaADd7lBgGpwo`, `/api/bulk-email-unbind-event`, POST
   `{ campaignId }`). It clears `event_id` on the campaign row and returns 404 for an unknown campaign. Content and
   queue state are untouched: only the `[[EventId]]` token renders empty for recipients not yet sent, because the

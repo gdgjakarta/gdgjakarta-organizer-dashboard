@@ -172,7 +172,8 @@ export function BulkEmailCampaignList() {
           const dailyCapReached = isActiveCampaign && isDailyCapReached(budget);
           const badge = statusBadge(c.status, dailyCapReached);
           const BadgeIcon = badge.icon;
-          const isPaused = Boolean(c.pausedUntil) && isActiveCampaign;
+          const isPaused =
+            isActiveCampaign && Boolean(c.pausedUntil) && new Date(c.pausedUntil as string).getTime() > Date.now();
 
           let pauseNote: string | null = null;
           if (dailyCapReached) {
