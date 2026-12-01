@@ -11,6 +11,7 @@ import {
 } from "@/lib/printers/badge-job";
 import type { PrinterConfig } from "@/lib/printers/types";
 import {
+  createFirestoreDocAsService,
   getFirestoreDocAsService,
   queryFirestoreDocsAsService,
   type ServiceQueryFilter,
@@ -208,7 +209,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, enqueued: false, jobId, reason: "already queued" });
     }
 
-    await setFirestoreDocAsService("print_jobs", jobId, job, token);
+    // Conditional create: if the browser watcher enqueued the same deterministic id a millisecond earlier, we must not
+    // overwrite a job the print station may already be printing. `force` is the only intentional overwrite.
+    const created = parsed.force
+      ? await setFirestoreDocAsService("print_jobs", jobId, job, token).then(() => true)
+      : await createFirestoreDocAsService("print_jobs", jobId, job, token);
+
+    if (!created) {
+      return NextResponse.json({ ok: true, enqueued: false, jobId, reason: "already queued" });
+    }
     return NextResponse.json({ ok: true, enqueued: true, jobId });
   } catch (err) {
     console.error("[Check-In Badge Webhook] error:", err);

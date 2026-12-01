@@ -147,7 +147,48 @@ export async function queryFirestoreDocsAsService(
   return docs;
 }
 
-/** Creates or fully replaces a document (no update mask). */
+function getDocumentName(collectionName: string, docId: string): string {
+  return `projects/${getFirebaseProjectId()}/databases/(default)/documents/${collectionName}/${encodeURIComponent(docId)}`;
+}
+
+/**
+ * Creates a document only if it does not already exist, using a `currentDocument.exists: false` precondition.
+ *
+ * This is what keeps the server webhook and the browser watcher from double-enqueuing: both derive the same job id,
+ * and a plain upsert would let the loser clobber a job the print station had already claimed.
+ *
+ * @returns `false` when the document already exists (someone else won the race).
+ */
+export async function createFirestoreDocAsService(
+  collectionName: string,
+  docId: string,
+  data: Record<string, unknown>,
+  token: string,
+): Promise<boolean> {
+  const res = await fetch(`${getFirestoreBaseUrl()}:commit?key=${getFirebaseApiKey()}`, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({
+      writes: [
+        {
+          update: { name: getDocumentName(collectionName, docId), fields: encodeFields(data) },
+          currentDocument: { exists: false },
+        },
+      ],
+    }),
+    signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(8_000) : undefined,
+  });
+  if (res.ok) return true;
+
+  const body = await res.text();
+  // The precondition failing is surfaced as ALREADY_EXISTS/FAILED_PRECONDITION depending on the path.
+  if (res.status === 409 || /ALREADY_EXISTS|FAILED_PRECONDITION|already exists/i.test(body)) {
+    return false;
+  }
+  throw new Error(`Firestore create ${collectionName}/${docId} failed (${res.status}): ${body}`);
+}
+
+/** Creates or fully replaces a document (no update mask). Only use this when an overwrite is intended. */
 export async function setFirestoreDocAsService(
   collectionName: string,
   docId: string,
