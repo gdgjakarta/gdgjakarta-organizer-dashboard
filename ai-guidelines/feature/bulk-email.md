@@ -33,7 +33,10 @@ Helpers: `exceedsSingleSendLimit(n)` and `requiresBulkEmailApi(n)`.
 
 - `sendEmailWebhookAction` → n8n `Send Email API` (`zVX1KbeOSai9ceum`).
 - `sendQuickEmail` (`src/app/(main)/dashboard/email-manager/_actions/send-quick-email.ts`) renders event tokens
-  once and sends to a single recipient.
+  once and sends to a single recipient. `eventId` is **optional** here — a quick email does not need a bound event,
+  because the single path never reads event data: missing `[[EventName]]` / `[[EventDate]]` placeholders fall back to
+  "GDG Jakarta Event" / "DATE TBD", and the confirm dialog labels an unbound send "No event bound". Keep the field
+  optional (`z.string().optional().default("")`); requiring it blocks the composer's "No event" mode.
 
 ### Send Bulk Email API (queued, many recipients)
 

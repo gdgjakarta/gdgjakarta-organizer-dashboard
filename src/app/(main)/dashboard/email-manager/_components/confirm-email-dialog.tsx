@@ -221,9 +221,7 @@ export function ConfirmEmailDialog({
           <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
             <div className="flex items-start justify-between gap-2">
               <span className="text-muted-foreground text-xs">Target Event:</span>
-              <span className="font-semibold text-foreground text-right text-xs">
-                {eventTitle ?? "GDG Jakarta Event"}
-              </span>
+              <span className="font-semibold text-foreground text-right text-xs">{eventTitle ?? "No event bound"}</span>
             </div>
 
             {/* Recipient Details */}

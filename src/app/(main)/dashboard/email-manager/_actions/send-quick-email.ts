@@ -24,7 +24,9 @@ const eventDetailsSchema = z
   .optional();
 
 const quickEmailTemplateShape = {
-  eventId: z.string().min(1, "Target event is required"),
+  // A single quick email does not need an event: the composer supports "No event", where the
+  // template's own [[EventName]] placeholder (or the "GDG Jakarta Event" fallback) is used instead.
+  eventId: z.string().optional().default(""),
   eventTitle: z.string().optional(),
   subject: z.string().min(1, "Subject is required"),
   headerUrl: z.string().optional(),
