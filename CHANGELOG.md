@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.86] - 2026-12-02
+
+### Improved
+- **Shortlink 404 Not Found Page (`gdgjakarta.org`)**: Redesigned the edge worker's 404 page to align with `gdgjakarta.com` while staying 100% self-contained with strict CSP.
+  - Replaced the placeholder icon with the official 4-color GDG bracket logo across all shortlink edge templates.
+  - Added a light-themed layout with an ambient Google 4-color glow over a dot-grid backdrop, an oversized `404` hero featuring the requested slug badge, primary/secondary CTAs (**Visit GDG Jakarta**, **Explore Events**), and a 4-card **Popular destinations** grid linking to `https://gdgjakarta.com`.
+
+---
+
 ## [1.0.85] - 2026-12-02
 
 ### Added

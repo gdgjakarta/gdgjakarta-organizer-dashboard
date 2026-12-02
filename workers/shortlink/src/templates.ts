@@ -278,7 +278,7 @@ function buildPageShell(params: { title: string; body: string; headExtra?: strin
 
 const NOT_FOUND_STYLES = `
   :root {
-    color-scheme: light dark;
+    color-scheme: light;
     --bg: #ffffff;
     --bg-subtle: #f8fafc;
     --surface: #ffffff;
@@ -299,30 +299,6 @@ const NOT_FOUND_STYLES = `
     --btn-secondary-hover: #f8fafc;
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
     --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.07);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #09090b;
-      --bg-subtle: #111114;
-      --surface: #141418;
-      --surface-hover: #1c1c22;
-      --border: #27272a;
-      --border-strong: #3f3f46;
-      --text: #fafafa;
-      --text-muted: #a1a1aa;
-      --text-subtle: #71717a;
-      --ghost-404: rgba(250, 250, 250, 0.06);
-      --badge-bg: rgba(20, 20, 24, 0.9);
-      --dot-grid: rgba(255, 255, 255, 0.06);
-      --glow-opacity: 0.22;
-      --btn-primary-bg: #fafafa;
-      --btn-primary-hover: #e4e4e7;
-      --btn-primary-text: #09090b;
-      --btn-secondary-bg: #141418;
-      --btn-secondary-hover: #1c1c22;
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
-    }
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -356,25 +332,10 @@ const NOT_FOUND_STYLES = `
     text-decoration: none;
     color: var(--text);
   }
-  .brand-text {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
   .brand-name {
     font-weight: 700;
     font-size: 15px;
     letter-spacing: -0.02em;
-  }
-  .domain-chip {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 11px;
-    color: var(--text-subtle);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    padding: 2px 8px;
-    border-radius: 999px;
   }
   .top-action {
     display: inline-flex;
@@ -643,12 +604,6 @@ const NOT_FOUND_STYLES = `
   .ic-red { color: #dc2626; background: rgba(234, 67, 53, 0.12); border-color: rgba(234, 67, 53, 0.24); }
   .ic-amber { color: #d97706; background: rgba(249, 171, 0, 0.14); border-color: rgba(249, 171, 0, 0.28); }
   .ic-green { color: #16a34a; background: rgba(52, 168, 83, 0.12); border-color: rgba(52, 168, 83, 0.24); }
-  @media (prefers-color-scheme: dark) {
-    .ic-blue { color: #60a5fa; }
-    .ic-red { color: #f87171; }
-    .ic-amber { color: #fbbf24; }
-    .ic-green { color: #4ade80; }
-  }
   .dest-arrow {
     color: var(--text-subtle);
     transition: transform 0.16s ease, color 0.16s ease;
@@ -703,10 +658,7 @@ export function renderNotFoundPage(pathname: string): Response {
   <header class="topbar">
     <a class="brand-link" href="https://gdgjakarta.com">
       ${GDG_LOGO_SVG}
-      <span class="brand-text">
-        <span class="brand-name">GDG Jakarta</span>
-        <span class="domain-chip">gdgjakarta.org</span>
-      </span>
+      <span class="brand-name">GDG Jakarta</span>
     </a>
     <a class="top-action" href="https://gdgjakarta.com">
       <span>gdgjakarta.com</span>

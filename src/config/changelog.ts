@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.86",
+    releaseDate: "2026-12-02",
+    title: "Shortlink 404 Page Redesign",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Redesigned the gdgjakarta.org shortlink 404 page with a clean light layout, ambient 4-color GDG styling, the requested slug badge, and a Popular destinations grid linking to gdgjakarta.com.",
+      },
+      {
+        category: "Improved",
+        text: "Replaced the placeholder icon in shortlink edge templates with the official 4-color GDG bracket logo while preserving strict self-contained CSP.",
+      },
+    ],
+  },
+  {
     version: "1.0.85",
     releaseDate: "2026-12-02",
     title: "Quick Email Without an Event",
-    badge: "Latest",
     items: [
       {
         category: "Added",
