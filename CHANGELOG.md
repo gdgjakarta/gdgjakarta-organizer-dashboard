@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.85] - 2026-12-02
+
+### Added
+- **Organizer Attribution on Check-In Badges (`POST /api/printers/checkin-badge`)**: Server-enqueued badges now record who performed the check-in instead of a generic `Check-in (Bevy sync)` in the "Triggered by" column.
+  - Accepts optional `organizer_name` / `organizer_email` and writes them as `triggered_by_*`; older app builds that omit the fields fall back to `Check-in (KawalEvent App)`.
+
+### Fixed
+- **Quick Email Without a Bound Event (`/dashboard/email-manager`)**: Sending a single quick email from the composer's **No event** mode failed with "Invalid quick email data: Target event is required" even though the form, the confirmation dialog, and the bulk path all already supported an unbound send.
+  - The single-recipient path now accepts an optional event, matching the bulk queue, because it never reads event data.
+  - The confirmation dialog now labels an unbound send **No event bound** instead of showing a placeholder event name.
+- **Expired Campaign Pauses (`/dashboard/email-manager`)**: The worker writes `paused_until` on a relay quota error and never clears it, so a campaign retried days later still rendered as *Paused by the SMTP daily quota*. A pause is now only treated as active while its timestamp is in the future, in both the progress panel and the campaign list.
+
+---
+
 ## [1.0.84] - 2026-12-01
 
 ### Added

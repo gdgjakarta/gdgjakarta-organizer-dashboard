@@ -16,10 +16,33 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.85",
+    releaseDate: "2026-12-02",
+    title: "Quick Email Without an Event",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Check-in badges enqueued by the server now record the organizer who performed the check-in instead of a generic sync label, falling back to Check-in (KawalEvent App) for older app builds.",
+      },
+      {
+        category: "Fixed",
+        text: "Sending a single quick email from the composer's No event mode no longer fails with Target event is required; the single-recipient path now accepts an optional event, matching the bulk queue.",
+      },
+      {
+        category: "Fixed",
+        text: "The send confirmation dialog now shows No event bound instead of a placeholder event name when no event is selected.",
+      },
+      {
+        category: "Fixed",
+        text: "A campaign retried days after a relay quota error no longer shows Paused by the SMTP daily quota; a pause only counts while its timestamp is still in the future.",
+      },
+    ],
+  },
+  {
     version: "1.0.84",
     releaseDate: "2026-12-01",
     title: "Retry Failed Emails & Server-Side Badge Printing",
-    badge: "Latest",
     items: [
       {
         category: "Added",
