@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { Shimmer } from "@/components/shimmer";
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -33,7 +34,10 @@ export function MailComponent({ mails, defaultLayout = [...DEFAULT_MAIL_LAYOUT] 
 
   if (!isMounted) {
     return (
-      <div className="flex size-full items-center justify-center text-muted-foreground text-sm">Loading mail...</div>
+      <div className="grid size-full grid-cols-1 gap-4 p-4 md:grid-cols-12" role="status" aria-busy="true" aria-label="Loading mail">
+        <Shimmer className="h-full min-h-64 md:col-span-4" />
+        <Shimmer className="h-full min-h-64 md:col-span-8" />
+      </div>
     );
   }
 

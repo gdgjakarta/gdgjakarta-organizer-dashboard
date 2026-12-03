@@ -29,6 +29,7 @@ import {
 import { toast } from "sonner";
 
 import { FloatingSaveBar } from "@/app/(main)/dashboard/_components/floating-save-bar";
+import { Shimmer } from "@/components/shimmer";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -939,9 +940,18 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
             </div>
           </div>
 
-          <pre className="max-h-[420px] overflow-auto rounded-lg border bg-zinc-950 p-3 font-mono text-[11px] text-zinc-100 leading-relaxed">
-            {logsLoading ? "Loading container logs..." : filteredLogs}
-          </pre>
+          {logsLoading ? (
+            <div className="space-y-2 rounded-lg border bg-zinc-950 p-3" role="status" aria-busy="true" aria-label="Loading container logs">
+              <Shimmer className="h-4 w-3/4 bg-zinc-800" />
+              <Shimmer className="h-4 w-full bg-zinc-800" />
+              <Shimmer className="h-4 w-5/6 bg-zinc-800" />
+              <Shimmer className="h-4 w-2/3 bg-zinc-800" />
+            </div>
+          ) : (
+            <pre className="max-h-[420px] overflow-auto rounded-lg border bg-zinc-950 p-3 font-mono text-[11px] text-zinc-100 leading-relaxed">
+              {filteredLogs}
+            </pre>
+          )}
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setLogsTarget(null)}>

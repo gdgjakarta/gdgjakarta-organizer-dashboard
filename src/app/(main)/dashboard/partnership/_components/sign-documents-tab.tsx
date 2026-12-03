@@ -40,6 +40,7 @@ import {
 import { toast } from "sonner";
 
 import type { PublishedEventOption } from "@/app/(main)/dashboard/featured-event/_actions/fetch-bevy-events";
+import { Shimmer } from "@/components/shimmer";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -101,12 +102,7 @@ import { type CreatedSignatureAsset, SignatureCreatorStudio } from "./signature-
 
 const DynamicPdfPlacementCanvas = dynamic(() => import("./pdf-placement-canvas").then((m) => m.PdfPlacementCanvas), {
   ssr: false,
-  loading: () => (
-    <div className="flex h-[460px] flex-col items-center justify-center gap-2 rounded-xl border border-border bg-muted/20 text-muted-foreground">
-      <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      <p className="text-xs">Loading PDF workspace...</p>
-    </div>
-  ),
+  loading: () => <Shimmer className="h-[460px] w-full rounded-xl" aria-label="Loading PDF workspace" />,
 });
 
 const MAX_PDF_UPLOAD_BYTES = 15 * 1024 * 1024;

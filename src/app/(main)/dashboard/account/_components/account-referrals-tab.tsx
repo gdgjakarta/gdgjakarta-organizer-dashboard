@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Shimmer } from "@/components/shimmer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -266,9 +267,10 @@ export function AccountReferralsTab({ user, member }: AccountReferralsTabProps) 
         </CardHeader>
         <CardContent>
           {loadingHistory && (
-            <div className="flex flex-col items-center justify-center space-y-2 py-8 text-muted-foreground">
-              <div className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              <p className="text-xs">Loading redemption history...</p>
+            <div className="space-y-2 py-2" role="status" aria-busy="true" aria-label="Loading redemption history">
+              <Shimmer className="h-12 w-full" />
+              <Shimmer className="h-12 w-full" />
+              <Shimmer className="h-12 w-full" />
             </div>
           )}
 

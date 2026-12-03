@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Shimmer } from "@/components/shimmer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -350,9 +351,15 @@ export function MediaView({ initialContent }: MediaViewProps) {
       {(() => {
         if (isLoading) {
           return (
-            <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border bg-card p-12 text-center">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <p className="mt-3 font-medium text-foreground text-sm">Loading files from Cloudflare R2...</p>
+            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4" role="status" aria-busy="true" aria-label="Loading files">
+              <Shimmer className="h-44 rounded-xl" />
+              <Shimmer className="h-44 rounded-xl" />
+              <Shimmer className="h-44 rounded-xl" />
+              <Shimmer className="h-44 rounded-xl" />
+              <Shimmer className="h-44 rounded-xl" />
+              <Shimmer className="h-44 rounded-xl" />
+              <Shimmer className="h-44 rounded-xl" />
+              <Shimmer className="h-44 rounded-xl" />
             </div>
           );
         }

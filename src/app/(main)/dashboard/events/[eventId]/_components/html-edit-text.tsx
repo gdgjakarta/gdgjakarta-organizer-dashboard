@@ -2,7 +2,24 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { Bold, Code, Eye, Italic, Link2, List, ListOrdered } from "lucide-react";
+import {
+  Bold,
+  Code,
+  Eye,
+  Heading1,
+  Heading2,
+  Heading3,
+  Italic,
+  Link2,
+  List,
+  ListOrdered,
+  Minus,
+  Pilcrow,
+  Quote,
+  RemoveFormatting,
+  Strikethrough,
+  Underline,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -14,6 +31,37 @@ interface HtmlEditTextProps {
   className?: string;
   minHeight?: string;
 }
+
+type ToolbarButtonDef = {
+  command: string;
+  arg?: string;
+  title: string;
+  label: string;
+  icon: typeof Bold;
+};
+
+const BLOCK_BUTTONS: ToolbarButtonDef[] = [
+  { command: "formatBlock", arg: "p", title: "Normal Paragraph (<p>)", label: "Paragraph", icon: Pilcrow },
+  { command: "formatBlock", arg: "h1", title: "Heading 1 (<h1>)", label: "Heading 1", icon: Heading1 },
+  { command: "formatBlock", arg: "h2", title: "Heading 2 (<h2>)", label: "Heading 2", icon: Heading2 },
+  { command: "formatBlock", arg: "h3", title: "Heading 3 (<h3>)", label: "Heading 3", icon: Heading3 },
+];
+
+const INLINE_BUTTONS: ToolbarButtonDef[] = [
+  { command: "bold", title: "Bold (<b> / <strong>)", label: "Bold", icon: Bold },
+  { command: "italic", title: "Italic (<i> / <em>)", label: "Italic", icon: Italic },
+  { command: "underline", title: "Underline (<u>)", label: "Underline", icon: Underline },
+  { command: "strikeThrough", title: "Strikethrough (<s>)", label: "Strikethrough", icon: Strikethrough },
+];
+
+const STRUCTURE_BUTTONS: ToolbarButtonDef[] = [
+  { command: "createLink", title: "Hyperlink (<a>)", label: "Hyperlink", icon: Link2 },
+  { command: "insertUnorderedList", title: "Bullet List (<ul><li>)", label: "Bullet List", icon: List },
+  { command: "insertOrderedList", title: "Numbered List (<ol><li>)", label: "Numbered List", icon: ListOrdered },
+  { command: "formatBlock", arg: "blockquote", title: "Quote (<blockquote>)", label: "Quote", icon: Quote },
+  { command: "insertHorizontalRule", title: "Divider (<hr />)", label: "Divider", icon: Minus },
+  { command: "removeFormat", title: "Clear Formatting", label: "Clear Formatting", icon: RemoveFormatting },
+];
 
 export function HtmlEditText({
   value,
@@ -40,7 +88,6 @@ export function HtmlEditText({
   const handleVisualInput = () => {
     if (editorRef.current) {
       const html = editorRef.current.innerHTML;
-      // Clean empty div/br artifacts
       const cleaned = html === "<br>" || html === "<p><br></p>" ? "" : html;
       onChange(cleaned);
     }
@@ -56,7 +103,6 @@ export function HtmlEditText({
 
   const executeCommand = (command: string, arg?: string) => {
     if (isCodeMode) {
-      // In Raw HTML Code mode, insert tags into textarea around selection
       const textarea = textareaRef.current;
       if (!textarea) return;
 
@@ -66,11 +112,22 @@ export function HtmlEditText({
 
       let replacement = "";
       switch (command) {
+        case "formatBlock": {
+          const tag = (arg || "p").toLowerCase();
+          replacement = `<${tag}>${selected || (tag === "blockquote" ? "Quote" : tag === "p" ? "Paragraph" : "Heading")}</${tag}>`;
+          break;
+        }
         case "bold":
           replacement = `<b>${selected || "bold text"}</b>`;
           break;
         case "italic":
           replacement = `<i>${selected || "italic text"}</i>`;
+          break;
+        case "underline":
+          replacement = `<u>${selected || "underlined text"}</u>`;
+          break;
+        case "strikeThrough":
+          replacement = `<s>${selected || "strikethrough text"}</s>`;
           break;
         case "createLink": {
           const url = window.prompt("Enter link URL:", "https://")?.trim();
@@ -84,6 +141,12 @@ export function HtmlEditText({
         case "insertOrderedList":
           replacement = `<ol>\n  <li>${selected || "Numbered item"}</li>\n</ol>`;
           break;
+        case "insertHorizontalRule":
+          replacement = "\n<hr />\n";
+          break;
+        case "removeFormat":
+          replacement = selected.replace(/<[^>]+>/g, "");
+          break;
         default:
           return;
       }
@@ -91,13 +154,11 @@ export function HtmlEditText({
       const nextVal = textarea.value.substring(0, start) + replacement + textarea.value.substring(end);
       onChange(nextVal);
 
-      // Re-focus textarea
       setTimeout(() => {
         textarea.focus();
         textarea.setSelectionRange(start + replacement.length, start + replacement.length);
       }, 0);
     } else {
-      // In Visual Mode, use document.execCommand
       if (!editorRef.current) return;
       editorRef.current.focus();
 
@@ -107,12 +168,37 @@ export function HtmlEditText({
           document.execCommand(command, false, url);
           handleVisualInput();
         }
+      } else if (command === "formatBlock") {
+        document.execCommand("formatBlock", false, `<${arg || "p"}>`);
+        handleVisualInput();
       } else {
         document.execCommand(command, false, arg);
         handleVisualInput();
       }
     }
   };
+
+  const renderToolbarGroup = (items: ToolbarButtonDef[]) =>
+    items.map((item) => {
+      const Icon = item.icon;
+      return (
+        <Button
+          key={`${item.command}-${item.arg ?? "default"}`}
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="size-7 text-muted-foreground hover:bg-muted hover:text-foreground"
+          title={item.title}
+          aria-label={item.label}
+          onMouseDown={(e) => {
+            if (!isCodeMode) e.preventDefault();
+          }}
+          onClick={() => executeCommand(item.command, item.arg)}
+        >
+          <Icon className="size-3.5" />
+        </Button>
+      );
+    });
 
   return (
     <div
@@ -123,68 +209,12 @@ export function HtmlEditText({
     >
       {/* Editor Formatting Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-1 border-border/70 border-b bg-muted/30 px-2 py-1">
-        <div className="flex items-center gap-0.5">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="size-7 text-muted-foreground hover:bg-muted hover:text-foreground"
-            title="Bold (<b> / <strong>)"
-            aria-label="Bold"
-            onClick={() => executeCommand("bold")}
-          >
-            <Bold className="size-3.5" />
-          </Button>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="size-7 text-muted-foreground hover:bg-muted hover:text-foreground"
-            title="Italic (<i> / <em>)"
-            aria-label="Italic"
-            onClick={() => executeCommand("italic")}
-          >
-            <Italic className="size-3.5" />
-          </Button>
-
+        <div className="flex flex-wrap items-center gap-0.5">
+          {renderToolbarGroup(BLOCK_BUTTONS)}
           <div className="mx-1 h-3.5 w-px bg-border/80" />
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="size-7 text-muted-foreground hover:bg-muted hover:text-foreground"
-            title="Hyperlink (<a>)"
-            aria-label="Hyperlink"
-            onClick={() => executeCommand("createLink")}
-          >
-            <Link2 className="size-3.5" />
-          </Button>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="size-7 text-muted-foreground hover:bg-muted hover:text-foreground"
-            title="Bullet List (<ul><li>)"
-            aria-label="Bullet List"
-            onClick={() => executeCommand("insertUnorderedList")}
-          >
-            <List className="size-3.5" />
-          </Button>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="size-7 text-muted-foreground hover:bg-muted hover:text-foreground"
-            title="Numbered List (<ol><li>)"
-            aria-label="Numbered List"
-            onClick={() => executeCommand("insertOrderedList")}
-          >
-            <ListOrdered className="size-3.5" />
-          </Button>
+          {renderToolbarGroup(INLINE_BUTTONS)}
+          <div className="mx-1 h-3.5 w-px bg-border/80" />
+          {renderToolbarGroup(STRUCTURE_BUTTONS)}
         </div>
 
         {/* Mode Toggle: Visual vs HTML Source */}
@@ -244,7 +274,9 @@ export function HtmlEditText({
             data-placeholder={placeholder}
             className={cn(
               "w-full cursor-text p-2.5 text-foreground text-xs leading-relaxed outline-none",
-              "[&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5",
+              "[&_a]:text-primary [&_a]:underline [&_blockquote]:my-1.5 [&_blockquote]:border-border [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-muted-foreground",
+              "[&_h1]:mt-2 [&_h1]:mb-1 [&_h1]:font-bold [&_h1]:text-lg [&_h2]:mt-2 [&_h2]:mb-1 [&_h2]:font-semibold [&_h2]:text-base [&_h3]:mt-1.5 [&_h3]:mb-0.5 [&_h3]:font-semibold [&_h3]:text-sm",
+              "[&_hr]:my-2 [&_hr]:border-border [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_s]:line-through [&_u]:underline [&_ul]:list-disc [&_ul]:pl-5",
               "empty:before:pointer-events-none empty:before:text-muted-foreground empty:before:content-[attr(data-placeholder)]",
               minHeight,
             )}
@@ -254,7 +286,7 @@ export function HtmlEditText({
 
       {/* Footer Info Bar */}
       <div className="flex items-center justify-between border-border/40 border-t bg-muted/20 px-2.5 py-1 text-[10px] text-muted-foreground">
-        <span>HTML format for email details (supports bold, italic, links, lists)</span>
+        <span>Rich HTML (supports headings, bold, italic, underline, strike, quote, links, lists)</span>
         <span className="font-mono">{isCodeMode ? "HTML Mode" : "Visual Mode"}</span>
       </div>
     </div>

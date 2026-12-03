@@ -19,6 +19,7 @@ import {
   VolumeX,
 } from "lucide-react";
 
+import { Shimmer } from "@/components/shimmer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getReferralLeaderboardAction, getReferralProgramSettingsAction } from "@/lib/firestore/actions";
@@ -280,15 +281,16 @@ export function ReferralPresentView({ initialEntries, initialSettings }: Referra
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-50 flex h-screen w-screen flex-col items-center justify-center bg-slate-950 font-sans text-white">
-        <div className="flex flex-col items-center gap-4">
-          <div className="flex size-16 items-center justify-center rounded-2xl border border-amber-500/30 bg-amber-500/10 shadow-lg shadow-amber-500/10 animate-pulse">
-            <Trophy className="size-8 text-amber-400" />
-          </div>
-          <div className="flex items-center gap-2 font-semibold text-slate-300 text-sm">
-            <RefreshCw className="size-4 animate-spin text-blue-400" />
-            <span>Loading GDG Jakarta Championship Stage...</span>
-          </div>
+      <div
+        className="fixed inset-0 z-50 flex h-screen w-screen flex-col items-center justify-center gap-8 bg-slate-950 p-8"
+        aria-busy="true"
+        aria-label="Loading Championship Stage"
+      >
+        <Shimmer className="h-10 w-80 bg-slate-800/80" />
+        <div className="grid w-full max-w-4xl grid-cols-3 items-end gap-6">
+          <Shimmer className="h-44 rounded-2xl bg-slate-800/80" />
+          <Shimmer className="h-56 rounded-2xl bg-slate-800/80" />
+          <Shimmer className="h-36 rounded-2xl bg-slate-800/80" />
         </div>
       </div>
     );

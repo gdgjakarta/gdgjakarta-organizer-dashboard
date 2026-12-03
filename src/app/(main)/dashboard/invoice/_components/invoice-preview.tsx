@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { Download, Printer } from "lucide-react";
 
+import { Shimmer } from "@/components/shimmer";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 
@@ -47,8 +48,8 @@ export function InvoicePreview({ invoice }: { invoice: InvoiceFormValues }) {
           className="@container/preview relative min-h-[calc(100svh-15rem)] flex-1 rounded-b-xl bg-stone-200 p-4 dark:bg-stone-800"
         >
           {paperLayout === null ? (
-            <div className="absolute inset-0 grid place-items-center text-muted-foreground text-sm">
-              Loading Preview
+            <div className="absolute inset-0 p-6" role="status" aria-busy="true" aria-label="Loading Preview">
+              <Shimmer className="h-full w-full rounded-lg" />
             </div>
           ) : null}
           <div

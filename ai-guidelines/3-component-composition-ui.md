@@ -94,4 +94,5 @@ Dashboard cards and data grids should collapse cleanly on mobile viewports:
 3. **Semantic HTML**:
    - Use `<nav>`, `<aside>`, `<main>`, `<header>`, `<footer>`, `<section>`, and `<article>` tags appropriately.
 4. **State Coverage**:
-   - Always supply appropriate **Loading Skeletons** (`Skeleton`), **Empty States** (`Empty`), **Error Alerts** (`Alert`, `AlertDescription`), and **Disabled States**.
+   - Always supply layout-matched **Shimmer Loading Skeletons** (`<Shimmer />` from `@/components/shimmer` or `<Skeleton />` from `@/components/ui/skeleton`, which inherits the global `.shimmer-wave` animation via `[data-slot="skeleton"]` in `src/app/globals.css`) with `aria-busy="true"` for every page (`loading.tsx`), tab, card, table, list, modal body, and media placeholder loading state. Never use centered spinners or plain `"Loading..."` text for content/container loading states; reserve inline spinners exclusively for user-triggered button/action states.
+   - Always supply appropriate **Empty States** (`Empty`), **Error Alerts** (`Alert`, `AlertDescription`), and **Disabled States**.

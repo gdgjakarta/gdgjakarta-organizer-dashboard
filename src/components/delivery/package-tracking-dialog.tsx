@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Shimmer } from "@/components/shimmer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -277,14 +278,10 @@ export function PackageTrackingDialog({
 
           {/* Loading State */}
           {isPending && !trackingData && (
-            <div className="flex flex-col items-center justify-center py-12 text-center space-y-3">
-              <div className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <Loader2 className="size-6 animate-spin" />
-              </div>
-              <div className="space-y-1">
-                <p className="font-medium text-sm">Connecting to Courier...</p>
-                <p className="text-xs text-muted-foreground">Fetching official tracking history via CekResi API</p>
-              </div>
+            <div className="space-y-3 py-4" role="status" aria-busy="true" aria-label="Loading courier tracking">
+              <Shimmer className="h-16 w-full rounded-xl" />
+              <Shimmer className="h-14 w-full rounded-xl" />
+              <Shimmer className="h-14 w-full rounded-xl" />
             </div>
           )}
 

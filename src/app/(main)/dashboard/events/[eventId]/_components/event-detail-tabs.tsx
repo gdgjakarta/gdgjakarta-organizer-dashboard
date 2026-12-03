@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   Award,
   Building2,
   Calendar,
+  ClipboardList,
   CreditCard,
   FileSpreadsheet,
   Layers,
@@ -45,6 +46,7 @@ import { CertificatesTab } from "./certificates-tab";
 import { CustomFormTab } from "./custom-form-tab";
 import { EmailTemplatesTab } from "./email-templates-tab";
 import { EventPrinterTab } from "./event-printer-tab";
+import { EventReportTab } from "./event-report-tab";
 import { HighlightsMediaTab } from "./highlights-media-tab";
 import { MerchandiseDeliveryTab } from "./merchandise-delivery-tab";
 import { MerchandiseTab } from "./merchandise-tab";
@@ -57,6 +59,42 @@ import { SponsorsTab } from "./sponsors-tab";
 import { StreamAccessTab } from "./stream-access-tab";
 import { TicketsTab } from "./tickets-tab";
 import { VouchersTab } from "./vouchers-tab";
+
+const TAB_TO_HASH: Record<string, string> = {
+  registrants: "registrants",
+  agenda: "agenda",
+  "breakout-sessions": "breakout-sessions",
+  "ots-merch": "ots-merch",
+  form: "custom-form",
+  tickets: "tickets",
+  speakers: "speakers",
+  sponsors: "sponsors",
+  merch: "merchandise",
+  bundles: "bundles",
+  delivery: "delivery",
+  refunds: "refunds",
+  vouchers: "vouchers",
+  payment: "payment-gateway",
+  highlights: "highlights-media",
+  emails: "email-templates",
+  printer: "badge-printer",
+  certificates: "certificates",
+  stream: "stream",
+  report: "event-report",
+};
+
+const HASH_TO_TAB: Record<string, string> = Object.fromEntries(
+  Object.entries(TAB_TO_HASH).flatMap(([tab, hash]) => [
+    [hash, tab],
+    [tab, tab],
+  ]),
+);
+
+function resolveTabFromHash(rawHash: string): string | null {
+  const normalized = rawHash.replace(/^#/, "").trim().toLowerCase();
+  if (!normalized) return null;
+  return HASH_TO_TAB[normalized] ?? null;
+}
 
 interface EventDetailTabsProps {
   eventId: string;
@@ -300,23 +338,72 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
     return 0;
   }, [activeEvent.sessions, activeEvent.agenda]);
 
+  const allowedTabs = useMemo(() => {
+    const allowed = new Set<string>(["agenda", "highlights"]);
+    if (hasTeamAccess) {
+      allowed.add("registrants");
+      allowed.add("breakout-sessions");
+      allowed.add("ots-merch");
+    }
+    if (isOrganizer) {
+      allowed.add("form");
+      allowed.add("tickets");
+      allowed.add("speakers");
+      allowed.add("sponsors");
+      allowed.add("merch");
+      allowed.add("bundles");
+      allowed.add("emails");
+      allowed.add("printer");
+      allowed.add("certificates");
+      allowed.add("stream");
+      allowed.add("report");
+      if (hasMerchandise) allowed.add("delivery");
+      if (hasPaidFeatures) {
+        allowed.add("refunds");
+        allowed.add("vouchers");
+        allowed.add("payment");
+      }
+    }
+    return allowed;
+  }, [hasTeamAccess, isOrganizer, hasMerchandise, hasPaidFeatures]);
+
   const defaultTab = hasTeamAccess ? "registrants" : "agenda";
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
+
+  const handleTabChange = useCallback((nextTab: string) => {
+    setActiveTab(nextTab);
+    if (typeof window !== "undefined") {
+      const hash = TAB_TO_HASH[nextTab] ?? nextTab;
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${hash}`);
+    }
+  }, []);
+
+  useEffect(() => {
+    const syncFromHash = () => {
+      const resolved = resolveTabFromHash(window.location.hash);
+      if (resolved && allowedTabs.has(resolved)) {
+        setActiveTab(resolved);
+      }
+    };
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
+  }, [allowedTabs]);
 
   useEffect(() => {
     const handleSwitchTab = (e: Event) => {
       const customEvent = e as CustomEvent<string | { tab: string }>;
       const tab = typeof customEvent.detail === "string" ? customEvent.detail : customEvent.detail?.tab;
       if (tab) {
-        setActiveTab(tab);
+        handleTabChange(tab);
       }
     };
     window.addEventListener("gdg:switch-tab", handleSwitchTab);
     return () => window.removeEventListener("gdg:switch-tab", handleSwitchTab);
-  }, []);
+  }, [handleTabChange]);
 
   return (
-    <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+    <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
       <div className="scrollbar-none -mx-1 w-full overflow-x-auto px-1 pb-1 sm:mx-0 sm:px-0">
         <TabsList className="inline-flex h-9 w-max items-center justify-start gap-1 rounded-lg bg-muted p-1 text-muted-foreground group-data-horizontal/tabs:h-9">
           {hasTeamAccess && (
@@ -492,16 +579,6 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
             </>
           )}
 
-          <TabsTrigger
-            id="tab-trigger-highlights"
-            data-value="highlights"
-            value="highlights"
-            className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-          >
-            <Sparkles className="size-4" />
-            Highlights & Media
-          </TabsTrigger>
-
           {isOrganizer && (
             <>
               <TabsTrigger
@@ -541,6 +618,28 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
                 Stream
               </TabsTrigger>
             </>
+          )}
+
+          <TabsTrigger
+            id="tab-trigger-highlights"
+            data-value="highlights"
+            value="highlights"
+            className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
+          >
+            <Sparkles className="size-4" />
+            Highlights & Media
+          </TabsTrigger>
+
+          {isOrganizer && (
+            <TabsTrigger
+              id="tab-trigger-report"
+              data-value="report"
+              value="report"
+              className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
+            >
+              <ClipboardList className="size-4" />
+              Event Report
+            </TabsTrigger>
           )}
         </TabsList>
       </div>
@@ -640,6 +739,10 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
 
           <TabsContent value="stream" className="space-y-4">
             <StreamAccessTab eventId={eventId} event={activeEvent} />
+          </TabsContent>
+
+          <TabsContent value="report" className="space-y-4">
+            <EventReportTab event={activeEvent} registrations={activeRegistrations} />
           </TabsContent>
         </>
       )}

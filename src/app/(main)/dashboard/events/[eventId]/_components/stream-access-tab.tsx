@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 import { FloatingSaveBar } from "@/app/(main)/dashboard/_components/floating-save-bar";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Shimmer } from "@/components/shimmer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -231,10 +232,18 @@ export function StreamAccessTab({ eventId, event }: StreamAccessTabProps) {
 
   if (loading) {
     return (
-      <Card>
-        <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 size-4 animate-spin" />
-          Loading stream settings...
+      <Card role="status" aria-busy="true" aria-label="Loading stream settings">
+        <CardHeader className="space-y-2">
+          <Shimmer className="h-5 w-48" />
+          <Shimmer className="h-4 w-80 max-w-full" />
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Shimmer className="h-14" />
+            <Shimmer className="h-14" />
+          </div>
+          <Shimmer className="h-28" />
+          <Shimmer className="h-10 w-36" />
         </CardContent>
       </Card>
     );

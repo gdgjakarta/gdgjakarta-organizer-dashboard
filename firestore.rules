@@ -2611,6 +2611,14 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------
+    // Event Reports Collection (Private Organizer Event Reports)
+    // -------------------------------------------------------------
+    match /event_reports/{eventId} {
+      // Read, Write: Organizers only.
+      allow read, write: if isOrganizer();
+    }
+
+    // -------------------------------------------------------------
     // Event Stream Codes Collection (Unguessable HMAC OTP Records)
     // -------------------------------------------------------------
     match /event_stream_codes/{codeDocId} {

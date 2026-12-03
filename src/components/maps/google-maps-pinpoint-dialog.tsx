@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, ExternalLink, Loader2, MapPin, Navigation, Search, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { Shimmer } from "@/components/shimmer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -874,10 +875,7 @@ export function GoogleMapsPinpointDialog({
           ) : (
             <div className="relative h-[250px] w-full overflow-hidden rounded-lg border border-border sm:h-[280px]">
               {isScriptLoading && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-muted/80 backdrop-blur-xs">
-                  <Loader2 className="size-5 animate-spin text-primary" />
-                  <span className="text-muted-foreground text-xs">Loading Google Maps...</span>
-                </div>
+                <Shimmer className="absolute inset-0 z-10 rounded-none" role="status" aria-busy="true" aria-label="Loading Google Maps" />
               )}
               <div ref={mapContainerRef} className="h-full w-full" />
             </div>

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Shimmer } from "@/components/shimmer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -164,9 +165,10 @@ export function MemberPurchasesView({ initialRegistrations = [] }: MemberPurchas
   function renderPurchasesContent() {
     if (isLoading) {
       return (
-        <div className="flex h-48 items-center justify-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="size-4 animate-spin text-primary" />
-          <span>Loading your merchandise orders...</span>
+        <div className="space-y-3" role="status" aria-busy="true" aria-label="Loading merchandise orders">
+          <Shimmer className="h-24 w-full rounded-xl" />
+          <Shimmer className="h-24 w-full rounded-xl" />
+          <Shimmer className="h-24 w-full rounded-xl" />
         </div>
       );
     }

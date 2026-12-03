@@ -283,11 +283,11 @@ export function BundleDialog({
   const renderTicketsBody = () => {
     if (isLoading) {
       return (
-        <div className="space-y-2 rounded-lg border border-dashed border-border/80 bg-muted/20 p-3.5">
-          <div className="flex items-center gap-2">
-            <Spinner className="size-3.5 text-primary" />
-            <span className="text-muted-foreground text-xs">Loading available ticket tiers...</span>
-          </div>
+        <div
+          className="space-y-2 rounded-lg border border-dashed border-border/80 bg-muted/20 p-3.5"
+          aria-busy="true"
+          aria-label="Loading available ticket tiers"
+        >
           <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
             <Skeleton className="h-9 rounded-md sm:col-span-2" />
             <Skeleton className="h-9 rounded-md" />
@@ -378,11 +378,11 @@ export function BundleDialog({
   const renderMerchandiseBody = () => {
     if (isLoading) {
       return (
-        <div className="space-y-2 rounded-lg border border-dashed border-border/80 bg-muted/20 p-3.5">
-          <div className="flex items-center gap-2">
-            <Spinner className="size-3.5 text-primary" />
-            <span className="text-muted-foreground text-xs">Loading event merchandise...</span>
-          </div>
+        <div
+          className="space-y-2 rounded-lg border border-dashed border-border/80 bg-muted/20 p-3.5"
+          aria-busy="true"
+          aria-label="Loading event merchandise"
+        >
           <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
             <Skeleton className="h-16 rounded-lg" />
             <Skeleton className="h-16 rounded-lg" />

@@ -25,6 +25,7 @@ import {
 import { toast } from "sonner";
 
 import { SignatureCreatorStudio } from "@/app/(main)/dashboard/partnership/_components/signature-creator-studio";
+import { Shimmer } from "@/components/shimmer";
 import { SponsorDocumentPreview } from "@/components/sponsor-document-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -579,12 +580,14 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
                   </TableHeader>
                   <TableBody>
                     {isLoading ? (
-                      <TableRow>
-                        <TableCell colSpan={7} className="h-28 text-center text-muted-foreground text-xs">
-                          <Loader2 className="h-4 w-4 animate-spin inline mr-2" />
-                          Loading documents...
-                        </TableCell>
-                      </TableRow>
+                      Array.from({ length: 3 }).map((_, idx) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: Shimmer placeholder row
+                        <TableRow key={idx} aria-busy="true">
+                          <TableCell colSpan={7}>
+                            <Shimmer className="h-9 w-full" role="status" aria-label="Loading documents" />
+                          </TableCell>
+                        </TableRow>
+                      ))
                     ) : documents.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={7} className="h-36 text-center text-muted-foreground p-4">

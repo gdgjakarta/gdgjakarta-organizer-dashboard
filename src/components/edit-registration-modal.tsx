@@ -32,6 +32,7 @@ import { toast } from "sonner";
 
 import { CancelRegistrationDialog } from "@/components/cancel-registration-dialog";
 import { QuestionMediaUpload } from "@/components/events/question-media-upload";
+import { Shimmer } from "@/components/shimmer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -712,9 +713,10 @@ export function EditRegistrationModal({
             {statusBanner}
 
             {isLoadingEvent && (
-              <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-xs">
-                <Loader2 className="size-4 animate-spin text-primary" />
-                <span>Loading latest event questions...</span>
+              <div className="space-y-2.5 py-2" role="status" aria-busy="true" aria-label="Loading latest event questions">
+                <Shimmer className="h-10 w-full" />
+                <Shimmer className="h-10 w-full" />
+                <Shimmer className="h-10 w-3/4" />
               </div>
             )}
 

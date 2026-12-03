@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 
 import { FloatingSaveBar } from "@/app/(main)/dashboard/_components/floating-save-bar";
+import { Shimmer } from "@/components/shimmer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -695,9 +696,11 @@ export function CertificatesTab({ event, registrations }: CertificatesTabProps) 
         </CardHeader>
         <CardContent>
           {isLoadingCerts ? (
-            <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
-              <Loader2 className="mr-2 size-4 animate-spin" />
-              Loading certificates...
+            <div className="space-y-2 py-2" role="status" aria-busy="true" aria-label="Loading certificates">
+              <Shimmer className="h-10 w-full" />
+              <Shimmer className="h-10 w-full" />
+              <Shimmer className="h-10 w-full" />
+              <Shimmer className="h-10 w-full" />
             </div>
           ) : filteredCertificates.length === 0 ? (
             <div className="py-8 text-center text-sm text-muted-foreground">No certificates issued yet.</div>

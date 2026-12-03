@@ -5,10 +5,11 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { Camera, ExternalLink, Play, Sparkles, Video } from "lucide-react";
+import { Camera, Copy, ExternalLink, FolderOpen, Link2, Loader2, Play, Sparkles, Video } from "lucide-react";
 import { toast } from "sonner";
 
 import { FloatingSaveBar } from "@/app/(main)/dashboard/_components/floating-save-bar";
+import { Shimmer } from "@/components/shimmer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +19,10 @@ import { parsePhotoAlbum, parseVideoUrl } from "@/lib/events/media-utils";
 import { updateEventHighlightsMediaAction } from "@/lib/firestore/actions";
 import type { FirestoreEvent } from "@/lib/firestore/types";
 import { cn } from "@/lib/utils";
+import { createShortLinkAction, getEventShortLinksAction } from "@/server/shortio-actions";
+import { useAuthStore } from "@/stores/auth/auth-provider";
 
+import { DriveFolderPicker } from "./drive-folder-picker";
 import { HtmlEditText } from "./html-edit-text";
 
 interface HighlightsMediaTabProps {
@@ -27,16 +31,22 @@ interface HighlightsMediaTabProps {
 
 export function HighlightsMediaTab({ event }: HighlightsMediaTabProps) {
   const router = useRouter();
+  const user = useAuthStore((s) => s.user);
   const [isPending, startTransition] = useTransition();
 
   const initialHighlightVideoUrl = event.video_url || event.highlight_video_url || "";
   const [highlightVideoUrl, setHighlightVideoUrl] = useState(initialHighlightVideoUrl);
   const [highlightVideoTitle, setHighlightVideoTitle] = useState(event.highlight_video_title ?? "");
   const [photoAlbumUrl, setPhotoAlbumUrl] = useState(event.photo_album_url ?? "");
+  const [photoAlbumFolderName, setPhotoAlbumFolderName] = useState("");
   const [photoAlbumTitle, setPhotoAlbumTitle] = useState(event.photo_album_title ?? "");
   const [recapDescription, setRecapDescription] = useState(event.recap_description ?? "");
   const [isSaving, setIsSaving] = useState(false);
   const initialSnapshotRef = useRef<string | null>(null);
+
+  const [albumShortLink, setAlbumShortLink] = useState<string | null>(null);
+  const [isCheckingAlbumShortLink, setIsCheckingAlbumShortLink] = useState(false);
+  const [isGeneratingAlbumShortLink, setIsGeneratingAlbumShortLink] = useState(false);
 
   // Determine if event is completed / past
   const isEventPast =
@@ -111,6 +121,60 @@ export function HighlightsMediaTab({ event }: HighlightsMediaTabProps) {
 
   const parsedVideo = parseVideoUrl(highlightVideoUrl);
   const parsedAlbum = parsePhotoAlbum(photoAlbumUrl);
+
+  useEffect(() => {
+    const trimmed = photoAlbumUrl.trim();
+    if (!trimmed) {
+      setAlbumShortLink(null);
+      setIsCheckingAlbumShortLink(false);
+      return;
+    }
+    if (trimmed.includes("gdgjakarta.org")) {
+      setAlbumShortLink(trimmed);
+      setIsCheckingAlbumShortLink(false);
+      return;
+    }
+
+    let mounted = true;
+    setIsCheckingAlbumShortLink(true);
+    void getEventShortLinksAction({ liveUrl: trimmed })
+      .then((res) => {
+        if (!mounted) return;
+        setAlbumShortLink(res.success && res.data?.liveShortLink?.shortURL ? res.data.liveShortLink.shortURL : null);
+      })
+      .catch(() => {
+        if (mounted) setAlbumShortLink(null);
+      })
+      .finally(() => {
+        if (mounted) setIsCheckingAlbumShortLink(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [photoAlbumUrl]);
+
+  const handleGenerateAlbumShortLink = async () => {
+    const trimmed = photoAlbumUrl.trim();
+    if (!trimmed) return;
+    setIsGeneratingAlbumShortLink(true);
+    try {
+      const res = await createShortLinkAction({
+        originalURL: trimmed,
+        title: `${event.title || "GDG Jakarta Event"} - Photo Album`,
+      });
+      if (res.success && res.data?.shortURL) {
+        setAlbumShortLink(res.data.shortURL);
+        toast.success("Short link generated for Photo Album.");
+      } else {
+        toast.error(res.error || "Failed to generate short link.");
+      }
+    } catch {
+      toast.error("Failed to generate short link.");
+    } finally {
+      setIsGeneratingAlbumShortLink(false);
+    }
+  };
 
   const handleDiscardChanges = () => {
     if (initialSnapshotRef.current !== null) {
@@ -309,13 +373,67 @@ export function HighlightsMediaTab({ event }: HighlightsMediaTabProps) {
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field className="sm:col-span-2">
-              <FieldLabel htmlFor="photo-album-url">Photo Album URL (Google Photos, Drive, Flickr)</FieldLabel>
-              <Input
-                id="photo-album-url"
-                placeholder="https://photos.app.goo.gl/... or https://drive.google.com/drive/folders/..."
-                value={photoAlbumUrl}
-                onChange={(e) => setPhotoAlbumUrl(e.target.value)}
+              <FieldLabel className="flex items-center gap-1.5">
+                <FolderOpen className="size-3.5 text-muted-foreground" />
+                Photo Album Google Drive Folder
+              </FieldLabel>
+              <DriveFolderPicker
+                valueUrl={photoAlbumUrl}
+                valueName={photoAlbumFolderName}
+                placeholder="Select Google Drive Folder..."
+                userEmail={user?.email}
+                onSelect={(folder) => {
+                  setPhotoAlbumUrl(folder?.url ?? "");
+                  setPhotoAlbumFolderName(folder?.name ?? "");
+                }}
               />
+              {photoAlbumUrl.trim() ? (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  <Link2 className="size-3.5 shrink-0" />
+                  {isCheckingAlbumShortLink ? (
+                    <Shimmer className="h-4 w-52" role="status" aria-busy="true" aria-label="Checking short link" />
+                  ) : albumShortLink ? (
+                    <>
+                      <span>Short link:</span>
+                      <a
+                        href={albumShortLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+                      >
+                        {albumShortLink}
+                      </a>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        className="size-6"
+                        onClick={() => {
+                          void navigator.clipboard.writeText(albumShortLink);
+                          toast.success("Short link copied to clipboard.");
+                        }}
+                        title="Copy short link"
+                        aria-label="Copy short link"
+                      >
+                        <Copy className="size-3" />
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <span>No short link found for this folder.</span>
+                      <button
+                        type="button"
+                        disabled={isGeneratingAlbumShortLink}
+                        onClick={() => void handleGenerateAlbumShortLink()}
+                        className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-2 hover:text-primary/80 disabled:opacity-50"
+                      >
+                        {isGeneratingAlbumShortLink && <Loader2 className="size-3 animate-spin" />}
+                        {isGeneratingAlbumShortLink ? "Generating short link..." : "Generate short link"}
+                      </button>
+                    </>
+                  )}
+                </div>
+              ) : null}
               <div className="flex flex-wrap items-center justify-between gap-1 pt-1.5">
                 <p className="text-[11px] text-muted-foreground">
                   Make sure the shared album has public read permissions enabled.

@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 
 import { Gift, Globe, ShieldCheck, User } from "lucide-react";
 
+import { Shimmer } from "@/components/shimmer";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -71,11 +72,11 @@ export function AccountView() {
 
   if (isAuthLoading || (loadingMember && !member && !user)) {
     return (
-      <div className="flex animate-pulse flex-col gap-6 p-4 sm:p-6">
-        <div className="h-4 w-36 rounded bg-muted" />
-        <div className="h-40 w-full rounded-2xl bg-muted" />
-        <div className="h-10 w-80 rounded-xl bg-muted" />
-        <div className="h-72 w-full rounded-2xl bg-muted" />
+      <div className="flex flex-col gap-6 p-4 sm:p-6" role="status" aria-busy="true" aria-label="Loading account">
+        <Shimmer className="h-4 w-36" />
+        <Shimmer className="h-40 w-full rounded-2xl" />
+        <Shimmer className="h-10 w-80 rounded-xl" />
+        <Shimmer className="h-72 w-full rounded-2xl" />
       </div>
     );
   }

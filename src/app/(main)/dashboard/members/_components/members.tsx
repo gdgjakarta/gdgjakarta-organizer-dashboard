@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Shimmer } from "@/components/shimmer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -905,12 +906,12 @@ export function Members({
           {!hasVisitedTeam || (isTabComposing && activeTab === "team") ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {["team-skel-1", "team-skel-2", "team-skel-3", "team-skel-4", "team-skel-5", "team-skel-6"].map((key) => (
-                <Card key={key} className="p-4">
+                <Card key={key} className="p-4" role="status" aria-busy="true" aria-label="Loading team member">
                   <div className="flex items-center gap-3">
-                    <div className="size-10 shrink-0 animate-pulse rounded-full bg-muted" />
+                    <Shimmer className="size-10 shrink-0 rounded-full" />
                     <div className="flex-1 space-y-1.5">
-                      <div className="h-4 w-32 animate-pulse rounded bg-muted" />
-                      <div className="h-3 w-24 animate-pulse rounded bg-muted" />
+                      <Shimmer className="h-4 w-32" />
+                      <Shimmer className="h-3 w-24" />
                     </div>
                   </div>
                 </Card>

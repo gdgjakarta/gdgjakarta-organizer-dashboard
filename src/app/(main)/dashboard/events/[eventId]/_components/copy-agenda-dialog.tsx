@@ -7,6 +7,7 @@ import { Calendar, Check, CheckCircle2, Clock, Copy, Layers, Loader2, Search, Sp
 import { toast } from "sonner";
 
 import { fetchPublishedEventsAction } from "@/app/(main)/dashboard/email-manager/_actions/fetch-published-events";
+import { Shimmer } from "@/components/shimmer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -279,9 +280,11 @@ export function CopyAgendaDialog({ open, onOpenChange, currentEventId, onApplyAg
         {/* Events List */}
         <div className="flex-1 min-h-[260px] overflow-hidden border rounded-lg mt-2">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center h-full py-12 text-center text-xs text-muted-foreground">
-              <Loader2 className="size-6 animate-spin text-primary mb-2" />
-              <span>Loading events...</span>
+            <div className="space-y-2 p-3" role="status" aria-busy="true" aria-label="Loading events">
+              <Shimmer className="h-14 w-full" />
+              <Shimmer className="h-14 w-full" />
+              <Shimmer className="h-14 w-full" />
+              <Shimmer className="h-14 w-full" />
             </div>
           ) : filteredEvents.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full py-12 text-center text-xs text-muted-foreground">

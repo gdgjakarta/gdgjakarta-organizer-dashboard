@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 
 import { FloatingSaveBar } from "@/app/(main)/dashboard/_components/floating-save-bar";
+import { Shimmer } from "@/components/shimmer";
 import { SponsorDocumentPreview } from "@/components/sponsor-document-preview";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -284,12 +285,18 @@ export function DocumentTemplatesTab() {
 
   if (isLoading || !config) {
     return (
-      <Card className="p-12 flex items-center justify-center">
-        <div className="flex items-center gap-2 text-muted-foreground text-sm">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Loading document templates configuration...
-        </div>
-      </Card>
+      <div className="grid gap-6 lg:grid-cols-2" role="status" aria-busy="true" aria-label="Loading document templates configuration">
+        <Card className="p-6 space-y-4">
+          <Shimmer className="h-6 w-52" />
+          <Shimmer className="h-10 w-full" />
+          <Shimmer className="h-24 w-full" />
+          <Shimmer className="h-24 w-full" />
+        </Card>
+        <Card className="p-6 space-y-4">
+          <Shimmer className="h-6 w-40" />
+          <Shimmer className="h-80 w-full" />
+        </Card>
+      </div>
     );
   }
 

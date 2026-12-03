@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AlertTriangle, Loader2, Maximize2, Minimize2, Pause, Play, RefreshCw, Volume2, VolumeX } from "lucide-react";
 
+import { Shimmer } from "@/components/shimmer";
 import { Button } from "@/components/ui/button";
 
 interface ProtectedYoutubePlayerProps {
@@ -324,10 +325,7 @@ export function ProtectedYoutubePlayer({
             </Button>
           </div>
         ) : !ready ? (
-          <div className="flex items-center gap-2 rounded-full bg-black/75 px-4 py-2 text-xs text-white backdrop-blur-sm">
-            <Loader2 className="size-4 animate-spin" />
-            Loading player...
-          </div>
+          <Shimmer className="absolute inset-0 rounded-none bg-zinc-900/80" role="status" aria-busy="true" aria-label="Loading player" />
         ) : !playing ? (
           <div className="flex size-16 items-center justify-center rounded-full bg-black/70 text-white shadow-lg ring-1 ring-white/25 backdrop-blur-sm transition-transform group-hover:scale-105">
             <Play className="ml-1 size-7 fill-current" />

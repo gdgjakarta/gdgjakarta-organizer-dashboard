@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Calendar, Code, FileSpreadsheet, GripVertical, Loader2, Plus, Sparkles, User } from "lucide-react";
 
+import { Shimmer } from "@/components/shimmer";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -474,9 +475,11 @@ export function DraggableTokensPanel({
         {hasSheetTokens && (
           <TabsContent value="sheet" className="mt-2.5 space-y-1.5">
             {isLoadingSheetTokens && (
-              <div className="flex items-center justify-center gap-2 py-4 text-muted-foreground text-xs">
-                <Loader2 className="size-4 animate-spin text-teal-500" />
-                <span>Loading column titles from sheet...</span>
+              <div className="grid grid-cols-2 gap-2 py-2 sm:grid-cols-3 md:grid-cols-4" role="status" aria-busy="true" aria-label="Loading column titles from sheet">
+                <Shimmer className="h-7 w-full" />
+                <Shimmer className="h-7 w-full" />
+                <Shimmer className="h-7 w-full" />
+                <Shimmer className="h-7 w-full" />
               </div>
             )}
             {!isLoadingSheetTokens && validSheetTokens.length === 0 && (

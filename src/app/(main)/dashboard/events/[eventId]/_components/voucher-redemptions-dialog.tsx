@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Shimmer } from "@/components/shimmer";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -564,9 +565,11 @@ export function VoucherRedemptionsDialog({
             {(() => {
               if (isLoading) {
                 return (
-                  <div className="flex flex-col items-center justify-center gap-2 py-16 text-muted-foreground">
-                    <Loader2 className="size-6 animate-spin text-primary" />
-                    <p className="text-xs">Loading voucher redemptions...</p>
+                  <div className="space-y-2.5 py-4" role="status" aria-busy="true" aria-label="Loading voucher redemptions">
+                    <Shimmer className="h-14 w-full" />
+                    <Shimmer className="h-14 w-full" />
+                    <Shimmer className="h-14 w-full" />
+                    <Shimmer className="h-14 w-full" />
                   </div>
                 );
               }

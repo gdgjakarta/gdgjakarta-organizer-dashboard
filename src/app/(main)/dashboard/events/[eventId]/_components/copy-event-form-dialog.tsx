@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { fetchPublishedEventsAction } from "@/app/(main)/dashboard/email-manager/_actions/fetch-published-events";
+import { Shimmer } from "@/components/shimmer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -549,9 +550,11 @@ export function CopyEventFormDialog({ open, onOpenChange, currentEventId, onAppl
             {/* Event List */}
             <ScrollArea className="flex-1 min-h-0">
               {isLoading && (
-                <div className="flex flex-col items-center justify-center gap-2 py-16 text-muted-foreground">
-                  <Loader2 className="size-5 animate-spin text-primary" />
-                  <span className="text-xs">Loading chapter events...</span>
+                <div className="space-y-2 p-3" role="status" aria-busy="true" aria-label="Loading chapter events">
+                  <Shimmer className="h-14 w-full" />
+                  <Shimmer className="h-14 w-full" />
+                  <Shimmer className="h-14 w-full" />
+                  <Shimmer className="h-14 w-full" />
                 </div>
               )}
               {!isLoading && filteredEvents.length === 0 && (
