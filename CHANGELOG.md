@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.89] - 2026-12-04
+
+### Improved
+- **Event Report Media Mentions Sublist**: Rendered `#Media Mentions` URLs as a nested bullet sublist beneath `#Media Mentions: <count>` in generated Google Docs instead of inline parenthesized links.
+
+---
+
 ## [1.0.88] - 2026-12-03
 
 ### Improved

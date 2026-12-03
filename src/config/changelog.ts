@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.89",
+    releaseDate: "2026-12-04",
+    title: "Event Report Media Mentions Sublist",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Rendered #Media Mentions URLs as a nested bullet sublist beneath #Media Mentions: <count> in generated Google Docs instead of inline parenthesized links.",
+      },
+    ],
+  },
+  {
     version: "1.0.88",
     releaseDate: "2026-12-03",
     title: "In-Place Event Report Doc Updates & Google Sans Styling",
-    badge: "Latest",
     items: [
       {
         category: "Improved",
