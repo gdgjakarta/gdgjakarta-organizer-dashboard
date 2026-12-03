@@ -468,10 +468,7 @@ export async function createEventReportGoogleDoc(
   };
 
   const mediaMentions = (report.media_mentions ?? []).map((u) => u.trim()).filter(Boolean);
-  const mediaMentionsLineText =
-    mediaMentions.length > 0
-      ? `#Media Mentions: ${mediaMentions.length} (${mediaMentions.join(", ")})`
-      : `#Media Mentions: ${report.media_mentions_count || 0}`;
+  const mediaMentionsLineText = `#Media Mentions: ${mediaMentions.length > 0 ? mediaMentions.length : report.media_mentions_count || 0}`;
 
   const dropRatePct =
     report.confirmed_attendees && report.confirmed_attendees > 0
@@ -485,7 +482,7 @@ export async function createEventReportGoogleDoc(
     style?: Record<string, unknown>;
     linkUrl?: string;
     linkPrefix?: string;
-    linkUrls?: string[];
+    subItems?: string[];
   }> = [
     { text: `Date: ${report.event_date_label || "-"}` },
     { text: `Event Name: ${report.event_name || "-"}` },
@@ -499,7 +496,7 @@ export async function createEventReportGoogleDoc(
     { text: `#Female Speakers: ${report.female_speakers_count}` },
     { text: `#Googler Speakers: ${report.googler_speakers_count}` },
     { text: `#GDE Speakers: ${report.gde_speakers_count}` },
-    { text: mediaMentionsLineText, linkUrls: mediaMentions.filter(isHttpUrl) },
+    { text: mediaMentionsLineText, subItems: mediaMentions },
     { text: `#Content Covered: ${report.content_covered || "-"}` },
     {
       text: `Event Survey Sheet link: ${report.survey_sheet_url || "-"}`,
@@ -509,6 +506,7 @@ export async function createEventReportGoogleDoc(
     { text: `Insights & Highlights from the event: ${report.insights_highlight || "-"}` },
   ];
 
+  let strippedTabsCount = 0;
   for (const item of detailLines) {
     const lineRange = appendText(`${item.text}\n`, {
       fontSize: { magnitude: 10, unit: "PT" },
@@ -546,19 +544,20 @@ export async function createEventReportGoogleDoc(
         });
       }
     }
-    if (item.linkUrls && item.linkUrls.length > 0) {
-      let searchFrom = 0;
-      for (const u of item.linkUrls) {
-        const idx = item.text.indexOf(u, searchFrom);
-        if (idx >= 0) {
+    if (item.subItems && item.subItems.length > 0) {
+      for (const sub of item.subItems) {
+        const subRange = appendText(`\t${sub}\n`, {
+          fontSize: { magnitude: 10, unit: "PT" },
+        });
+        strippedTabsCount += 1;
+        if (isHttpUrl(sub) && subRange.end - 1 > subRange.start + 1) {
           pass1Requests.push({
             updateTextStyle: {
-              range: { startIndex: lineRange.start + idx, endIndex: lineRange.start + idx + u.length },
-              textStyle: { link: { url: u } },
+              range: { startIndex: subRange.start + 1, endIndex: subRange.end - 1 },
+              textStyle: { link: { url: sub } },
               fields: "link",
             },
           });
-          searchFrom = idx + u.length;
         }
       }
     }
@@ -571,6 +570,8 @@ export async function createEventReportGoogleDoc(
       bulletPreset: "BULLET_DISC_CIRCLE_SQUARE",
     },
   });
+  // createParagraphBullets strips leading \t characters used for sublist nesting
+  cursor -= strippedTabsCount;
 
   // Products covered heading
   appendText("\n", { fontSize: { magnitude: 10, unit: "PT" } });
