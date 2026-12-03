@@ -363,11 +363,12 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
       const sanitized = sanitizeEventReportPayload(report);
       let accessToken = await requestDocsAndDriveAccessToken(user?.email, false);
 
-      let result: { docId: string; docUrl: string };
+      let result: { docId: string; docUrl: string; updated: boolean };
       try {
         result = await createEventReportGoogleDoc(
           { ...sanitized, confirmed_attendees: liveMetrics.confirmed_attendees },
           accessToken,
+          { existingDocId: sanitized.generated_doc_id },
         );
       } catch (err) {
         if (err instanceof GoogleDocsApiError && err.status === 401) {
@@ -375,6 +376,7 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
           result = await createEventReportGoogleDoc(
             { ...sanitized, confirmed_attendees: liveMetrics.confirmed_attendees },
             accessToken,
+            { existingDocId: sanitized.generated_doc_id },
           );
         } else {
           throw err;
@@ -396,7 +398,7 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
         setReport(nextReport);
       }
 
-      toast.success("Google Doc created!", {
+      toast.success(result.updated ? "Google Doc updated!" : "Google Doc created!", {
         action: {
           label: "Open Doc",
           onClick: () => window.open(result.docUrl, "_blank", "noopener,noreferrer"),
@@ -426,6 +428,7 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
     dropRateColorClass = "text-amber-600 dark:text-amber-400";
   }
 
+  const hasGeneratedDoc = Boolean(report.generated_doc_id || report.generated_doc_url);
   const proDevPct = formatReportPct(report.prodev_attendees, report.inperson_attendees);
   const femalePct = formatReportPct(report.female_attendees, report.inperson_attendees);
 
@@ -567,9 +570,11 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
             >
               {isGeneratingDoc ? <Loader2 className="size-3.5 animate-spin" /> : <FileText className="size-3.5" />}
               {isGeneratingDoc
-                ? "Creating Doc..."
-                : report.generated_doc_url
-                  ? "Generate New Google Doc"
+                ? hasGeneratedDoc
+                  ? "Updating Doc..."
+                  : "Creating Doc..."
+                : hasGeneratedDoc
+                  ? "Update Google Doc"
                   : "Generate Google Doc"}
             </Button>
           </div>
@@ -605,7 +610,7 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
                     <p className="truncate text-xs font-medium">Latest Generated Google Doc</p>
                     <p className="truncate text-[11px] text-muted-foreground">
                       {report.generated_at
-                        ? `Created ${new Date(report.generated_at).toLocaleString()}`
+                        ? `Last updated ${new Date(report.generated_at).toLocaleString()}`
                         : "Ready to view"}
                     </p>
                   </div>
@@ -1089,7 +1094,7 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
           </div>
 
           <Field>
-            <FieldLabel htmlFor="report-insights">Insights &amp; highlight from the event</FieldLabel>
+            <FieldLabel htmlFor="report-insights">Insights &amp; Highlights from the event</FieldLabel>
             <Textarea
               id="report-insights"
               rows={4}

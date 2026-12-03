@@ -502,7 +502,7 @@ export function buildEventReportAiPrompt(params: {
 
   const instruction =
     mode === "insights"
-      ? "Using ONLY the verified event data below, write a concise, factual summary (3–5 bullet points or 1 short paragraph) for the **Insights & highlight from the event** field of the GDG Jakarta (Google Developer Group Jakarta) Event Report. Do not invent numbers or claims not present below."
+      ? "Using ONLY the verified event data below, write a concise, factual summary (3–5 bullet points or 1 short paragraph) for the **Insights & Highlights from the event** field of the GDG Jakarta (Google Developer Group Jakarta) Event Report. Do not invent numbers or claims not present below."
       : "Using ONLY the verified event data below, format a complete **GDG Jakarta (Google Developer Group Jakarta) Event Report** in Markdown matching the official template sections (Key Event Details, Products Covered, 10 Best Photos). Keep `#Credit Claimed (Filled by CM)` and `#Credit Usage (Filled by CM)` as placeholders, and do not invent any missing numbers.";
 
   const dropRatePct =

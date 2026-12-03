@@ -220,6 +220,28 @@ function isHttpUrl(value: string): boolean {
   return /^https?:\/\/\S+$/i.test(value.trim());
 }
 
+const REPORT_FONT_FAMILY = "Google Sans";
+const REPORT_FONT_STYLE = { weightedFontFamily: { fontFamily: REPORT_FONT_FAMILY } };
+const DARK_TEXT_COLOR = { color: { rgbColor: { red: 0.125, green: 0.129, blue: 0.141 } } };
+const MUTED_TEXT_COLOR = { color: { rgbColor: { red: 0.373, green: 0.388, blue: 0.408 } } };
+const GOOGLE_BLUE_TEXT_COLOR = { color: { rgbColor: { red: 0.102, green: 0.451, blue: 0.91 } } };
+const BASE_TEXT_STYLE = {
+  ...REPORT_FONT_STYLE,
+  bold: false,
+  italic: false,
+  underline: false,
+  foregroundColor: DARK_TEXT_COLOR,
+};
+
+export function extractGoogleDocId(value?: string | null): string | null {
+  const trimmed = (value ?? "").trim();
+  if (!trimmed) return null;
+  const match = trimmed.match(/\/document\/d\/([a-zA-Z0-9_-]+)/);
+  if (match?.[1]) return match[1];
+  if (/^[a-zA-Z0-9_-]{10,}$/.test(trimmed)) return trimmed;
+  return null;
+}
+
 interface DocsParagraphElement {
   startIndex?: number;
   endIndex?: number;
@@ -240,36 +262,119 @@ interface DocsStructuralElement {
 
 interface DocsDocumentResponse {
   documentId: string;
+  title?: string;
   body?: { content?: DocsStructuralElement[] };
 }
 
 /**
- * Creates a formatted Google Doc matching the GDG Event Report layout
+ * Creates or updates a formatted Google Doc matching the GDG Event Report layout
  * using a 2-pass batchUpdate (to avoid UTF-16 index drift inside tables).
  */
 export async function createEventReportGoogleDoc(
   report: EventReportData,
   accessToken: string,
-): Promise<{ docId: string; docUrl: string }> {
+  options?: { existingDocId?: string | null },
+): Promise<{ docId: string; docUrl: string; updated: boolean }> {
   const headers = {
     Authorization: `Bearer ${accessToken}`,
     "Content-Type": "application/json",
     Accept: "application/json",
   };
 
-  // 1. Create empty document
   const chapter = report.chapter_name || "GDG Jakarta";
   const docTitle = `Event Report - ${chapter} - ${report.event_name || "Untitled Event"}`;
-  const createRes = await fetch("https://docs.googleapis.com/v1/documents", {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ title: docTitle }),
-  });
-  if (!createRes.ok) {
-    throw await parseGoogleApiError(createRes, "Failed to create Google Doc");
+
+  // 1. Reuse & clear existing document if present, otherwise create a new document
+  const targetExistingId =
+    extractGoogleDocId(options?.existingDocId) ||
+    extractGoogleDocId(report.generated_doc_id) ||
+    extractGoogleDocId(report.generated_doc_url);
+
+  let docId = "";
+  let updated = false;
+
+  if (targetExistingId) {
+    const existingRes = await fetch(
+      `https://docs.googleapis.com/v1/documents/${encodeURIComponent(targetExistingId)}`,
+      { method: "GET", headers },
+    );
+    if (existingRes.ok) {
+      const existingDoc = (await existingRes.json()) as DocsDocumentResponse;
+      docId = existingDoc.documentId || targetExistingId;
+      updated = true;
+
+      const bodyEndIndex = existingDoc.body?.content?.at(-1)?.endIndex ?? 1;
+      const clearRequests: Array<Record<string, unknown>> = [];
+      if (bodyEndIndex > 2) {
+        clearRequests.push({
+          deleteContentRange: {
+            range: { startIndex: 1, endIndex: bodyEndIndex - 1 },
+          },
+        });
+      }
+      clearRequests.push(
+        {
+          deleteParagraphBullets: {
+            range: { startIndex: 1, endIndex: 2 },
+          },
+        },
+        {
+          updateTextStyle: {
+            range: { startIndex: 1, endIndex: 2 },
+            textStyle: {
+              bold: false,
+              italic: false,
+              underline: false,
+              ...REPORT_FONT_STYLE,
+              foregroundColor: { color: { rgbColor: { red: 0.125, green: 0.129, blue: 0.141 } } },
+            },
+            fields: "bold,italic,underline,weightedFontFamily,foregroundColor,backgroundColor,link",
+          },
+        },
+      );
+
+      const clearRes = await fetch(
+        `https://docs.googleapis.com/v1/documents/${encodeURIComponent(docId)}:batchUpdate`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ requests: clearRequests }),
+        },
+      );
+      if (!clearRes.ok) {
+        throw await parseGoogleApiError(clearRes, "Failed to clear existing Google Doc before updating");
+      }
+
+      if (existingDoc.title !== docTitle) {
+        const renameRes = await fetch(
+          `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(docId)}?supportsAllDrives=true`,
+          {
+            method: "PATCH",
+            headers,
+            body: JSON.stringify({ name: docTitle }),
+          },
+        );
+        if (renameRes.status === 401) {
+          throw await parseGoogleApiError(renameRes, "Failed to rename existing Google Doc");
+        }
+      }
+    } else if (existingRes.status !== 404) {
+      throw await parseGoogleApiError(existingRes, "Failed to load existing Google Doc");
+    }
   }
-  const created = (await createRes.json()) as DocsDocumentResponse;
-  const docId = created.documentId;
+
+  if (!updated) {
+    const createRes = await fetch("https://docs.googleapis.com/v1/documents", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ title: docTitle }),
+    });
+    if (!createRes.ok) {
+      throw await parseGoogleApiError(createRes, "Failed to create Google Doc");
+    }
+    const created = (await createRes.json()) as DocsDocumentResponse;
+    docId = created.documentId;
+  }
 
   // 2. Pass 1: Build header, metadata, Key Event Details bullet list, Products heading, and 1x4 table
   const pass1Requests: Array<Record<string, unknown>> = [];
@@ -285,15 +390,14 @@ export async function createEventReportGoogleDoc(
     pass1Requests.push({
       insertText: { location: { index: start }, text },
     });
-    if (style && Object.keys(style).length > 0) {
-      pass1Requests.push({
-        updateTextStyle: {
-          range: { startIndex: start, endIndex: end },
-          textStyle: style,
-          fields: Object.keys(style).join(","),
-        },
-      });
-    }
+    const mergedStyle = { ...BASE_TEXT_STYLE, ...(style ?? {}) };
+    pass1Requests.push({
+      updateTextStyle: {
+        range: { startIndex: start, endIndex: end },
+        textStyle: mergedStyle,
+        fields: Object.keys(mergedStyle).join(","),
+      },
+    });
     if (paragraphStyle && Object.keys(paragraphStyle).length > 0) {
       pass1Requests.push({
         updateParagraphStyle: {
@@ -322,8 +426,8 @@ export async function createEventReportGoogleDoc(
     `${report.event_name || "Event"}\n`,
     {
       bold: true,
-      fontSize: { magnitude: 16, unit: "PT" },
-      foregroundColor: { color: { rgbColor: { red: 0.125, green: 0.129, blue: 0.141 } } },
+      fontSize: { magnitude: 15, unit: "PT" },
+      foregroundColor: DARK_TEXT_COLOR,
     },
     { spaceBelow: { magnitude: 4, unit: "PT" } },
   );
@@ -332,8 +436,8 @@ export async function createEventReportGoogleDoc(
   appendText(
     `Event Date: ${report.event_date_label || "-"}  |  Event Status: ${report.event_status || "Completed"}\n\n`,
     {
-      fontSize: { magnitude: 10.5, unit: "PT" },
-      foregroundColor: { color: { rgbColor: { red: 0.235, green: 0.251, blue: 0.263 } } },
+      fontSize: { magnitude: 10, unit: "PT" },
+      foregroundColor: MUTED_TEXT_COLOR,
     },
   );
 
@@ -342,7 +446,11 @@ export async function createEventReportGoogleDoc(
   const detailsHeadingSub = "Provide the key numbers and summary of the insights collected.\n";
   const detailsHeadingStart = cursor;
   appendText(detailsHeadingLabel, { bold: true, fontSize: { magnitude: 11, unit: "PT" } });
-  appendText(detailsHeadingSub, { italic: true, fontSize: { magnitude: 10.5, unit: "PT" } });
+  appendText(detailsHeadingSub, {
+    italic: true,
+    fontSize: { magnitude: 10, unit: "PT" },
+    foregroundColor: MUTED_TEXT_COLOR,
+  });
   pass1Requests.push({
     updateParagraphStyle: {
       range: { startIndex: detailsHeadingStart, endIndex: cursor },
@@ -398,14 +506,33 @@ export async function createEventReportGoogleDoc(
       linkPrefix: "Event Survey Sheet link: ",
       linkUrl: isHttpUrl(report.survey_sheet_url) ? report.survey_sheet_url.trim() : undefined,
     },
-    { text: `Insights & highlight from the event: ${report.insights_highlight || "-"}` },
+    { text: `Insights & Highlights from the event: ${report.insights_highlight || "-"}` },
   ];
 
   for (const item of detailLines) {
     const lineRange = appendText(`${item.text}\n`, {
-      fontSize: { magnitude: 10.5, unit: "PT" },
-      ...(item.style ?? {}),
+      fontSize: { magnitude: 10, unit: "PT" },
     });
+    if (item.style && Object.keys(item.style).length > 0 && lineRange.end - 1 > lineRange.start) {
+      pass1Requests.push({
+        updateTextStyle: {
+          range: { startIndex: lineRange.start, endIndex: lineRange.end - 1 },
+          textStyle: item.style,
+          fields: Object.keys(item.style).join(","),
+        },
+      });
+    } else {
+      const colonIdx = item.text.indexOf(":");
+      if (colonIdx > 0) {
+        pass1Requests.push({
+          updateTextStyle: {
+            range: { startIndex: lineRange.start, endIndex: lineRange.start + colonIdx + 1 },
+            textStyle: { bold: true },
+            fields: "bold",
+          },
+        });
+      }
+    }
     if (item.linkUrl && item.linkPrefix) {
       const urlStart = lineRange.start + item.linkPrefix.length;
       const urlEnd = lineRange.end - 1;
@@ -450,7 +577,8 @@ export async function createEventReportGoogleDoc(
   appendText("Products covered: ", { bold: true, fontSize: { magnitude: 11, unit: "PT" } });
   appendText("Check the product being covered in the event.\n", {
     italic: true,
-    fontSize: { magnitude: 10.5, unit: "PT" },
+    fontSize: { magnitude: 10, unit: "PT" },
+    foregroundColor: MUTED_TEXT_COLOR,
   });
 
   // Insert 1x4 table at end of Pass 1
@@ -498,8 +626,8 @@ export async function createEventReportGoogleDoc(
     pass2Requests.push({
       updateTextStyle: {
         range: { startIndex: pCursor + 1, endIndex: pCursor + photosHeading.length },
-        textStyle: { bold: true, fontSize: { magnitude: 11, unit: "PT" } },
-        fields: "bold,fontSize",
+        textStyle: { ...BASE_TEXT_STYLE, bold: true, fontSize: { magnitude: 11, unit: "PT" } },
+        fields: "weightedFontFamily,bold,italic,underline,foregroundColor,fontSize",
       },
     });
     pCursor += photosHeading.length;
@@ -516,12 +644,21 @@ export async function createEventReportGoogleDoc(
         updateTextStyle: {
           range: { startIndex: start, endIndex: end },
           textStyle: {
+            ...BASE_TEXT_STYLE,
             fontSize: { magnitude: 10, unit: "PT" },
-            ...(isHttpUrl(photo) ? { link: { url: photo.trim() } } : {}),
           },
-          fields: isHttpUrl(photo) ? "fontSize,link" : "fontSize",
+          fields: "weightedFontFamily,bold,italic,underline,foregroundColor,fontSize",
         },
       });
+      if (isHttpUrl(photo) && end - 1 > start) {
+        pass2Requests.push({
+          updateTextStyle: {
+            range: { startIndex: start, endIndex: end - 1 },
+            textStyle: { link: { url: photo.trim() } },
+            fields: "link",
+          },
+        });
+      }
       pCursor = end;
     }
     pass2Requests.push({
@@ -533,11 +670,13 @@ export async function createEventReportGoogleDoc(
   }
 
   const selectedSet = new Set(report.products_covered ?? []);
+  const othersPrompt = " List other products covered that are not listed.";
+  const othersHeader = `Others:${othersPrompt}`;
   const columnTexts = [
-    GOOGLE_REPORT_PRODUCT_COLUMNS[0].map((p) => `${selectedSet.has(p) ? "☑" : "☐"} ${p}`).join("\n"),
-    GOOGLE_REPORT_PRODUCT_COLUMNS[1].map((p) => `${selectedSet.has(p) ? "☑" : "☐"} ${p}`).join("\n"),
-    GOOGLE_REPORT_PRODUCT_COLUMNS[2].map((p) => `${selectedSet.has(p) ? "☑" : "☐"} ${p}`).join("\n"),
-    `Others: List other products covered that are not listed.\n${report.other_products_covered?.trim() ? `\n${report.other_products_covered.trim()}` : ""}`,
+    GOOGLE_REPORT_PRODUCT_COLUMNS[0].join("\n"),
+    GOOGLE_REPORT_PRODUCT_COLUMNS[1].join("\n"),
+    GOOGLE_REPORT_PRODUCT_COLUMNS[2].join("\n"),
+    `${othersHeader}\n${report.other_products_covered?.trim() ? `\n${report.other_products_covered.trim()}` : ""}`,
   ];
 
   // Insert in reverse cell order (Col 4 -> Col 3 -> Col 2 -> Col 1) so earlier indices stay valid
@@ -551,16 +690,46 @@ export async function createEventReportGoogleDoc(
     pass2Requests.push({
       updateTextStyle: {
         range: { startIndex: cellStart, endIndex: cellStart + text.length },
-        textStyle: { fontSize: { magnitude: 9.5, unit: "PT" } },
-        fields: "fontSize",
+        textStyle: { ...BASE_TEXT_STYLE, fontSize: { magnitude: 9.5, unit: "PT" } },
+        fields: "weightedFontFamily,bold,italic,underline,foregroundColor,fontSize",
       },
     });
-    if (colIdx === 3) {
+    if (colIdx < 3) {
+      pass2Requests.push({
+        createParagraphBullets: {
+          range: { startIndex: cellStart, endIndex: cellStart + text.length },
+          bulletPreset: "BULLET_CHECKBOX",
+        },
+      });
+      let offset = 0;
+      for (const product of GOOGLE_REPORT_PRODUCT_COLUMNS[colIdx]) {
+        if (selectedSet.has(product)) {
+          pass2Requests.push({
+            updateTextStyle: {
+              range: { startIndex: cellStart + offset, endIndex: cellStart + offset + product.length },
+              textStyle: { bold: true, foregroundColor: GOOGLE_BLUE_TEXT_COLOR },
+              fields: "bold,foregroundColor",
+            },
+          });
+        }
+        offset += product.length + 1;
+      }
+    } else {
       pass2Requests.push({
         updateTextStyle: {
           range: { startIndex: cellStart, endIndex: cellStart + "Others:".length },
-          textStyle: { bold: true },
-          fields: "bold",
+          textStyle: { bold: true, foregroundColor: DARK_TEXT_COLOR },
+          fields: "bold,foregroundColor",
+        },
+      });
+      pass2Requests.push({
+        updateTextStyle: {
+          range: {
+            startIndex: cellStart + "Others:".length,
+            endIndex: cellStart + othersHeader.length,
+          },
+          textStyle: { italic: true, bold: false, foregroundColor: MUTED_TEXT_COLOR },
+          fields: "italic,bold,foregroundColor",
         },
       });
     }
@@ -588,20 +757,23 @@ export async function createEventReportGoogleDoc(
       );
       if (metaRes.ok) {
         const meta = (await metaRes.json()) as { parents?: string[] };
-        const prevParents = (meta.parents ?? []).join(",");
-        const moveParams = new URLSearchParams({
-          addParents: folderId,
-          supportsAllDrives: "true",
-        });
-        if (prevParents) {
-          moveParams.set("removeParents", prevParents);
-        }
-        const moveRes = await fetch(
-          `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(docId)}?${moveParams.toString()}`,
-          { method: "PATCH", headers },
-        );
-        if (!moveRes.ok) {
-          throw await parseGoogleApiError(moveRes, "Created doc, but failed to move it into the target Drive folder");
+        const currentParents = meta.parents ?? [];
+        if (!currentParents.includes(folderId)) {
+          const prevParents = currentParents.join(",");
+          const moveParams = new URLSearchParams({
+            addParents: folderId,
+            supportsAllDrives: "true",
+          });
+          if (prevParents) {
+            moveParams.set("removeParents", prevParents);
+          }
+          const moveRes = await fetch(
+            `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(docId)}?${moveParams.toString()}`,
+            { method: "PATCH", headers },
+          );
+          if (!moveRes.ok) {
+            throw await parseGoogleApiError(moveRes, "Created doc, but failed to move it into the target Drive folder");
+          }
         }
       }
     }
@@ -610,5 +782,6 @@ export async function createEventReportGoogleDoc(
   return {
     docId,
     docUrl: `https://docs.google.com/document/d/${docId}/edit`,
+    updated,
   };
 }
