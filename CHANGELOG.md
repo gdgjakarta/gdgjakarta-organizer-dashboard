@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.88] - 2026-12-03
+
+### Improved
+- **In-Place Event Report Google Doc Updates**: Updated the Event Report Google Docs button to show **Update Google Doc** once a doc exists, clearing and rewriting the existing document in place while preserving the same URL (with automatic fallback to creating a new doc if the original was deleted).
+- **Google Sans Typography & Clean Text Hierarchy**: Applied **Google Sans** across all generated Event Report headings, metadata, bullets, table cells, and photo lists, fixed bold/italic inheritance bleed, bolded Key Event Details labels up to `:`, and updated the label to **Insights & Highlights from the event** across the form, Google Doc, and AI prompt.
+- **Native Google Docs Checkboxes**: Switched the Products Covered table from Unicode `☑`/`☐` characters to interactive Google Docs checkboxes (`BULLET_CHECKBOX`), highlighting covered products in bold Google Blue for quick checking.
+
+---
+
 ## [1.0.87] - 2026-12-03
 
 ### Added

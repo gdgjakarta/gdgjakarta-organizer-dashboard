@@ -16,10 +16,29 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.88",
+    releaseDate: "2026-12-03",
+    title: "In-Place Event Report Doc Updates & Google Sans Styling",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Updated the Event Report Google Docs button to Update Google Doc once a doc exists, clearing and rewriting the existing document in place while preserving the same URL.",
+      },
+      {
+        category: "Improved",
+        text: "Applied Google Sans across generated Event Report docs, fixed bold/italic inheritance bleed, bolded Key Event Details labels, and renamed the summary label to Insights & Highlights from the event.",
+      },
+      {
+        category: "Improved",
+        text: "Switched the Products Covered table in generated Google Docs to native interactive checkboxes with covered products highlighted in bold Google Blue.",
+      },
+    ],
+  },
+  {
     version: "1.0.87",
     releaseDate: "2026-12-03",
     title: "Event Report Builder, Drive Pickers & Shimmer Skeletons",
-    badge: "Latest",
     items: [
       {
         category: "Added",
