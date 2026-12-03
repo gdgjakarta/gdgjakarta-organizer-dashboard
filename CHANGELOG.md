@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.87] - 2026-12-03
+
+### Added
+- **Event Report Builder & Direct Google Docs Generator (`/dashboard/events/[eventId]#event-report`)**: Added an Executive-Organizer-only **Event Report** tab that auto-populates post-event metrics and generates formatted Google Docs directly in Google Drive.
+  - Auto-calculates `#Inperson Attendees` and `#Female Attendees` from checked-in registrations, `#ProDev Attendees` using multi-signal detection across all registration form templates, `#Online Attendees` from YouTube live/video links or Restricted Stream sessions, deduplicated speaker ecosystem counts (`#Speakers`, `#Googler Speakers`, `#GDE Speakers`), and 24-product keyword suggestions.
+  - Persists drafts and generated Doc links privately in `event_reports/{eventId}` (`isOrganizer()` in `firestore.rules`), includes a dynamic `#Media Mentions` URL list, a secondary **Copy AI Prompt** helper, and a 2-pass Google Docs API export with optional Drive folder placement.
+- **Hierarchical Google Drive Folder & Sheets Pickers**: Added a reusable `DriveFolderPicker` with click-to-drill-down navigation, Back button, breadcrumb trail, Shared Drive support, and explicit **Select This Folder** action across **Destination Google Drive Folder**, **10 Best Photos**, and **Highlights & Media → Official Event Photo Album**, plus a searchable Google Sheets picker for **Event Survey Sheet link** and inline `gdgjakarta.org` short-link lookup/generation.
+- **Shareable Event Detail Tab URLs**: Mapped every Event Detail tab to a `#hash` URL fragment (such as `#event-report`, `#highlights-media`, `#registrants`) so organizers can bookmark and share direct links to any tab.
+
+### Improved
+- **Universal Shimmer Skeletons**: Upgraded all `<Skeleton />` elements globally to `.shimmer-wave` via `src/app/globals.css`, replaced spinner and text-only container loaders across pages, tabs, and dialogs with layout-matched `<Shimmer />` skeletons, and documented the standard in `AGENTS.md`.
+- **Event Detail Tab Order & Rich Text Toolbar**: Moved **Highlights & Media** directly before **Event Report**, and expanded the rich-text editor toolbar (`html-edit-text.tsx`) with heading, underline, strikethrough, blockquote, and formatting controls.
+
+---
+
 ## [1.0.86] - 2026-12-02
 
 ### Improved

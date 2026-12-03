@@ -16,10 +16,33 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.87",
+    releaseDate: "2026-12-03",
+    title: "Event Report Builder, Drive Pickers & Shimmer Skeletons",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added an Executive-Organizer Event Report tab (/dashboard/events/[eventId]#event-report) with auto-calculated checked-in, female, ProDev, YouTube/stream online, and speaker ecosystem metrics, private Firestore draft storage, Copy AI Prompt, and direct Google Docs generation.",
+      },
+      {
+        category: "Added",
+        text: "Added hierarchical Google Drive folder and Google Sheets pickers (with drill-down navigation, breadcrumbs, Back button, Shared Drives, and inline gdgjakarta.org short-link generation) for Destination Folder, 10 Best Photos, Event Survey Sheet, and Highlights & Media Photo Album.",
+      },
+      {
+        category: "Added",
+        text: "Mapped all Event Detail tabs to shareable URL #hash fragments (such as #event-report) and ordered Highlights & Media right before Event Report.",
+      },
+      {
+        category: "Improved",
+        text: "Upgraded all Skeleton components and container loading states globally to use layout-matched shimmer skeletons, and expanded the rich-text editor toolbar with additional formatting controls.",
+      },
+    ],
+  },
+  {
     version: "1.0.86",
     releaseDate: "2026-12-02",
     title: "Shortlink 404 Page Redesign",
-    badge: "Latest",
     items: [
       {
         category: "Improved",
