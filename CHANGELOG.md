@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.90] - 2026-12-05
+
+### Added
+- **n8n Executions Weather Health (`/dashboard/health`)**: Added a dedicated weather card below the Live Endpoint Health Probes that evaluates the latest 50 non-manual n8n executions via the n8n Public REST API (`N8N_API_KEY`) and classifies status as **Bright** (`Sun`), **Cloudy** (`CloudSun`), **Rainy** (`CloudRain`), or **Unconfigured** (`CloudOff`) with hover tooltip status info, success rate and execution counts (`Succeeded`, `Failed`, `Running`, `Waiting`), last-updated timestamp, a **Fetch Latest** on-demand refresh action, and a direct link to n8n Executions.
+
+---
+
 ## [1.0.89] - 2026-12-04
 
 ### Improved

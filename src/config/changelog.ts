@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.90",
+    releaseDate: "2026-12-05",
+    title: "n8n Executions Weather Health",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added an n8n Executions Weather card in System Health (/dashboard/health) classifying the latest 50 production runs as Bright, Cloudy, or Rainy with an icon hover tooltip, success rate and status counts, last-updated timestamp, Fetch Latest button, and direct n8n Executions link.",
+      },
+    ],
+  },
+  {
     version: "1.0.89",
     releaseDate: "2026-12-04",
     title: "Event Report Media Mentions Sublist",
-    badge: "Latest",
     items: [
       {
         category: "Improved",
