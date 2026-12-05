@@ -60,9 +60,12 @@ import {
   executeContainerAction,
   getContainerLogsAction,
   getSystemHealthSnapshotAction,
+  refreshN8nExecutionHealthAction,
   revalidateSystemHealthAction,
 } from "@/server/system-health-actions";
 import { useAuthStore } from "@/stores/auth/auth-provider";
+
+import { N8nWeatherCard } from "./n8n-weather-card";
 
 interface SystemHealthDashboardProps {
   initialConfig: SystemHealthConfig;
@@ -98,6 +101,7 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
 
   const [snapshot, setSnapshot] = useState<SystemHealthSnapshot>(initialSnapshot);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isRefreshingN8n, setIsRefreshingN8n] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
   // Settings tab state
@@ -152,6 +156,21 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
       }
     } finally {
       if (!silent) setIsRefreshing(false);
+    }
+  }, []);
+
+  const handleRefreshN8n = useCallback(async () => {
+    setIsRefreshingN8n(true);
+    try {
+      const next = await refreshN8nExecutionHealthAction();
+      setSnapshot((prev) => ({ ...prev, n8nExecutionHealth: next }));
+      toast.success("n8n executions refreshed");
+    } catch (err) {
+      toast.error("Failed to fetch n8n executions", {
+        description: err instanceof Error ? err.message : "Network error",
+      });
+    } finally {
+      setIsRefreshingN8n(false);
     }
   }, []);
 
@@ -409,6 +428,13 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
             </Card>
           ))}
         </div>
+
+        {/* n8n Executions Weather Health */}
+        <N8nWeatherCard
+          health={snapshot.n8nExecutionHealth}
+          onRefresh={handleRefreshN8n}
+          isRefreshing={isRefreshingN8n || isRefreshing}
+        />
 
         {/* 2. Host VM & Volume Resource Meters */}
         {host ? (
@@ -941,7 +967,12 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
           </div>
 
           {logsLoading ? (
-            <div className="space-y-2 rounded-lg border bg-zinc-950 p-3" role="status" aria-busy="true" aria-label="Loading container logs">
+            <div
+              className="space-y-2 rounded-lg border bg-zinc-950 p-3"
+              role="status"
+              aria-busy="true"
+              aria-label="Loading container logs"
+            >
               <Shimmer className="h-4 w-3/4 bg-zinc-800" />
               <Shimmer className="h-4 w-full bg-zinc-800" />
               <Shimmer className="h-4 w-5/6 bg-zinc-800" />

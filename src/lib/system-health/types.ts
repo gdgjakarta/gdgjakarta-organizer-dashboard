@@ -67,6 +67,29 @@ export interface EndpointProbeResult {
   htmlError?: string;
 }
 
+export type N8nWeatherCondition = "bright" | "cloudy" | "rainy" | "unconfigured";
+
+export interface N8nExecutionHealth {
+  configured: boolean;
+  reachable: boolean;
+  weather: N8nWeatherCondition;
+  label: string;
+  reason: string;
+  sampleSize: number;
+  completedCount: number;
+  successRate: number | null;
+  counts: {
+    succeeded: number;
+    failed: number;
+    running: number;
+    waiting: number;
+  };
+  consecutiveFailures: number;
+  executionsUrl: string;
+  checkedAt: string;
+  error?: string;
+}
+
 export interface SystemHealthSnapshot {
   checkedAt: string;
   opsAgentConfigured: boolean;
@@ -78,4 +101,5 @@ export interface SystemHealthSnapshot {
   host: HostMetrics | null;
   containers: ContainerTelemetry[];
   volumes: VolumeTelemetry[];
+  n8nExecutionHealth: N8nExecutionHealth;
 }

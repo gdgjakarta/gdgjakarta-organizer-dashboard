@@ -181,6 +181,10 @@ Keep a component inside its route until it is reused by another feature. Do not 
 
 ## Feature Notes
 
+- **n8n Executions Weather Health (`/dashboard/health`)**:
+  - **Routes & Modules**: `src/lib/system-health/types.ts`, `src/lib/system-health/n8n-weather.ts` (`evaluateN8nExecutionHealth`), `src/server/system-health-actions.ts` (`fetchN8nExecutionHealth`), and `src/app/(main)/dashboard/health/_components/n8n-weather-card.tsx` (rendered below the 4 Live Endpoint Health Probes in `system-health-dashboard.tsx`).
+  - **Weather Classification & Secret Hygiene**: Evaluates up to the latest 50 non-manual n8n executions via `GET /api/v1/executions?limit=100&includeData=false` using server-only `N8N_API_KEY` (sanitizing errors/HTML/API keys), classifying `bright` (`Sun`), `cloudy` (`CloudSun`), `rainy` (`CloudRain`), or `unconfigured` (`CloudOff`) with status counts (`Success Rate`, `Succeeded`, `Failed`, `Running`, `Waiting`) and a direct link to `/home/executions`.
+
 - **Event Report Builder & Direct Google Docs Generator (`/dashboard/events/[eventId]` → Event Report)**:
   - **Routes & Modules**: `src/lib/events/event-report.ts`, `src/lib/google-drive/event-report-docs.ts`, `src/server/event-report-actions.ts`, and `src/app/(main)/dashboard/events/[eventId]/_components/event-report-tab.tsx` (gated by `isOrganizer` in `event-detail-tabs.tsx`).
   - **Private Persistence & Auto-Metrics**: Saves drafts and generated Doc links to `event_reports/{eventId}` (`allow read, write: if isOrganizer();` in `firestore.rules`). Auto-calculates `#Inperson`, `#Female`, and `#ProDev` attendees from checked-in registrations, speaker ecosystem counts (`#Speakers`, `#Googler`, `#GDE`), and 24-product keyword suggestions.

@@ -4,10 +4,17 @@ import { revalidatePath } from "next/cache";
 
 import { assertSafeWebhookUrl } from "@/lib/security/webhook-validator";
 import {
+  buildUnconfiguredN8nHealth,
+  buildUnreachableN8nHealth,
+  evaluateN8nExecutionHealth,
+  type N8nExecutionSummary,
+} from "@/lib/system-health/n8n-weather";
+import {
   type ContainerTelemetry,
   DEFAULT_SYSTEM_HEALTH_CONFIG,
   type EndpointProbeResult,
   type HostMetrics,
+  type N8nExecutionHealth,
   type SystemHealthConfig,
   type SystemHealthSnapshot,
   type VolumeTelemetry,
@@ -95,6 +102,50 @@ async function probePublicUrl(id: EndpointProbeResult["id"], label: string, url:
   }
 }
 
+function sanitizeN8nError(raw: string, apiKey: string): string {
+  const trimmed = raw.trim();
+  const isHtml = trimmed.startsWith("<!DOCTYPE") || trimmed.startsWith("<html") || trimmed.includes("<body");
+  if (isHtml) {
+    return "n8n returned an HTML error response";
+  }
+  const withoutSecret = apiKey ? trimmed.split(apiKey).join("[redacted]") : trimmed;
+  return withoutSecret.slice(0, 200) || "Unable to reach n8n executions API";
+}
+
+async function fetchN8nExecutionHealth(n8nPublicUrl: string, checkedAt: string): Promise<N8nExecutionHealth> {
+  const apiKey = (process.env.N8N_API_KEY || "").trim();
+  if (!apiKey) {
+    return buildUnconfiguredN8nHealth(n8nPublicUrl, checkedAt);
+  }
+
+  const baseUrl = n8nPublicUrl.replace(/\/+$/, "");
+  try {
+    const res = await fetch(`${baseUrl}/api/v1/executions?limit=100&includeData=false`, {
+      method: "GET",
+      headers: {
+        "X-N8N-API-KEY": apiKey,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(6000),
+    });
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      const isHtml = text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html") || text.includes("<body");
+      const message = isHtml ? `HTTP ${res.status} error page` : sanitizeN8nError(text || `HTTP ${res.status}`, apiKey);
+      return buildUnreachableN8nHealth(n8nPublicUrl, checkedAt, message);
+    }
+
+    const payload = (await res.json()) as { data?: N8nExecutionSummary[] };
+    const executions = Array.isArray(payload?.data) ? payload.data : [];
+    return evaluateN8nExecutionHealth(executions, n8nPublicUrl, checkedAt);
+  } catch (err) {
+    const rawMessage = err instanceof Error ? err.message : "Network error";
+    return buildUnreachableN8nHealth(n8nPublicUrl, checkedAt, sanitizeN8nError(rawMessage, apiKey));
+  }
+}
+
 export async function getSystemHealthSnapshotAction(): Promise<SystemHealthSnapshot> {
   if (!(await isAuthorizedOrganizerSession())) {
     throw new Error("Unauthorized: Organizer session required.");
@@ -109,7 +160,7 @@ export async function getSystemHealthSnapshotAction(): Promise<SystemHealthSnaps
   const n8nHealthUrl = `${config.n8nPublicUrl}/healthz`;
   const gowaHealthUrl = config.gowaPublicUrl;
 
-  const [n8nProbe, gowaProbe, agentRes] = await Promise.all([
+  const [n8nProbe, gowaProbe, agentRes, n8nExecutionHealth] = await Promise.all([
     probePublicUrl("n8n", "n8n Workflow Engine", n8nHealthUrl),
     probePublicUrl("gowa", "GoWA WhatsApp API", gowaHealthUrl),
     opsAgentConfigured
@@ -162,6 +213,7 @@ export async function getSystemHealthSnapshotAction(): Promise<SystemHealthSnaps
           }
         })()
       : Promise.resolve(null),
+    fetchN8nExecutionHealth(config.n8nPublicUrl, checkedAt),
   ]);
 
   const pgInternal = agentRes?.ok ? agentRes.data.internalProbes?.postgresql : null;
@@ -214,6 +266,7 @@ export async function getSystemHealthSnapshotAction(): Promise<SystemHealthSnaps
     host: agentRes?.ok ? (agentRes.data.host ?? null) : null,
     containers: agentRes?.ok ? (agentRes.data.containers ?? []) : [],
     volumes: agentRes?.ok ? (agentRes.data.volumes ?? []) : [],
+    n8nExecutionHealth,
   };
 }
 
@@ -332,6 +385,14 @@ export async function getContainerLogsAction(
       error: err instanceof Error ? err.message : "Failed to fetch logs",
     };
   }
+}
+
+export async function refreshN8nExecutionHealthAction(): Promise<N8nExecutionHealth> {
+  if (!(await isAuthorizedOrganizerSession())) {
+    throw new Error("Unauthorized: Organizer session required.");
+  }
+  const config = await getSystemHealthConfigServer();
+  return fetchN8nExecutionHealth(config.n8nPublicUrl, new Date().toISOString());
 }
 
 export async function revalidateSystemHealthAction(): Promise<{
