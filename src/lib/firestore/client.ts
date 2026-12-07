@@ -157,7 +157,9 @@ export async function getFirestoreEventById(eventId: string): Promise<FirestoreE
 export async function saveFirestoreEvent(event: Partial<FirestoreEvent> | Record<string, unknown>): Promise<void> {
   if (typeof window === "undefined") return;
   const docRef = doc(db, "events", String(event.id));
-  const sanitized = sanitizeFirestoreData(event);
+  // Late-invite hash is server-managed; drop it so stale client spreads (`...event`) never revert a rotation/revoke.
+  const { registration_late_invite_token_hash: _serverManaged, ...rest } = event as Record<string, unknown>;
+  const sanitized = sanitizeFirestoreData(rest);
   await setDoc(docRef, sanitized, { merge: true });
 }
 

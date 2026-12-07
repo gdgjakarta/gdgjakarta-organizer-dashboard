@@ -90,6 +90,7 @@ import { cn } from "@/lib/utils";
 
 import { type CopiedFormData, CopyEventFormDialog } from "./copy-event-form-dialog";
 import { HtmlEditText } from "./html-edit-text";
+import { RegistrationLateInviteCard } from "./registration-late-invite-card";
 import { SortableQuestionCard } from "./sortable-question-card";
 
 function toDateTimeLocal(isoString?: string | null): string {
@@ -1473,6 +1474,8 @@ export function CustomFormTab({ event, onSwitchTab }: CustomFormTabProps) {
               </div>
             </div>
           </div>
+
+          <RegistrationLateInviteCard eventId={String(event.id)} />
         </CardContent>
       </Card>
 

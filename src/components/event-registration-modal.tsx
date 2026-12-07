@@ -119,6 +119,7 @@ import {
   dispatchRegistrationWebhookAction,
   type RegistrationWebhookPayload,
 } from "@/server/registration-actions";
+import { verifyRegistrationLateInviteAction } from "@/server/registration-invite-actions";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
 interface EventRegistrationModalProps {
@@ -132,6 +133,8 @@ interface EventRegistrationModalProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   initialVoucherCode?: string;
+  /** Server-verified registration late-invite token (unlocks Draft / Upcoming / Closed windows). */
+  lateInviteToken?: string;
 }
 
 function isEventPast(event: FirestoreEvent): boolean {
@@ -251,6 +254,7 @@ export function EventRegistrationModal({
   open: propOpen,
   onOpenChange: propOnOpenChange,
   initialVoucherCode,
+  lateInviteToken,
 }: EventRegistrationModalProps) {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
@@ -377,6 +381,8 @@ export function EventRegistrationModal({
     void checkStatus();
   }, [user, isAuthLoading, event.id, existingRegistration, onSuccess, localReg]);
 
+  const [eventConfig, setEventConfig] = useState<FirestoreEvent>(event);
+
   // Pre-fill user profile fields when modal opens
   useEffect(() => {
     if (open && user) {
@@ -443,9 +449,7 @@ export function EventRegistrationModal({
       }
       void prefillMemberData();
     }
-  }, [open, user]);
-
-  const [eventConfig, setEventConfig] = useState<FirestoreEvent>(event);
+  }, [open, user, eventConfig.custom_questions]);
 
   useEffect(() => {
     setEventConfig(event);
@@ -1740,7 +1744,9 @@ export function EventRegistrationModal({
       return;
     }
 
-    const windowStatus = getRegistrationWindowStatus(eventConfig);
+    const windowStatus = getRegistrationWindowStatus(eventConfig, {
+      hasValidLateInvite: Boolean(lateInviteToken),
+    });
     if ((isPast || !windowStatus.isOpen) && !activeRegistration) {
       toast.error(windowStatus.message || "Registration is currently closed.");
       setOpen(false);
@@ -1845,7 +1851,9 @@ export function EventRegistrationModal({
       return;
     }
 
-    const windowStatus = getRegistrationWindowStatus(eventConfig);
+    const windowStatus = getRegistrationWindowStatus(eventConfig, {
+      hasValidLateInvite: Boolean(lateInviteToken),
+    });
     if ((isPast || !windowStatus.isOpen) && !activeRegistration) {
       toast.error(windowStatus.message || "Registration is currently closed.");
       setOpen(false);
@@ -1970,6 +1978,17 @@ export function EventRegistrationModal({
       let createdRegistrationId: string | null = null;
       let targetAttendeeEmail: string | undefined = user.email;
       try {
+        const normalWindowOpen = getRegistrationWindowStatus(eventConfig).isOpen;
+        const usedLateInvite = Boolean(lateInviteToken) && !normalWindowOpen;
+        if (usedLateInvite) {
+          const { valid } = await verifyRegistrationLateInviteAction(eventConfig.id, lateInviteToken);
+          if (!valid) {
+            toast.error("This secret invite link is no longer valid or has been revoked.");
+            setOpen(false);
+            return;
+          }
+        }
+
         const isWaitlistMode = Boolean(
           capacityValidation.isWaitlist ??
             (eventConfig.allow_waitlist !== false && checkEventCapacityStatus(eventConfig).isFull),
@@ -2286,6 +2305,7 @@ export function EventRegistrationModal({
           referral_discount_percent: appliedReferral?.discountPercentage,
           referral_discount_amount: referralDiscount > 0 ? referralDiscount : undefined,
           registered_at: new Date(effectiveNow).toISOString(),
+          late_invite_used: usedLateInvite ? true : undefined,
           payment_status: !isWaitlistMode && requiresPayment ? "unpaid" : undefined,
           payment_url: isWaitlistMode ? undefined : generatedPaymentUrl,
           payment_invoice_number: isWaitlistMode ? undefined : generatedInvoiceNumber,
@@ -2488,6 +2508,7 @@ export function EventRegistrationModal({
           member_email: attendeeEmail,
           status: effectiveStatus,
           registered_at: new Date(effectiveNow).toISOString(),
+          late_invite_used: usedLateInvite ? true : undefined,
           answers: combinedAnswers,
           session_id: selectedSession?.id,
           session_title: selectedSession?.title,
@@ -2723,7 +2744,9 @@ export function EventRegistrationModal({
     );
   }
 
-  const windowStatus = getRegistrationWindowStatus(eventConfig);
+  const windowStatus = getRegistrationWindowStatus(eventConfig, {
+    hasValidLateInvite: Boolean(lateInviteToken),
+  });
 
   if ((isPast || !windowStatus.isOpen) && hasTrigger) {
     let buttonSize: "default" | "sm" | "lg" | "icon" = "sm";

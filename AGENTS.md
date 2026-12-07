@@ -181,6 +181,11 @@ Keep a component inside its route until it is reused by another feature. Do not 
 
 ## Feature Notes
 
+- **Secret Late-Submission Invite Link for Registration Form (`/dashboard/events/[eventId]` → Registration Form, `/events/[eventId]?invite=<token>`)**:
+  - **Storage & Token Hygiene**: Stores plaintext `late_invite_token` in `event_registration_private/{eventId}` (`isOrganizer()` only in `firestore.rules`) and only the domain-separated HMAC-SHA256 hash (`registrationInviteScope(eventId)`) in `events/{eventId}.registration_late_invite_token_hash` (stripped from public RSC/client props and client `saveFirestoreEvent` writes).
+  - **Server Actions & Window Bypass**: `src/server/registration-invite-actions.ts` (`getRegistrationLateInviteTokenAction`, `regenerateRegistrationLateInviteTokenAction`, `revokeRegistrationLateInviteTokenAction`, `verifyRegistrationLateInviteAction`) uses `isAuthorizedOrganizerSession()`. `getRegistrationWindowStatus(event, { hasValidLateInvite })` bypasses `Draft`, `Upcoming`, `Closed`, and `Ended` schedule checks while still enforcing `Completed` events and capacity/waitlist limits.
+  - **UI & Tracking**: `RegistrationLateInviteCard` inside `custom-form-tab.tsx` provides Generate / Rotate / Copy / Revoke controls; `EventRegistrationModal` re-verifies the token before submit and stamps `late_invite_used: true` on `event_registrations`, surfaced as a `Late Invite` badge in `registrants-tab.tsx`.
+
 - **On-Site Commitment Fee Collection (`/dashboard/events/[eventId]` → Registrants, Applicant Detail Dialog, QR Scanner)**:
   - **Data & Actions**: Mirrors `merchandise_collection` with 5 team-only fields on `event_registrations` (`is_commitment_fee_collected`, `commitment_fee_collected_at`, `commitment_fee_collected_by_{id,name,email}`), normalized in `src/lib/firestore/normalization.ts`, persisted via `updateRegistrationCommitmentFeeCollection` / `updateRegistrationCommitmentFeeCollectionAction` (with `status_logs` + `audit_logs`), and locked against member self-write/re-registration in `firestore.rules`.
   - **UI**: Auto-shown for events with `commitment_fee` tickets in `registrants-tab.tsx` (toggle/undo column, column customizer, CSV export), `applicant-detail-dialog.tsx` (status badge + toggle + status timeline), and `qr-checkin-scanner-dialog.tsx` (`commitment_fee_collection` scanner mode).

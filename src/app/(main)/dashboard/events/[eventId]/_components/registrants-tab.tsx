@@ -6324,6 +6324,15 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
                                   {deadlineInfo.timeStatusText}
                                 </span>
                               )}
+                              {reg.late_invite_used && (
+                                <Badge
+                                  variant="outline"
+                                  className="w-fit border-amber-500/40 bg-amber-500/10 px-1.5 py-0 font-medium text-[9px] text-amber-700 dark:text-amber-300"
+                                  title="Submitted using a secret late-submission invite link"
+                                >
+                                  Late Invite
+                                </Badge>
+                              )}
                             </div>
                           </TableCell>
                         )}

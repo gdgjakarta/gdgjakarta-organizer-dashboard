@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 import { getPublicEventById } from "@/lib/bevy/client";
+import { registrationInviteScope, verifyInviteTokenHash } from "@/lib/cfp/token-crypto";
 import { getFirestoreEventByIdServer } from "@/server/firestore-admin";
 import { getEventSpeakerEcosystemPublicAction } from "@/server/speaker-confirmation-actions";
 
@@ -12,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 interface PublicEventDetailPageProps {
   params: Promise<{ eventId: string }>;
+  searchParams: Promise<{ invite?: string }>;
 }
 
 export async function generateMetadata({ params }: PublicEventDetailPageProps): Promise<Metadata> {
@@ -79,8 +81,9 @@ export async function generateMetadata({ params }: PublicEventDetailPageProps): 
   };
 }
 
-export default async function PublicEventDetailPage({ params }: PublicEventDetailPageProps) {
+export default async function PublicEventDetailPage({ params, searchParams }: PublicEventDetailPageProps) {
   const { eventId } = await params;
+  const { invite } = await searchParams;
   const [event, firestoreEvent, speakerEcosystemRes] = await Promise.all([
     getPublicEventById(eventId),
     getFirestoreEventByIdServer(eventId),
@@ -91,10 +94,21 @@ export default async function PublicEventDetailPage({ params }: PublicEventDetai
     notFound();
   }
 
-  // Strip private vouchers and speaker secret tokens before serializing into public client props
+  const hasValidLateInvite = verifyInviteTokenHash(
+    registrationInviteScope(eventId),
+    invite,
+    firestoreEvent?.registration_late_invite_token_hash,
+  );
+
+  // Strip private vouchers, invite hash and speaker secret tokens before serializing into public client props
   let safeFirestoreEvent = firestoreEvent;
   if (safeFirestoreEvent) {
-    const { vouchers: _stripped, speaker_config: rawSpeakerConfig, ...rest } = safeFirestoreEvent;
+    const {
+      vouchers: _stripped,
+      registration_late_invite_token_hash: _inviteHash,
+      speaker_config: rawSpeakerConfig,
+      ...rest
+    } = safeFirestoreEvent;
     // Strip speaker_config.share_token so secret tokens are never exposed in public HTML props
     const sanitizedSpeakerConfig = rawSpeakerConfig
       ? {
@@ -114,6 +128,7 @@ export default async function PublicEventDetailPage({ params }: PublicEventDetai
       event={event}
       initialFirestoreEvent={safeFirestoreEvent}
       speakerEcosystemMap={speakerEcosystemRes.success ? speakerEcosystemRes.speakers : undefined}
+      lateInviteToken={hasValidLateInvite ? invite : undefined}
     />
   );
 }

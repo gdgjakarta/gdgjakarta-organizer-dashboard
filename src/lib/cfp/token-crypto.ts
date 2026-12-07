@@ -9,6 +9,11 @@ function resolveSessionSecret(explicitSecret?: string): string {
 }
 
 /**
+ * HMAC scope for registration late-invite tokens. Domain-separated from CFP (raw eventId) so tokens can't be swapped.
+ */
+export const registrationInviteScope = (eventId: string | number) => `reg:${String(eventId)}`;
+
+/**
  * Computes a 64-char hex HMAC-SHA256 hash of a CFP late-submission invite token scoped to eventId.
  * Fails closed when SESSION_SECRET is missing. Server-only.
  */

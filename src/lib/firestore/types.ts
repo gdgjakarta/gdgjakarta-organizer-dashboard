@@ -860,6 +860,8 @@ export interface FirestoreEvent {
   registration_status?: "Draft" | "Published" | "Closed";
   registration_start_date?: string | null;
   registration_end_date?: string | null;
+  /** HMAC-SHA256 hash of the secret late-registration invite token. Plaintext lives only in `event_registration_private/{eventId}`. */
+  registration_late_invite_token_hash?: string | null;
 
   // Refund Management Settings
   refund_enabled?: boolean;
@@ -1141,6 +1143,8 @@ export interface FirestoreRegistration {
   reviewed_by_name?: string;
   reviewed_by_email?: string;
   status_logs?: RegistrationStatusLog[];
+  /** True when the registrant submitted via the secret late-registration invite link while the window was closed. */
+  late_invite_used?: boolean | null;
   checked_in_at?: string;
   is_checked_in?: boolean;
   bevy_attendee_id?: number | null;

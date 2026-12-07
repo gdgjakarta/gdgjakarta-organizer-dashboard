@@ -1669,7 +1669,13 @@ export interface RegistrationWindowStatus {
  * Calculates real-time registration status based on event draft status,
  * custom registration window (start/end dates), capacity limits, and event start/end dates.
  */
-export function getRegistrationWindowStatus(event: FirestoreEvent): RegistrationWindowStatus {
+export function getRegistrationWindowStatus(
+  event: FirestoreEvent,
+  options?: { hasValidLateInvite?: boolean },
+): RegistrationWindowStatus {
+  // A verified secret late-invite link skips Draft / Closed / schedule window checks (2–5), never completion or capacity.
+  const bypassWindow = options?.hasValidLateInvite === true;
+
   // 1. Event completed
   if (event.status === "Completed") {
     return {
@@ -1683,7 +1689,7 @@ export function getRegistrationWindowStatus(event: FirestoreEvent): Registration
 
   // 2. Draft check (registration not opened yet)
   const isDraft = event.registration_status === "Draft" || event.status === "Draft";
-  if (isDraft) {
+  if (isDraft && !bypassWindow) {
     return {
       isOpen: false,
       isWaitlist: false,
@@ -1694,7 +1700,7 @@ export function getRegistrationWindowStatus(event: FirestoreEvent): Registration
   }
 
   // 3. Explicitly closed check
-  if (event.registration_status === "Closed") {
+  if (event.registration_status === "Closed" && !bypassWindow) {
     return {
       isOpen: false,
       isWaitlist: false,
@@ -1707,7 +1713,7 @@ export function getRegistrationWindowStatus(event: FirestoreEvent): Registration
   const now = Date.now();
 
   // 4. Registration Opens At (scheduled in future)
-  if (event.registration_start_date) {
+  if (event.registration_start_date && !bypassWindow) {
     try {
       const openTime = new Date(event.registration_start_date).getTime();
       if (!Number.isNaN(openTime) && now < openTime) {
@@ -1726,7 +1732,7 @@ export function getRegistrationWindowStatus(event: FirestoreEvent): Registration
   }
 
   // 5. Registration Closes At (ended in past)
-  if (event.registration_end_date) {
+  if (event.registration_end_date && !bypassWindow) {
     try {
       const closeTime = new Date(event.registration_end_date).getTime();
       if (!Number.isNaN(closeTime) && now > closeTime) {

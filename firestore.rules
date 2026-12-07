@@ -90,6 +90,7 @@ service cloud.firestore {
     //   - session_title: string|null (optional, <= 200 chars) - Selected session title
     //   - registered_at: string (required, <= 50 chars) - Registration timestamp
     //   - registered_at_millis: int|float (required on create, epoch timestamp in milliseconds)
+    //   - late_invite_used: bool|null (optional, set on create / re-registration only, immutable for members on update) - Registered via secret late-submission invite link
     //   - reviewed_at: string|null (optional, immutable for members, <= 50 chars) - Review timestamp
     //   - reviewed_by_id: string|null (optional, immutable for members, <= 128 chars) - Reviewer UID
     //   - reviewed_by_name: string|null (optional, immutable for members, <= 150 chars) - Reviewer name
@@ -232,6 +233,7 @@ service cloud.firestore {
     //   - registration_status: string|null (optional) - Registration window status ('Draft'|'Published'|'Closed')
     //   - registration_start_date: string|null (optional, <= 50 chars) - Registration start date ISO string
     //   - registration_end_date: string|null (optional, <= 50 chars) - Registration end date ISO string
+    //   - registration_late_invite_token_hash: string|null (optional, ^[a-f0-9]{64}$) - HMAC-SHA256 hash of the registration late-submission invite token (plaintext `registration_late_invite_token` is rejected; it lives in event_registration_private)
     //   - tickets: list|null (optional, <= 50 items) - Ticket tiers configuration
     //   - max_tickets_per_person: int|float|null (optional, >= 0) - Limit tickets per person
     //   - merchandise: list|null (optional, <= 50 items) - Merchandise items configuration
@@ -853,6 +855,15 @@ service cloud.firestore {
     // Permissions:
     //   - read, write: Strict executive organizers only (`isStrictOrganizer()`) — holds plaintext `late_invite_token`.
     //
+    // Collection: event_registration_private
+    // Document ID: eventId
+    // Fields:
+    //   - event_id: string (optional, <= 128 chars)
+    //   - late_invite_token: string|null (optional, 1..128 chars) - Plaintext registration late-submission invite token
+    //   - updated_at: string (optional, <= 50 chars)
+    // Permissions:
+    //   - read, write: Organizers only (`isOrganizer()`: Organizers, Core Team, Googler) — never check-in staff or public.
+    //
     // Collection: cfp_submissions
     // Document ID: submissionId (e.g. `cfp_<24hex>`)
     // Permissions:
@@ -1357,7 +1368,8 @@ service cloud.firestore {
         (!('commitment_fee_collected_at' in data) || data.commitment_fee_collected_at == null || (data.commitment_fee_collected_at is string && data.commitment_fee_collected_at.size() <= 50)) &&
         (!('commitment_fee_collected_by_id' in data) || data.commitment_fee_collected_by_id == null || (data.commitment_fee_collected_by_id is string && data.commitment_fee_collected_by_id.size() <= 128)) &&
         (!('commitment_fee_collected_by_name' in data) || data.commitment_fee_collected_by_name == null || (data.commitment_fee_collected_by_name is string && data.commitment_fee_collected_by_name.size() <= 150)) &&
-        (!('commitment_fee_collected_by_email' in data) || data.commitment_fee_collected_by_email == null || (data.commitment_fee_collected_by_email is string && data.commitment_fee_collected_by_email.size() <= 150));
+        (!('commitment_fee_collected_by_email' in data) || data.commitment_fee_collected_by_email == null || (data.commitment_fee_collected_by_email is string && data.commitment_fee_collected_by_email.size() <= 150)) &&
+        (!('late_invite_used' in data) || data.late_invite_used == null || data.late_invite_used is bool);
     }
 
     // Validates events document structure, data types, and bounds
@@ -1375,6 +1387,7 @@ service cloud.firestore {
           'merchandise_delivery_fee', 'merchandise_delivery_lead_time_weeks',
           'merchandise_delivery_shipping_time_weeks', 'merchandise_delivery_notes',
           'registration_status', 'registration_start_date', 'registration_end_date',
+          'registration_late_invite_token_hash',
           'tickets', 'max_tickets_per_person', 'merchandise', 'max_merchandise_per_person',
           'bundles',
           'vouchers',
@@ -1430,6 +1443,8 @@ service cloud.firestore {
         (!('registration_status' in data) || data.registration_status == null || (data.registration_status is string && (data.registration_status in ['Draft', 'Published', 'Closed']))) &&
         (!('registration_start_date' in data) || data.registration_start_date == null || (data.registration_start_date is string && data.registration_start_date.size() <= 50)) &&
         (!('registration_end_date' in data) || data.registration_end_date == null || (data.registration_end_date is string && data.registration_end_date.size() <= 50)) &&
+        (!('registration_late_invite_token_hash' in data) || data.registration_late_invite_token_hash == null || (data.registration_late_invite_token_hash is string && data.registration_late_invite_token_hash.matches('^[a-f0-9]{64}$'))) &&
+        !('registration_late_invite_token' in data) &&
         (!('tickets' in data) || data.tickets == null || (data.tickets is list && data.tickets.size() <= 50)) &&
         (!('max_tickets_per_person' in data) || data.max_tickets_per_person == null || ((data.max_tickets_per_person is int || data.max_tickets_per_person is float) && data.max_tickets_per_person >= 0)) &&
         (!('merchandise' in data) || data.merchandise == null || (data.merchandise is list && data.merchandise.size() <= 50)) &&
@@ -2365,7 +2380,7 @@ service cloud.firestore {
                 'is_commitment_fee_collected', 'commitment_fee_collected_at',
                 'commitment_fee_collected_by_id', 'commitment_fee_collected_by_name',
                 'commitment_fee_collected_by_email',
-                'registered_at', 'registered_at_millis', 'refund_history'
+                'registered_at', 'registered_at_millis', 'refund_history', 'late_invite_used'
               ]) &&
               isValidMemberRegistrationUpdate(resource.data, request.resource.data) &&
               isValidMemberDeliveryUpdate(resource.data, request.resource.data) &&
@@ -3017,6 +3032,19 @@ service cloud.firestore {
     // -------------------------------------------------------------
     match /event_cfp_private/{eventId} {
       allow read, write: if isStrictOrganizer();
+    }
+
+    // -------------------------------------------------------------
+    // Event Registration Private Config (Organizer-Only Plaintext Late Invite Token)
+    // -------------------------------------------------------------
+    match /event_registration_private/{eventId} {
+      allow read, delete: if isOrganizer();
+      allow create, update: if isOrganizer() &&
+        request.resource.data.keys().hasOnly(['event_id', 'late_invite_token', 'updated_at']) &&
+        (!('event_id' in request.resource.data) || (request.resource.data.event_id is string && request.resource.data.event_id.size() <= 128)) &&
+        (!('late_invite_token' in request.resource.data) || request.resource.data.late_invite_token == null ||
+          (request.resource.data.late_invite_token is string && request.resource.data.late_invite_token.size() >= 1 && request.resource.data.late_invite_token.size() <= 128)) &&
+        (!('updated_at' in request.resource.data) || (request.resource.data.updated_at is string && request.resource.data.updated_at.size() <= 50));
     }
 
     // -------------------------------------------------------------

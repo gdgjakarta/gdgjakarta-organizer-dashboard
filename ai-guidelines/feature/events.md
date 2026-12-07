@@ -89,3 +89,14 @@ export interface CustomQuestion {
 ```
 
 When a member registers, their answers are validated and stored in the `event_registrations.answers` document object.
+
+---
+
+## 5. Secret Late-Submission Invite Link
+
+Organizers and Core Team (`isAuthorizedOrganizerSession()` / `isOrganizer()` in `firestore.rules`) can generate, copy, rotate, or revoke a secret late-registration link (`https://gdgjakarta.com/events/{eventId}?invite={token}`) from the **Registration Form** tab (`RegistrationLateInviteCard`):
+
+- **Private Storage**: Plaintext `late_invite_token` lives in `event_registration_private/{eventId}` (never readable publicly).
+- **Public Hash**: `events/{eventId}.registration_late_invite_token_hash` stores a domain-separated HMAC-SHA256 (`reg:{eventId}` scope via `src/lib/cfp/token-crypto.ts`), stripped from public RSC props and client `saveFirestoreEvent` merges.
+- **Bypass Scope**: `getRegistrationWindowStatus(event, { hasValidLateInvite })` unlocks `Draft`, `Upcoming`, `Closed`, and `Ended` registration windows while still enforcing `Completed` events and ticket capacity/waitlist limits.
+- **Submission Verification & Audit**: `EventRegistrationModal` calls `verifyRegistrationLateInviteAction` right before submit so rotated/revoked links fail closed, and tags the registration with `late_invite_used: true` (shown as a `Late Invite` badge in `registrants-tab.tsx`).

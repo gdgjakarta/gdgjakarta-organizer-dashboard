@@ -21,12 +21,15 @@ interface PublicEventDetailViewProps {
   event: BevyEvent;
   initialFirestoreEvent?: FirestoreEvent | null;
   speakerEcosystemMap?: Record<string, PublicSpeakerEcosystemItem>;
+  /** Present only when the server verified a `?invite=` registration late-invite token. */
+  lateInviteToken?: string;
 }
 
 export function PublicEventDetailView({
   event,
   initialFirestoreEvent = null,
   speakerEcosystemMap,
+  lateInviteToken,
 }: PublicEventDetailViewProps) {
   const user = useAuthStore((s) => s.user);
   const isAuthLoading = useAuthStore((s) => s.isLoading);
@@ -54,7 +57,7 @@ export function PublicEventDetailView({
         const { getFirestoreEventById } = await import("@/lib/firestore/client");
         const docData = await getFirestoreEventById(String(event.id));
         if (docData) {
-          const { vouchers: _stripped, ...safeDoc } = docData;
+          const { vouchers: _stripped, registration_late_invite_token_hash: _inviteHash, ...safeDoc } = docData;
           setFirestoreEvent(safeDoc as FirestoreEvent);
         }
       } catch (err) {
@@ -161,6 +164,7 @@ export function PublicEventDetailView({
               existingRegistration={registration}
               isCheckingRegistration={isCheckingRegistration || (isAuthLoading && registration === undefined)}
               onSelectTab={handleSelectTab}
+              lateInviteToken={lateInviteToken}
             />
           </div>
         </div>

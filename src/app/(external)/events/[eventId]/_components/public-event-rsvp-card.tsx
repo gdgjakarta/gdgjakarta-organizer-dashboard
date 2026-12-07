@@ -13,6 +13,7 @@ import {
   Copy,
   CreditCard,
   ExternalLink,
+  KeyRound,
   Link2,
   Share2,
   Sparkles,
@@ -51,6 +52,8 @@ interface PublicEventRsvpCardProps {
   existingRegistration?: FirestoreRegistration | null;
   isCheckingRegistration?: boolean;
   onSelectTab?: (tab: string) => void;
+  /** Server-verified registration late-invite token (unlocks Draft / Upcoming / Closed windows). */
+  lateInviteToken?: string;
 }
 
 function isEventPast(event: BevyEvent): boolean {
@@ -70,6 +73,7 @@ export function PublicEventRsvpCard({
   existingRegistration,
   isCheckingRegistration = false,
   onSelectTab,
+  lateInviteToken,
 }: PublicEventRsvpCardProps) {
   const user = useAuthStore((s) => s.user);
   const [copiedType, setCopiedType] = useState<"short" | "full" | "bevy" | null>(null);
@@ -235,7 +239,7 @@ export function PublicEventRsvpCard({
   const handleCopyLink = (type: "short" | "full" | "bevy" = "full") => {
     if (typeof window === "undefined") return;
 
-    let textToCopy = window.location.href;
+    let textToCopy = `${window.location.origin}/events/${event.id}`; // never leak a ?invite= token
     let label = "Event link copied to clipboard";
 
     if (type === "short" && liveShortLink) {
@@ -259,7 +263,10 @@ export function PublicEventRsvpCard({
     copyButtonLabel = "Event Link Copied!";
   }
 
-  const windowStatus = getRegistrationWindowStatus(registrationEvent);
+  const hasValidLateInvite = Boolean(lateInviteToken);
+  const windowStatus = getRegistrationWindowStatus(registrationEvent, { hasValidLateInvite });
+  const isInviteUnlocked =
+    hasValidLateInvite && getRegistrationWindowStatus(registrationEvent).status !== windowStatus.status;
 
   let registrationBadgeLabel = windowStatus.badgeLabel;
   if (windowStatus.isWaitlist) {
@@ -292,6 +299,8 @@ export function PublicEventRsvpCard({
     registrationDescription = `Registration opens on ${windowStatus.opensAt ? new Date(windowStatus.opensAt).toLocaleDateString() : "soon"}.`;
   } else if (windowStatus.status === "ended") {
     registrationDescription = "Registration is closed for this event.";
+  } else if (isInviteUnlocked) {
+    registrationDescription = "You were invited to register after the regular registration window.";
   } else if (
     registrationEvent.requires_approval ||
     (registrationEvent as unknown as Record<string, unknown>).curation_mode
@@ -362,6 +371,15 @@ export function PublicEventRsvpCard({
               </Badge>
             </div>
             <p className="text-muted-foreground text-xs">{registrationDescription}</p>
+            {isInviteUnlocked && (
+              <Badge
+                variant="outline"
+                className="gap-1 border-amber-500/40 bg-amber-500/10 text-amber-700 text-xs dark:text-amber-300"
+              >
+                <KeyRound className="size-3" aria-hidden="true" />
+                Invited Late Registration
+              </Badge>
+            )}
           </div>
 
           {/* Primary Action Button */}
@@ -825,6 +843,7 @@ export function PublicEventRsvpCard({
         existingRegistration={currentRegistration}
         isChecking={isCheckingRegistration}
         onSuccess={(reg) => setCurrentRegistration(reg)}
+        lateInviteToken={lateInviteToken}
       >
         {null}
       </EventRegistrationModal>
