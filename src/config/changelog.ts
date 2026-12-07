@@ -16,10 +16,37 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.91",
+    releaseDate: "2026-12-07",
+    title: "Event Feedback Forms & Gemini AI Insights",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Built native Attendee and Speaker Event Feedback Forms with 3 GDG Jakarta templates, linear scale and rating grid builder controls, zero-PII Privacy & Contact Consent Gate, auto-provisioning on event creation, Present QR Mode, and scheduled post-event email dispatch.",
+      },
+      {
+        category: "Added",
+        text: "Launched the Feedback Analytics dashboard (/dashboard/feedback) with a searchable latest-event-first picker, color-coded rating charts, responsive response detail modal, and on-demand Gemini 3.5 Flash-Lite next-event insights.",
+      },
+      {
+        category: "Added",
+        text: "Added on-demand Gemini AI Insights to Platform & Community Analytics (/dashboard/organizer) for either the active tab or all 5 analytics domains.",
+      },
+      {
+        category: "Improved",
+        text: "Switched Generate with AI in Speaker Confirmation Talk & Session Details from Bevy AI to Gemini 3.5 Flash-Lite.",
+      },
+      {
+        category: "Fixed",
+        text: "Resolved duplicate React key 000 console errors for unnumbered territories in the Platform Analytics World Choropleth Map.",
+      },
+    ],
+  },
+  {
     version: "1.0.90",
     releaseDate: "2026-12-05",
     title: "n8n Executions Weather Health",
-    badge: "Latest",
     items: [
       {
         category: "Added",

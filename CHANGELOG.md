@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.91] - 2026-12-07
+
+### Added
+- **Attendee & Speaker Event Feedback Forms (`/events/[eventId]/feedback`, `/events/[eventId]/feedback/speaker`)**: Built native, customizable feedback forms auto-initialized on event creation (`createBevyEventAction`) with 3 GDG Jakarta templates (`standard_meetup`, `devfest_multitrack`, `speaker_standard`), `linear_scale` & `rating_grid` builder controls, **Sync Sessions from Event**, a zero-PII Privacy & Contact Consent Gate (anonymous by default), 1-click Header Feedback QR Popover & stage-ready **Present QR Mode**, and configurable post-event email scheduling (`POST /api/cron/feedback-emails`).
+- **Feedback Analytics & Gemini AI Insights (`/dashboard/feedback`)**: Added a dedicated Feedback Analytics page with a searchable, latest-event-first event picker, colorful Recharts rating & satisfaction-grid visualizations, a wide 2-column response detail modal with wrapping session badges, deterministic highlights, and on-demand Gemini 3.5 Flash-Lite next-event suggestions.
+- **Platform & Community Analytics AI Insights (`/dashboard/organizer`)**: Added an on-demand **AI Insights** menu next to **Copy AI Prompt** to synthesize executive summaries, key wins, watchouts, recommended actions, and sponsor pitch angles for the active tab or all 5 analytics domains.
+
+### Improved
+- **Speaker Confirmation Talk Generator**: Switched **Generate with AI** in **Talk & Session Details** (`generateSpeakerTalkWithAiAction`) from Bevy AI to Gemini (`gemini-3.5-flash-lite`) with poster-ready titles and caption-ready descriptions.
+
+### Fixed
+- **World Choropleth Map Duplicate Key**: Assigned unique `featureKey` identifiers to unnumbered territories in `WorldChoroplethMap` to eliminate the React duplicate `000` key console error.
+
+---
+
 ## [1.0.90] - 2026-12-05
 
 ### Added
