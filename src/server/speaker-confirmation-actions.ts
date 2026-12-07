@@ -10,6 +10,7 @@ import {
   updateBevyPerson,
   uploadBevyImage,
 } from "@/lib/bevy/client";
+import { SPEAKER_ROLES_CONFIG, type SpeakerRoleKey } from "@/lib/bevy/speakers";
 import type { BevySpeaker } from "@/lib/bevy/types";
 import {
   getCleanDefaultTemplateDataForType,
@@ -720,21 +721,150 @@ export async function getEventSpeakerConfirmationsAction(
   }
 }
 
+export interface DeleteSpeakerConfirmationTarget {
+  bevy_person_id?: number | null;
+  full_name?: string;
+  speaker_email?: string;
+  presenter_role?: EventSpeakerConfirmation["presenter_role"];
+}
+
+function matchesRosterSpeaker(
+  rawSpeaker: BevySpeaker,
+  criteria: {
+    confirmationId?: string;
+    personId?: number;
+    email?: string;
+    fullName?: string;
+  },
+): boolean {
+  const spk = rawSpeaker as unknown as Record<string, unknown>;
+  if (criteria.confirmationId && spk.confirmation_id === criteria.confirmationId) {
+    return true;
+  }
+
+  if (criteria.personId) {
+    const rawId = spk.id ? Number(spk.id) : undefined;
+    const rawEventPersonId = spk.event_person_id ? Number(spk.event_person_id) : undefined;
+    if (rawId === criteria.personId || rawEventPersonId === criteria.personId) {
+      return true;
+    }
+  }
+
+  if (criteria.email) {
+    const spkEmail = String(spk.email || "")
+      .trim()
+      .toLowerCase();
+    if (spkEmail && spkEmail === criteria.email) {
+      return true;
+    }
+  }
+
+  if (criteria.fullName) {
+    const spkName = (String(spk.full_name || "") || `${String(spk.first_name || "")} ${String(spk.last_name || "")}`)
+      .trim()
+      .toLowerCase();
+    if (spkName && spkName === criteria.fullName) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 /**
- * Deletes a speaker confirmation (organizer only).
+ * Deletes a speaker confirmation, removes the speaker from the Firestore event roster,
+ * and detaches them from the Bevy event presenter arrays (organizer only).
  */
 export async function deleteSpeakerConfirmationAction(
   confirmationId: string,
   eventId: string | number,
-): Promise<{ success: boolean; error?: string }> {
+  target?: DeleteSpeakerConfirmationTarget,
+): Promise<{ success: boolean; bevyDetached?: boolean; bevyWarning?: string; error?: string }> {
   if (!(await isAuthorizedOrganizerSession())) {
     return { success: false, error: "Unauthorized: Organizer privileges required" };
   }
 
   try {
-    await deleteFirestoreDoc("event_speaker_confirmations", confirmationId);
+    const isSyntheticRosterRow = confirmationId.startsWith("roster_");
+    let existingDoc: EventSpeakerConfirmation | null = null;
+
+    if (!isSyntheticRosterRow) {
+      existingDoc = (await getFirestoreDoc(
+        "event_speaker_confirmations",
+        confirmationId,
+      )) as unknown as EventSpeakerConfirmation | null;
+
+      const deleted = await deleteFirestoreDoc("event_speaker_confirmations", confirmationId);
+      if (!deleted) {
+        return { success: false, error: "Failed to delete speaker confirmation from Firestore." };
+      }
+    }
+
+    // Derive matching criteria from the deleted doc, caller target, or synthetic roster_<eventId>_<key> ID
+    const rosterPrefix = `roster_${String(eventId)}_`;
+    const syntheticSuffix = confirmationId.startsWith(rosterPrefix) ? confirmationId.slice(rosterPrefix.length) : "";
+    const syntheticNumericId = /^\d+$/.test(syntheticSuffix) ? Number(syntheticSuffix) : undefined;
+    const syntheticName =
+      syntheticSuffix && !syntheticNumericId
+        ? (() => {
+            try {
+              return decodeURIComponent(syntheticSuffix).trim().toLowerCase();
+            } catch {
+              return syntheticSuffix.trim().toLowerCase();
+            }
+          })()
+        : "";
+
+    const rawEmail = (existingDoc?.speaker_email || target?.speaker_email || "").trim().toLowerCase();
+    const matchCriteria = {
+      confirmationId: isSyntheticRosterRow ? undefined : confirmationId,
+      personId: Number(existingDoc?.bevy_person_id || target?.bevy_person_id || syntheticNumericId || 0) || undefined,
+      email: rawEmail && rawEmail !== "synced from event roster" ? rawEmail : undefined,
+      fullName: (existingDoc?.full_name || target?.full_name || syntheticName || "").trim().toLowerCase() || undefined,
+    };
+
+    let bevyDetached = false;
+    let bevyWarning: string | undefined;
+
+    if (matchCriteria.confirmationId || matchCriteria.personId || matchCriteria.email || matchCriteria.fullName) {
+      const eventDoc = await getFirestoreEventByIdServer(String(eventId));
+      if (eventDoc) {
+        const roleUpdates: Partial<Record<SpeakerRoleKey, BevySpeaker[]>> = {};
+
+        for (const role of SPEAKER_ROLES_CONFIG) {
+          const currentList = eventDoc[role.key];
+          if (!Array.isArray(currentList) || currentList.length === 0) continue;
+          const filtered = (currentList as BevySpeaker[]).filter((spk) => !matchesRosterSpeaker(spk, matchCriteria));
+          if (filtered.length !== currentList.length) {
+            roleUpdates[role.key] = filtered;
+          }
+        }
+
+        if (Object.keys(roleUpdates).length > 0) {
+          const patched = await patchFirestoreDoc(
+            "events",
+            String(eventId),
+            roleUpdates as unknown as Record<string, unknown>,
+            true,
+          );
+          if (!patched) {
+            return { success: false, error: "Failed to remove speaker from event roster in Firestore." };
+          }
+
+          const bevyRes = await updateBevyEvent(eventId, roleUpdates);
+          if (bevyRes.success) {
+            bevyDetached = true;
+          } else {
+            bevyWarning = bevyRes.error || "Unknown Bevy API error";
+            console.warn(`[deleteSpeakerConfirmationAction] Failed detaching speaker from Bevy:`, bevyWarning);
+          }
+        }
+      }
+    }
+
     revalidatePath(`/dashboard/events/${eventId}`);
-    return { success: true };
+    revalidatePath(`/events/${eventId}`);
+    return { success: true, bevyDetached, bevyWarning };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to delete speaker confirmation.") };
   }

@@ -1,7 +1,5 @@
 "use client";
 
-import { SpeakerAppreciationPanel } from "./speaker-appreciation-panel";
-
 import { useEffect, useMemo, useState, useTransition } from "react";
 
 import {
@@ -109,6 +107,8 @@ import {
 } from "@/server/speaker-confirmation-actions";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
+import { SpeakerAppreciationPanel } from "./speaker-appreciation-panel";
+
 const SPEAKER_DIETARY_OPTIONS = ["Vegetarian", "Vegan", "Halal", "Gluten-free", "No-spicy", "None"] as const;
 const SPEAKER_CONTACT_CHANNELS = ["Whatsapp", "Telegram", "Email"] as const;
 
@@ -134,12 +134,15 @@ function DietaryRestrictionsSelector({
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {SPEAKER_DIETARY_OPTIONS.map((opt) => {
             const isChecked = selected.includes(opt);
+            const checkboxId = `dietary-${opt.toLowerCase().replace(/[^a-z0-9]/g, "-")}`;
             return (
               <label
                 key={opt}
+                htmlFor={checkboxId}
                 className="flex cursor-pointer items-center gap-2 rounded p-1 hover:bg-muted/40 transition-colors"
               >
                 <Checkbox
+                  id={checkboxId}
                   checked={isChecked}
                   onCheckedChange={(checked) => {
                     if (opt === "None") {
@@ -166,8 +169,9 @@ function DietaryRestrictionsSelector({
 
         {/* Other option with free text input */}
         <div className="flex items-center gap-2 pt-1 border-t border-border/50">
-          <label className="flex cursor-pointer items-center gap-2 shrink-0">
+          <label htmlFor="dietary-other" className="flex cursor-pointer items-center gap-2 shrink-0">
             <Checkbox
+              id="dietary-other"
               checked={Boolean(otherValue.trim())}
               onCheckedChange={(checked) => {
                 if (!checked) {
@@ -787,12 +791,23 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
   };
 
   const handleDeleteConfirmation = (conf: EventSpeakerConfirmation) => {
-    if (!confirm(`Delete confirmation for speaker ${conf.full_name}?`)) return;
+    if (!confirm(`Remove ${conf.full_name} from confirmed speakers, event roster, and Bevy?`)) return;
     startTransition(async () => {
-      const res = await deleteSpeakerConfirmationAction(conf.id, eventId);
+      const res = await deleteSpeakerConfirmationAction(conf.id, eventId, {
+        bevy_person_id: conf.bevy_person_id,
+        full_name: conf.full_name,
+        speaker_email: conf.speaker_email,
+        presenter_role: conf.presenter_role,
+      });
       if (res.success) {
-        toast.success("Speaker confirmation deleted.");
         setConfirmations((prev) => prev.filter((c) => c.id !== conf.id));
+        if (res.bevyWarning) {
+          toast.warning(`Speaker removed from dashboard, but Bevy detach failed: ${res.bevyWarning}`);
+        } else if (res.bevyDetached) {
+          toast.success("Speaker removed and detached from Bevy.");
+        } else {
+          toast.success("Speaker confirmation deleted.");
+        }
       } else {
         toast.error(res.error || "Failed to delete confirmation.");
       }
