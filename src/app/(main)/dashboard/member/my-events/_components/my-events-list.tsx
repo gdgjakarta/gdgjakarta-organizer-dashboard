@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { CalendarCheck, Filter, Search, Sparkles, X } from "lucide-react";
+import { CalendarCheck, Filter, Mic, Search, Sparkles, X } from "lucide-react";
 
 import { EventCardItem } from "@/components/events/event-card-item";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +19,8 @@ import { fetchMemberRegistrationsAction } from "@/lib/firestore/actions";
 import type { FirestoreEvent, FirestoreRegistration } from "@/lib/firestore/types";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth/auth-provider";
+
+import { MyProposalsList } from "./my-proposals-list";
 
 interface MyEventsListProps {
   allEvents: FirestoreEvent[];
@@ -46,6 +48,29 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
   const [, setIsResolvingEvents] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [activeSection, setActiveSection] = useState<"registrations" | "proposals">("registrations");
+
+  useEffect(() => {
+    const syncHash = () => {
+      if (typeof window !== "undefined" && window.location.hash === "#proposals") {
+        setActiveSection("proposals");
+      } else {
+        setActiveSection("registrations");
+      }
+    };
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, []);
+
+  const handleSectionChange = (next: string) => {
+    const val = next === "proposals" ? "proposals" : "registrations";
+    setActiveSection(val);
+    if (typeof window !== "undefined") {
+      const nextUrl = val === "proposals" ? `${window.location.pathname}#proposals` : window.location.pathname;
+      window.history.replaceState(null, "", nextUrl);
+    }
+  };
 
   useEffect(() => {
     async function loadRegistrations() {
@@ -364,170 +389,192 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
         </div>
       </div>
 
-      {/* ── Summary Stats Row ─────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <button
-          type="button"
-          onClick={() => setStatusFilter("all")}
-          className={cn(
-            "rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-            statusFilter === "all" ? "border-primary bg-primary/5 ring-1 ring-primary/30" : "border-border/60 bg-card",
-          )}
-        >
-          <p className="text-[11px] text-muted-foreground">Total Applications</p>
-          <p className="font-bold text-foreground text-xl">{totalCount}</p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter("pending")}
-          className={cn(
-            "rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-amber-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500",
-            statusFilter === "pending"
-              ? "border-amber-500 bg-amber-500/15 ring-1 ring-amber-500/40"
-              : "border-amber-500/30 bg-amber-500/5",
-          )}
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] text-amber-700 dark:text-amber-300">Pending Review</p>
-            <Badge
-              variant="outline"
-              className="h-4 border-amber-500/40 px-1 font-normal text-[9px] text-amber-600 dark:text-amber-400"
-            >
-              Editable
-            </Badge>
-          </div>
-          <p className="font-bold text-amber-700 text-xl dark:text-amber-300">{pendingCount}</p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter("waiting_for_payment")}
-          className={cn(
-            "rounded-xl border p-3 text-left shadow-2xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600",
-            waitingPaymentCount > 0
-              ? "border-amber-600/50 bg-amber-500/10 hover:bg-amber-500/15 dark:bg-amber-950/20"
-              : "border-border/60 bg-card hover:bg-muted/30",
-            statusFilter === "waiting_for_payment" && "border-amber-600 bg-amber-500/20 ring-1 ring-amber-600/40",
-          )}
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] text-amber-800 dark:text-amber-200">Waiting Payment</p>
-            {waitingPaymentCount > 0 && (
-              <Badge
-                variant="outline"
-                className="h-4 animate-pulse border-amber-600/50 bg-amber-600/20 px-1 font-semibold text-[9px] text-amber-700 dark:text-amber-300"
-              >
-                Pay Now
-              </Badge>
-            )}
-          </div>
-          <p className="font-bold text-amber-800 text-xl dark:text-amber-200">{waitingPaymentCount}</p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter("approved")}
-          className={cn(
-            "rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-emerald-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
-            statusFilter === "approved"
-              ? "border-emerald-500 bg-emerald-500/15 ring-1 ring-emerald-500/40"
-              : "border-emerald-500/30 bg-emerald-500/5",
-          )}
-        >
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] text-emerald-700 dark:text-emerald-300">Confirmed / Paid</p>
-            {paidCount > 0 && (
-              <Badge
-                variant="outline"
-                className="h-4 border-emerald-500/40 px-1 font-normal text-[9px] text-emerald-600 dark:text-emerald-400"
-              >
-                {paidCount} Paid
-              </Badge>
-            )}
-          </div>
-          <p className="font-bold text-emerald-700 text-xl dark:text-emerald-300">{approvedCount}</p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setStatusFilter("attended")}
-          className={cn(
-            "rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-purple-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500",
-            statusFilter === "attended"
-              ? "border-purple-500 bg-purple-500/15 ring-1 ring-purple-500/40"
-              : "border-purple-500/30 bg-purple-500/5",
-          )}
-        >
-          <p className="text-[11px] text-purple-700 dark:text-purple-300">Attended</p>
-          <p className="font-bold text-purple-700 text-xl dark:text-purple-300">{attendedCount}</p>
-        </button>
-      </div>
-
-      {/* ── Search & Filter Controls ──────────────────────────────────── */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-sm flex-1">
-          <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search by event title, track, or ticket..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-9 pl-9 text-xs"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            >
-              <X className="size-3.5" />
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Filter className="size-3.5 text-muted-foreground" />
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="h-9 w-[190px] text-xs">
-              <SelectValue placeholder="Filter by status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Statuses ({totalCount})</SelectItem>
-              <SelectItem value="waiting_for_payment">Waiting for Payment ({waitingPaymentCount})</SelectItem>
-              <SelectItem value="pending">Pending Review ({pendingCount})</SelectItem>
-              <SelectItem value="approved">Confirmed / Approved ({approvedCount})</SelectItem>
-              <SelectItem value="paid_and_registered">Paid & Registered ({paidCount})</SelectItem>
-              <SelectItem value="attended">Attended ({attendedCount})</SelectItem>
-              {expiredCount > 0 && <SelectItem value="expired">Expired / Cancelled ({expiredCount})</SelectItem>}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {/* ── Tabs (All / Upcoming / Past) ──────────────────────────────── */}
-      <Tabs defaultValue="all" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3 sm:w-[420px]">
-          <TabsTrigger value="all" className="gap-1.5 text-xs sm:text-sm">
-            All ({filteredRegistrations.length})
+      {/* ── Top-level Section Tabs (Registered Events | My Proposals) ── */}
+      <Tabs value={activeSection} onValueChange={handleSectionChange} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:w-[380px]">
+          <TabsTrigger value="registrations" className="gap-1.5 text-xs sm:text-sm">
+            <CalendarCheck className="size-3.5" />
+            Registered Events
           </TabsTrigger>
-          <TabsTrigger value="upcoming" className="gap-1.5 text-xs sm:text-sm">
-            Upcoming ({upcomingRegs.length})
-          </TabsTrigger>
-          <TabsTrigger value="past" className="gap-1.5 text-xs sm:text-sm">
-            Past & Attended ({pastRegs.length})
+          <TabsTrigger value="proposals" className="gap-1.5 text-xs sm:text-sm">
+            <Mic className="size-3.5" />
+            My Proposals
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="all" className="space-y-4">
-          {renderRegistrationGrid(filteredRegistrations)}
+        <TabsContent value="registrations" className="space-y-6">
+          {/* ── Summary Stats Row ─────────────────────────────────────────── */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <button
+              type="button"
+              onClick={() => setStatusFilter("all")}
+              className={cn(
+                "rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                statusFilter === "all"
+                  ? "border-primary bg-primary/5 ring-1 ring-primary/30"
+                  : "border-border/60 bg-card",
+              )}
+            >
+              <p className="text-[11px] text-muted-foreground">Total Applications</p>
+              <p className="font-bold text-foreground text-xl">{totalCount}</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter("pending")}
+              className={cn(
+                "rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-amber-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500",
+                statusFilter === "pending"
+                  ? "border-amber-500 bg-amber-500/15 ring-1 ring-amber-500/40"
+                  : "border-amber-500/30 bg-amber-500/5",
+              )}
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] text-amber-700 dark:text-amber-300">Pending Review</p>
+                <Badge
+                  variant="outline"
+                  className="h-4 border-amber-500/40 px-1 font-normal text-[9px] text-amber-600 dark:text-amber-400"
+                >
+                  Editable
+                </Badge>
+              </div>
+              <p className="font-bold text-amber-700 text-xl dark:text-amber-300">{pendingCount}</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter("waiting_for_payment")}
+              className={cn(
+                "rounded-xl border p-3 text-left shadow-2xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600",
+                waitingPaymentCount > 0
+                  ? "border-amber-600/50 bg-amber-500/10 hover:bg-amber-500/15 dark:bg-amber-950/20"
+                  : "border-border/60 bg-card hover:bg-muted/30",
+                statusFilter === "waiting_for_payment" && "border-amber-600 bg-amber-500/20 ring-1 ring-amber-600/40",
+              )}
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] text-amber-800 dark:text-amber-200">Waiting Payment</p>
+                {waitingPaymentCount > 0 && (
+                  <Badge
+                    variant="outline"
+                    className="h-4 animate-pulse border-amber-600/50 bg-amber-600/20 px-1 font-semibold text-[9px] text-amber-700 dark:text-amber-300"
+                  >
+                    Pay Now
+                  </Badge>
+                )}
+              </div>
+              <p className="font-bold text-amber-800 text-xl dark:text-amber-200">{waitingPaymentCount}</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter("approved")}
+              className={cn(
+                "rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-emerald-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                statusFilter === "approved"
+                  ? "border-emerald-500 bg-emerald-500/15 ring-1 ring-emerald-500/40"
+                  : "border-emerald-500/30 bg-emerald-500/5",
+              )}
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-[11px] text-emerald-700 dark:text-emerald-300">Confirmed / Paid</p>
+                {paidCount > 0 && (
+                  <Badge
+                    variant="outline"
+                    className="h-4 border-emerald-500/40 px-1 font-normal text-[9px] text-emerald-600 dark:text-emerald-400"
+                  >
+                    {paidCount} Paid
+                  </Badge>
+                )}
+              </div>
+              <p className="font-bold text-emerald-700 text-xl dark:text-emerald-300">{approvedCount}</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStatusFilter("attended")}
+              className={cn(
+                "rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-purple-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500",
+                statusFilter === "attended"
+                  ? "border-purple-500 bg-purple-500/15 ring-1 ring-purple-500/40"
+                  : "border-purple-500/30 bg-purple-500/5",
+              )}
+            >
+              <p className="text-[11px] text-purple-700 dark:text-purple-300">Attended</p>
+              <p className="font-bold text-purple-700 text-xl dark:text-purple-300">{attendedCount}</p>
+            </button>
+          </div>
+
+          {/* ── Search & Filter Controls ──────────────────────────────────── */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative max-w-sm flex-1">
+              <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Search by event title, track, or ticket..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-9 pl-9 text-xs"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Filter className="size-3.5 text-muted-foreground" />
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="h-9 w-[190px] text-xs">
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses ({totalCount})</SelectItem>
+                  <SelectItem value="waiting_for_payment">Waiting for Payment ({waitingPaymentCount})</SelectItem>
+                  <SelectItem value="pending">Pending Review ({pendingCount})</SelectItem>
+                  <SelectItem value="approved">Confirmed / Approved ({approvedCount})</SelectItem>
+                  <SelectItem value="paid_and_registered">Paid & Registered ({paidCount})</SelectItem>
+                  <SelectItem value="attended">Attended ({attendedCount})</SelectItem>
+                  {expiredCount > 0 && <SelectItem value="expired">Expired / Cancelled ({expiredCount})</SelectItem>}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* ── Tabs (All / Upcoming / Past) ──────────────────────────────── */}
+          <Tabs defaultValue="all" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-3 sm:w-[420px]">
+              <TabsTrigger value="all" className="gap-1.5 text-xs sm:text-sm">
+                All ({filteredRegistrations.length})
+              </TabsTrigger>
+              <TabsTrigger value="upcoming" className="gap-1.5 text-xs sm:text-sm">
+                Upcoming ({upcomingRegs.length})
+              </TabsTrigger>
+              <TabsTrigger value="past" className="gap-1.5 text-xs sm:text-sm">
+                Past & Attended ({pastRegs.length})
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="all" className="space-y-4">
+              {renderRegistrationGrid(filteredRegistrations)}
+            </TabsContent>
+
+            <TabsContent value="upcoming" className="space-y-4">
+              {renderRegistrationGrid(upcomingRegs)}
+            </TabsContent>
+
+            <TabsContent value="past" className="space-y-4">
+              {renderRegistrationGrid(pastRegs)}
+            </TabsContent>
+          </Tabs>
         </TabsContent>
 
-        <TabsContent value="upcoming" className="space-y-4">
-          {renderRegistrationGrid(upcomingRegs)}
-        </TabsContent>
-
-        <TabsContent value="past" className="space-y-4">
-          {renderRegistrationGrid(pastRegs)}
+        <TabsContent value="proposals" className="space-y-4">
+          <MyProposalsList />
         </TabsContent>
       </Tabs>
     </div>

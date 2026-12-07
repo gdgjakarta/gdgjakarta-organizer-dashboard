@@ -1,7 +1,8 @@
 import type { BevyAgenda, BevySpeaker } from "@/lib/bevy/types";
+import type { EventCfpConfig } from "@/lib/cfp/types";
 import type { PaymentFeeBearer, PaymentFeeConfig, PaymentFeeType } from "@/lib/events/payment-fee";
 
-export type { PaymentFeeBearer, PaymentFeeConfig, PaymentFeeType };
+export type { EventCfpConfig, PaymentFeeBearer, PaymentFeeConfig, PaymentFeeType };
 
 export type RegistrationStatus =
   | "pending"
@@ -365,7 +366,11 @@ export type EmailTemplateKey =
   | "speaker_invitation"
   | "event_proposal"
   | "partner_confirmation"
-  | "speaker_thank_you";
+  | "speaker_thank_you"
+  | "cfp_received"
+  | "cfp_accepted"
+  | "cfp_rejected"
+  | "cfp_waitlisted";
 
 // --- Attendance & Speaker Certificates ---
 export type CertificateEngine = "google_slides" | "google_drawing";
@@ -715,6 +720,14 @@ export interface EventEmailTemplates {
   partner_confirmation_subject?: string;
   speaker_thank_you?: string;
   speaker_thank_you_subject?: string;
+  cfp_received?: string;
+  cfp_received_subject?: string;
+  cfp_accepted?: string;
+  cfp_accepted_subject?: string;
+  cfp_rejected?: string;
+  cfp_rejected_subject?: string;
+  cfp_waitlisted?: string;
+  cfp_waitlisted_subject?: string;
 
   // Saved event template data configuration (legacy fallback)
   template_data?: EventEmailTemplateData;
@@ -869,6 +882,9 @@ export interface FirestoreEvent {
 
   // Speaker Confirmation & Handbook Configuration
   speaker_config?: EventSpeakerConfig;
+
+  // Call for Speakers (CFP) Configuration
+  cfp_config?: EventCfpConfig;
 
   // Sponsor Confirmation & Pitch Configuration
   sponsor_config?: import("@/types/sponsor").EventSponsorConfig;

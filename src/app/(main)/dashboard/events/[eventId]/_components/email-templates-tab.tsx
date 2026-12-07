@@ -118,6 +118,10 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       partner_confirmation:
         event.email_templates?.partner_confirmation ?? getDefaultTemplateByKey("partner_confirmation"),
       speaker_thank_you: event.email_templates?.speaker_thank_you ?? getDefaultTemplateByKey("speaker_thank_you"),
+      cfp_received: event.email_templates?.cfp_received ?? getDefaultTemplateByKey("cfp_received"),
+      cfp_accepted: event.email_templates?.cfp_accepted ?? getDefaultTemplateByKey("cfp_accepted"),
+      cfp_rejected: event.email_templates?.cfp_rejected ?? getDefaultTemplateByKey("cfp_rejected"),
+      cfp_waitlisted: event.email_templates?.cfp_waitlisted ?? getDefaultTemplateByKey("cfp_waitlisted"),
     };
   });
 
@@ -147,6 +151,10 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       partner_confirmation:
         event.email_templates?.partner_confirmation ?? getDefaultTemplateByKey("partner_confirmation"),
       speaker_thank_you: event.email_templates?.speaker_thank_you ?? getDefaultTemplateByKey("speaker_thank_you"),
+      cfp_received: event.email_templates?.cfp_received ?? getDefaultTemplateByKey("cfp_received"),
+      cfp_accepted: event.email_templates?.cfp_accepted ?? getDefaultTemplateByKey("cfp_accepted"),
+      cfp_rejected: event.email_templates?.cfp_rejected ?? getDefaultTemplateByKey("cfp_rejected"),
+      cfp_waitlisted: event.email_templates?.cfp_waitlisted ?? getDefaultTemplateByKey("cfp_waitlisted"),
     };
   });
 
@@ -270,6 +278,10 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
                 docData.email_templates.partner_confirmation ?? getDefaultTemplateByKey("partner_confirmation"),
               speaker_thank_you:
                 docData.email_templates.speaker_thank_you ?? getDefaultTemplateByKey("speaker_thank_you"),
+              cfp_received: docData.email_templates.cfp_received ?? getDefaultTemplateByKey("cfp_received"),
+              cfp_accepted: docData.email_templates.cfp_accepted ?? getDefaultTemplateByKey("cfp_accepted"),
+              cfp_rejected: docData.email_templates.cfp_rejected ?? getDefaultTemplateByKey("cfp_rejected"),
+              cfp_waitlisted: docData.email_templates.cfp_waitlisted ?? getDefaultTemplateByKey("cfp_waitlisted"),
             };
             setTemplates(loaded);
             setSavedTemplates(loaded);
@@ -310,7 +322,11 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       templates.speaker_invitation !== savedTemplates.speaker_invitation ||
       templates.event_proposal !== savedTemplates.event_proposal ||
       templates.partner_confirmation !== savedTemplates.partner_confirmation ||
-      templates.speaker_thank_you !== savedTemplates.speaker_thank_you;
+      templates.speaker_thank_you !== savedTemplates.speaker_thank_you ||
+      templates.cfp_received !== savedTemplates.cfp_received ||
+      templates.cfp_accepted !== savedTemplates.cfp_accepted ||
+      templates.cfp_rejected !== savedTemplates.cfp_rejected ||
+      templates.cfp_waitlisted !== savedTemplates.cfp_waitlisted;
 
     const dataChanged = JSON.stringify(templatesData) !== JSON.stringify(savedTemplatesData);
 
@@ -408,6 +424,10 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       event_proposal: getDefaultTemplateByKey("event_proposal"),
       partner_confirmation: getDefaultTemplateByKey("partner_confirmation"),
       speaker_thank_you: getDefaultTemplateByKey("speaker_thank_you"),
+      cfp_received: getDefaultTemplateByKey("cfp_received"),
+      cfp_accepted: getDefaultTemplateByKey("cfp_accepted"),
+      cfp_rejected: getDefaultTemplateByKey("cfp_rejected"),
+      cfp_waitlisted: getDefaultTemplateByKey("cfp_waitlisted"),
     };
     setTemplates(allDefaults);
 
@@ -434,6 +454,10 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       event_proposal: getDefaultTemplateByKey("event_proposal"),
       partner_confirmation: getDefaultTemplateByKey("partner_confirmation"),
       speaker_thank_you: getDefaultTemplateByKey("speaker_thank_you"),
+      cfp_received: getDefaultTemplateByKey("cfp_received"),
+      cfp_accepted: getDefaultTemplateByKey("cfp_accepted"),
+      cfp_rejected: getDefaultTemplateByKey("cfp_rejected"),
+      cfp_waitlisted: getDefaultTemplateByKey("cfp_waitlisted"),
     };
     const cleanData = getAllCleanDefaultTemplatesData(event);
     setTemplates(allDefaults);
@@ -457,6 +481,10 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
           event_proposal: allDefaults.event_proposal,
           partner_confirmation: allDefaults.partner_confirmation,
           speaker_thank_you: allDefaults.speaker_thank_you,
+          cfp_received: allDefaults.cfp_received,
+          cfp_accepted: allDefaults.cfp_accepted,
+          cfp_rejected: allDefaults.cfp_rejected,
+          cfp_waitlisted: allDefaults.cfp_waitlisted,
           template_data: {
             headerEmailUrl: cleanData[activeKey].event.headerEmailUrl,
             eventName: cleanData[activeKey].event.eventName,
@@ -653,6 +681,10 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
           event_proposal: templates.event_proposal,
           partner_confirmation: templates.partner_confirmation,
           speaker_thank_you: templates.speaker_thank_you,
+          cfp_received: templates.cfp_received,
+          cfp_accepted: templates.cfp_accepted,
+          cfp_rejected: templates.cfp_rejected,
+          cfp_waitlisted: templates.cfp_waitlisted,
           // Legacy template_data fallback for existing listeners
           template_data: {
             headerEmailUrl: templatesData[activeKey].event.headerEmailUrl,

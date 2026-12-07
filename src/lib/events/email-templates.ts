@@ -826,7 +826,212 @@ export const EMAIL_TEMPLATE_VARIABLES: Record<EmailTemplateKey, TemplateVariable
       sampleValue: "Event Highlights",
     },
   ],
+  cfp_received: [
+    {
+      tag: "{{ $('event-params').item.json.eventName }}",
+      label: "Event Name",
+      description: "Name of the GDG Jakarta event",
+      sampleValue: "DevFest Jakarta 2026",
+    },
+    {
+      tag: "{{ $('loop-send-email').item.json['Full Name'] }}",
+      label: "Speaker Full Name",
+      description: "Applicant display name",
+      sampleValue: "Budi Santoso",
+    },
+    {
+      tag: "{{ $('event-params').item.json.talkTitle }}",
+      label: "Talk Title",
+      description: "Submitted session title",
+      sampleValue: "Building Production AI Agents with Gemini",
+    },
+    {
+      tag: "{{ $('event-params').item.json.cfpTrack }}",
+      label: "CFP Track",
+      description: "Selected topic track",
+      sampleValue: "AI / ML",
+    },
+    {
+      tag: "{{ $('event-params').item.json.myProposalsUrl }}",
+      label: "My Proposals URL",
+      description: "Link to track/edit proposal on gdgjakarta.com",
+      sampleValue: "https://gdgjakarta.com/dashboard/member/my-events#proposals",
+    },
+  ],
+  cfp_accepted: [
+    {
+      tag: "{{ $('event-params').item.json.eventName }}",
+      label: "Event Name",
+      description: "Name of the GDG Jakarta event",
+      sampleValue: "DevFest Jakarta 2026",
+    },
+    {
+      tag: "{{ $('loop-send-email').item.json['Full Name'] }}",
+      label: "Speaker Full Name",
+      description: "Accepted speaker name",
+      sampleValue: "Budi Santoso",
+    },
+    {
+      tag: "{{ $('event-params').item.json.talkTitle }}",
+      label: "Talk Title",
+      description: "Accepted session title",
+      sampleValue: "Building Production AI Agents with Gemini",
+    },
+    {
+      tag: "{{ $('event-params').item.json.cfpTrack }}",
+      label: "CFP Track",
+      description: "Selected topic track",
+      sampleValue: "AI / ML",
+    },
+    {
+      tag: "{{ $('event-params').item.json.speakerConfirmationUrl }}",
+      label: "Speaker Confirmation URL",
+      description: "Link to complete speaker confirmation on gdgjakarta.com",
+      sampleValue: "https://gdgjakarta.com/events/sample/speaker-confirmation",
+    },
+  ],
+  cfp_rejected: [
+    {
+      tag: "{{ $('event-params').item.json.eventName }}",
+      label: "Event Name",
+      description: "Name of the GDG Jakarta event",
+      sampleValue: "DevFest Jakarta 2026",
+    },
+    {
+      tag: "{{ $('loop-send-email').item.json['Full Name'] }}",
+      label: "Speaker Full Name",
+      description: "Applicant name",
+      sampleValue: "Budi Santoso",
+    },
+    {
+      tag: "{{ $('event-params').item.json.talkTitle }}",
+      label: "Talk Title",
+      description: "Submitted session title",
+      sampleValue: "Building Production AI Agents with Gemini",
+    },
+    {
+      tag: "{{ $('event-params').item.json.myProposalsUrl }}",
+      label: "My Proposals URL",
+      description: "Link to member dashboard on gdgjakarta.com",
+      sampleValue: "https://gdgjakarta.com/dashboard/member/my-events#proposals",
+    },
+  ],
+  cfp_waitlisted: [
+    {
+      tag: "{{ $('event-params').item.json.eventName }}",
+      label: "Event Name",
+      description: "Name of the GDG Jakarta event",
+      sampleValue: "DevFest Jakarta 2026",
+    },
+    {
+      tag: "{{ $('loop-send-email').item.json['Full Name'] }}",
+      label: "Speaker Full Name",
+      description: "Applicant name",
+      sampleValue: "Budi Santoso",
+    },
+    {
+      tag: "{{ $('event-params').item.json.talkTitle }}",
+      label: "Talk Title",
+      description: "Waitlisted session title",
+      sampleValue: "Building Production AI Agents with Gemini",
+    },
+    {
+      tag: "{{ $('event-params').item.json.myProposalsUrl }}",
+      label: "My Proposals URL",
+      description: "Link to member dashboard on gdgjakarta.com",
+      sampleValue: "https://gdgjakarta.com/dashboard/member/my-events#proposals",
+    },
+  ],
 };
+
+export const DEFAULT_CFP_RECEIVED_EMAIL_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Proposal Received: {{ $('event-params').item.json.eventName }}</title></head>
+<body style="margin:0;padding:0;font-family:'Poppins',Arial,sans-serif;background-color:#f1f3f4;color:#3c4043;">
+  <div style="max-width:540px;margin:24px auto;background:#ffffff;border-radius:10px;overflow:hidden;">
+    <img src="{{ $('event-params').item.json.headerEmailUrl }}" alt="{{ $('event-params').item.json.eventName }}" style="width:100%;height:auto;display:block;" />
+    <div style="padding:28px;">
+      <h2 style="margin-top:0;color:#202124;">Hi {{ $('loop-send-email').item.json['Full Name'] }},</h2>
+      <p>Thank you for submitting your talk proposal for <strong>{{ $('event-params').item.json.eventName }}</strong> with Google Developer Group Jakarta!</p>
+      <div style="background:#f8f9fa;border:1px solid #e0e0e0;border-left:4px solid #4285f4;border-radius:8px;padding:16px;margin:20px 0;">
+        <div style="font-size:12px;text-transform:uppercase;color:#5f6368;font-weight:600;">Submitted Proposal</div>
+        <div style="font-size:16px;font-weight:600;color:#202124;margin-top:4px;">{{ $('event-params').item.json.talkTitle }}</div>
+        <div style="font-size:13px;color:#5f6368;margin-top:6px;">Track: {{ $('event-params').item.json.cfpTrack }}</div>
+      </div>
+      <p>Our review committee will carefully evaluate every submission. You can view or edit your proposal before the CFP closes anytime from your dashboard.</p>
+      <div style="text-align:center;margin:24px 0;">
+        <a href="{{ $('event-params').item.json.myProposalsUrl }}" style="display:inline-block;background:#4285f4;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:999px;font-weight:600;">View My Proposals</a>
+      </div>
+      <p style="font-size:13px;color:#5f6368;">Warm regards,<br/>GDG Jakarta Organizing Team</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+export const DEFAULT_CFP_ACCEPTED_EMAIL_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Proposal Accepted: {{ $('event-params').item.json.eventName }}</title></head>
+<body style="margin:0;padding:0;font-family:'Poppins',Arial,sans-serif;background-color:#f1f3f4;color:#3c4043;">
+  <div style="max-width:540px;margin:24px auto;background:#ffffff;border-radius:10px;overflow:hidden;">
+    <img src="{{ $('event-params').item.json.headerEmailUrl }}" alt="{{ $('event-params').item.json.eventName }}" style="width:100%;height:auto;display:block;" />
+    <div style="padding:28px;">
+      <h2 style="margin-top:0;color:#137333;">Congratulations, {{ $('loop-send-email').item.json['Full Name'] }}!</h2>
+      <p>We are thrilled to let you know that your Call for Speakers proposal has been <strong>accepted</strong> for <strong>{{ $('event-params').item.json.eventName }}</strong>!</p>
+      <div style="background:#e6f4ea;border:1px solid #ceead6;border-left:4px solid #34a853;border-radius:8px;padding:16px;margin:20px 0;">
+        <div style="font-size:12px;text-transform:uppercase;color:#137333;font-weight:600;">Accepted Session</div>
+        <div style="font-size:16px;font-weight:600;color:#202124;margin-top:4px;">{{ $('event-params').item.json.talkTitle }}</div>
+        <div style="font-size:13px;color:#3c4043;margin-top:6px;">Track: {{ $('event-params').item.json.cfpTrack }}</div>
+      </div>
+      <p>Please complete your Speaker Confirmation form so we can finalize your stage slot, swag sizing, speaker handbook, and calendar invite.</p>
+      <div style="text-align:center;margin:24px 0;">
+        <a href="{{ $('event-params').item.json.speakerConfirmationUrl }}" style="display:inline-block;background:#34a853;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:999px;font-weight:600;">Complete Speaker Confirmation</a>
+      </div>
+      <p style="font-size:13px;color:#5f6368;">See you on stage!<br/>GDG Jakarta Organizing Team</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+export const DEFAULT_CFP_REJECTED_EMAIL_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Update on Your Proposal: {{ $('event-params').item.json.eventName }}</title></head>
+<body style="margin:0;padding:0;font-family:'Poppins',Arial,sans-serif;background-color:#f1f3f4;color:#3c4043;">
+  <div style="max-width:540px;margin:24px auto;background:#ffffff;border-radius:10px;overflow:hidden;">
+    <img src="{{ $('event-params').item.json.headerEmailUrl }}" alt="{{ $('event-params').item.json.eventName }}" style="width:100%;height:auto;display:block;" />
+    <div style="padding:28px;">
+      <h2 style="margin-top:0;color:#202124;">Hi {{ $('loop-send-email').item.json['Full Name'] }},</h2>
+      <p>Thank you so much for submitting <strong>"{{ $('event-params').item.json.talkTitle }}"</strong> to <strong>{{ $('event-params').item.json.eventName }}</strong>.</p>
+      <p>We received an extraordinary number of high-quality proposals for limited stage slots. Unfortunately, we are unable to include your session in the lineup for this event.</p>
+      <p>We deeply appreciate your willingness to share with the Google Developer Group Jakarta community and strongly encourage you to submit again for our upcoming meetups and flagship events.</p>
+      <div style="text-align:center;margin:24px 0;">
+        <a href="{{ $('event-params').item.json.myProposalsUrl }}" style="display:inline-block;background:#4285f4;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:999px;font-weight:600;">View My Proposals</a>
+      </div>
+      <p style="font-size:13px;color:#5f6368;">Warm regards,<br/>GDG Jakarta Organizing Team</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+export const DEFAULT_CFP_WAITLISTED_EMAIL_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Proposal Waitlisted: {{ $('event-params').item.json.eventName }}</title></head>
+<body style="margin:0;padding:0;font-family:'Poppins',Arial,sans-serif;background-color:#f1f3f4;color:#3c4043;">
+  <div style="max-width:540px;margin:24px auto;background:#ffffff;border-radius:10px;overflow:hidden;">
+    <img src="{{ $('event-params').item.json.headerEmailUrl }}" alt="{{ $('event-params').item.json.eventName }}" style="width:100%;height:auto;display:block;" />
+    <div style="padding:28px;">
+      <h2 style="margin-top:0;color:#202124;">Hi {{ $('loop-send-email').item.json['Full Name'] }},</h2>
+      <p>Thank you for submitting <strong>"{{ $('event-params').item.json.talkTitle }}"</strong> to <strong>{{ $('event-params').item.json.eventName }}</strong>.</p>
+      <div style="background:#fef7e0;border:1px solid #fde293;border-left:4px solid #fbbc04;border-radius:8px;padding:16px;margin:20px 0;">
+        <div style="font-size:13px;color:#7c5a00;">Your proposal has been placed on our <strong>Speaker Waitlist</strong>. If a stage slot opens up, our organizing team will contact you right away.</div>
+      </div>
+      <div style="text-align:center;margin:24px 0;">
+        <a href="{{ $('event-params').item.json.myProposalsUrl }}" style="display:inline-block;background:#4285f4;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:999px;font-weight:600;">View My Proposals</a>
+      </div>
+      <p style="font-size:13px;color:#5f6368;">Thank you for being part of GDG Jakarta!<br/>GDG Jakarta Organizing Team</p>
+    </div>
+  </div>
+</body>
+</html>`;
 
 export const DEFAULT_SPEAKER_THANK_YOU_EMAIL_HTML = `<!DOCTYPE html>
 <html lang="en">
@@ -1069,7 +1274,8 @@ export const EMAIL_TEMPLATES_CONFIG: EmailTemplateMeta[] = [
     key: "speaker_thank_you",
     name: "Speaker Thank You & Certificate of Appreciation",
     badge: "Speaker • Post-Event",
-    subjectDefault: "Thank You for Speaking at {{ $('event-params').item.json.eventName }} — Certificate of Appreciation",
+    subjectDefault:
+      "Thank You for Speaking at {{ $('event-params').item.json.eventName }} — Certificate of Appreciation",
     description:
       "Sent manually or in bulk by organizers after the event. Attaches the speaker's Certificate of Appreciation PDF, links to the public verification page, and includes Event Highlights (photo album & highlight video) when configured.",
     n8nNode: "send-certificate-email",
@@ -1077,6 +1283,55 @@ export const EMAIL_TEMPLATES_CONFIG: EmailTemplateMeta[] = [
     defaultHtml: DEFAULT_SPEAKER_THANK_YOU_EMAIL_HTML,
     isCuratedOnly: false,
     variables: EMAIL_TEMPLATE_VARIABLES.speaker_thank_you,
+  },
+  {
+    key: "cfp_received",
+    name: "CFP Proposal Received",
+    badge: "CFP • Auto-Receipt",
+    subjectDefault:
+      "Proposal Received: {{ $('event-params').item.json.talkTitle }} — {{ $('event-params').item.json.eventName }}",
+    description: "Automatically sent to speakers when they submit a Call for Speakers proposal.",
+    n8nNode: "send-email",
+    triggerDescription: "Auto-dispatched on CFP proposal submission",
+    defaultHtml: DEFAULT_CFP_RECEIVED_EMAIL_HTML,
+    isCuratedOnly: false,
+    variables: EMAIL_TEMPLATE_VARIABLES.cfp_received,
+  },
+  {
+    key: "cfp_accepted",
+    name: "CFP Proposal Accepted",
+    badge: "CFP • Accepted",
+    subjectDefault: "Congratulations! Your Talk Was Accepted for {{ $('event-params').item.json.eventName }}",
+    description: "Sent in bulk by organizers to accepted CFP speakers with a link to complete Speaker Confirmation.",
+    n8nNode: "send-bulk-email",
+    triggerDescription: "Dispatched in bulk from the Call for Speakers tab",
+    defaultHtml: DEFAULT_CFP_ACCEPTED_EMAIL_HTML,
+    isCuratedOnly: false,
+    variables: EMAIL_TEMPLATE_VARIABLES.cfp_accepted,
+  },
+  {
+    key: "cfp_rejected",
+    name: "CFP Proposal Not Selected",
+    badge: "CFP • Declined",
+    subjectDefault: "Update on Your Proposal for {{ $('event-params').item.json.eventName }}",
+    description: "Sent in bulk by organizers to speakers whose proposals were not selected for the lineup.",
+    n8nNode: "send-bulk-email",
+    triggerDescription: "Dispatched in bulk from the Call for Speakers tab",
+    defaultHtml: DEFAULT_CFP_REJECTED_EMAIL_HTML,
+    isCuratedOnly: false,
+    variables: EMAIL_TEMPLATE_VARIABLES.cfp_rejected,
+  },
+  {
+    key: "cfp_waitlisted",
+    name: "CFP Proposal Waitlisted",
+    badge: "CFP • Waitlisted",
+    subjectDefault: "Waitlist Update: Your Proposal for {{ $('event-params').item.json.eventName }}",
+    description: "Sent in bulk by organizers to speakers whose proposals were placed on the speaker waitlist.",
+    n8nNode: "send-bulk-email",
+    triggerDescription: "Dispatched in bulk from the Call for Speakers tab",
+    defaultHtml: DEFAULT_CFP_WAITLISTED_EMAIL_HTML,
+    isCuratedOnly: false,
+    variables: EMAIL_TEMPLATE_VARIABLES.cfp_waitlisted,
   },
 ];
 
@@ -1165,6 +1420,14 @@ export function getFactoryDefaultTemplateByKey(key: EmailTemplateKey): string {
       return DEFAULT_PARTNER_CONFIRMATION_EMAIL_HTML;
     case "speaker_thank_you":
       return DEFAULT_SPEAKER_THANK_YOU_EMAIL_HTML;
+    case "cfp_received":
+      return DEFAULT_CFP_RECEIVED_EMAIL_HTML;
+    case "cfp_accepted":
+      return DEFAULT_CFP_ACCEPTED_EMAIL_HTML;
+    case "cfp_rejected":
+      return DEFAULT_CFP_REJECTED_EMAIL_HTML;
+    case "cfp_waitlisted":
+      return DEFAULT_CFP_WAITLISTED_EMAIL_HTML;
     default:
       return "";
   }
@@ -1226,6 +1489,9 @@ export interface TemplateSimulatedData {
   photoAlbumTitle?: string;
   highlightVideoUrl?: string;
   highlightVideoTitle?: string;
+  cfpTrack?: string;
+  speakerConfirmationUrl?: string;
+  myProposalsUrl?: string;
 }
 
 export const DEFAULT_INTEREST_CHECKLIST_ITEMS: string[] = [
@@ -1336,6 +1602,19 @@ export const DEFAULT_CHECKLIST_ITEMS_BY_TYPE: Record<EmailTemplateKey, string[]>
     "Your Certificate of Appreciation PDF is attached to this email.",
     "Use the View & Share Certificate button to add it directly to LinkedIn.",
   ],
+  cfp_received: [
+    "Our committee reviews all proposals carefully after the CFP closes.",
+    "You can update or withdraw your proposal before the deadline from My Proposals.",
+  ],
+  cfp_accepted: [
+    "Complete your Speaker Confirmation form to confirm your attendance and swag size.",
+    "Review the Speaker Handbook for slide templates and stage logistics.",
+  ],
+  cfp_rejected: [
+    "Thank you for sharing your ideas with Google Developer Group Jakarta.",
+    "Stay connected for our upcoming meetups and future Calls for Speakers.",
+  ],
+  cfp_waitlisted: ["Your proposal is on our speaker waitlist; we will reach out immediately if a slot opens."],
 };
 
 export function renderEventHighlightsHtml(params: {
@@ -1936,6 +2215,10 @@ export function getAllCleanDefaultTemplatesData(
     event_proposal: getCleanDefaultTemplateDataForType("event_proposal", event),
     partner_confirmation: getCleanDefaultTemplateDataForType("partner_confirmation", event),
     speaker_thank_you: getCleanDefaultTemplateDataForType("speaker_thank_you", event),
+    cfp_received: getCleanDefaultTemplateDataForType("cfp_received", event),
+    cfp_accepted: getCleanDefaultTemplateDataForType("cfp_accepted", event),
+    cfp_rejected: getCleanDefaultTemplateDataForType("cfp_rejected", event),
+    cfp_waitlisted: getCleanDefaultTemplateDataForType("cfp_waitlisted", event),
   };
 }
 
@@ -2062,6 +2345,10 @@ export function getAllDefaultTemplatesData(event: FirestoreEvent): Record<EmailT
     event_proposal: getDefaultTemplateDataForType("event_proposal", event),
     partner_confirmation: getDefaultTemplateDataForType("partner_confirmation", event),
     speaker_thank_you: getDefaultTemplateDataForType("speaker_thank_you", event),
+    cfp_received: getDefaultTemplateDataForType("cfp_received", event),
+    cfp_accepted: getDefaultTemplateDataForType("cfp_accepted", event),
+    cfp_rejected: getDefaultTemplateDataForType("cfp_rejected", event),
+    cfp_waitlisted: getDefaultTemplateDataForType("cfp_waitlisted", event),
   };
 }
 
@@ -2350,6 +2637,25 @@ export function interpolateTemplateHtml(
   rendered = rendered.replaceAll("[[Name]]", attendee.name);
   rendered = rendered.replaceAll("[[Email]]", attendee.email);
 
+  // CFP variables (always use gdgjakarta.com for app routes)
+  const cfpTrack = data.cfpTrack || "General";
+  const speakerConfirmationUrl =
+    data.speakerConfirmationUrl ||
+    (event.eventCtaUrl
+      ? `${event.eventCtaUrl}/speaker-confirmation`
+      : "https://gdgjakarta.com/dashboard/member/my-events#proposals");
+  const myProposalsUrl = data.myProposalsUrl || "https://gdgjakarta.com/dashboard/member/my-events#proposals";
+  rendered = rendered.replaceAll("{{ $('event-params').item.json.cfpTrack }}", cfpTrack);
+  rendered = rendered.replaceAll("{{ cfpTrack }}", cfpTrack);
+  rendered = rendered.replaceAll("[[CfpTrack]]", cfpTrack);
+  rendered = rendered.replaceAll("{{ $('event-params').item.json.speakerConfirmationUrl }}", speakerConfirmationUrl);
+  rendered = rendered.replaceAll("{{ speakerConfirmationUrl }}", speakerConfirmationUrl);
+  rendered = rendered.replaceAll("[[SpeakerConfirmationUrl]]", speakerConfirmationUrl);
+  rendered = rendered.replaceAll("{{ $('event-params').item.json.myProposalsUrl }}", myProposalsUrl);
+  rendered = rendered.replaceAll("{{ myProposalsUrl }}", myProposalsUrl);
+  rendered = rendered.replaceAll("[[MyProposalsUrl]]", myProposalsUrl);
+  rendered = rendered.replaceAll("[[TalkTitle]]", talkTitle);
+
   const certificateUrl = data.certificateUrl ?? "https://gdgjakarta.com/certificates/cert_sample";
   const certificateCode = data.certificateCode ?? "";
   const eventHighlightsHtml = renderEventHighlightsHtml({
@@ -2573,6 +2879,9 @@ export function buildRenderedEmailForAttendee({
   photoAlbumTitle?: string;
   highlightVideoUrl?: string;
   highlightVideoTitle?: string;
+  cfpTrack?: string;
+  speakerConfirmationUrl?: string;
+  myProposalsUrl?: string;
 }): {
   firstName: string;
   lastName: string;

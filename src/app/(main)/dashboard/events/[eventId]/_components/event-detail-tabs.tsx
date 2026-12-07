@@ -11,6 +11,7 @@ import {
   FileSpreadsheet,
   Layers,
   Mail,
+  Megaphone,
   MessageSquareHeart,
   Mic,
   Package,
@@ -44,6 +45,7 @@ import { AgendaTab } from "./agenda-tab";
 import { BreakoutSessionsTab } from "./breakout-sessions-tab";
 import { BundlesTab } from "./bundles-tab";
 import { CertificatesTab } from "./certificates-tab";
+import { CfpTab } from "./cfp/cfp-tab";
 import { CustomFormTab } from "./custom-form-tab";
 import { EmailTemplatesTab } from "./email-templates-tab";
 import { EventPrinterTab } from "./event-printer-tab";
@@ -69,6 +71,7 @@ const TAB_TO_HASH: Record<string, string> = {
   "ots-merch": "ots-merch",
   form: "custom-form",
   tickets: "tickets",
+  cfp: "cfp",
   speakers: "speakers",
   sponsors: "sponsors",
   merch: "merchandise",
@@ -347,6 +350,7 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
       allowed.add("registrants");
       allowed.add("breakout-sessions");
       allowed.add("ots-merch");
+      allowed.add("cfp");
     }
     if (isOrganizer) {
       allowed.add("form");
@@ -462,6 +466,16 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
               >
                 <ShoppingBag className="size-4" />
                 OTS Merch
+              </TabsTrigger>
+
+              <TabsTrigger
+                id="tab-trigger-cfp"
+                data-value="cfp"
+                value="cfp"
+                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
+              >
+                <Megaphone className="size-4" />
+                Call for Speakers
               </TabsTrigger>
             </>
           )}
@@ -726,6 +740,12 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
             </>
           )}
         </>
+      )}
+
+      {hasTeamAccess && (
+        <TabsContent value="cfp" className="space-y-4">
+          <CfpTab eventId={eventId} event={activeEvent} isExecutiveOrganizer={isOrganizer} />
+        </TabsContent>
       )}
 
       <TabsContent value="agenda" className="space-y-4">

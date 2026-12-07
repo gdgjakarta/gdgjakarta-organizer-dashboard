@@ -248,6 +248,7 @@ service cloud.firestore {
     //   - recap_description: string|null (optional, <= 10000 chars) - Post-event recap description
     //   - email_templates: map|null (optional, <= 20 keys) - Email template configurations
     //   - printer_config: map|null (optional, <= 20 keys) - Thermal printer and label template settings
+    //   - cfp_config: map|null (optional, <= 40 keys, must NOT contain plaintext late_invite_token) - Call for Speakers public configuration & HMAC token hash
     //   - synced_from_bevy_at: string|null (optional, <= 50 chars) - Bevy sync timestamp
     //   - created_at: string|null (optional, <= 50 chars) - Creation timestamp
     //   - updated_at: string (required, <= 50 chars) - Last update timestamp
@@ -828,6 +829,33 @@ service cloud.firestore {
     //   - create: Validated direct create with strict schema bounds and zero-PII anonymity invariant.
     //   - update, delete: Organizers only (`isOrganizer()`).
     //
+    // Collection: event_cfp_private
+    // Document ID: eventId
+    // Permissions:
+    //   - read, write: Strict executive organizers only (`isStrictOrganizer()`) — holds plaintext `late_invite_token`.
+    //
+    // Collection: cfp_submissions
+    // Document ID: submissionId (e.g. `cfp_<24hex>`)
+    // Permissions:
+    //   - get, list: Team access (`hasTeamAccess()`) or authenticated owner (`speaker_uid == request.auth.uid`). Contains zero speaker PII (Blind-Mode safe).
+    //   - create: Authenticated owner with initial `status == 'submitted'` and `notification_status == 'pending'` (no pre-set review/decision/promotion fields), or `isStrictOrganizer()`.
+    //   - update: `isStrictOrganizer()` (decisions, promotion, slot assignment, email tracking), `hasTeamAccess()` (restricted strictly to `avg_score`, `review_count`, `updated_at`), or owner editing talk fields / withdrawing while `status in ['submitted', 'under_review']`.
+    //   - delete: `isStrictOrganizer()`.
+    //
+    // Collection: cfp_submission_identities
+    // Document ID: submissionId (1:1 with cfp_submissions)
+    // Permissions:
+    //   - get, list: `isStrictOrganizer()`, owner (`speaker_uid == request.auth.uid`), or `hasTeamAccess()` ONLY when Blind Mode is OFF on `events/{eventId}`.
+    //   - create, update: Owner (while submission is pre-decision on update) or `isStrictOrganizer()`.
+    //   - delete: `isStrictOrganizer()`.
+    //
+    // Collection: cfp_reviews
+    // Document ID: `${submissionId}_${reviewerUid}`
+    // Permissions:
+    //   - read: Team access (`hasTeamAccess()`). Speakers (non-team) can NEVER read reviews.
+    //   - create, update: `hasTeamAccess()` for own review only (`reviewer_uid == request.auth.uid`, score 1..5).
+    //   - delete: `isStrictOrganizer()`.
+    //
     // ===============================================================
 
     // ===============================================================
@@ -1044,6 +1072,65 @@ service cloud.firestore {
         (
           exists(/databases/$(database)/documents/members/$(request.auth.uid)) &&
           hasSelfDocOrganizerAccess()
+        )
+      );
+    }
+
+    // Strict Executive Organizer Data Verification (excludes Core Team / Staff):
+    // Mirrors isExecutiveOrganizer() in src/lib/auth-roles.ts for high-privilege CFP controls.
+    function isStrictOrganizerData(data) {
+      let r = (data != null && 'role' in data && data.role is string) ? data.role.lower() : '';
+      let cr = (data != null && 'chapter_role' in data && data.chapter_role is string) ? data.chapter_role.lower() : '';
+      let isCoreOrStaff = (
+        r in ['core team', 'core_team', 'core-team', 'check-in staff', 'check_in_staff', 'checkin_staff', 'team member', 'team_member', 'team-member', 'staff', 'check-in'] ||
+        cr.matches('.*(core[ _-]?team|team[ _-]?member|check[ _-]?in|staff).*')
+      );
+      return data != null && !isCoreOrStaff && (
+        r in ['organizer', 'lead organizer', 'co-organizer', 'gdg organizer', 'gdg co-organizer', 'gdg_lead', 'googler', 'regional_lead', 'regional-lead', 'regional lead', 'regional leader'] ||
+        cr in ['organizer', 'lead organizer', 'co-organizer', 'gdg organizer', 'gdg co-organizer', 'googler', 'regional lead', 'regional leader'] ||
+        r.matches('.*(organizer|regional[ _-]?lead|googler|gdg_lead).*') ||
+        cr.matches('.*(organizer|regional[ _-]?lead|googler).*')
+      );
+    }
+
+    function isVerifiedBevyStrictOrganizerDoc(docId) {
+      let d = get(/databases/$(database)/documents/members/$(docId)).data;
+      return isMatchingEmail(d, request.auth.token.email) && isStrictOrganizerData(d);
+    }
+
+    function isVerifiedBevyStrictOrganizer(bevyUserId) {
+      let docId = toDocId(bevyUserId);
+      return docId.size() > 0 &&
+        docId.size() <= 128 &&
+        !docId.matches('.*/.*') &&
+        isAuthenticated() &&
+        ('email' in request.auth.token) &&
+        request.auth.token.email != null &&
+        (!('email_verified' in request.auth.token) || request.auth.token.email_verified == true) &&
+        exists(/databases/$(database)/documents/members/$(docId)) &&
+        isVerifiedBevyStrictOrganizerDoc(docId);
+    }
+
+    function hasCallerVerifiedBevyStrictOrganizerDoc(data) {
+      return data != null &&
+        ('bevy_user_id' in data) &&
+        data.bevy_user_id != null &&
+        isVerifiedBevyStrictOrganizer(data.bevy_user_id);
+    }
+
+    function hasSelfDocStrictOrganizerAccess() {
+      let selfData = get(/databases/$(database)/documents/members/$(request.auth.uid)).data;
+      return isStrictOrganizerData(selfData) || hasCallerVerifiedBevyStrictOrganizerDoc(selfData);
+    }
+
+    // Strict Executive Organizer Verification (excludes Core Team / Staff):
+    // Enforces organizer-only CFP config, private invite tokens, decisions, promotions, email dispatch, and Blind Mode PII.
+    function isStrictOrganizer() {
+      return isAuthenticated() && (
+        ('role' in request.auth.token && (request.auth.token.role in ['organizer', 'gdg_lead', 'googler', 'regional_lead'])) ||
+        (
+          exists(/databases/$(database)/documents/members/$(request.auth.uid)) &&
+          hasSelfDocStrictOrganizerAccess()
         )
       );
     }
@@ -1270,7 +1357,7 @@ service cloud.firestore {
           'referral_discount_percentage', 'referral_discount_type', 'referral_discount_amount', 'referral_enabled',
           'refund_enabled', 'refund_cutoff_days_before', 'refund_cutoff_date', 'refund_policy_notes',
           'highlight_video_url', 'highlight_video_title', 'photo_album_url', 'photo_album_title', 'recap_description',
-          'email_templates', 'printer_config',
+          'email_templates', 'printer_config', 'cfp_config',
           'synced_from_bevy_at', 'created_at', 'updated_at'
         ]) &&
         data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
@@ -1340,6 +1427,7 @@ service cloud.firestore {
         (!('recap_description' in data) || data.recap_description == null || (data.recap_description is string && data.recap_description.size() <= 10000)) &&
         (!('email_templates' in data) || data.email_templates == null || (data.email_templates is map && data.email_templates.size() <= 20)) &&
         (!('printer_config' in data) || data.printer_config == null || (data.printer_config is map && data.printer_config.size() <= 20)) &&
+        (!('cfp_config' in data) || data.cfp_config == null || (data.cfp_config is map && data.cfp_config.size() <= 40 && !('late_invite_token' in data.cfp_config))) &&
         (!('synced_from_bevy_at' in data) || data.synced_from_bevy_at == null || (data.synced_from_bevy_at is string && data.synced_from_bevy_at.size() <= 50)) &&
         (!('created_at' in data) || data.created_at == null || (data.created_at is string && data.created_at.size() <= 50));
     }
@@ -1879,6 +1967,134 @@ service cloud.firestore {
         (!('respondent_email' in data) || data.respondent_email == null || (data.respondent_email is string && data.respondent_email.size() <= 320)) &&
         ((!data.is_anonymous && data.contact_consent) ||
           (!('respondent_name' in data) && !('respondent_email' in data)));
+    }
+
+    // Checks whether an event has CFP Blind Mode disabled so team reviewers may read speaker identities.
+    function isEventCfpBlindModeOff(eventId) {
+      let ev = get(/databases/$(database)/documents/events/$(eventId)).data;
+      return !('cfp_config' in ev) || ev.cfp_config == null || (
+        (!('blind_review_enabled' in ev.cfp_config) || ev.cfp_config.blind_review_enabled != true) &&
+        (!('blind_mode' in ev.cfp_config) || ev.cfp_config.blind_mode != true)
+      );
+    }
+
+    // Validates cfp_submissions document structure, bounds, and zero-PII schema.
+    function isValidCfpSubmission(data) {
+      return data != null &&
+        hasRequiredFields(data, [
+          'id', 'event_id', 'speaker_uid', 'title', 'abstract',
+          'status', 'notification_status', 'created_at', 'updated_at'
+        ]) &&
+        hasOnlyAllowedFields(data, [
+          'id', 'event_id', 'event_title', 'speaker_uid', 'pseudonym',
+          'title', 'abstract', 'outline', 'track', 'format_id', 'format_label', 'format',
+          'duration_minutes', 'audience_level', 'level', 'language', 'tags',
+          'notes_for_organizers', 'slides_or_reference_url', 'slides_url',
+          'custom_answers', 'has_co_speakers', 'co_speakers_count',
+          'used_late_invite', 'late_invite_used',
+          'status', 'notification_status', 'notified_at', 'notified_status_snapshot',
+          'notification_sent_at', 'notification_error',
+          'avg_score', 'review_count', 'promoted_confirmation_id',
+          'assigned_slot', 'assigned_session_id',
+          'decision_at', 'decision_by_id', 'decision_by_name', 'decision_notes',
+          'created_at', 'updated_at'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.event_id is string && data.event_id.size() > 0 && data.event_id.size() <= 128 &&
+        data.speaker_uid is string && data.speaker_uid.size() > 0 && data.speaker_uid.size() <= 128 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 300 &&
+        data.abstract is string && data.abstract.size() > 0 && data.abstract.size() <= 5000 &&
+        data.status in ['submitted', 'under_review', 'shortlisted', 'accepted', 'waitlisted', 'rejected', 'withdrawn'] &&
+        data.notification_status in ['pending', 'sent', 'failed'] &&
+        data.created_at is string && data.created_at.size() <= 50 &&
+        data.updated_at is string && data.updated_at.size() <= 50 &&
+        (!('event_title' in data) || data.event_title == null || (data.event_title is string && data.event_title.size() <= 300)) &&
+        (!('pseudonym' in data) || data.pseudonym == null || (data.pseudonym is string && data.pseudonym.size() <= 64)) &&
+        (!('outline' in data) || data.outline == null || (data.outline is string && data.outline.size() <= 10000)) &&
+        (!('track' in data) || data.track == null || (data.track is string && data.track.size() <= 120)) &&
+        (!('format_id' in data) || data.format_id == null || (data.format_id is string && data.format_id.size() <= 100)) &&
+        (!('format_label' in data) || data.format_label == null || (data.format_label is string && data.format_label.size() <= 150)) &&
+        (!('format' in data) || data.format == null || (data.format is string && data.format.size() <= 100)) &&
+        (!('audience_level' in data) || data.audience_level == null || (data.audience_level is string && data.audience_level.size() <= 50)) &&
+        (!('level' in data) || data.level == null || (data.level is string && data.level.size() <= 50)) &&
+        (!('language' in data) || data.language == null || (data.language is string && data.language.size() <= 50)) &&
+        (!('duration_minutes' in data) || data.duration_minutes == null || ((data.duration_minutes is int || data.duration_minutes is float) && data.duration_minutes > 0 && data.duration_minutes <= 480)) &&
+        (!('tags' in data) || data.tags == null || (data.tags is list && data.tags.size() <= 20)) &&
+        (!('notes_for_organizers' in data) || data.notes_for_organizers == null || (data.notes_for_organizers is string && data.notes_for_organizers.size() <= 2000)) &&
+        (!('slides_or_reference_url' in data) || data.slides_or_reference_url == null || (data.slides_or_reference_url is string && data.slides_or_reference_url.size() <= 2000)) &&
+        (!('slides_url' in data) || data.slides_url == null || (data.slides_url is string && data.slides_url.size() <= 2000)) &&
+        (!('custom_answers' in data) || data.custom_answers == null || (data.custom_answers is map && data.custom_answers.size() <= 50)) &&
+        (!('has_co_speakers' in data) || data.has_co_speakers == null || data.has_co_speakers is bool) &&
+        (!('co_speakers_count' in data) || data.co_speakers_count == null || (data.co_speakers_count is int && data.co_speakers_count >= 0 && data.co_speakers_count <= 2)) &&
+        (!('used_late_invite' in data) || data.used_late_invite == null || data.used_late_invite is bool) &&
+        (!('late_invite_used' in data) || data.late_invite_used == null || data.late_invite_used is bool) &&
+        (!('notified_at' in data) || data.notified_at == null || (data.notified_at is string && data.notified_at.size() <= 50)) &&
+        (!('notified_status_snapshot' in data) || data.notified_status_snapshot == null || data.notified_status_snapshot in ['submitted', 'under_review', 'shortlisted', 'accepted', 'waitlisted', 'rejected', 'withdrawn']) &&
+        (!('notification_sent_at' in data) || data.notification_sent_at == null || (data.notification_sent_at is string && data.notification_sent_at.size() <= 50)) &&
+        (!('notification_error' in data) || data.notification_error == null || (data.notification_error is string && data.notification_error.size() <= 1000)) &&
+        (!('avg_score' in data) || data.avg_score == null || ((data.avg_score is int || data.avg_score is float) && data.avg_score >= 0 && data.avg_score <= 5)) &&
+        (!('review_count' in data) || data.review_count == null || (data.review_count is int && data.review_count >= 0)) &&
+        (!('promoted_confirmation_id' in data) || data.promoted_confirmation_id == null || (data.promoted_confirmation_id is string && data.promoted_confirmation_id.size() <= 128)) &&
+        (!('assigned_slot' in data) || data.assigned_slot == null || (data.assigned_slot is map && data.assigned_slot.size() <= 10)) &&
+        (!('assigned_session_id' in data) || data.assigned_session_id == null || (data.assigned_session_id is string && data.assigned_session_id.size() <= 128)) &&
+        (!('decision_at' in data) || data.decision_at == null || (data.decision_at is string && data.decision_at.size() <= 50)) &&
+        (!('decision_by_id' in data) || data.decision_by_id == null || (data.decision_by_id is string && data.decision_by_id.size() <= 128)) &&
+        (!('decision_by_name' in data) || data.decision_by_name == null || (data.decision_by_name is string && data.decision_by_name.size() <= 150)) &&
+        (!('decision_notes' in data) || data.decision_notes == null || (data.decision_notes is string && data.decision_notes.size() <= 2000));
+    }
+
+    // Validates cfp_submission_identities document structure and bounds (Blind-Mode isolated PII).
+    function isValidCfpSubmissionIdentity(data) {
+      return data != null &&
+        hasRequiredFields(data, [
+          'id', 'event_id', 'speaker_uid', 'speaker_name', 'speaker_email', 'created_at', 'updated_at'
+        ]) &&
+        hasOnlyAllowedFields(data, [
+          'id', 'event_id', 'speaker_uid', 'speaker_name', 'speaker_email', 'speaker_phone',
+          'speaker_job_title', 'speaker_company', 'speaker_bio', 'speaker_avatar_url',
+          'speaker_linkedin_url', 'speaker_twitter_url', 'speaker_github_url', 'speaker_portfolio_url',
+          'speaker_google_ecosystem', 'co_speakers', 'created_at', 'updated_at'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        data.event_id is string && data.event_id.size() > 0 && data.event_id.size() <= 128 &&
+        data.speaker_uid is string && data.speaker_uid.size() > 0 && data.speaker_uid.size() <= 128 &&
+        data.speaker_name is string && data.speaker_name.size() > 0 && data.speaker_name.size() <= 150 &&
+        isValidEmail(data.speaker_email) &&
+        data.created_at is string && data.created_at.size() <= 50 &&
+        data.updated_at is string && data.updated_at.size() <= 50 &&
+        (!('speaker_phone' in data) || data.speaker_phone == null || (data.speaker_phone is string && data.speaker_phone.size() <= 50)) &&
+        (!('speaker_job_title' in data) || data.speaker_job_title == null || (data.speaker_job_title is string && data.speaker_job_title.size() <= 150)) &&
+        (!('speaker_company' in data) || data.speaker_company == null || (data.speaker_company is string && data.speaker_company.size() <= 150)) &&
+        (!('speaker_bio' in data) || data.speaker_bio == null || (data.speaker_bio is string && data.speaker_bio.size() <= 5000)) &&
+        (!('speaker_avatar_url' in data) || data.speaker_avatar_url == null || (data.speaker_avatar_url is string && data.speaker_avatar_url.size() <= 3000)) &&
+        (!('speaker_linkedin_url' in data) || data.speaker_linkedin_url == null || (data.speaker_linkedin_url is string && data.speaker_linkedin_url.size() <= 2000)) &&
+        (!('speaker_twitter_url' in data) || data.speaker_twitter_url == null || (data.speaker_twitter_url is string && data.speaker_twitter_url.size() <= 2000)) &&
+        (!('speaker_github_url' in data) || data.speaker_github_url == null || (data.speaker_github_url is string && data.speaker_github_url.size() <= 2000)) &&
+        (!('speaker_portfolio_url' in data) || data.speaker_portfolio_url == null || (data.speaker_portfolio_url is string && data.speaker_portfolio_url.size() <= 2000)) &&
+        (!('speaker_google_ecosystem' in data) || data.speaker_google_ecosystem == null || data.speaker_google_ecosystem is bool || (data.speaker_google_ecosystem is string && data.speaker_google_ecosystem.size() <= 200)) &&
+        (!('co_speakers' in data) || data.co_speakers == null || (data.co_speakers is list && data.co_speakers.size() <= 2));
+    }
+
+    // Validates cfp_reviews document structure and score bounds (1..5).
+    function isValidCfpReview(data) {
+      return data != null &&
+        hasRequiredFields(data, [
+          'id', 'event_id', 'submission_id', 'reviewer_uid', 'reviewer_name', 'score', 'created_at', 'updated_at'
+        ]) &&
+        hasOnlyAllowedFields(data, [
+          'id', 'event_id', 'submission_id', 'reviewer_uid', 'reviewer_name',
+          'reviewer_email', 'score', 'comment', 'created_at', 'updated_at'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 260 &&
+        data.event_id is string && data.event_id.size() > 0 && data.event_id.size() <= 128 &&
+        data.submission_id is string && data.submission_id.size() > 0 && data.submission_id.size() <= 128 &&
+        data.reviewer_uid is string && data.reviewer_uid.size() > 0 && data.reviewer_uid.size() <= 128 &&
+        data.reviewer_name is string && data.reviewer_name.size() > 0 && data.reviewer_name.size() <= 150 &&
+        data.score is int && data.score >= 1 && data.score <= 5 &&
+        data.created_at is string && data.created_at.size() <= 50 &&
+        data.updated_at is string && data.updated_at.size() <= 50 &&
+        (!('reviewer_email' in data) || data.reviewer_email == null || isValidEmail(data.reviewer_email)) &&
+        (!('comment' in data) || data.comment == null || (data.comment is string && data.comment.size() <= 5000));
     }
 
     // ===============================================================
@@ -2732,6 +2948,134 @@ service cloud.firestore {
         request.resource.data.last_heartbeat_at is int &&
         (!('ended_at' in request.resource.data) || request.resource.data.ended_at == null || request.resource.data.ended_at is int)
       );
+    }
+
+    // -------------------------------------------------------------
+    // Event CFP Private Config (Organizer-Only Plaintext Late Invite Token)
+    // -------------------------------------------------------------
+    match /event_cfp_private/{eventId} {
+      allow read, write: if isStrictOrganizer();
+    }
+
+    // -------------------------------------------------------------
+    // CFP Submissions Collection (Anonymous Talk Proposals & Lifecycle Status)
+    // -------------------------------------------------------------
+    match /cfp_submissions/{submissionId} {
+      allow get: if hasTeamAccess() ||
+        (isAuthenticated() && (resource == null || resource.data.speaker_uid == request.auth.uid));
+
+      allow list: if hasTeamAccess() ||
+        (isAuthenticated() && resource.data.speaker_uid == request.auth.uid);
+
+      allow create: if isAuthenticated() &&
+        isValidCfpSubmission(request.resource.data) &&
+        request.resource.data.id == submissionId &&
+        (
+          (
+            request.resource.data.speaker_uid == request.auth.uid &&
+            request.resource.data.status == 'submitted' &&
+            request.resource.data.notification_status == 'pending' &&
+            (!('promoted_confirmation_id' in request.resource.data) || request.resource.data.promoted_confirmation_id == null) &&
+            (!('assigned_slot' in request.resource.data) || request.resource.data.assigned_slot == null) &&
+            (!('assigned_session_id' in request.resource.data) || request.resource.data.assigned_session_id == null) &&
+            (!('avg_score' in request.resource.data) || request.resource.data.avg_score == null || request.resource.data.avg_score == 0) &&
+            (!('review_count' in request.resource.data) || request.resource.data.review_count == null || request.resource.data.review_count == 0) &&
+            (!('notified_at' in request.resource.data) || request.resource.data.notified_at == null) &&
+            (!('notified_status_snapshot' in request.resource.data) || request.resource.data.notified_status_snapshot == null) &&
+            (!('decision_at' in request.resource.data) || request.resource.data.decision_at == null) &&
+            (!('decision_by_id' in request.resource.data) || request.resource.data.decision_by_id == null) &&
+            (!('decision_notes' in request.resource.data) || request.resource.data.decision_notes == null)
+          ) ||
+          isStrictOrganizer()
+        );
+
+      allow update: if isValidCfpSubmission(request.resource.data) &&
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.event_id == resource.data.event_id &&
+        request.resource.data.speaker_uid == resource.data.speaker_uid &&
+        request.resource.data.created_at == resource.data.created_at && (
+          // Executive organizers: full decision, promotion, slot assignment, and notification management
+          isStrictOrganizer() ||
+          // Core Team reviewers: strictly limited to aggregate review score cache updates
+          (
+            hasTeamAccess() &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avg_score', 'review_count', 'updated_at'])
+          ) ||
+          // Speaker owner: edit talk fields or withdraw while pre-decision; zero privilege escalation
+          (
+            isAuthenticated() &&
+            resource.data.speaker_uid == request.auth.uid &&
+            resource.data.status in ['submitted', 'under_review'] &&
+            (request.resource.data.status == resource.data.status || request.resource.data.status == 'withdrawn') &&
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+              'pseudonym', 'used_late_invite', 'late_invite_used',
+              'notification_status', 'notified_at', 'notified_status_snapshot',
+              'notification_sent_at', 'notification_error',
+              'promoted_confirmation_id', 'assigned_slot', 'assigned_session_id',
+              'avg_score', 'review_count',
+              'decision_at', 'decision_by_id', 'decision_by_name', 'decision_notes'
+            ])
+          )
+        );
+
+      allow delete: if isStrictOrganizer();
+    }
+
+    // -------------------------------------------------------------
+    // CFP Submission Identities Collection (Blind-Mode Isolated Speaker PII)
+    // -------------------------------------------------------------
+    match /cfp_submission_identities/{submissionId} {
+      allow get: if isStrictOrganizer() ||
+        (isAuthenticated() && (resource == null || resource.data.speaker_uid == request.auth.uid)) ||
+        (hasTeamAccess() && isEventCfpBlindModeOff(resource.data.event_id));
+
+      allow list: if isStrictOrganizer() ||
+        (isAuthenticated() && resource.data.speaker_uid == request.auth.uid) ||
+        (hasTeamAccess() && isEventCfpBlindModeOff(resource.data.event_id));
+
+      allow create: if isAuthenticated() &&
+        isValidCfpSubmissionIdentity(request.resource.data) &&
+        request.resource.data.id == submissionId &&
+        (request.resource.data.speaker_uid == request.auth.uid || isStrictOrganizer());
+
+      allow update: if isValidCfpSubmissionIdentity(request.resource.data) &&
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.event_id == resource.data.event_id &&
+        request.resource.data.speaker_uid == resource.data.speaker_uid &&
+        (!('created_at' in resource.data) || request.resource.data.created_at == resource.data.created_at) && (
+          isStrictOrganizer() ||
+          (
+            isAuthenticated() &&
+            resource.data.speaker_uid == request.auth.uid &&
+            get(/databases/$(database)/documents/cfp_submissions/$(submissionId)).data.status in ['submitted', 'under_review']
+          )
+        );
+
+      allow delete: if isStrictOrganizer();
+    }
+
+    // -------------------------------------------------------------
+    // CFP Reviews Collection (Private Team Evaluations — NEVER readable by speakers)
+    // -------------------------------------------------------------
+    match /cfp_reviews/{reviewId} {
+      allow read: if hasTeamAccess();
+
+      allow create: if hasTeamAccess() &&
+        isValidCfpReview(request.resource.data) &&
+        request.resource.data.id == reviewId &&
+        request.resource.data.reviewer_uid == request.auth.uid &&
+        reviewId == request.resource.data.submission_id + '_' + request.auth.uid;
+
+      allow update: if hasTeamAccess() &&
+        isValidCfpReview(request.resource.data) &&
+        resource.data.reviewer_uid == request.auth.uid &&
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.event_id == resource.data.event_id &&
+        request.resource.data.submission_id == resource.data.submission_id &&
+        request.resource.data.reviewer_uid == resource.data.reviewer_uid &&
+        request.resource.data.created_at == resource.data.created_at;
+
+      allow delete: if isStrictOrganizer();
     }
   }
 }
