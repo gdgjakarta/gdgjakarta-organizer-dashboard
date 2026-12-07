@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { addDays, formatMonthLabel, formatShortDateLabel, getTodayWibDateStr } from "@/lib/analytics/date-range";
 import type { ReportPromptPurpose } from "@/lib/analytics/prompt-builder";
 import { cn } from "@/lib/utils";
+import type { PlatformAnalyticsAiScope } from "@/server/analytics-ai-actions";
 
 export interface AnalyticsFilterState {
   mode: "all_time" | "month" | "year" | "date_range";
@@ -34,8 +35,10 @@ interface AnalyticsFilterBarProps {
   onChange: (next: AnalyticsFilterState) => void;
   onRefresh: () => void;
   onCopyPrompt: (purpose: ReportPromptPurpose) => void;
+  onGenerateAiInsights?: (scope: PlatformAnalyticsAiScope) => void;
   isLoading: boolean;
   isCopyingPrompt: boolean;
+  isGeneratingAi?: boolean;
 }
 
 function getRecentMonths(count = 12): Array<{ value: string; label: string }> {
@@ -72,8 +75,10 @@ export function AnalyticsFilterBar({
   onChange,
   onRefresh,
   onCopyPrompt,
+  onGenerateAiInsights,
   isLoading,
   isCopyingPrompt,
+  isGeneratingAi = false,
 }: AnalyticsFilterBarProps) {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const months = useMemo(() => getRecentMonths(12), []);
@@ -236,6 +241,48 @@ export function AnalyticsFilterBar({
       </div>
 
       <div className="flex items-center gap-1.5">
+        {onGenerateAiInsights ? (
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="default"
+                disabled={isGeneratingAi}
+                className="h-8 gap-1.5 text-xs"
+              >
+                {isGeneratingAi ? (
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Sparkles className="size-3.5" aria-hidden="true" />
+                )}
+                <span>{isGeneratingAi ? "Analyzing..." : "AI Insights"}</span>
+                <ChevronDown className="size-3 opacity-80" aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuLabel className="text-[11px] text-muted-foreground">
+                On-Demand Gemini Insights
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => onGenerateAiInsights("active_tab")} className="gap-2 text-xs">
+                <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+                <div className="flex flex-col">
+                  <span className="font-medium">Analyze Current Tab</span>
+                  <span className="text-[10px] text-muted-foreground">Deep dive on active domain</span>
+                </div>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onGenerateAiInsights("all_domains")} className="gap-2 text-xs">
+                <Handshake className="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <div className="flex flex-col">
+                  <span className="font-medium">Analyze All 5 Domains</span>
+                  <span className="text-[10px] text-muted-foreground">Cross-channel wins &amp; sponsor angle</span>
+                </div>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button

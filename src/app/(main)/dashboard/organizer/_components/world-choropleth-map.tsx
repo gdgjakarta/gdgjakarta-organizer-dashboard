@@ -19,6 +19,7 @@ interface WorldChoroplethMapProps {
 
 interface CountryFeature {
   id: string;
+  featureKey: string;
   name: string;
   pathD: string;
 }
@@ -35,14 +36,23 @@ function buildWorldFeatures(): CountryFeature[] {
     { name?: string }
   >;
   const items: CountryFeature[] = [];
+  const seenIds = new Set<string>();
   for (const f of geo.features) {
-    const id = String(f.id ?? "").padStart(3, "0");
-    if (id === "010") continue; // Skip Antarctica for cleaner framing
+    const rawId = f.id != null && String(f.id).trim() !== "" ? String(f.id).padStart(3, "0") : "";
+    if (rawId === "010") continue; // Skip Antarctica for cleaner framing
     const d = PATH_GENERATOR(f);
     if (!d) continue;
+    let featureKey: string;
+    if (rawId && !seenIds.has(rawId)) {
+      seenIds.add(rawId);
+      featureKey = rawId;
+    } else {
+      featureKey = `${rawId || "territory"}-${items.length}`;
+    }
     items.push({
-      id,
-      name: f.properties?.name || numericIdToAlpha2(id) || "Unknown",
+      id: rawId,
+      featureKey,
+      name: f.properties?.name || numericIdToAlpha2(rawId) || "Unknown",
       pathD: d,
     });
   }
@@ -64,7 +74,7 @@ function getIntensityClass(value: number, max: number): string {
 
 export function WorldChoroplethMap({ countries, primaryMetricLabel, isExpanded = false }: WorldChoroplethMapProps) {
   const [metricMode, setMetricMode] = useState<"primary" | "pageViews">("primary");
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
   const byNumericId = useMemo(() => {
     const map = new Map<string, CountryMetricRow>();
@@ -85,8 +95,8 @@ export function WorldChoroplethMap({ countries, primaryMetricLabel, isExpanded =
     return m;
   }, [countries, metricMode]);
 
-  const hoveredCountry = hoveredId ? byNumericId.get(hoveredId) : null;
-  const hoveredFeature = hoveredId ? WORLD_FEATURES.find((f) => f.id === hoveredId) : null;
+  const hoveredFeature = hoveredKey ? WORLD_FEATURES.find((f) => f.featureKey === hoveredKey) : null;
+  const hoveredCountry = hoveredFeature?.id ? byNumericId.get(hoveredFeature.id) : null;
   const topCountries = countries.slice(0, isExpanded ? 6 : 4);
 
   return (
@@ -129,23 +139,23 @@ export function WorldChoroplethMap({ countries, primaryMetricLabel, isExpanded =
           aria-label="World choropleth map of website visitors by country"
           onMouseMove={(e) => {
             const target = e.target as SVGElement | null;
-            const id = target?.getAttribute("data-country-id");
-            setHoveredId(id ?? null);
+            const key = target?.getAttribute("data-feature-key");
+            setHoveredKey(key ?? null);
           }}
-          onMouseLeave={() => setHoveredId(null)}
+          onMouseLeave={() => setHoveredKey(null)}
         >
           <g>
             {WORLD_FEATURES.map((f) => {
-              const match = byNumericId.get(f.id);
+              const match = f.id ? byNumericId.get(f.id) : undefined;
               let val = 0;
               if (match) {
                 val = metricMode === "primary" ? match.usersOrVisits : match.pageViews;
               }
               return (
                 <path
-                  key={f.id}
+                  key={f.featureKey}
                   d={f.pathD}
-                  data-country-id={f.id}
+                  data-feature-key={f.featureKey}
                   className={cn("stroke-[0.5] stroke-border/60 transition-colors", getIntensityClass(val, maxVal))}
                 />
               );

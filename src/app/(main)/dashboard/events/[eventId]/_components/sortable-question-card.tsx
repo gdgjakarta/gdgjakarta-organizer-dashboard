@@ -13,6 +13,7 @@ import {
   Clipboard,
   Copy,
   ExternalLink,
+  Gauge,
   GripVertical,
   HardDrive,
   Image as ImageIcon,
@@ -20,6 +21,7 @@ import {
   Loader2,
   Maximize2,
   SlidersHorizontal,
+  Table2,
   Trash2,
   UploadCloud,
   X,
@@ -60,6 +62,8 @@ const INPUT_TYPE_LABELS: Record<CustomQuestion["type"], string> = {
   multiselect: "Multi-select",
   checkbox: "Agreement Checkbox",
   media: "Media / File Upload",
+  linear_scale: "Linear Scale (1-5)",
+  rating_grid: "Rating Grid",
 };
 
 interface SortableQuestionCardProps {
@@ -67,6 +71,7 @@ interface SortableQuestionCardProps {
   index: number;
   totalQuestions: number;
   eventName?: string;
+  availableSections?: Array<{ id: string; title: string }>;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
   onUpdate: (id: string, updates: Partial<CustomQuestion>) => void;
@@ -81,6 +86,7 @@ export function SortableQuestionCard({
   index,
   totalQuestions,
   eventName = "event",
+  availableSections,
   isExpanded: isExpandedProp,
   onToggleExpand,
   onUpdate,
@@ -116,7 +122,7 @@ export function SortableQuestionCard({
   const [isImageOpen, setIsImageOpen] = useState(() => Boolean(q.helper_image_url));
   const [isLinkOpen, setIsLinkOpen] = useState(() => Boolean(q.helper_link_url));
   const [isTypeSettingsOpen, setIsTypeSettingsOpen] = useState(() => {
-    if (q.type === "media") return true;
+    if (q.type === "media" || q.type === "linear_scale" || q.type === "rating_grid") return true;
     if (["text", "textarea"].includes(q.type)) {
       return (
         Boolean(q.validation_type && q.validation_type !== "none") || Boolean(q.min_length) || Boolean(q.max_length)
@@ -271,7 +277,15 @@ export function SortableQuestionCard({
     .map((item) => item.trim())
     .filter(Boolean);
 
-  const hasTypeSettings = ["media", "text", "textarea", "checkbox", "multiselect"].includes(q.type);
+  const hasTypeSettings = [
+    "media",
+    "text",
+    "textarea",
+    "checkbox",
+    "multiselect",
+    "linear_scale",
+    "rating_grid",
+  ].includes(q.type);
 
   const getCheckboxSummary = () => {
     if (q.checkbox_requirement === "all" || (!q.checkbox_requirement && isTermsOrConsentQuestion(q))) {
@@ -489,7 +503,7 @@ export function SortableQuestionCard({
               <Field>
                 <FieldLabel className="text-xs">Section Group</FieldLabel>
                 <Select
-                  value={q.section ?? "Payment Details"}
+                  value={q.section ?? (availableSections?.[0]?.id || "Payment Details")}
                   disabled={isLocked}
                   onValueChange={(val) => onUpdate(q.id, { section: val })}
                 >
@@ -497,12 +511,27 @@ export function SortableQuestionCard({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {REGISTRATION_SECTIONS.map((sec) => (
-                      <SelectItem key={sec} value={sec}>
-                        {sec}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value="Additional Information">Additional Information</SelectItem>
+                    {availableSections && availableSections.length > 0 ? (
+                      <>
+                        {availableSections.map((sec) => (
+                          <SelectItem key={sec.id} value={sec.id}>
+                            {sec.title}
+                          </SelectItem>
+                        ))}
+                        {q.section && !availableSections.some((s) => s.id === q.section) && (
+                          <SelectItem value={q.section}>{q.section}</SelectItem>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {REGISTRATION_SECTIONS.map((sec) => (
+                          <SelectItem key={sec} value={sec}>
+                            {sec}
+                          </SelectItem>
+                        ))}
+                        <SelectItem value="Additional Information">Additional Information</SelectItem>
+                      </>
+                    )}
                   </SelectContent>
                 </Select>
               </Field>
@@ -514,7 +543,21 @@ export function SortableQuestionCard({
                 <Select
                   value={q.type}
                   disabled={isLocked}
-                  onValueChange={(val: CustomQuestion["type"]) => onUpdate(q.id, { type: val })}
+                  onValueChange={(val: CustomQuestion["type"]) => {
+                    const updates: Partial<CustomQuestion> = { type: val };
+                    if (val === "linear_scale") {
+                      if (q.scale_min === undefined) updates.scale_min = 1;
+                      if (q.scale_max === undefined) updates.scale_max = 5;
+                      setIsTypeSettingsOpen(true);
+                    } else if (val === "rating_grid") {
+                      if (!q.grid_rows?.length) updates.grid_rows = ["Session 1", "Session 2"];
+                      if (!q.grid_columns?.length) {
+                        updates.grid_columns = ["1 - Poor", "2 - Fair", "3 - Good", "4 - Very Good", "5 - Excellent"];
+                      }
+                      setIsTypeSettingsOpen(true);
+                    }
+                    onUpdate(q.id, updates);
+                  }}
                 >
                   <SelectTrigger className="h-9 text-xs">
                     <SelectValue />
@@ -527,6 +570,8 @@ export function SortableQuestionCard({
                     <SelectItem value="multiselect">Multi-select</SelectItem>
                     <SelectItem value="checkbox">Agreement Checkbox</SelectItem>
                     <SelectItem value="media">Media / File Upload</SelectItem>
+                    <SelectItem value="linear_scale">Linear Scale (1-5)</SelectItem>
+                    <SelectItem value="rating_grid">Rating Grid</SelectItem>
                   </SelectContent>
                 </Select>
               </Field>
@@ -1358,6 +1403,168 @@ export function SortableQuestionCard({
                           />
                           <p className="pt-0.5 text-[10px] text-muted-foreground">
                             Leave blank to automatically display intelligent progress messages.
+                          </p>
+                        </Field>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* 4. Linear Scale Settings */}
+                {q.type === "linear_scale" && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setIsTypeSettingsOpen((prev) => !prev)}
+                      className="flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-muted/40"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Gauge className="size-3.5 text-primary" />
+                        <span className="font-medium text-foreground text-xs">Linear Scale Range &amp; Labels</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {q.scale_min ?? 1} to {q.scale_max ?? 5}
+                        </span>
+                        <ChevronDown
+                          className={cn(
+                            "size-3.5 text-muted-foreground transition-transform duration-200",
+                            isTypeSettingsOpen && "rotate-180",
+                          )}
+                        />
+                      </div>
+                    </button>
+
+                    {isTypeSettingsOpen && (
+                      <div className="space-y-3 bg-background/50 p-3.5 pt-1">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
+                          <Field>
+                            <FieldLabel className="text-xs">Min Value</FieldLabel>
+                            <Input
+                              type="number"
+                              min="0"
+                              max="1"
+                              value={q.scale_min !== undefined ? String(q.scale_min) : "1"}
+                              onChange={(e) =>
+                                onUpdate(q.id, {
+                                  scale_min:
+                                    e.target.value !== "" ? Math.max(0, Math.min(1, Number(e.target.value))) : 1,
+                                })
+                              }
+                              className="h-8 text-xs"
+                            />
+                          </Field>
+
+                          <Field>
+                            <FieldLabel className="text-xs">Max Value</FieldLabel>
+                            <Input
+                              type="number"
+                              min="2"
+                              max="10"
+                              value={q.scale_max !== undefined ? String(q.scale_max) : "5"}
+                              onChange={(e) =>
+                                onUpdate(q.id, {
+                                  scale_max:
+                                    e.target.value !== "" ? Math.max(2, Math.min(10, Number(e.target.value))) : 5,
+                                })
+                              }
+                              className="h-8 text-xs"
+                            />
+                          </Field>
+
+                          <Field>
+                            <FieldLabel className="text-xs">Min Label (Optional)</FieldLabel>
+                            <Input
+                              placeholder="e.g. Not satisfied"
+                              value={q.scale_min_label ?? ""}
+                              onChange={(e) => onUpdate(q.id, { scale_min_label: e.target.value })}
+                              className="h-8 text-xs"
+                            />
+                          </Field>
+
+                          <Field>
+                            <FieldLabel className="text-xs">Max Label (Optional)</FieldLabel>
+                            <Input
+                              placeholder="e.g. Very satisfied"
+                              value={q.scale_max_label ?? ""}
+                              onChange={(e) => onUpdate(q.id, { scale_max_label: e.target.value })}
+                              className="h-8 text-xs"
+                            />
+                          </Field>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* 5. Rating Grid Settings */}
+                {q.type === "rating_grid" && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setIsTypeSettingsOpen((prev) => !prev)}
+                      className="flex w-full items-center justify-between px-3.5 py-2.5 text-left transition-colors hover:bg-muted/40"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Table2 className="size-3.5 text-primary" />
+                        <span className="font-medium text-foreground text-xs">Rating Grid Rows &amp; Columns</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {q.grid_rows?.length ?? 0} rows × {q.grid_columns?.length ?? 0} cols
+                        </span>
+                        <ChevronDown
+                          className={cn(
+                            "size-3.5 text-muted-foreground transition-transform duration-200",
+                            isTypeSettingsOpen && "rotate-180",
+                          )}
+                        />
+                      </div>
+                    </button>
+
+                    {isTypeSettingsOpen && (
+                      <div className="grid grid-cols-1 gap-3 bg-background/50 p-3.5 pt-1 md:grid-cols-2">
+                        <Field>
+                          <FieldLabel className="text-xs">Grid Rows (One item per line)</FieldLabel>
+                          <Textarea
+                            rows={4}
+                            placeholder={"Main Session Content\nTechnical Depth & Clarity\nQ&A & Speaker Interaction"}
+                            value={q.grid_rows?.join("\n") ?? ""}
+                            onChange={(e) =>
+                              onUpdate(q.id, {
+                                grid_rows: e.target.value
+                                  .split("\n")
+                                  .map((r) => r.trim())
+                                  .filter(Boolean),
+                              })
+                            }
+                            className="text-xs leading-relaxed"
+                          />
+                          <p className="pt-0.5 text-[10px] text-muted-foreground">
+                            Use &quot;Sync Sessions from Event&quot; in the toolbar to populate session rows
+                            automatically.
+                          </p>
+                        </Field>
+
+                        <Field>
+                          <FieldLabel className="text-xs">Grid Columns / Scale Labels (One per line)</FieldLabel>
+                          <Textarea
+                            rows={4}
+                            placeholder={"1 - Poor\n2 - Fair\n3 - Good\n4 - Very Good\n5 - Excellent"}
+                            value={q.grid_columns?.join("\n") ?? ""}
+                            onChange={(e) =>
+                              onUpdate(q.id, {
+                                grid_columns: e.target.value
+                                  .split("\n")
+                                  .map((c) => c.trim())
+                                  .filter(Boolean),
+                              })
+                            }
+                            className="text-xs leading-relaxed"
+                          />
+                          <p className="pt-0.5 text-[10px] text-muted-foreground">
+                            Prefix with numbers (e.g. &quot;1 - Poor&quot; .. &quot;5 - Excellent&quot;) for automatic
+                            score averaging.
                           </p>
                         </Field>
                       </div>

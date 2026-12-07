@@ -36,6 +36,11 @@ import type {
   WebsiteProviderId,
 } from "@/lib/analytics/types";
 import { cn } from "@/lib/utils";
+import {
+  generatePlatformAnalyticsAiInsightsAction,
+  type PlatformAnalyticsAiInsights,
+  type PlatformAnalyticsAiScope,
+} from "@/server/analytics-ai-actions";
 
 import { AnalyticsFilterBar, type AnalyticsFilterState } from "./analytics-filter-bar";
 import { EventsTab } from "./analytics-tabs/events-tab";
@@ -43,6 +48,7 @@ import { InstagramTab } from "./analytics-tabs/instagram-tab";
 import { MembersTab } from "./analytics-tabs/members-tab";
 import { TicketsTab } from "./analytics-tabs/tickets-tab";
 import { WebsiteTab } from "./analytics-tabs/website-tab";
+import { PlatformAiInsightsPanel } from "./platform-ai-insights-panel";
 
 const STORAGE_KEY = "gdg_organizer_analytics_prefs_v2";
 
@@ -77,6 +83,13 @@ export function PlatformAnalyticsHub({ capabilities }: { capabilities: Analytics
   const [refreshTick, setRefreshTick] = useState(0);
   const [isCopyingPrompt, setIsCopyingPrompt] = useState(false);
 
+  const [showAiPanel, setShowAiPanel] = useState(false);
+  const [activeAiScope, setActiveAiScope] = useState<PlatformAnalyticsAiScope>("active_tab");
+  const [aiInsights, setAiInsights] = useState<PlatformAnalyticsAiInsights | null>(null);
+  const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  const aiCacheRef = useRef<Map<string, PlatformAnalyticsAiInsights>>(new Map());
   const cacheRef = useRef<Map<string, AnalyticsOverviewResponse>>(new Map());
   const prevRefreshTickRef = useRef(0);
 
@@ -336,6 +349,76 @@ export function PlatformAnalyticsHub({ capabilities }: { capabilities: Analytics
     [activeTab, fetchDomainPayload, filter.from, filter.mode, filter.month, filter.to, filter.year],
   );
 
+  const handleGenerateAiInsights = useCallback(
+    async (scope: PlatformAnalyticsAiScope, forceRefresh = false) => {
+      setShowAiPanel(true);
+      setActiveAiScope(scope);
+      setAiError(null);
+
+      const aiKey = `${scope}|${scope === "active_tab" ? activeTab : "all"}|${buildRequestKey(activeTab)}`;
+      if (!forceRefresh) {
+        const cached = aiCacheRef.current.get(aiKey);
+        if (cached) {
+          setAiInsights(cached);
+          return;
+        }
+      }
+
+      setIsGeneratingAi(true);
+      try {
+        const domainsToFetch: AnalyticsDomain[] = scope === "active_tab" ? [activeTab] : [...ANALYTICS_DOMAINS];
+        const results = await Promise.all(domainsToFetch.map((d) => fetchDomainPayload(d).catch(() => null)));
+
+        const bundle: AnalyticsPromptBundle = {};
+        for (const res of results) {
+          if (!res) continue;
+          if (res.domain === "website") bundle.website = res;
+          else if (res.domain === "events") bundle.events = res;
+          else if (res.domain === "tickets") bundle.tickets = res;
+          else if (res.domain === "members") bundle.members = res;
+          else if (res.domain === "instagram") bundle.instagram = res;
+        }
+
+        let filterLabel = "All Time";
+        if (filter.mode === "month") filterLabel = formatMonthLabel(filter.month);
+        else if (filter.mode === "year") filterLabel = filter.year;
+        else if (filter.mode === "date_range") {
+          filterLabel = `${formatShortDateLabel(filter.from)} – ${formatShortDateLabel(filter.to)}`;
+        }
+
+        const markdownSummary = buildAnalyticsReportPrompt({
+          purpose: scope === "active_tab" ? "active_tab" : "partner_report",
+          filterLabel,
+          bundle,
+        });
+
+        const res = await generatePlatformAnalyticsAiInsightsAction({
+          scope,
+          activeDomain: activeTab,
+          filterLabel,
+          markdownSummary,
+        });
+
+        if (res.success && res.insights) {
+          aiCacheRef.current.set(aiKey, res.insights);
+          setAiInsights(res.insights);
+          toast.success("AI insights generated.");
+        } else {
+          const msg = res.error || "Failed to generate AI insights.";
+          setAiError(msg);
+          toast.error(msg);
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to generate AI insights.";
+        setAiError(msg);
+        toast.error(msg);
+      } finally {
+        setIsGeneratingAi(false);
+      }
+    },
+    [activeTab, buildRequestKey, fetchDomainPayload, filter.from, filter.mode, filter.month, filter.to, filter.year],
+  );
+
   return (
     <Card>
       <CardHeader className="gap-3 pb-3">
@@ -358,8 +441,12 @@ export function PlatformAnalyticsHub({ capabilities }: { capabilities: Analytics
           onCopyPrompt={(purpose) => {
             void handleCopyPrompt(purpose);
           }}
+          onGenerateAiInsights={(scope) => {
+            void handleGenerateAiInsights(scope);
+          }}
           isLoading={loading}
           isCopyingPrompt={isCopyingPrompt}
+          isGeneratingAi={isGeneratingAi}
         />
 
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as AnalyticsDomain)}>
@@ -403,6 +490,16 @@ export function PlatformAnalyticsHub({ capabilities }: { capabilities: Analytics
       </CardHeader>
 
       <CardContent>
+        {showAiPanel ? (
+          <PlatformAiInsightsPanel
+            insights={aiInsights}
+            isLoading={isGeneratingAi}
+            error={aiError}
+            onRefresh={() => void handleGenerateAiInsights(activeAiScope, true)}
+            onClose={() => setShowAiPanel(false)}
+          />
+        ) : null}
+
         {error ? (
           <Alert variant="destructive">
             <AlertTitle className="font-semibold text-xs">Unable to Load Analytics</AlertTitle>

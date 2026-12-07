@@ -524,6 +524,17 @@ export async function createBevyEventAction(input: BevyCreateEventInput) {
       }
     }
 
+    // Non-fatally initialize default feedback config & short links
+    try {
+      const { ensureEventFeedbackConfig } = await import("@/server/feedback-service");
+      await ensureEventFeedbackConfig(String(result.data.id), {
+        title: input.title,
+        end_date: input.end_date,
+      });
+    } catch (fbErr) {
+      console.warn("[createBevyEventAction] Non-fatal: failed to initialize feedback config:", fbErr);
+    }
+
     revalidatePath("/dashboard/events");
     revalidatePath("/events");
     revalidatePath(`/dashboard/events/${result.data.id}`);

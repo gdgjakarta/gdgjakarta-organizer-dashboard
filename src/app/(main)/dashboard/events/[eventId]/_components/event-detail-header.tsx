@@ -63,6 +63,7 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
 import { EditEventDialog } from "./edit-event-dialog";
+import { EventFeedbackLinkButton } from "./event-feedback-link-button";
 import { EventShortLinkButton } from "./event-short-link-button";
 
 function getDropRateColorClass(rate: number): string {
@@ -619,6 +620,8 @@ export function EventDetailHeader({
             </Button>
 
             <EventShortLinkButton event={event} isOrganizer={isOrganizer} />
+
+            <EventFeedbackLinkButton event={eventData} isOrganizer={isOrganizer} />
 
             {(event.id || liveBevyUrl) && (
               <DropdownMenu>

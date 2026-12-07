@@ -1470,7 +1470,7 @@ export async function resendSpeakerInvitationAction(
 }
 
 /**
- * Generates or regenerates talk title and talk description using Bevy AI.
+ * Generates or regenerates talk title and talk description using Gemini (`gemini-3.5-flash-lite`).
  * Accessible from the speaker confirmation form when gated by a valid event speaker token.
  */
 export async function generateSpeakerTalkWithAiAction(params: {
@@ -1492,99 +1492,117 @@ export async function generateSpeakerTalkWithAiAction(params: {
       return { success: false, error: val.error || "Invalid speaker confirmation link." };
     }
 
-    const _event = val.event;
-    const { generateBevyAiEventDetails, modifyBevyAiEventContent } = await import("@/lib/bevy/client");
-
-    if (params.targetField === "both" || (!params.currentTitle && !params.currentDescription)) {
-      const enrichedPrompt = `Write a conference presentation session description and title for a speaker presenting on: "${params.topicPrompt}". Focus exclusively on what attendees will learn in this specific talk. Do NOT describe an entire community event or meetup.`;
-
-      const aiRes = await generateBevyAiEventDetails(enrichedPrompt);
-      if (!aiRes.success || !aiRes.data) {
-        return { success: false, error: aiRes.error || "Failed to generate talk details with AI" };
-      }
-
-      let cleanDesc = (aiRes.data.description || "").replace(/<[^>]*>/g, "").trim();
-      // Remove event-level boilerplate if returned by Bevy event generator
-      cleanDesc = cleanDesc
-        .replace(/^(Join us for (an exciting|a)|In this event,|Welcome to our event,|RSVP now and).*?[.!?]\s*/i, "")
-        .replace(/(Don't miss out|Secure your spot|See you there|RSVP today).*$/i, "")
-        .trim();
-
-      // If description starts with "In this session" or similar, keep it concise
-      if (cleanDesc.length > 295) {
-        cleanDesc = `${cleanDesc.slice(0, 292)}...`;
-      }
-
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
       return {
-        success: true,
-        title: (aiRes.data.title || "")
-          .replace(/<[^>]*>/g, "")
-          .replace(/^Session:\s*/i, "")
-          .trim(),
-        description:
-          cleanDesc ||
-          (aiRes.data.description || "")
+        success: false,
+        error: "GEMINI_API_KEY is not configured on the server.",
+      };
+    }
+
+    const mode: "both" | "title" | "description" =
+      params.targetField === "title" || params.targetField === "description" ? params.targetField : "both";
+    const topicPrompt = String(params.topicPrompt ?? "")
+      .trim()
+      .slice(0, 1000);
+    const currentTitle = String(params.currentTitle ?? "")
+      .trim()
+      .slice(0, 200);
+    const currentDescription = String(params.currentDescription ?? "")
+      .trim()
+      .slice(0, 600);
+    const eventTitle = String(val.event.title || "GDG Jakarta Event").trim();
+
+    if (!topicPrompt && !currentTitle && !currentDescription) {
+      return { success: false, error: "Please enter a topic or existing talk details first." };
+    }
+
+    const prompt = [
+      `You are helping a speaker at "${eventTitle}" (GDG Jakarta / Google Developer Group Jakarta) craft their session title and description.`,
+      `Target field to generate: "${mode}".`,
+      topicPrompt ? `Speaker topic / notes: ${topicPrompt}` : "",
+      currentTitle ? `Current talk title: ${currentTitle}` : "",
+      currentDescription ? `Current talk description: ${currentDescription}` : "",
+      "",
+      "Rules:",
+      "- Talk Title: crisp, compelling, technical, poster-ready (<= 100 characters). No HTML, no 'Session:' prefix, no emojis unless tasteful.",
+      "- Talk Description: concise, engaging summary for event schedules and social captions (<= 280 characters, strictly <= 295 characters). Focus on what attendees will learn in this specific talk. Do NOT include event-level boilerplate like 'Join us', 'RSVP now', or 'Welcome to our event'.",
+      "- Return ONLY valid JSON with keys matching the requested target:",
+      mode === "both"
+        ? JSON.stringify({ title: "...", description: "..." })
+        : mode === "title"
+          ? JSON.stringify({ title: "..." })
+          : JSON.stringify({ description: "..." }),
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.7,
+        },
+      }),
+      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(25_000) : undefined,
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      return { success: false, error: `Gemini API returned ${res.status}: ${errText.slice(0, 200)}` };
+    }
+
+    const payload = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!rawText) {
+      return { success: false, error: "Gemini API returned an empty response." };
+    }
+
+    const parsed = JSON.parse(rawText) as { title?: string; description?: string };
+    const cleanTitle =
+      typeof parsed.title === "string"
+        ? parsed.title
             .replace(/<[^>]*>/g, "")
-            .slice(0, 295)
-            .trim(),
-      };
+            .replace(/^Session:\s*/i, "")
+            .trim()
+            .slice(0, 120)
+        : undefined;
+
+    let cleanDesc =
+      typeof parsed.description === "string"
+        ? parsed.description
+            .replace(/<[^>]*>/g, "")
+            .replace(/^(Join us for (an exciting|a)|In this event,|Welcome to our event,|RSVP now and).*?[.!?]\s*/i, "")
+            .replace(/(Don't miss out|Secure your spot|See you there|RSVP today).*$/i, "")
+            .trim()
+        : undefined;
+    if (cleanDesc && cleanDesc.length > 295) {
+      cleanDesc = `${cleanDesc.slice(0, 292).trim()}...`;
     }
 
-    if (params.targetField === "title") {
-      const modRes = await modifyBevyAiEventContent({
-        field: "title",
-        change: "regenerate",
-        title: params.currentTitle || params.topicPrompt,
-        description: params.currentDescription || `Talk session on ${params.topicPrompt}`,
-        maxLength: 120,
-        minLength: 10,
-      });
-
-      const rawContent =
-        modRes.data?.title || modRes.data?.result || modRes.data?.modified_content || modRes.data?.text;
-      if (!modRes.success || !rawContent) {
-        return { success: false, error: modRes.error || "Failed to regenerate talk title" };
-      }
-
-      return {
-        success: true,
-        title: rawContent.replace(/<[^>]*>/g, "").trim(),
-      };
+    if (mode === "title") {
+      if (!cleanTitle) return { success: false, error: "Failed to generate talk title." };
+      return { success: true, title: cleanTitle };
+    }
+    if (mode === "description") {
+      if (!cleanDesc) return { success: false, error: "Failed to generate talk description." };
+      return { success: true, description: cleanDesc };
     }
 
-    if (params.targetField === "description") {
-      const modRes = await modifyBevyAiEventContent({
-        field: "description",
-        change: "shorter",
-        title: params.currentTitle || "Technical Session",
-        description: params.currentDescription || params.topicPrompt,
-        maxLength: 300,
-        minLength: 20,
-      });
-
-      const rawContent =
-        modRes.data?.description || modRes.data?.result || modRes.data?.modified_content || modRes.data?.text;
-      if (!modRes.success || !rawContent) {
-        return { success: false, error: modRes.error || "Failed to regenerate talk description" };
-      }
-
-      let cleanDesc = rawContent.replace(/<[^>]*>/g, "").trim();
-      cleanDesc = cleanDesc
-        .replace(/^(Join us for (an exciting|a)|In this event,|Welcome to our event,|RSVP now and).*?[.!?]\s*/i, "")
-        .replace(/(Don't miss out|Secure your spot|See you there|RSVP today).*$/i, "")
-        .trim();
-
-      if (cleanDesc.length > 295) {
-        cleanDesc = `${cleanDesc.slice(0, 292)}...`;
-      }
-
-      return {
-        success: true,
-        description: cleanDesc,
-      };
+    if (!cleanTitle && !cleanDesc) {
+      return { success: false, error: "Failed to generate talk details with Gemini." };
     }
-
-    return { success: false, error: "Invalid targetField." };
+    return {
+      success: true,
+      title: cleanTitle,
+      description: cleanDesc,
+    };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Error generating AI content.") };
   }

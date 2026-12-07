@@ -34,7 +34,16 @@ export type CheckboxRequirementRule = "all" | "at_least_one" | "min_count";
 export interface CustomQuestion {
   id: string;
   label: string;
-  type: "text" | "textarea" | "select" | "radio" | "checkbox" | "multiselect" | "media";
+  type:
+    | "text"
+    | "textarea"
+    | "select"
+    | "radio"
+    | "checkbox"
+    | "multiselect"
+    | "media"
+    | "linear_scale"
+    | "rating_grid";
   options?: string[];
   required: boolean;
   placeholder?: string;
@@ -68,6 +77,14 @@ export interface CustomQuestion {
   // Other option with custom text input (Google Forms style)
   allow_other?: boolean;
   other_placeholder?: string;
+
+  // Linear scale & rating grid configuration (Feedback forms)
+  scale_min?: number;
+  scale_max?: number;
+  scale_min_label?: string;
+  scale_max_label?: string;
+  grid_rows?: string[];
+  grid_columns?: string[];
 
   // System locked question (cannot be removed or altered by organizers)
   locked?: boolean;
@@ -1368,6 +1385,86 @@ export interface PaymentTransactionRecord {
   raw_payload?: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
+}
+
+export type FeedbackAudience = "attendee" | "speaker";
+
+export type FeedbackTemplateId = "standard_meetup" | "devfest_multitrack" | "speaker_standard";
+
+export type FeedbackEmailTimingPreset = "0h" | "1h" | "2h" | "24h" | "custom";
+
+export type FeedbackEmailRecipientFilter = "checked_in" | "all_registered" | "confirmed_speakers";
+
+export type FeedbackEmailDispatchStatus = "unscheduled" | "scheduled" | "sending" | "sent" | "failed";
+
+export interface FeedbackEmailScheduleConfig {
+  enabled: boolean;
+  timing_preset: FeedbackEmailTimingPreset;
+  scheduled_at?: string | null;
+  recipient_filter: FeedbackEmailRecipientFilter;
+  subject: string;
+  intro_message: string;
+  status: FeedbackEmailDispatchStatus;
+  sent_at?: string | null;
+  sent_count?: number;
+  last_error?: string | null;
+}
+
+export interface FeedbackFormSectionConfig {
+  id: string;
+  title: string;
+  description?: string;
+}
+
+export interface FeedbackAiInsights {
+  generated_at: string;
+  response_count_at_generation: number;
+  summary: string;
+  strengths: string[];
+  improvements: string[];
+  next_event_actions: string[];
+  speaker_highlights?: string[];
+  model?: string;
+}
+
+export interface EventFeedbackAudienceConfig {
+  enabled: boolean;
+  template_id: FeedbackTemplateId;
+  title: string;
+  description?: string;
+  thank_you_message?: string;
+  sections?: FeedbackFormSectionConfig[];
+  questions: CustomQuestion[];
+  short_url?: string | null;
+  short_path?: string | null;
+  email_schedule: FeedbackEmailScheduleConfig;
+}
+
+export interface EventFeedbackConfig {
+  id: string;
+  event_id: string;
+  event_title?: string;
+  event_end_date?: string | null;
+  attendee: EventFeedbackAudienceConfig;
+  speaker: EventFeedbackAudienceConfig;
+  ai_insights?: Partial<Record<FeedbackAudience, FeedbackAiInsights>>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FeedbackResponse {
+  id: string;
+  event_id: string;
+  event_title?: string;
+  audience: FeedbackAudience;
+  template_id?: FeedbackTemplateId;
+  is_anonymous: boolean;
+  contact_consent: boolean;
+  respondent_name?: string | null;
+  respondent_email?: string | null;
+  answers: Record<string, string | number | string[] | Record<string, string>>;
+  submitted_at: string;
+  created_at: string;
 }
 
 export type { MaintenanceConfig } from "@/config/maintenance-config";

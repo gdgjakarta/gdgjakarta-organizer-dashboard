@@ -11,6 +11,7 @@ import {
   FileSpreadsheet,
   Layers,
   Mail,
+  MessageSquareHeart,
   Mic,
   Package,
   PackageCheck,
@@ -47,6 +48,7 @@ import { CustomFormTab } from "./custom-form-tab";
 import { EmailTemplatesTab } from "./email-templates-tab";
 import { EventPrinterTab } from "./event-printer-tab";
 import { EventReportTab } from "./event-report-tab";
+import { FeedbackTab } from "./feedback-tab";
 import { HighlightsMediaTab } from "./highlights-media-tab";
 import { MerchandiseDeliveryTab } from "./merchandise-delivery-tab";
 import { MerchandiseTab } from "./merchandise-tab";
@@ -80,6 +82,7 @@ const TAB_TO_HASH: Record<string, string> = {
   printer: "badge-printer",
   certificates: "certificates",
   stream: "stream",
+  feedback: "feedback",
   report: "event-report",
 };
 
@@ -356,6 +359,7 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
       allowed.add("printer");
       allowed.add("certificates");
       allowed.add("stream");
+      allowed.add("feedback");
       allowed.add("report");
       if (hasMerchandise) allowed.add("delivery");
       if (hasPaidFeatures) {
@@ -617,6 +621,15 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
                 <Radio className="size-4" />
                 Stream
               </TabsTrigger>
+              <TabsTrigger
+                id="tab-trigger-feedback"
+                data-value="feedback"
+                value="feedback"
+                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
+              >
+                <MessageSquareHeart className="size-4" />
+                Feedback
+              </TabsTrigger>
             </>
           )}
 
@@ -739,6 +752,10 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
 
           <TabsContent value="stream" className="space-y-4">
             <StreamAccessTab eventId={eventId} event={activeEvent} />
+          </TabsContent>
+
+          <TabsContent value="feedback" className="space-y-4">
+            <FeedbackTab event={activeEvent} />
           </TabsContent>
 
           <TabsContent value="report" className="space-y-4">

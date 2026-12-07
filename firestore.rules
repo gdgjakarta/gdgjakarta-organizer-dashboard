@@ -814,6 +814,20 @@ service cloud.firestore {
     //   - create: Validated active session creation with matching `^strm_[a-f0-9]{32}$` ID.
     //   - update: Team members (`hasTeamAccess()`) or session heartbeat/termination updates restricted to status, last_heartbeat_at, ended_at.
     //
+    // Collection: event_feedback_configs
+    // Document ID: eventId
+    // Permissions:
+    //   - get: Public (`true`) so unauthenticated visitors can render `/events/[eventId]/feedback` via `firestore-admin.ts`.
+    //   - list, delete: Team members only (`hasTeamAccess()`).
+    //   - create, update: Team members only (`hasTeamAccess()`) with structural bounds validation.
+    //
+    // Collection: event_feedback_responses
+    // Document ID: responseId
+    // Permissions:
+    //   - read: Team members only (`hasTeamAccess()`) to protect contactable emails and private feedback.
+    //   - create: Validated direct create with strict schema bounds and zero-PII anonymity invariant.
+    //   - update, delete: Organizers only (`isOrganizer()`).
+    //
     // ===============================================================
 
     // ===============================================================
@@ -1845,6 +1859,28 @@ service cloud.firestore {
         (!('ended_at' in data) || data.ended_at == null || data.ended_at is int);
     }
 
+    // Validates event_feedback_configs document structure and bounds.
+    function isValidEventFeedbackConfig(data, eventId) {
+      return data.keys().size() <= 50 &&
+        (!('event_id' in data) || (data.event_id is string && data.event_id == eventId)) &&
+        (!('email_schedule' in data) || data.email_schedule == null || data.email_schedule is map) &&
+        (!('ai_insights' in data) || data.ai_insights == null || data.ai_insights is map);
+    }
+
+    // Validates event_feedback_responses document structure, bounds, and zero-PII anonymity invariant.
+    function isValidEventFeedbackResponse(data) {
+      return data.keys().size() <= 20 &&
+        data.event_id is string && data.event_id.size() > 0 && data.event_id.size() <= 128 &&
+        data.audience in ['attendee', 'speaker'] &&
+        data.is_anonymous is bool &&
+        data.contact_consent is bool &&
+        data.answers is map && data.answers.keys().size() <= 100 &&
+        (!('respondent_name' in data) || data.respondent_name == null || (data.respondent_name is string && data.respondent_name.size() <= 200)) &&
+        (!('respondent_email' in data) || data.respondent_email == null || (data.respondent_email is string && data.respondent_email.size() <= 320)) &&
+        ((!data.is_anonymous && data.contact_consent) ||
+          (!('respondent_name' in data) && !('respondent_email' in data)));
+    }
+
     // ===============================================================
     // Collection Security Rules
     // ===============================================================
@@ -2616,6 +2652,34 @@ service cloud.firestore {
     match /event_reports/{eventId} {
       // Read, Write: Organizers only.
       allow read, write: if isOrganizer();
+    }
+
+    // -------------------------------------------------------------
+    // Event Feedback Configs Collection (Public Feedback Form Config & Team Management)
+    // -------------------------------------------------------------
+    match /event_feedback_configs/{eventId} {
+      // Get: Public so unauthenticated visitors on `/events/[eventId]/feedback` can load form config via `firestore-admin.ts`.
+      // List, Create, Update, Delete: Team members only (`hasTeamAccess()`).
+      allow get: if true;
+      allow list, delete: if hasTeamAccess();
+
+      // Create, Update: Team members only with structural bounds validation.
+      allow create, update: if hasTeamAccess() &&
+        isValidEventFeedbackConfig(request.resource.data, eventId);
+    }
+
+    // -------------------------------------------------------------
+    // Event Feedback Responses Collection (Attendee & Speaker Feedback)
+    // -------------------------------------------------------------
+    match /event_feedback_responses/{responseId} {
+      // Read: Team members only (`hasTeamAccess()`) to protect contactable emails and private feedback.
+      allow read: if hasTeamAccess();
+
+      // Create: Direct create with strict schema bounds and zero-PII anonymity invariant.
+      allow create: if isValidEventFeedbackResponse(request.resource.data);
+
+      // Update, Delete: Organizers only.
+      allow update, delete: if isOrganizer();
     }
 
     // -------------------------------------------------------------
