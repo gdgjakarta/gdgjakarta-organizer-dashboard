@@ -10,6 +10,10 @@ import {
   Calendar,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Eye,
   Lock,
   MessageSquareHeart,
@@ -32,6 +36,7 @@ import { type ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } f
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -210,6 +215,8 @@ export function FeedbackAnalyticsDashboard({
   const [audienceFilter, setAudienceFilter] = useState<FeedbackAudience | "all">("all");
   const [contactableOnly, setContactableOnly] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
 
   const [isFetching, startFetchTransition] = useTransition();
   const [isGeneratingAi, startAiTransition] = useTransition();
@@ -237,6 +244,7 @@ export function FeedbackAnalyticsDashboard({
 
   const handleEventChange = (nextEventId: string) => {
     setSelectedEventId(nextEventId);
+    setCurrentPage(1);
     const params = new URLSearchParams();
     if (nextEventId && nextEventId !== "all") {
       params.set("eventId", nextEventId);
@@ -248,6 +256,7 @@ export function FeedbackAnalyticsDashboard({
 
   const handleAudienceChange = (nextAudience: FeedbackAudience | "all") => {
     setAudienceFilter(nextAudience);
+    setCurrentPage(1);
     fetchAnalytics(selectedEventId, nextAudience);
   };
 
@@ -479,7 +488,14 @@ export function FeedbackAnalyticsDashboard({
           htmlFor="contactable-only-toggle"
           className="flex h-8 cursor-pointer select-none items-center gap-2 rounded-[min(var(--radius-md),10px)] border border-input px-2.5 text-xs"
         >
-          <Switch id="contactable-only-toggle" checked={contactableOnly} onCheckedChange={setContactableOnly} />
+          <Switch
+            id="contactable-only-toggle"
+            checked={contactableOnly}
+            onCheckedChange={(checked) => {
+              setContactableOnly(checked);
+              setCurrentPage(1);
+            }}
+          />
           <span className="text-muted-foreground">Contactable only</span>
         </label>
       </div>
@@ -851,7 +867,10 @@ export function FeedbackAnalyticsDashboard({
             </InputGroupAddon>
             <InputGroupInput
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
               placeholder="Search event, consented name, answers..."
               className="text-xs"
             />
@@ -861,7 +880,10 @@ export function FeedbackAnalyticsDashboard({
                   aria-label="Clear search"
                   size="icon-xs"
                   variant="ghost"
-                  onClick={() => setSearchQuery("")}
+                  onClick={() => {
+                    setSearchQuery("");
+                    setCurrentPage(1);
+                  }}
                 >
                   <X className="size-3" />
                 </InputGroupButton>
@@ -903,84 +925,175 @@ export function FeedbackAnalyticsDashboard({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredResponses.map((resp) => {
-                    const score = extractOverallScore(resp);
-                    const isConsented = !resp.is_anonymous && resp.contact_consent;
-                    return (
-                      <TableRow key={resp.id} className="cursor-pointer" onClick={() => setSelectedResponse(resp)}>
-                        <TableCell className="whitespace-nowrap text-muted-foreground text-xs tabular-nums">
-                          {formatWibDate(resp.submitted_at)}
-                        </TableCell>
-                        <TableCell className="max-w-52 truncate font-medium text-xs">
-                          {resp.event_title || resp.event_id}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant="outline"
-                            className={
-                              resp.audience === "speaker"
-                                ? "border-amber-500/30 bg-amber-500/10 text-amber-600 text-xs capitalize dark:text-amber-400"
-                                : "border-primary/30 bg-primary/10 text-primary text-xs capitalize"
-                            }
-                          >
-                            {resp.audience}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className={cn("text-xs tabular-nums", getScoreBadgeClass(score))}>
-                            {score !== null ? `${score} / 5` : "—"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {isConsented ? (
-                            <div className="flex flex-col">
-                              <span className="font-medium text-foreground text-xs">
-                                {resp.respondent_name || "Consented"}
-                              </span>
-                              <span className="text-[11px] text-muted-foreground">{resp.respondent_email}</span>
-                            </div>
-                          ) : (
-                            <Badge variant="outline" className="gap-1 font-normal text-muted-foreground text-xs">
-                              <Lock className="size-3" />
-                              Anonymous
-                            </Badge>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {isConsented ? (
+                  {(() => {
+                    const totalPages = Math.max(1, Math.ceil(filteredResponses.length / pageSize));
+                    const safePage = Math.min(currentPage, totalPages);
+                    const paginatedResponses = filteredResponses.slice((safePage - 1) * pageSize, safePage * pageSize);
+                    return paginatedResponses.map((resp) => {
+                      const score = extractOverallScore(resp);
+                      const isConsented = !resp.is_anonymous && resp.contact_consent;
+                      return (
+                        <TableRow key={resp.id} className="cursor-pointer" onClick={() => setSelectedResponse(resp)}>
+                          <TableCell className="whitespace-nowrap text-muted-foreground text-xs tabular-nums">
+                            {formatWibDate(resp.submitted_at)}
+                          </TableCell>
+                          <TableCell className="max-w-52 truncate font-medium text-xs">
+                            {resp.event_title || resp.event_id}
+                          </TableCell>
+                          <TableCell>
                             <Badge
                               variant="outline"
-                              className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 text-xs dark:text-emerald-400"
+                              className={
+                                resp.audience === "speaker"
+                                  ? "border-amber-500/30 bg-amber-500/10 text-amber-600 text-xs capitalize dark:text-amber-400"
+                                  : "border-primary/30 bg-primary/10 text-primary text-xs capitalize"
+                              }
                             >
-                              Consented
+                              {resp.audience}
                             </Badge>
-                          ) : (
-                            <Badge variant="outline" className="font-normal text-muted-foreground text-xs">
-                              No Contact
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={cn("text-xs tabular-nums", getScoreBadgeClass(score))}>
+                              {score !== null ? `${score} / 5` : "—"}
                             </Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 gap-1 px-2 text-xs"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedResponse(resp);
-                            }}
-                          >
-                            <Eye className="size-3.5" />
-                            View
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
+                          </TableCell>
+                          <TableCell>
+                            {isConsented ? (
+                              <div className="flex flex-col">
+                                <span className="font-medium text-foreground text-xs">
+                                  {resp.respondent_name || "Consented"}
+                                </span>
+                                <span className="text-[11px] text-muted-foreground">{resp.respondent_email}</span>
+                              </div>
+                            ) : (
+                              <Badge variant="outline" className="gap-1 font-normal text-muted-foreground text-xs">
+                                <Lock className="size-3" />
+                                Anonymous
+                              </Badge>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {isConsented ? (
+                              <Badge
+                                variant="outline"
+                                className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 text-xs dark:text-emerald-400"
+                              >
+                                Consented
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline" className="font-normal text-muted-foreground text-xs">
+                                No Contact
+                              </Badge>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 gap-1 px-2 text-xs"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedResponse(resp);
+                              }}
+                            >
+                              <Eye className="size-3.5" />
+                              View
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    });
+                  })()}
                 </TableBody>
               </Table>
             </div>
           )}
+
+          {!isFetching &&
+            filteredResponses.length > 0 &&
+            (() => {
+              const totalPages = Math.max(1, Math.ceil(filteredResponses.length / pageSize));
+              const safePage = Math.min(currentPage, totalPages);
+              const startIdx = (safePage - 1) * pageSize + 1;
+              const endIdx = Math.min(safePage * pageSize, filteredResponses.length);
+              return (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <p className="text-muted-foreground tabular-nums">
+                    Showing <span className="font-medium text-foreground">{startIdx}</span>–
+                    <span className="font-medium text-foreground">{endIdx}</span> of{" "}
+                    <span className="font-medium text-foreground">{filteredResponses.length}</span> responses
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-muted-foreground">Rows</span>
+                      <Select
+                        value={String(pageSize)}
+                        onValueChange={(val) => {
+                          setPageSize(Number(val));
+                          setCurrentPage(1);
+                        }}
+                      >
+                        <SelectTrigger className="h-8 w-16 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="10">10</SelectItem>
+                          <SelectItem value="20">20</SelectItem>
+                          <SelectItem value="50">50</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        onClick={() => setCurrentPage(1)}
+                        disabled={safePage <= 1}
+                        aria-label="First page"
+                      >
+                        <ChevronsLeft className="size-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                        disabled={safePage <= 1}
+                        aria-label="Previous page"
+                      >
+                        <ChevronLeft className="size-3.5" />
+                      </Button>
+                      <span className="px-2 font-medium text-foreground tabular-nums">
+                        Page {safePage} of {totalPages}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                        disabled={safePage >= totalPages}
+                        aria-label="Next page"
+                      >
+                        <ChevronRight className="size-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon-sm"
+                        onClick={() => setCurrentPage(totalPages)}
+                        disabled={safePage >= totalPages}
+                        aria-label="Last page"
+                      >
+                        <ChevronsRight className="size-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
         </CardContent>
       </Card>
 
