@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.92",
+    releaseDate: "2026-12-07",
+    title: "Feedback Responses Pagination",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Added client-side pagination (10, 20, or 50 rows per page) with First, Previous, Next, and Last controls to the Feedback Responses table on /dashboard/feedback.",
+      },
+    ],
+  },
+  {
     version: "1.0.91",
     releaseDate: "2026-12-07",
     title: "Event Feedback Forms & Gemini AI Insights",
-    badge: "Latest",
     items: [
       {
         category: "Added",

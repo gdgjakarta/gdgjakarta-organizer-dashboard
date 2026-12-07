@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.92] - 2026-12-07
+
+### Improved
+- **Feedback Responses Pagination (`/dashboard/feedback`)**: Added client-side pagination (`10`, `20`, or `50` rows per page) with First / Previous / Next / Last navigation, range summary (`Showing X–Y of Z responses`), and automatic page reset on filter or search changes.
+
+---
+
 ## [1.0.91] - 2026-12-07
 
 ### Added
