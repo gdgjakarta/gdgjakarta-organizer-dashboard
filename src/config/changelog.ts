@@ -16,10 +16,33 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.93",
+    releaseDate: "2026-12-07",
+    title: "CFP Portal & Registration Late-Invite Links",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Launched the Call for Speakers (CFP) portal with Blind Mode review, 1-5 star team scoring, AI curation, secret speaker invite links, n8n decision emails, and 1-click Agenda promotion.",
+      },
+      {
+        category: "Added",
+        text: "Added Secret Late-Submission Invite Links (Generate, Rotate, Copy, Revoke) to the Event Registration Form so invited attendees can register when registration is Draft, Upcoming, or Closed, with a Late Invite badge in Registrants.",
+      },
+      {
+        category: "Improved",
+        text: "Added hybrid merchandise claim validation, QR scanner integration, and public feedback form UX polish.",
+      },
+      {
+        category: "Fixed",
+        text: "Removed deleted speakers from the event roster and detached Bevy roster entries so deleted speakers stay removed on refresh.",
+      },
+    ],
+  },
+  {
     version: "1.0.92",
     releaseDate: "2026-12-07",
     title: "Feedback Responses Pagination",
-    badge: "Latest",
     items: [
       {
         category: "Improved",

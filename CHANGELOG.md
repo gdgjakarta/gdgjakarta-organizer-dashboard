@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.93] - 2026-12-07
+
+### Added
+- **Call for Speakers (CFP) Portal & Blind Review Workspace (`/events/[eventId]/cfp`, `/dashboard/events/[eventId]`)**: Added event-linked CFP submission forms, Blind Mode identity isolation, 1–5 star team reviews, AI review/curation helpers, secret late-submission speaker invite links, bulk decision emails via n8n, and 1-click promotion to Speaker Confirmation and Agenda.
+- **Secret Late-Submission Invite Link for Event Registration (`/dashboard/events/[eventId]` → Registration Form, `/events/[eventId]?invite=<token>`)**: Added team-only **Generate Link / Rotate Token / Copy / Revoke** controls backed by `event_registration_private/{eventId}` and domain-separated HMAC-SHA256 verification so invited attendees can register even when registration is `Draft`, `Upcoming`, or `Closed`, while tagging submissions with a `Late Invite` badge.
+
+### Improved
+- **Feedback Hybrid Merchandise Claim & Scanner Integration**: Added hybrid merchandise claim validation, QR scanner claim support, and public feedback form UX polish.
+
+### Fixed
+- **Speaker Deletion Roster Sync**: Ensured deleted speakers are removed from the event roster and detached from Bevy so they do not reappear on refresh.
+
+---
+
 ## [1.0.92] - 2026-12-07
 
 ### Improved
