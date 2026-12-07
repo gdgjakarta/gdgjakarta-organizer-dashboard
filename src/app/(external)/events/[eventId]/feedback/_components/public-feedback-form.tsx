@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 import {
-  AlertCircle,
   ArrowLeft,
   Calendar,
   CheckCircle2,
@@ -13,12 +12,13 @@ import {
   Lock,
   Mail,
   MapPin,
+  QrCode,
   ShieldCheck,
+  Ticket,
   UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,11 +29,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import type { FeedbackClaimPassSummary } from "@/lib/events/feedback-claims";
 import { formatOtherAnswer, isOtherOption, parseOtherAnswer } from "@/lib/events/question-validator";
 import type { CustomQuestion, FeedbackFormSectionConfig } from "@/lib/firestore/types";
 import { cn } from "@/lib/utils";
 import { type PublicFeedbackFormPayload, submitFeedbackResponseAction } from "@/server/feedback-actions";
 import { useAuthStore } from "@/stores/auth/auth-provider";
+
+import { FeedbackClaimPassCard } from "./feedback-claim-pass-card";
 
 type AnswerValue = string | number | string[] | Record<string, string>;
 
@@ -133,9 +136,38 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
   const [otherInputs, setOtherInputs] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+
+  // Hybrid Merch Claim Pass (Option 1 + Option 2)
+  const [claimLookup, setClaimLookup] = useState<string>("");
+  const [submittedClaimPass, setSubmittedClaimPass] = useState<FeedbackClaimPassSummary | null>(null);
+  const [savedClaimPass, setSavedClaimPass] = useState<FeedbackClaimPassSummary | null>(null);
+  const [showSavedPass, setShowSavedPass] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (audience !== "attendee") return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const regParam = params.get("reg")?.trim();
+      if (regParam) {
+        setClaimLookup((prev) => (prev ? prev : regParam));
+      }
+      const raw = window.localStorage.getItem(`gdg_feedback_claim_${event.id}_${audience}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as FeedbackClaimPassSummary;
+        if (parsed?.code) setSavedClaimPass(parsed);
+      }
+    } catch {
+      // Ignore storage/URL errors
+    }
+  }, [audience, event.id]);
+
+  useEffect(() => {
+    if (audience === "attendee" && user?.email) {
+      setClaimLookup((prev) => (prev.trim() === "" ? user.email || "" : prev));
+    }
+  }, [audience, user]);
 
   // Prefill name & email ONLY when user explicitly selects "Share Name & Email"
   useEffect(() => {
@@ -184,7 +216,7 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
     }
   };
 
-  const validateForm = (): boolean => {
+  const validateForm = (): string | null => {
     const errors: Record<string, string> = {};
 
     if (!isAnonymous) {
@@ -258,28 +290,32 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
     }
 
     setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) {
-      setFormError("Please review the highlighted fields before submitting.");
-      return false;
-    }
-
-    setFormError(null);
-    return true;
+    const firstErrorKey = Object.keys(errors)[0] ?? null;
+    return firstErrorKey;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting || isSubmitted) return;
 
-    if (!validateForm()) {
+    const firstErrorKey = validateForm();
+    if (firstErrorKey) {
       toast.error("Please complete all required fields.");
+      requestAnimationFrame(() => {
+        const el = document.querySelector(`[data-error-key="${CSS.escape(firstErrorKey)}"]`);
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
       return;
     }
 
     setIsSubmitting(true);
-    setFormError(null);
 
     try {
+      const resolvedClaimLookup =
+        audience === "attendee"
+          ? claimLookup.trim() || (!isAnonymous ? respondentEmail.trim() : "") || undefined
+          : undefined;
+
       const res = await submitFeedbackResponseAction({
         event_id: event.id,
         event_title: event.title,
@@ -292,22 +328,30 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
               respondent_name: respondentName.trim(),
               respondent_email: respondentEmail.trim(),
             }),
+        ...(resolvedClaimLookup ? { claim_lookup: resolvedClaimLookup } : {}),
         answers,
         honeypot,
       });
 
       if (!res.success) {
         const errMsg = res.error || "Unable to submit your feedback. Please try again.";
-        setFormError(errMsg);
         toast.error(errMsg);
         return;
+      }
+
+      if (res.claimPass) {
+        setSubmittedClaimPass(res.claimPass);
+        try {
+          window.localStorage.setItem(`gdg_feedback_claim_${event.id}_${audience}`, JSON.stringify(res.claimPass));
+        } catch {
+          // Ignore storage errors
+        }
       }
 
       setIsSubmitted(true);
       toast.success("Thank you! Your feedback has been submitted.");
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : "Something went wrong while submitting.";
-      setFormError(errMsg);
       toast.error(errMsg);
     } finally {
       setIsSubmitting(false);
@@ -316,7 +360,7 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
 
   if (isSubmitted) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-10 sm:py-14">
+      <div className="mx-auto max-w-2xl space-y-6 px-4 py-10 sm:py-14">
         <Card className="border-emerald-500/30 bg-card shadow-sm">
           <CardContent className="flex flex-col items-center space-y-4 py-10 text-center">
             <div className="flex size-14 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -343,12 +387,37 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
             </div>
           </CardContent>
         </Card>
+
+        {submittedClaimPass ? <FeedbackClaimPassCard eventTitle={event.title} claimPass={submittedClaimPass} /> : null}
       </div>
     );
   }
 
   return (
     <form onSubmit={handleSubmit} noValidate className="mx-auto max-w-2xl space-y-6 px-4 py-8">
+      {audience === "attendee" && savedClaimPass ? (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs">
+            <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+              <QrCode className="size-4 shrink-0" />
+              <span>
+                You already have a Merch Claim Pass (<strong className="font-mono">{savedClaimPass.code}</strong>) on
+                this device.
+              </span>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setShowSavedPass((v) => !v)}
+              className="h-7 text-xs"
+            >
+              {showSavedPass ? "Hide Pass" : "View My Merch Claim Pass"}
+            </Button>
+          </div>
+          {showSavedPass ? <FeedbackClaimPassCard eventTitle={event.title} claimPass={savedClaimPass} /> : null}
+        </div>
+      ) : null}
       {/* Hidden honeypot field */}
       <input
         type="text"
@@ -415,23 +484,32 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
               aria-pressed={isAnonymous}
               onClick={() => handleSelectPrivacyMode(true)}
               className={cn(
-                "flex flex-col items-start gap-1.5 rounded-lg border p-3.5 text-left transition-colors",
+                "flex flex-col items-start gap-2 rounded-xl border p-4 text-left shadow-2xs transition-all",
                 isAnonymous
                   ? "border-primary bg-primary/5 ring-1 ring-primary"
                   : "border-border bg-card hover:bg-muted/40",
               )}
             >
-              <div className="flex w-full items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                  <Lock className="size-4 text-primary" />
+              <div className="flex w-full items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <span
+                    className={cn(
+                      "flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors",
+                      isAnonymous ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    <Lock className="size-3.5" />
+                  </span>
                   Submit Anonymously
                 </span>
                 <span
                   className={cn(
-                    "size-4 rounded-full border-2",
-                    isAnonymous ? "border-primary bg-primary" : "border-muted-foreground/40",
+                    "flex size-5 shrink-0 items-center justify-center rounded-full border-2 bg-background transition-colors",
+                    isAnonymous ? "border-primary" : "border-muted-foreground/35",
                   )}
-                />
+                >
+                  {isAnonymous ? <span className="size-2.5 rounded-full bg-primary" /> : null}
+                </span>
               </div>
               <p className="text-xs text-muted-foreground">Your name and email are not collected or stored.</p>
             </button>
@@ -441,23 +519,32 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
               aria-pressed={!isAnonymous}
               onClick={() => handleSelectPrivacyMode(false)}
               className={cn(
-                "flex flex-col items-start gap-1.5 rounded-lg border p-3.5 text-left transition-colors",
+                "flex flex-col items-start gap-2 rounded-xl border p-4 text-left shadow-2xs transition-all",
                 !isAnonymous
                   ? "border-primary bg-primary/5 ring-1 ring-primary"
                   : "border-border bg-card hover:bg-muted/40",
               )}
             >
-              <div className="flex w-full items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                  <UserCheck className="size-4 text-primary" />
+              <div className="flex w-full items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <span
+                    className={cn(
+                      "flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors",
+                      !isAnonymous ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    <UserCheck className="size-3.5" />
+                  </span>
                   Share Name &amp; Email
                 </span>
                 <span
                   className={cn(
-                    "size-4 rounded-full border-2",
-                    !isAnonymous ? "border-primary bg-primary" : "border-muted-foreground/40",
+                    "flex size-5 shrink-0 items-center justify-center rounded-full border-2 bg-background transition-colors",
+                    !isAnonymous ? "border-primary" : "border-muted-foreground/35",
                   )}
-                />
+                >
+                  {!isAnonymous ? <span className="size-2.5 rounded-full bg-primary" /> : null}
+                </span>
               </div>
               <p className="text-xs text-muted-foreground">Allow organizers to follow up on your feedback.</p>
             </button>
@@ -473,7 +560,7 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
           ) : (
             <div className="space-y-4 rounded-lg border border-border bg-muted/20 p-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field data-invalid={Boolean(fieldErrors.__name__)}>
+                <Field data-invalid={Boolean(fieldErrors.__name__)} data-error-key="__name__">
                   <FieldLabel htmlFor="feedback-respondent-name">
                     Full Name <span className="text-destructive">*</span>
                   </FieldLabel>
@@ -491,7 +578,7 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
                   {fieldErrors.__name__ && <FieldError>{fieldErrors.__name__}</FieldError>}
                 </Field>
 
-                <Field data-invalid={Boolean(fieldErrors.__email__)}>
+                <Field data-invalid={Boolean(fieldErrors.__email__)} data-error-key="__email__">
                   <FieldLabel htmlFor="feedback-respondent-email">
                     Email Address <span className="text-destructive">*</span>
                   </FieldLabel>
@@ -514,7 +601,7 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
                 </Field>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1.5" data-error-key="__consent__">
                 <label
                   htmlFor="feedback-contact-consent"
                   className={cn(
@@ -547,6 +634,30 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
         </CardContent>
       </Card>
 
+      {audience === "attendee" ? (
+        <Card className="border-dashed">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+              <Ticket className="size-4 text-primary" />
+              Merchandise Claim Verification (Optional)
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Enter your registered email or ticket code to link a <strong>Feedback Completed</strong> badge to your
+              Event Ticket QR (never linked to your anonymous answers). Or leave blank to get a standalone QR pass.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Input
+              id="feedback-claim-lookup"
+              type="text"
+              placeholder="Registered email or ticket code (e.g. GOOGA...)"
+              value={claimLookup}
+              onChange={(e) => setClaimLookup(e.target.value)}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
       {/* Sectioned Feedback Questions */}
       {sectionGroups.map((group) => (
         <Card key={group.id}>
@@ -574,13 +685,6 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
       ))}
 
       {/* Form Error Alert */}
-      {formError && (
-        <Alert variant="destructive">
-          <AlertCircle className="size-4" />
-          <AlertDescription>{formError}</AlertDescription>
-        </Alert>
-      )}
-
       {/* Submit Action */}
       <div className="space-y-2 pb-4">
         <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
@@ -612,7 +716,7 @@ function QuestionField({ question: q, value, otherText, error, onChange, onOther
   const fieldId = `q-${q.id}`;
 
   return (
-    <Field data-invalid={Boolean(error)} className="space-y-2">
+    <Field data-invalid={Boolean(error)} data-error-key={q.id} className="space-y-2">
       <FieldLabel htmlFor={fieldId} className="text-sm font-medium text-foreground">
         <span>
           {q.label}

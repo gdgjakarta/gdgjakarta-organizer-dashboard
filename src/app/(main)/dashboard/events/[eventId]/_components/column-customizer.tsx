@@ -38,6 +38,7 @@ interface ColumnCustomizerProps {
   onToggleStandardColumn: (id: string) => void;
   hasSessions: boolean;
   hasTickets?: boolean;
+  hasCommitmentFee?: boolean;
   hasMerchandise?: boolean;
   isCurationMode?: boolean;
   onResetDefaults: () => void;
@@ -53,6 +54,7 @@ export function ColumnCustomizer({
   onToggleStandardColumn,
   hasSessions,
   hasTickets = false,
+  hasCommitmentFee = false,
   hasMerchandise = false,
   isCurationMode = true,
   onResetDefaults,
@@ -94,6 +96,14 @@ export function ColumnCustomizer({
       });
     }
 
+    if (hasCommitmentFee) {
+      list.push({
+        id: "commitment_fee_collected",
+        label: "Commitment Fee",
+        description: "On-site commitment fee collection toggle and status",
+      });
+    }
+
     if (hasMerchandise) {
       list.push(
         { id: "merchandise", label: "Merchandise", description: "Ordered event merchandise items and addons" },
@@ -123,7 +133,7 @@ export function ColumnCustomizer({
     );
 
     return list;
-  }, [hasSessions, hasTickets, hasMerchandise, isCurationMode]);
+  }, [hasSessions, hasTickets, hasCommitmentFee, hasMerchandise, isCurationMode]);
 
   // Filtered lists based on search
   const filteredQuestions = useMemo(() => {

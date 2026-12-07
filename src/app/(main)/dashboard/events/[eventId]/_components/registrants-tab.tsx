@@ -7,6 +7,7 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  Banknote,
   BookOpen,
   Check,
   ChevronDown,
@@ -110,6 +111,7 @@ import {
   deleteBatchEventRegistrationsAction,
   deleteEventRegistrationAction,
   updateRegistrationCheckInAction,
+  updateRegistrationCommitmentFeeCollectionAction,
   updateRegistrationMerchandiseCollectionAction,
   updateRegistrationStatusAction,
 } from "@/lib/firestore/actions";
@@ -368,6 +370,7 @@ const SKELETON_COL_IDS = [
 function RegistrantsTableSkeleton({
   hasSessions,
   hasTickets = false,
+  hasCommitmentFee = false,
   hasMerchandise = false,
   visibleStandardColumns = {},
   questionColumnCount = 0,
@@ -375,6 +378,7 @@ function RegistrantsTableSkeleton({
 }: {
   hasSessions: boolean;
   hasTickets?: boolean;
+  hasCommitmentFee?: boolean;
   hasMerchandise?: boolean;
   visibleStandardColumns?: Record<string, boolean>;
   questionColumnCount?: number;
@@ -428,6 +432,13 @@ function RegistrantsTableSkeleton({
           {hasTickets && visibleStandardColumns.ticket !== false && (
             <TableCell>
               <div className="relative h-5 w-24 overflow-hidden rounded bg-muted">
+                <div className="shimmer-wave" aria-hidden="true" />
+              </div>
+            </TableCell>
+          )}
+          {hasCommitmentFee && visibleStandardColumns.commitment_fee_collected !== false && (
+            <TableCell>
+              <div className="relative h-5 w-20 overflow-hidden rounded-md bg-muted">
                 <div className="shimmer-wave" aria-hidden="true" />
               </div>
             </TableCell>
@@ -703,6 +714,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
     checkin_rate: true,
     reviewed_by: true,
     ticket: true,
+    commitment_fee_collected: true,
     merchandise: true,
     merchandise_collected: true,
     session: true,
@@ -717,6 +729,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
   const [isSyncingStatus, setIsSyncingStatus] = useState(false);
   const [isCheckingInId, setIsCheckingInId] = useState<string | null>(null);
   const [isCollectingMerchId, setIsCollectingMerchId] = useState<string | null>(null);
+  const [isCollectingCommitmentFeeId, setIsCollectingCommitmentFeeId] = useState<string | null>(null);
   const [approvingRegistrationId, setApprovingRegistrationId] = useState<string | null>(null);
   const [isBatchApproving, setIsBatchApproving] = useState(false);
   const [rejectingRegistrationId, setRejectingRegistrationId] = useState<string | null>(null);
@@ -1746,6 +1759,13 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
   const hasBundles = useMemo(() => {
     return Boolean(currentEvent?.bundles && currentEvent.bundles.length > 0) || bundleFilterMeta.hasBundleCount > 0;
   }, [currentEvent?.bundles, bundleFilterMeta.hasBundleCount]);
+  const hasCommitmentFee = useMemo(() => {
+    return (
+      Boolean(currentEvent?.tickets?.some((t) => t.type === "commitment_fee")) ||
+      registrationsList.some((r) => r.ticket_type === "commitment_fee")
+    );
+  }, [currentEvent?.tickets, registrationsList]);
+
   const hasMerchandise = useMemo(() => {
     return (
       Boolean(event?.merchandise && event.merchandise.length > 0) ||
@@ -2024,6 +2044,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
       checkin_rate: true,
       reviewed_by: true,
       ticket: hasTickets || hasBundles,
+      commitment_fee_collected: hasCommitmentFee,
       merchandise: hasMerchandise,
       merchandise_collected: hasMerchandise,
       session: hasSessions,
@@ -3549,6 +3570,89 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
     }
   };
 
+  const handleToggleCommitmentFeeCollected = async (registration: FirestoreRegistration, isCollected: boolean) => {
+    const isCommitmentFeeTicket = registration.ticket_type === "commitment_fee";
+    const regStatusStr = ((registration.status as string) || "").toLowerCase().trim();
+    const rawStatusStr = String(registration.answers?.status || "")
+      .toLowerCase()
+      .trim();
+    const isEligibleStatus =
+      rawStatusStr === "paid_and_registered" ||
+      rawStatusStr === "paid_registered" ||
+      regStatusStr === "paid_and_registered" ||
+      regStatusStr === "paid_registered" ||
+      regStatusStr === "approved" ||
+      regStatusStr === "attended" ||
+      regStatusStr === "registered";
+
+    if (isCollected && (!isCommitmentFeeTicket || !isEligibleStatus)) {
+      toast.error(
+        "Commitment fee collection is only enabled when the attendee has a commitment fee ticket and status is Confirmed or Paid & Registered.",
+      );
+      return;
+    }
+
+    setIsCollectingCommitmentFeeId(registration.id);
+    try {
+      const reviewerPayload = user
+        ? { id: user.id, name: user.name, email: user.email }
+        : { id: "system_organizer", name: "GDG Organizer" };
+
+      const res = await updateRegistrationCommitmentFeeCollectionAction(
+        registration.id,
+        eventId,
+        isCollected,
+        reviewerPayload,
+        registration,
+      );
+
+      if (!res.success) {
+        toast.error(res.error ?? "Failed to update commitment fee collection status.");
+        return;
+      }
+
+      const now = res.collectedAt ?? new Date().toISOString();
+      const newStatusLog: RegistrationStatusLog = res.statusLog ?? {
+        id: `cfee_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        status: isCollected ? "commitment_fee_collected" : "commitment_fee_uncollected",
+        previous_status: registration.is_commitment_fee_collected
+          ? "commitment_fee_collected"
+          : "commitment_fee_uncollected",
+        changed_at: now,
+        changed_by_id: reviewerPayload.id,
+        changed_by_name: reviewerPayload.name,
+        changed_by_email: reviewerPayload.email,
+        notes: isCollected
+          ? `Commitment fee marked as collected by ${reviewerPayload.name}.`
+          : `Commitment fee collection reverted to not collected by ${reviewerPayload.name}.`,
+      };
+
+      const updateFields = (r: FirestoreRegistration): FirestoreRegistration => ({
+        ...r,
+        is_commitment_fee_collected: isCollected,
+        commitment_fee_collected_at: isCollected ? now : null,
+        commitment_fee_collected_by_id: isCollected ? reviewerPayload.id : null,
+        commitment_fee_collected_by_name: isCollected ? reviewerPayload.name : null,
+        commitment_fee_collected_by_email: isCollected ? (reviewerPayload.email ?? null) : null,
+        status_logs: [...(r.status_logs ?? []), newStatusLog],
+      });
+
+      setRegistrationsList((prev) => prev.map((r) => (r.id === registration.id ? updateFields(r) : r)));
+      setInspectRegistration((prev) => (prev?.id === registration.id ? updateFields(prev) : prev));
+
+      toast.success(
+        isCollected
+          ? `Marked commitment fee as collected for ${registration.member_name}`
+          : `Commitment fee collection undone for ${registration.member_name}`,
+      );
+    } catch (err) {
+      console.error("[handleToggleCommitmentFeeCollected] error:", err);
+      toast.error("Failed to update commitment fee collection status.");
+    } finally {
+      setIsCollectingCommitmentFeeId(null);
+    }
+  };
+
   const hasApprovedSelected = useMemo(() => {
     return Array.from(selectedIds).some((id) => {
       const r = registrationsList.find((reg) => reg.id === id);
@@ -4622,6 +4726,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
     const showCheckinRate = isCurationMode && visibleStandardColumns.checkin_rate !== false;
     const showReviewedBy = isCurationMode && visibleStandardColumns.reviewed_by !== false;
     const showTicket = (hasTickets || hasBundles) && visibleStandardColumns.ticket !== false;
+    const showCommitmentFeeCollected = hasCommitmentFee && visibleStandardColumns.commitment_fee_collected !== false;
     const showMerchandise = hasMerchandise && visibleStandardColumns.merchandise !== false;
     const showMerchandiseCollected = hasMerchandise && visibleStandardColumns.merchandise_collected !== false;
     const showSession = hasSessions && visibleStandardColumns.session !== false;
@@ -4650,6 +4755,9 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
             "Referral Code",
             "Referral Belongs To",
           ]
+        : []),
+      ...(showCommitmentFeeCollected
+        ? ["Commitment Fee Collected", "Commitment Fee Collected By", "Commitment Fee Collected At"]
         : []),
       ...(showMerchandise ? ["Merchandise Orders"] : []),
       ...(showMerchandiseCollected
@@ -4724,6 +4832,19 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
               csvCell(r.referrer_name || ""),
             ]
           : []),
+        ...(showCommitmentFeeCollected
+          ? [
+              csvCell(
+                r.is_commitment_fee_collected
+                  ? "Collected"
+                  : r.ticket_type === "commitment_fee"
+                    ? "Not Collected"
+                    : "N/A",
+              ),
+              csvCell(r.commitment_fee_collected_by_name || ""),
+              csvCell(formatFirestoreDate(r.commitment_fee_collected_at ?? undefined, "yyyy-MM-dd HH:mm:ss", "")),
+            ]
+          : []),
         ...(showMerchandise ? [csvCell(merchText)] : []),
         ...(showMerchandiseCollected
           ? [
@@ -4765,6 +4886,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
     if (isCurationMode && visibleStandardColumns.checkin_rate !== false) count += 1;
     if (isCurationMode && visibleStandardColumns.reviewed_by !== false) count += 1;
     if ((hasTickets || hasBundles) && visibleStandardColumns.ticket !== false) count += 1;
+    if (hasCommitmentFee && visibleStandardColumns.commitment_fee_collected !== false) count += 1;
     if (hasMerchandise && visibleStandardColumns.merchandise !== false) count += 1;
     if (hasMerchandise && visibleStandardColumns.merchandise_collected !== false) count += 1;
     if (hasSessions && visibleStandardColumns.session !== false) count += 1;
@@ -4779,6 +4901,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
     hasSessions,
     hasTickets,
     hasBundles,
+    hasCommitmentFee,
     hasMerchandise,
     selectedQuestionColumns.length,
     isCurationMode,
@@ -5566,6 +5689,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
                   onToggleStandardColumn={handleToggleStandardColumn}
                   hasSessions={hasSessions}
                   hasTickets={hasTickets || hasBundles}
+                  hasCommitmentFee={hasCommitmentFee}
                   hasMerchandise={hasMerchandise}
                   isCurationMode={isCurationMode}
                   onResetDefaults={handleResetColumnDefaults}
@@ -5997,6 +6121,9 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
                   {(hasTickets || hasBundles) && visibleStandardColumns.ticket !== false && (
                     <TableHead>Ticket Pass</TableHead>
                   )}
+                  {hasCommitmentFee && visibleStandardColumns.commitment_fee_collected !== false && (
+                    <TableHead>Commitment Fee</TableHead>
+                  )}
                   {hasMerchandise && visibleStandardColumns.merchandise !== false && <TableHead>Merchandise</TableHead>}
                   {hasMerchandise && visibleStandardColumns.merchandise_collected !== false && (
                     <TableHead>Collected</TableHead>
@@ -6036,6 +6163,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
                   <RegistrantsTableSkeleton
                     hasSessions={hasSessions}
                     hasTickets={hasTickets || hasBundles}
+                    hasCommitmentFee={hasCommitmentFee}
                     hasMerchandise={hasMerchandise}
                     visibleStandardColumns={visibleStandardColumns}
                     questionColumnCount={selectedQuestionColumns.length}
@@ -6489,6 +6617,77 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
                           </TableCell>
                         )}
 
+                        {hasCommitmentFee && visibleStandardColumns.commitment_fee_collected !== false && (
+                          <TableCell onClick={(e) => e.stopPropagation()}>
+                            {(() => {
+                              const isCommitmentFeeTicket = reg.ticket_type === "commitment_fee";
+                              const regStatusStr = ((reg.status as string) || "").toLowerCase().trim();
+                              const isEligibleStatus =
+                                rawStatus === "paid_and_registered" ||
+                                rawStatus === "paid_registered" ||
+                                regStatusStr === "paid_and_registered" ||
+                                regStatusStr === "paid_registered" ||
+                                regStatusStr === "approved" ||
+                                regStatusStr === "attended" ||
+                                regStatusStr === "registered";
+                              const canCollectCommitmentFee = isCommitmentFeeTicket && isEligibleStatus;
+
+                              if (!isCommitmentFeeTicket) {
+                                return <span className="text-muted-foreground text-xs">—</span>;
+                              }
+
+                              if (reg.is_commitment_fee_collected) {
+                                return (
+                                  <div className="flex flex-col gap-0.5">
+                                    <div className="flex items-center gap-1.5">
+                                      <Badge
+                                        variant="outline"
+                                        className="gap-1 border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-medium text-[11px] text-emerald-600 dark:text-emerald-400"
+                                      >
+                                        <Banknote className="size-3" />
+                                        <span>Collected</span>
+                                      </Badge>
+                                      <Button
+                                        size="icon-xs"
+                                        variant="ghost"
+                                        className="size-6 text-muted-foreground hover:text-destructive"
+                                        title="Undo commitment fee collection"
+                                        onClick={() => handleToggleCommitmentFeeCollected(reg, false)}
+                                        disabled={isCollectingCommitmentFeeId === reg.id}
+                                      >
+                                        <RotateCcw className="size-3" />
+                                      </Button>
+                                    </div>
+                                    {reg.commitment_fee_collected_by_name && (
+                                      <span className="truncate text-[10px] text-muted-foreground">
+                                        by {reg.commitment_fee_collected_by_name}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              }
+
+                              return (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-6 gap-1 px-2 font-normal text-[11px] text-muted-foreground hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-600"
+                                  title={
+                                    canCollectCommitmentFee
+                                      ? "Mark commitment fee as collected"
+                                      : "Only enabled when status is Confirmed or Paid & Registered"
+                                  }
+                                  onClick={() => handleToggleCommitmentFeeCollected(reg, true)}
+                                  disabled={isCollectingCommitmentFeeId === reg.id || !canCollectCommitmentFee}
+                                >
+                                  <Banknote className="size-3" />
+                                  <span>Not Collected</span>
+                                </Button>
+                              );
+                            })()}
+                          </TableCell>
+                        )}
+
                         {hasMerchandise && visibleStandardColumns.merchandise !== false && (
                           <TableCell onClick={() => setInspectRegistration(reg)}>
                             {reg.selected_merchandise && reg.selected_merchandise.length > 0 ? (
@@ -6655,7 +6854,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
 
                               if (reg.is_checked_in) {
                                 return (
-                                  <div className="flex items-center gap-1.5">
+                                  <div className="flex flex-wrap items-center gap-1.5">
                                     <Badge
                                       variant="outline"
                                       className="gap-1 border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-medium text-[11px] text-emerald-600 dark:text-emerald-400"
@@ -6663,6 +6862,19 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
                                       <UserCheck className="size-3" />
                                       <span>Checked In</span>
                                     </Badge>
+                                    {reg.feedback_submitted ? (
+                                      <Badge
+                                        variant="outline"
+                                        title={
+                                          reg.feedback_claim_code
+                                            ? `Feedback submitted (${reg.feedback_claim_code})`
+                                            : "Feedback submitted"
+                                        }
+                                        className="gap-1 border-blue-500/30 bg-blue-500/10 px-1.5 py-0.5 font-medium text-[10px] text-blue-600 dark:text-blue-400"
+                                      >
+                                        <span>Feedback ✓</span>
+                                      </Badge>
+                                    ) : null}
                                     <Button
                                       size="icon-xs"
                                       variant="ghost"
@@ -7181,6 +7393,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
         onResendAcceptedEmail={handleResendAcceptedEmail}
         onToggleCheckIn={handleToggleCheckIn}
         onToggleMerchandiseCollected={handleToggleMerchandiseCollected}
+        onToggleCommitmentFeeCollected={handleToggleCommitmentFeeCollected}
         onCancelRegistration={(reg) => {
           setInspectRegistration(null);
           setCancelConfirmRegistration(reg);
@@ -7192,6 +7405,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
         customQuestions={customQuestions}
         isPending={isPending || isCheckingInId === inspectRegistration?.id}
         isCollectingMerch={isCollectingMerchId === inspectRegistration?.id}
+        isCollectingCommitmentFee={isCollectingCommitmentFeeId === inspectRegistration?.id}
         isApproving={approvingRegistrationId === inspectRegistration?.id}
         isRejecting={rejectingRegistrationId === inspectRegistration?.id}
         isWaitlisting={waitlistingRegistrationId === inspectRegistration?.id}
@@ -7686,6 +7900,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
         registrations={registrationsList}
         sessions={sessions}
         questions={customQuestions}
+        hasCommitmentFee={hasCommitmentFee}
         initialMode="event_checkin"
         merchandise={currentEvent?.merchandise ?? []}
         onRegistrationUpdated={(updatedReg) => {

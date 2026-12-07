@@ -97,6 +97,11 @@ service cloud.firestore {
     //   - status_logs: list|null (optional, <= 100 items) - Status transition history
     //   - checked_in_at: string|null (optional, immutable for members, <= 50 chars) - Check-in timestamp
     //   - is_checked_in: bool|null (optional, immutable for members) - Check-in flag
+    //   - is_commitment_fee_collected: bool|null (optional, immutable for members) - On-site commitment fee collection flag
+    //   - commitment_fee_collected_at: string|null (optional, immutable for members, <= 50 chars) - On-site commitment fee collection timestamp
+    //   - commitment_fee_collected_by_id: string|null (optional, immutable for members, <= 128 chars) - Staff/organizer UID who collected commitment fee
+    //   - commitment_fee_collected_by_name: string|null (optional, immutable for members, <= 150 chars) - Staff/organizer display name who collected commitment fee
+    //   - commitment_fee_collected_by_email: string|null (optional, immutable for members, <= 150 chars) - Staff/organizer email who collected commitment fee
     //   - bevy_attendee_id: int|float|string|null (optional, immutable for members, <= 64 chars) - Associated Bevy attendee ID
     //   - checkin_date: string|null (optional, <= 50 chars) - Check-in date string
     //   - attendee_code: string|null (optional, immutable for members, <= 100 chars) - Attendee ticket QR tag / code
@@ -829,6 +834,20 @@ service cloud.firestore {
     //   - create: Validated direct create with strict schema bounds and zero-PII anonymity invariant.
     //   - update, delete: Organizers only (`isOrganizer()`).
     //
+    // Collection: event_feedback_claims
+    // Document ID: claimCode (e.g. `FBK-XXXXXXXX`)
+    // Fields:
+    //   - code: string (required, matches claimCode, <= 32 chars)
+    //   - event_id: string (required, 1-128 chars)
+    //   - audience: string (required, 'attendee' | 'speaker')
+    //   - status: string (required on create, 'unclaimed')
+    //   - registration_id: string (optional, <= 200 chars)
+    //   - attendee_label: string (optional, <= 150 chars)
+    //   - created_at: string (optional, <= 50 chars)
+    // Permissions:
+    //   - read, update, delete: Team members only (`hasTeamAccess()`).
+    //   - create: Validated one-time claim pass creation via `isValidEventFeedbackClaimCreate(request.resource.data, claimCode)`.
+    //
     // Collection: event_cfp_private
     // Document ID: eventId
     // Permissions:
@@ -1333,7 +1352,12 @@ service cloud.firestore {
         data.status is string && data.status.size() > 0 && data.status.size() <= 50 &&
         data.registered_at is string && data.registered_at.size() <= 50 &&
         (!('registered_at_millis' in data) || ((data.registered_at_millis is int || data.registered_at_millis is float) && data.registered_at_millis > 0)) &&
-        (!('voucher_applies_to' in data) || data.voucher_applies_to == null || (data.voucher_applies_to is string && (data.voucher_applies_to in ['all', 'ticket', 'bundle', 'merchandise'])));
+        (!('voucher_applies_to' in data) || data.voucher_applies_to == null || (data.voucher_applies_to is string && (data.voucher_applies_to in ['all', 'ticket', 'bundle', 'merchandise']))) &&
+        (!('is_commitment_fee_collected' in data) || data.is_commitment_fee_collected == null || data.is_commitment_fee_collected is bool) &&
+        (!('commitment_fee_collected_at' in data) || data.commitment_fee_collected_at == null || (data.commitment_fee_collected_at is string && data.commitment_fee_collected_at.size() <= 50)) &&
+        (!('commitment_fee_collected_by_id' in data) || data.commitment_fee_collected_by_id == null || (data.commitment_fee_collected_by_id is string && data.commitment_fee_collected_by_id.size() <= 128)) &&
+        (!('commitment_fee_collected_by_name' in data) || data.commitment_fee_collected_by_name == null || (data.commitment_fee_collected_by_name is string && data.commitment_fee_collected_by_name.size() <= 150)) &&
+        (!('commitment_fee_collected_by_email' in data) || data.commitment_fee_collected_by_email == null || (data.commitment_fee_collected_by_email is string && data.commitment_fee_collected_by_email.size() <= 150));
     }
 
     // Validates events document structure, data types, and bounds
@@ -1969,6 +1993,18 @@ service cloud.firestore {
           (!('respondent_name' in data) && !('respondent_email' in data)));
     }
 
+    // Validates event_feedback_claims document creation structure and bounds.
+    function isValidEventFeedbackClaimCreate(data, claimCode) {
+      return data.keys().size() <= 10 &&
+        data.code is string && data.code == claimCode && data.code.size() <= 32 &&
+        data.event_id is string && data.event_id.size() > 0 && data.event_id.size() <= 128 &&
+        data.audience in ['attendee', 'speaker'] &&
+        data.status == 'unclaimed' &&
+        (!('registration_id' in data) || (data.registration_id is string && data.registration_id.size() <= 200)) &&
+        (!('attendee_label' in data) || (data.attendee_label is string && data.attendee_label.size() <= 150)) &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 50));
+    }
+
     // Checks whether an event has CFP Blind Mode disabled so team reviewers may read speaker identities.
     function isEventCfpBlindModeOff(eventId) {
       let ev = get(/databases/$(database)/documents/events/$(eventId)).data;
@@ -2245,6 +2281,9 @@ service cloud.firestore {
           !newData.keys().hasAny([
             'reviewed_at', 'reviewed_by_id', 'reviewed_by_name', 'reviewed_by_email',
             'checked_in_at', 'is_checked_in', 'bevy_attendee_id', 'attendee_code',
+            'is_commitment_fee_collected', 'commitment_fee_collected_at',
+            'commitment_fee_collected_by_id', 'commitment_fee_collected_by_name',
+            'commitment_fee_collected_by_email',
             'refund_request', 'delivery_request', 'paid_at'
           ]) &&
           (!('payment_status' in newData) || newData.payment_status in ['unpaid', 'pending']) &&
@@ -2293,8 +2332,17 @@ service cloud.firestore {
           request.resource.data.registered_at_millis <= request.time.toMillis() + 300000 &&
           request.resource.data.registered_at_millis >= request.time.toMillis() - 600000) && (
         isOrganizer() ||
-        request.auth.uid == request.resource.data.member_id ||
-        (registrationId.size() >= request.auth.uid.size() && registrationId[registrationId.size() - request.auth.uid.size():] == request.auth.uid)
+        (
+          (
+            request.auth.uid == request.resource.data.member_id ||
+            (registrationId.size() >= request.auth.uid.size() && registrationId[registrationId.size() - request.auth.uid.size():] == request.auth.uid)
+          ) &&
+          !request.resource.data.keys().hasAny([
+            'is_commitment_fee_collected', 'commitment_fee_collected_at',
+            'commitment_fee_collected_by_id', 'commitment_fee_collected_by_name',
+            'commitment_fee_collected_by_email'
+          ])
+        )
       );
 
       // Update: Team access (Organizers & Staff for attendee curation, status review, check-in, delivery fulfillment) or the registrant updating payment fields, answers, delivery request, refund request, status logs, and RSVP details.
@@ -2314,6 +2362,9 @@ service cloud.firestore {
               !request.resource.data.diff(resource.data).affectedKeys().hasAny([
                 'reviewed_at', 'reviewed_by_id', 'reviewed_by_name', 'reviewed_by_email',
                 'checked_in_at', 'is_checked_in', 'bevy_attendee_id', 'attendee_code',
+                'is_commitment_fee_collected', 'commitment_fee_collected_at',
+                'commitment_fee_collected_by_id', 'commitment_fee_collected_by_name',
+                'commitment_fee_collected_by_email',
                 'registered_at', 'registered_at_millis', 'refund_history'
               ]) &&
               isValidMemberRegistrationUpdate(resource.data, request.resource.data) &&
@@ -2896,6 +2947,17 @@ service cloud.firestore {
 
       // Update, Delete: Organizers only.
       allow update, delete: if isOrganizer();
+    }
+
+    // -------------------------------------------------------------
+    // Event Feedback Claims Collection (One-Time Merch Claim Passes)
+    // -------------------------------------------------------------
+    match /event_feedback_claims/{claimCode} {
+      // Read, Update, Delete: Team members only (`hasTeamAccess()`).
+      allow read, update, delete: if hasTeamAccess();
+
+      // Create: Validated one-time claim pass creation.
+      allow create: if isValidEventFeedbackClaimCreate(request.resource.data, claimCode);
     }
 
     // -------------------------------------------------------------

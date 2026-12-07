@@ -4,6 +4,7 @@ import * as React from "react";
 
 import {
   AlertCircle,
+  Banknote,
   Building2,
   Camera,
   CameraOff,
@@ -13,12 +14,14 @@ import {
   Layers,
   Loader2,
   Mail,
+  MessageSquareHeart,
   PackageCheck,
   Phone,
   Printer,
   QrCode,
   RefreshCw,
   Search,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Ticket,
@@ -37,10 +40,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { BevyAttendee } from "@/lib/bevy/types";
+import { parseFeedbackClaimCode } from "@/lib/events/feedback-claims";
 import { DEFAULT_COMBINED_QUESTIONS } from "@/lib/events/registration-defaults";
 import {
   updateBreakoutSessionCheckInAction,
   updateRegistrationCheckInAction,
+  updateRegistrationCommitmentFeeCollectionAction,
   updateRegistrationMerchandiseCollectionAction,
 } from "@/lib/firestore/actions";
 import { subscribePendingPrintQueue, subscribePrintStations } from "@/lib/firestore/client";
@@ -49,11 +54,20 @@ import { enqueueCheckInBadgeIfEnabled } from "@/lib/printers/checkin-auto-print"
 import { isPrintStationOnline, type PrintStation } from "@/lib/printers/types";
 import { cn, getInitials } from "@/lib/utils";
 import { checkInBevyAttendeeAction, fetchAllBevyEventAttendeesAction } from "@/server/bevy-actions";
+import {
+  redeemFeedbackClaimPassAction,
+  type VerifiedFeedbackClaimResult,
+  verifyFeedbackClaimPassAction,
+} from "@/server/feedback-actions";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
 import { ChangeMerchandiseVariantDialog } from "./change-merchandise-variant-dialog";
 
-export type QrScannerMode = "event_checkin" | "session_checkin" | "merchandise_collection";
+export type QrScannerMode =
+  | "event_checkin"
+  | "session_checkin"
+  | "merchandise_collection"
+  | "commitment_fee_collection";
 
 const STATUS_VARIANTS: Record<RegistrationStatus, { label: string; badgeClass: string; dotClass: string }> = {
   pending: {
@@ -149,6 +163,7 @@ interface QrCheckInScannerDialogProps {
   onSelectForOtsSale?: (reg: FirestoreRegistration) => void;
   otsModeOnly?: boolean;
   merchandise?: import("@/lib/firestore/types").EventMerchandiseItem[];
+  hasCommitmentFee?: boolean;
 }
 
 interface ScanHistoryEntry {
@@ -325,8 +340,13 @@ export function QrCheckInScannerDialog({
   onSelectForOtsSale,
   otsModeOnly = false,
   merchandise = [],
+  hasCommitmentFee,
 }: QrCheckInScannerDialogProps) {
   const user = useAuthStore((s) => s.user);
+  const effectiveHasCommitmentFee = React.useMemo(
+    () => Boolean(hasCommitmentFee) || registrations.some((r) => r.ticket_type === "commitment_fee"),
+    [hasCommitmentFee, registrations],
+  );
 
   const [mode, setMode] = React.useState<QrScannerMode>(initialMode);
   const [selectedSessionId, setSelectedSessionId] = React.useState<string>(initialSessionId || sessions[0]?.id || "");
@@ -394,6 +414,8 @@ export function QrCheckInScannerDialog({
   const isStartingCameraRef = React.useRef(false);
 
   const [activeReg, setActiveReg] = React.useState<FirestoreRegistration | null>(null);
+  const [activeFeedbackClaim, setActiveFeedbackClaim] = React.useState<VerifiedFeedbackClaimResult | null>(null);
+  const [requireFeedbackForMerch, setRequireFeedbackForMerch] = React.useState(false);
   const [lastScannedAttendeeId, setLastScannedAttendeeId] = React.useState<number | null>(null);
   const [showFullAnswers, setShowFullAnswers] = React.useState(false);
   const [scanHistory, setScanHistory] = React.useState<ScanHistoryEntry[]>([]);
@@ -1074,6 +1096,13 @@ export function QrCheckInScannerDialog({
             return;
           }
 
+          if (requireFeedbackForMerch && targetStatus && !reg.feedback_submitted) {
+            toast.warning(
+              `${reg.member_name || reg.member_email} has not completed the feedback form yet. Scan their FBK- pass or ask them to submit feedback first.`,
+            );
+            return;
+          }
+
           const reviewer = user
             ? {
                 id: user.id,
@@ -1127,6 +1156,72 @@ export function QrCheckInScannerDialog({
               ? `Marked merchandise collected for ${reg.member_name || reg.member_email}`
               : `Undid merchandise collection for ${reg.member_name || reg.member_email}`,
           );
+          return;
+        }
+
+        if (mode === "commitment_fee_collection") {
+          const isCommitmentFeeTicket = reg.ticket_type === "commitment_fee";
+          if (!isCommitmentFeeTicket && targetStatus) {
+            toast.warning(`${reg.member_name || reg.member_email} does not have a commitment fee ticket.`);
+            return;
+          }
+
+          const reviewer = user
+            ? {
+                id: user.id,
+                name: user.name || user.email || "Organizer",
+                email: user.email || undefined,
+                notes: targetStatus
+                  ? "Commitment fee collected via QR Scanner"
+                  : "Commitment fee collection undone via QR Scanner",
+              }
+            : undefined;
+
+          const cfeeRes = await updateRegistrationCommitmentFeeCollectionAction(
+            reg.id,
+            eventId,
+            targetStatus,
+            reviewer,
+            reg,
+          );
+
+          if (!cfeeRes.success) {
+            toast.error(cfeeRes.error || "Failed to update commitment fee collection.");
+            return;
+          }
+
+          const updated: FirestoreRegistration = {
+            ...reg,
+            bevy_attendee_id: attendeeIdToUse ?? reg.bevy_attendee_id,
+            is_commitment_fee_collected: targetStatus,
+            commitment_fee_collected_at: targetStatus ? (cfeeRes.collectedAt ?? null) : null,
+            commitment_fee_collected_by_id: targetStatus ? (reviewer?.id ?? null) : null,
+            commitment_fee_collected_by_name: targetStatus ? (reviewer?.name ?? null) : null,
+            commitment_fee_collected_by_email: targetStatus ? (reviewer?.email ?? null) : null,
+            status_logs: cfeeRes.statusLog ? [...(reg.status_logs ?? []), cfeeRes.statusLog] : reg.status_logs,
+          };
+          setActiveReg(updated);
+          onRegistrationUpdated?.(updated);
+
+          if (targetStatus) {
+            setScanHistory((prev) => [
+              {
+                id: `${Date.now()}-${reg.id}`,
+                timestamp: new Date().toISOString(),
+                rawQr,
+                mode,
+                registration: updated,
+                actionSummary: "Commitment Fee Collected",
+              },
+              ...prev.slice(0, 19),
+            ]);
+          }
+
+          toast.success(
+            targetStatus
+              ? `Marked commitment fee collected for ${reg.member_name || reg.member_email}`
+              : `Undid commitment fee collection for ${reg.member_name || reg.member_email}`,
+          );
         }
       } finally {
         setIsProcessing(false);
@@ -1139,6 +1234,7 @@ export function QrCheckInScannerDialog({
       mode,
       onRegistrationUpdated,
       questions,
+      requireFeedbackForMerch,
       selectedSession,
       selectedSessionId,
       syncBevy,
@@ -1149,6 +1245,48 @@ export function QrCheckInScannerDialog({
   // Handle QR code string submission (from camera or manual input)
   const handleProcessQrCode = React.useCallback(
     async (rawQrText: string) => {
+      const fbClaimCode = parseFeedbackClaimCode(rawQrText);
+      if (fbClaimCode) {
+        setIsProcessing(true);
+        setActiveReg(null);
+        try {
+          const verifyRes = await verifyFeedbackClaimPassAction(eventId, fbClaimCode);
+          if (!verifyRes.success || !verifyRes.data) {
+            setActiveFeedbackClaim(null);
+            toast.error(verifyRes.error || `Feedback pass ${fbClaimCode} not found.`);
+            return;
+          }
+
+          setActiveFeedbackClaim(verifyRes.data);
+          if (verifyRes.data.claim.status === "claimed") {
+            toast.error(
+              `Feedback pass ${fbClaimCode} was ALREADY CLAIMED${
+                verifyRes.data.claim.claimed_at
+                  ? ` at ${new Date(verifyRes.data.claim.claimed_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                  : ""
+              }!`,
+            );
+            return;
+          }
+
+          if (autoExecuteOnScan) {
+            const redeemRes = await redeemFeedbackClaimPassAction(eventId, fbClaimCode);
+            if (redeemRes.success && redeemRes.claim) {
+              setActiveFeedbackClaim({ ...verifyRes.data, claim: redeemRes.claim });
+              toast.success(`Feedback pass ${fbClaimCode} verified & marked CLAIMED!`);
+            } else {
+              toast.error(redeemRes.error || "Failed to redeem feedback pass.");
+            }
+          } else {
+            toast.success(`Valid Feedback Pass ${fbClaimCode} (unclaimed).`);
+          }
+        } finally {
+          setIsProcessing(false);
+        }
+        return;
+      }
+
+      setActiveFeedbackClaim(null);
       const parsed = parseQrPayload(rawQrText);
       if (parsed.error) {
         toast.error(parsed.error);
@@ -1210,6 +1348,7 @@ export function QrCheckInScannerDialog({
     },
     [
       autoExecuteOnScan,
+      eventId,
       executeModeAction,
       onOpenChange,
       onSelectForOtsSale,
@@ -1472,6 +1611,7 @@ export function QrCheckInScannerDialog({
     if (mode === "event_checkin") return Boolean(activeReg.is_checked_in);
     if (mode === "session_checkin") return Boolean(activeSessionCheckIn?.is_checked_in);
     if (mode === "merchandise_collection") return Boolean(activeReg.is_merchandise_collected);
+    if (mode === "commitment_fee_collection") return Boolean(activeReg.is_commitment_fee_collected);
     return false;
   }, [activeReg, activeSessionCheckIn, mode]);
 
@@ -1545,7 +1685,12 @@ export function QrCheckInScannerDialog({
                     Scanner Mode
                   </Label>
                   <Tabs value={mode} onValueChange={(v) => handleModeChange(v as QrScannerMode)} className="w-full">
-                    <TabsList className="grid h-auto w-full grid-cols-1 gap-1.5 rounded-xl border border-border/60 bg-muted/60 p-1.5 group-data-horizontal/tabs:h-auto sm:grid-cols-3">
+                    <TabsList
+                      className={cn(
+                        "grid h-auto w-full grid-cols-1 gap-1.5 rounded-xl border border-border/60 bg-muted/60 p-1.5 group-data-horizontal/tabs:h-auto",
+                        effectiveHasCommitmentFee ? "sm:grid-cols-4" : "sm:grid-cols-3",
+                      )}
+                    >
                       <TabsTrigger
                         value="event_checkin"
                         className="h-auto gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition-all hover:bg-background/50 hover:text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 focus-visible:outline-none data-active:border-border/60 data-active:bg-popover data-active:text-foreground data-active:shadow-xs dark:data-active:border-border dark:data-active:bg-card data-active:[&_svg]:text-primary"
@@ -1568,6 +1713,15 @@ export function QrCheckInScannerDialog({
                         <ShoppingBag className="size-3.5" />
                         Merchandise Collection
                       </TabsTrigger>
+                      {effectiveHasCommitmentFee && (
+                        <TabsTrigger
+                          value="commitment_fee_collection"
+                          className="h-auto gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition-all hover:bg-background/50 hover:text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 focus-visible:outline-none data-active:border-border/60 data-active:bg-popover data-active:text-foreground data-active:shadow-xs dark:data-active:border-border dark:data-active:bg-card data-active:[&_svg]:text-primary"
+                        >
+                          <Banknote className="size-3.5" />
+                          Commitment Fee
+                        </TabsTrigger>
+                      )}
                     </TabsList>
                   </Tabs>
                 </div>
@@ -1593,7 +1747,7 @@ export function QrCheckInScannerDialog({
                     </div>
                   )}
 
-                  {mode !== "merchandise_collection" && (
+                  {mode !== "merchandise_collection" && mode !== "commitment_fee_collection" && (
                     <div className="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2">
                       <div className="space-y-0.5">
                         <Label htmlFor="qr-sync-bevy" className="cursor-pointer font-medium text-xs">
@@ -1612,7 +1766,9 @@ export function QrCheckInScannerDialog({
                   <div className="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2">
                     <div className="space-y-0.5">
                       <Label htmlFor="qr-auto-execute" className="cursor-pointer font-medium text-xs">
-                        {mode === "merchandise_collection" ? "Auto-Collect on Scan" : "Auto Check-in on Scan"}
+                        {mode === "merchandise_collection" || mode === "commitment_fee_collection"
+                          ? "Auto-Collect on Scan"
+                          : "Auto Check-in on Scan"}
                       </Label>
                       <p className="text-[11px] text-muted-foreground">
                         {autoExecuteOnScan
@@ -1622,6 +1778,29 @@ export function QrCheckInScannerDialog({
                     </div>
                     <Switch id="qr-auto-execute" checked={autoExecuteOnScan} onCheckedChange={setAutoExecuteOnScan} />
                   </div>
+
+                  {mode === "merchandise_collection" && (
+                    <div className="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2">
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <MessageSquareHeart className="size-3.5 text-primary" />
+                          <Label htmlFor="qr-require-feedback" className="cursor-pointer font-medium text-xs">
+                            Require Feedback
+                          </Label>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          {requireFeedbackForMerch
+                            ? "Blocks auto-collect unless feedback is completed"
+                            : "Shows feedback badge without blocking collection"}
+                        </p>
+                      </div>
+                      <Switch
+                        id="qr-require-feedback"
+                        checked={requireFeedbackForMerch}
+                        onCheckedChange={setRequireFeedbackForMerch}
+                      />
+                    </div>
+                  )}
 
                   {mode === "event_checkin" && (
                     <div className="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2">
@@ -1844,7 +2023,102 @@ export function QrCheckInScannerDialog({
 
               {/* 4. Scanned Attendee Result Card (Same data as Registration Form) */}
               <div className="flex flex-col justify-between space-y-3 md:col-span-7">
-                {activeReg ? (
+                {!activeReg && activeFeedbackClaim ? (
+                  <div
+                    className={cn(
+                      "space-y-3 rounded-xl border p-4 shadow-xs",
+                      activeFeedbackClaim.claim.status === "claimed"
+                        ? "border-rose-500/40 bg-rose-500/5"
+                        : "border-emerald-500/40 bg-emerald-500/5",
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <MessageSquareHeart
+                          className={cn(
+                            "size-5",
+                            activeFeedbackClaim.claim.status === "claimed"
+                              ? "text-rose-600 dark:text-rose-400"
+                              : "text-emerald-600 dark:text-emerald-400",
+                          )}
+                        />
+                        <div>
+                          <h4 className="font-semibold text-sm">
+                            Feedback Claim Pass: <span className="font-mono">{activeFeedbackClaim.claim.code}</span>
+                          </h4>
+                          <p className="text-muted-foreground text-xs">
+                            {activeFeedbackClaim.claim.status === "claimed"
+                              ? `Already claimed${
+                                  activeFeedbackClaim.claim.claimed_at
+                                    ? ` on ${new Date(activeFeedbackClaim.claim.claimed_at).toLocaleString()}`
+                                    : ""
+                                }${activeFeedbackClaim.claim.claimed_by_email ? ` by ${activeFeedbackClaim.claim.claimed_by_email}` : ""}`
+                              : "Verified feedback submission — ready for 1-time merchandise claim."}
+                          </p>
+                        </div>
+                      </div>
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "font-semibold text-xs",
+                          activeFeedbackClaim.claim.status === "claimed"
+                            ? "border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-400"
+                            : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+                        )}
+                      >
+                        {activeFeedbackClaim.claim.status === "claimed" ? "Already Claimed" : "Valid & Unclaimed"}
+                      </Badge>
+                    </div>
+
+                    {activeFeedbackClaim.registration ? (
+                      <div className="rounded-lg border bg-card p-3 text-xs">
+                        <p className="font-semibold text-foreground">
+                          Linked Ticket: {activeFeedbackClaim.registration.member_name} (
+                          {activeFeedbackClaim.registration.member_email})
+                        </p>
+                        {activeFeedbackClaim.registration.selected_merchandise &&
+                        activeFeedbackClaim.registration.selected_merchandise.length > 0 ? (
+                          <p className="mt-1 text-muted-foreground">
+                            Merch:{" "}
+                            {activeFeedbackClaim.registration.selected_merchandise
+                              .map((m) => {
+                                const itemName = m.name || m.merchandise_title || "Item";
+                                const variantLabel = m.selected_variant || m.selected_size || "";
+                                return `${itemName}${variantLabel ? ` (${variantLabel})` : ""} x${m.quantity}`;
+                              })
+                              .join(", ")}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
+
+                    {activeFeedbackClaim.claim.status === "unclaimed" ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={isProcessing}
+                        onClick={async () => {
+                          setIsProcessing(true);
+                          try {
+                            const res = await redeemFeedbackClaimPassAction(eventId, activeFeedbackClaim.claim.code);
+                            if (res.success && res.claim) {
+                              setActiveFeedbackClaim({ ...activeFeedbackClaim, claim: res.claim });
+                              toast.success(`Marked ${activeFeedbackClaim.claim.code} as claimed!`);
+                            } else {
+                              toast.error(res.error || "Failed to claim feedback pass.");
+                            }
+                          } finally {
+                            setIsProcessing(false);
+                          }
+                        }}
+                        className="gap-1.5"
+                      >
+                        <ShieldCheck className="size-4" />
+                        Mark Feedback Pass Claimed
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : activeReg ? (
                   <div className="space-y-3 rounded-xl border bg-card p-4 shadow-xs">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex items-center gap-3">
@@ -1872,6 +2146,24 @@ export function QrCheckInScannerDialog({
                                 </Badge>
                               );
                             })()}
+                            {mode === "merchandise_collection" &&
+                              (activeReg.feedback_submitted ? (
+                                <Badge
+                                  variant="outline"
+                                  className="gap-1 border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-medium text-[11px] text-emerald-700 dark:text-emerald-400"
+                                >
+                                  <MessageSquareHeart className="size-3" />
+                                  Feedback Completed
+                                </Badge>
+                              ) : (
+                                <Badge
+                                  variant="outline"
+                                  className="gap-1 border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-medium text-[11px] text-amber-700 dark:text-amber-400"
+                                >
+                                  <Clock className="size-3" />
+                                  Feedback Pending
+                                </Badge>
+                              ))}
                           </div>
                           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
                             <span className="inline-flex items-center gap-1">
@@ -1944,6 +2236,10 @@ export function QrCheckInScannerDialog({
                               (activeReg.is_merchandise_collected
                                 ? "Merchandise Collected"
                                 : "Merchandise Pending Collection")}
+                            {mode === "commitment_fee_collection" &&
+                              (activeReg.is_commitment_fee_collected
+                                ? "Commitment Fee Collected"
+                                : "Commitment Fee Pending Collection")}
                           </p>
                           {mode === "event_checkin" && activeReg.checked_in_at && (
                             <p className="text-[11px] opacity-80">
@@ -1958,6 +2254,11 @@ export function QrCheckInScannerDialog({
                           {mode === "merchandise_collection" && activeReg.merchandise_collected_at && (
                             <p className="text-[11px] opacity-80">
                               Collected at {new Date(activeReg.merchandise_collected_at).toLocaleString()}
+                            </p>
+                          )}
+                          {mode === "commitment_fee_collection" && activeReg.commitment_fee_collected_at && (
+                            <p className="text-[11px] opacity-80">
+                              Collected at {new Date(activeReg.commitment_fee_collected_at).toLocaleString()}
                             </p>
                           )}
                         </div>
@@ -2019,12 +2320,15 @@ export function QrCheckInScannerDialog({
                                   <Loader2 className="size-3.5 animate-spin" />
                                 ) : mode === "merchandise_collection" ? (
                                   <PackageCheck className="size-3.5" />
+                                ) : mode === "commitment_fee_collection" ? (
+                                  <Banknote className="size-3.5" />
                                 ) : (
                                   <UserCheck className="size-3.5" />
                                 )}
                                 {mode === "event_checkin" && "Check In Now"}
                                 {mode === "session_checkin" && "Check In to Session"}
                                 {mode === "merchandise_collection" && "Mark Merchandise Collected"}
+                                {mode === "commitment_fee_collection" && "Mark Commitment Fee Collected"}
                               </Button>
                             )}
 

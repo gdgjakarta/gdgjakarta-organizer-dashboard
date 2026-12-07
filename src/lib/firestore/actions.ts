@@ -550,6 +550,39 @@ export async function updateRegistrationMerchandiseCollectionAction(
 }
 
 /**
+ * Update attendee commitment fee collection status in Firestore and record audit log
+ */
+export async function updateRegistrationCommitmentFeeCollectionAction(
+  registrationId: string,
+  eventId: string,
+  isCollected: boolean,
+  reviewer?: {
+    id: string;
+    name: string;
+    email?: string;
+    notes?: string;
+  },
+  fallbackRegistration?: Partial<FirestoreRegistration>,
+) {
+  try {
+    const { updateRegistrationCommitmentFeeCollection } = await import("./client");
+    const res = await updateRegistrationCommitmentFeeCollection(
+      registrationId,
+      eventId,
+      isCollected,
+      reviewer,
+      fallbackRegistration,
+    );
+    await revalidateDashboardPath(`/dashboard/events/${eventId}`);
+    return { success: true, statusLog: res.statusLog, collectedAt: res.collectedAt };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to update commitment fee collection status.";
+    console.error("[updateRegistrationCommitmentFeeCollectionAction] error:", message);
+    return { success: false, error: message };
+  }
+}
+
+/**
  * Update event highlights and post-event media
  */
 export async function updateEventHighlightsMediaAction(

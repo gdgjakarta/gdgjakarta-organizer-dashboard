@@ -71,6 +71,9 @@ const {
 } = await import("@/lib/events/feedback-templates");
 
 const { computeFeedbackMetrics, buildFeedbackAiPrompt } = await import("@/lib/events/feedback-metrics");
+const { generateFeedbackClaimCode, parseFeedbackClaimCode, evaluateFeedbackClaimTransition } = await import(
+  "@/lib/events/feedback-claims"
+);
 
 describe("1. Feedback Templates Schema Validation", () => {
   const templateIds = ["standard_meetup", "devfest_multitrack", "speaker_standard"];
@@ -502,5 +505,47 @@ describe("5. AI Prompt Zero-PII Guard (buildFeedbackAiPrompt)", () => {
     assert.equal(prompt.includes("respondent_email"), false);
     assert.ok(prompt.includes("GDG Jakarta Meetup #42"));
     assert.ok(prompt.includes("Hands-on Firebase lab was super helpful."));
+  });
+});
+
+describe("6. Hybrid Feedback Merch Claim Pass (Option 1 + Option 2)", () => {
+  test("generateFeedbackClaimCode produces valid FBK-XXXXXXXX Crockford codes", () => {
+    const seen = new Set();
+    for (let i = 0; i < 20; i++) {
+      const code = generateFeedbackClaimCode();
+      assert.match(code, /^FBK-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$/);
+      assert.equal(seen.has(code), false);
+      seen.add(code);
+    }
+  });
+
+  test("parseFeedbackClaimCode parses bare, lowercase, and JSON payloads while rejecting invalid input", () => {
+    assert.equal(parseFeedbackClaimCode("fbk-2345abcd"), "FBK-2345ABCD");
+    assert.equal(parseFeedbackClaimCode('{"feedback_claim_code":"fbk-99aa22bb"}'), "FBK-99AA22BB");
+    assert.equal(parseFeedbackClaimCode("GOOGA263443955"), null);
+    assert.equal(parseFeedbackClaimCode("FBK-01OIL"), null);
+  });
+
+  test("evaluateFeedbackClaimTransition allows unclaimed and rejects claimed", () => {
+    assert.deepEqual(evaluateFeedbackClaimTransition({ status: "unclaimed" }), { canClaim: true });
+    const res = evaluateFeedbackClaimTransition({
+      status: "claimed",
+      claimed_at: "2026-12-07T08:00:00.000Z",
+      claimed_by_email: "booth@gdgjakarta.org",
+    });
+    assert.equal(res.canClaim, false);
+    assert.ok(res.reason.includes("already claimed"));
+  });
+
+  test("sanitizeFeedbackSubmissionPayload never leaks claim_lookup into feedback responses", () => {
+    const out = sanitizeFeedbackSubmissionPayload({
+      is_anonymous: true,
+      contact_consent: false,
+      claim_lookup: "attendee@example.com",
+      answers: { overall_satisfaction: 5 },
+    });
+    assert.equal(Object.hasOwn(out, "claim_lookup"), false);
+    assert.equal(Object.hasOwn(out, "respondent_email"), false);
+    assert.equal(Object.hasOwn(out, "respondent_name"), false);
   });
 });

@@ -1063,7 +1063,12 @@ export interface RefundRequest {
   updated_at: string;
 }
 
-export type RegistrationAuditActionStatus = RegistrationStatus | "merchandise_collected" | "merchandise_uncollected";
+export type RegistrationAuditActionStatus =
+  | RegistrationStatus
+  | "merchandise_collected"
+  | "merchandise_uncollected"
+  | "commitment_fee_collected"
+  | "commitment_fee_uncollected";
 
 export interface RegistrationStatusLog {
   id: string;
@@ -1081,6 +1086,7 @@ export interface AuditLogEntry {
   action:
     | "registration_status_change"
     | "merchandise_collection_change"
+    | "commitment_fee_collection_change"
     | "event_update"
     | "member_update"
     | "voucher_reset";
@@ -1140,12 +1146,20 @@ export interface FirestoreRegistration {
   bevy_attendee_id?: number | null;
   checkin_date?: string | null;
   attendee_code?: string | null;
+  feedback_submitted?: boolean;
+  feedback_submitted_at?: string | null;
+  feedback_claim_code?: string | null;
   is_merchandise_collected?: boolean;
   is_merchandise_refunded?: boolean;
   merchandise_collected_at?: string | null;
   merchandise_collected_by_id?: string | null;
   merchandise_collected_by_name?: string | null;
   merchandise_collected_by_email?: string | null;
+  is_commitment_fee_collected?: boolean;
+  commitment_fee_collected_at?: string | null;
+  commitment_fee_collected_by_id?: string | null;
+  commitment_fee_collected_by_name?: string | null;
+  commitment_fee_collected_by_email?: string | null;
 
   // Payment tracking (DOKU Checkout API)
   payment_status?: "unpaid" | "pending" | "paid" | "expired" | "failed" | "canceled" | "cancelled" | "refunded";
@@ -1481,6 +1495,20 @@ export interface FeedbackResponse {
   answers: Record<string, string | number | string[] | Record<string, string>>;
   submitted_at: string;
   created_at: string;
+}
+
+export type FeedbackClaimStatus = "unclaimed" | "claimed";
+
+export interface FeedbackClaimPass {
+  code: string;
+  event_id: string;
+  audience: FeedbackAudience;
+  status: FeedbackClaimStatus;
+  registration_id?: string;
+  attendee_label?: string;
+  created_at: string;
+  claimed_at?: string;
+  claimed_by_email?: string;
 }
 
 export type { MaintenanceConfig } from "@/config/maintenance-config";

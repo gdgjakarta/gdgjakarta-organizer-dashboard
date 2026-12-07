@@ -3,6 +3,12 @@
 import { revalidatePath } from "next/cache";
 
 import {
+  evaluateFeedbackClaimTransition,
+  type FeedbackClaimPassSummary,
+  generateFeedbackClaimCode,
+  parseFeedbackClaimCode,
+} from "@/lib/events/feedback-claims";
+import {
   buildFeedbackAiPrompt,
   computeFeedbackMetrics,
   type FeedbackComputedMetrics,
@@ -18,10 +24,13 @@ import type {
   EventFeedbackConfig,
   FeedbackAiInsights,
   FeedbackAudience,
+  FeedbackClaimPass,
   FeedbackResponse,
   FirestoreEvent,
+  FirestoreRegistration,
 } from "@/lib/firestore/types";
-import { isAuthorizedOrganizerSession } from "@/server/auth-guard";
+import { getServiceAccountAccessToken, isServiceAccountConfigured } from "@/lib/google-service-account";
+import { getAuthenticatedSessionEmail, isAuthorizedOrganizerSession } from "@/server/auth-guard";
 import {
   dispatchFeedbackEmailsForConfig,
   ensureEventFeedbackConfig,
@@ -239,14 +248,20 @@ export interface SubmitFeedbackResponseInput extends RawFeedbackSubmissionInput 
   audience: FeedbackAudience;
   honeypot?: string;
   website?: string;
+  /** Optional email, UID, or ticket code used strictly to mark Option 1 merch eligibility (never stored in feedback responses). */
+  claim_lookup?: string;
 }
+
+const DATASTORE_SCOPE = "https://www.googleapis.com/auth/datastore";
 
 /**
  * Validates and persists a public feedback submission with strict zero-PII enforcement.
+ * Also issues an unlinked Merchandise Claim Pass (Option 2) and optionally marks the attendee's
+ * registration `feedback_submitted: true` (Option 1) without linking answers to identity.
  */
 export async function submitFeedbackResponseAction(
   input: SubmitFeedbackResponseInput,
-): Promise<{ success: boolean; responseId?: string; error?: string }> {
+): Promise<{ success: boolean; responseId?: string; claimPass?: FeedbackClaimPassSummary; error?: string }> {
   try {
     // Silent honeypot drop for bots
     if ((input.honeypot && input.honeypot.trim() !== "") || (input.website && input.website.trim() !== "")) {
@@ -339,7 +354,103 @@ export async function submitFeedbackResponseAction(
       return { success: false, error: writeRes.error || "Failed to submit feedback. Please try again." };
     }
 
-    return { success: true, responseId };
+    let claimPass: FeedbackClaimPassSummary | undefined;
+    if (audience === "attendee") {
+      try {
+        const serviceToken = isServiceAccountConfigured()
+          ? await getServiceAccountAccessToken(DATASTORE_SCOPE)
+          : undefined;
+
+        let matchedReg: FirestoreRegistration | null = null;
+        const rawLookup = String(input.claim_lookup ?? "").trim();
+        if (rawLookup && serviceToken) {
+          const regs = await queryFirestoreDocs<FirestoreRegistration>(
+            "event_registrations",
+            [{ fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: eventId } } }],
+            500,
+            serviceToken,
+          );
+          const lookupLower = rawLookup.toLowerCase();
+          matchedReg =
+            regs.find((r) => {
+              const idMatch = r.member_id === rawLookup || r.id === rawLookup;
+              const emailMatch = (r.member_email || "").trim().toLowerCase() === lookupLower;
+              const codeMatch = (r.attendee_code || "").trim().toLowerCase() === lookupLower;
+              const ansCode =
+                typeof r.answers?.attendee_code === "string" &&
+                r.answers.attendee_code.trim().toLowerCase() === lookupLower;
+              return idMatch || emailMatch || codeMatch || ansCode;
+            }) ?? null;
+        }
+
+        if (matchedReg?.feedback_claim_code) {
+          // Idempotent reuse: registered attendee already has a claim code for this event
+          if (!matchedReg.feedback_submitted && serviceToken) {
+            await patchFirestoreDocDetailed(
+              "event_registrations",
+              matchedReg.id,
+              { feedback_submitted: true, feedback_submitted_at: nowIso },
+              true,
+              serviceToken,
+            );
+          }
+          claimPass = {
+            code: matchedReg.feedback_claim_code,
+            event_id: eventId,
+            audience,
+            linked_to_ticket: true,
+            created_at: matchedReg.feedback_submitted_at || nowIso,
+          };
+        } else {
+          const claimCode = generateFeedbackClaimCode();
+          const claimDoc: FeedbackClaimPass = {
+            code: claimCode,
+            event_id: eventId,
+            audience,
+            status: "unclaimed",
+            ...(matchedReg ? { registration_id: matchedReg.id } : {}),
+            ...(matchedReg?.member_name ? { attendee_label: matchedReg.member_name.slice(0, 150) } : {}),
+            created_at: nowIso,
+          };
+
+          const claimWrite = await patchFirestoreDocDetailed(
+            "event_feedback_claims",
+            claimCode,
+            claimDoc as unknown as Record<string, unknown>,
+            false,
+            serviceToken,
+          );
+
+          if (matchedReg && serviceToken && claimWrite.ok) {
+            await patchFirestoreDocDetailed(
+              "event_registrations",
+              matchedReg.id,
+              {
+                feedback_submitted: true,
+                feedback_submitted_at: nowIso,
+                feedback_claim_code: claimCode,
+              },
+              true,
+              serviceToken,
+            );
+          }
+
+          if (claimWrite.ok) {
+            claimPass = {
+              code: claimCode,
+              event_id: eventId,
+              audience,
+              linked_to_ticket: Boolean(matchedReg),
+              created_at: nowIso,
+            };
+          }
+        }
+      } catch (claimErr) {
+        console.warn("[submitFeedbackResponseAction] Non-fatal claim pass error:", claimErr);
+      }
+    }
+
+    return { success: true, responseId, ...(claimPass ? { claimPass } : {}) };
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : "Failed to submit feedback" };
   }
@@ -586,5 +697,140 @@ export async function sendFeedbackEmailNowAction(
     return res;
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : "Failed to send feedback emails" };
+  }
+}
+
+export interface VerifiedFeedbackClaimResult {
+  claim: FeedbackClaimPass;
+  registration?: Pick<
+    FirestoreRegistration,
+    | "id"
+    | "member_name"
+    | "member_email"
+    | "attendee_code"
+    | "selected_merchandise"
+    | "is_merchandise_collected"
+    | "merchandise_collected_at"
+    | "feedback_submitted"
+  > | null;
+}
+
+/**
+ * Organizer-gated lookup of a one-time Feedback Merchandise Claim Pass (`FBK-XXXXXXXX`).
+ */
+export async function verifyFeedbackClaimPassAction(
+  eventId: string,
+  rawCode: string,
+): Promise<{ success: boolean; data?: VerifiedFeedbackClaimResult; error?: string }> {
+  if (!(await isAuthorizedOrganizerSession())) {
+    return { success: false, error: "Unauthorized: Organizer privileges required" };
+  }
+
+  try {
+    const code = parseFeedbackClaimCode(rawCode);
+    if (!code) {
+      return { success: false, error: "Invalid feedback claim code format." };
+    }
+
+    const doc = (await getFirestoreDoc("event_feedback_claims", code)) as FeedbackClaimPass | null;
+    if (!doc) {
+      return { success: false, error: `Feedback claim pass ${code} was not found.` };
+    }
+    if (doc.event_id !== eventId) {
+      return { success: false, error: `Feedback pass ${code} belongs to a different event.` };
+    }
+
+    let registration: VerifiedFeedbackClaimResult["registration"] = null;
+    if (doc.registration_id) {
+      const regDoc = (await getFirestoreDoc(
+        "event_registrations",
+        doc.registration_id,
+      )) as FirestoreRegistration | null;
+      if (regDoc) {
+        registration = {
+          id: regDoc.id,
+          member_name: regDoc.member_name,
+          member_email: regDoc.member_email,
+          attendee_code: regDoc.attendee_code,
+          selected_merchandise: regDoc.selected_merchandise,
+          is_merchandise_collected: regDoc.is_merchandise_collected,
+          merchandise_collected_at: regDoc.merchandise_collected_at,
+          feedback_submitted: regDoc.feedback_submitted,
+        };
+      }
+    }
+
+    return {
+      success: true,
+      data: {
+        claim: { ...doc, code: doc.code || code },
+        registration,
+      },
+    };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Failed to verify feedback claim pass." };
+  }
+}
+
+/**
+ * Organizer-gated atomic redemption of a Feedback Merchandise Claim Pass (`unclaimed` -> `claimed`).
+ */
+export async function redeemFeedbackClaimPassAction(
+  eventId: string,
+  rawCode: string,
+): Promise<{ success: boolean; claim?: FeedbackClaimPass; error?: string }> {
+  if (!(await isAuthorizedOrganizerSession())) {
+    return { success: false, error: "Unauthorized: Organizer privileges required" };
+  }
+
+  try {
+    const code = parseFeedbackClaimCode(rawCode);
+    if (!code) {
+      return { success: false, error: "Invalid feedback claim code format." };
+    }
+
+    const doc = (await getFirestoreDoc("event_feedback_claims", code)) as FeedbackClaimPass | null;
+    if (!doc) {
+      return { success: false, error: `Feedback claim pass ${code} was not found.` };
+    }
+    if (doc.event_id !== eventId) {
+      return { success: false, error: `Feedback pass ${code} belongs to a different event.` };
+    }
+
+    const check = evaluateFeedbackClaimTransition(doc);
+    if (!check.canClaim) {
+      return { success: false, error: check.reason };
+    }
+
+    const claimedAt = new Date().toISOString();
+    const claimedBy = (await getAuthenticatedSessionEmail()) ?? "organizer";
+
+    const patchRes = await patchFirestoreDocDetailed(
+      "event_feedback_claims",
+      code,
+      {
+        status: "claimed",
+        claimed_at: claimedAt,
+        claimed_by_email: claimedBy,
+      },
+      true,
+    );
+
+    if (!patchRes.ok) {
+      return { success: false, error: patchRes.error || "Failed to mark feedback pass as claimed." };
+    }
+
+    return {
+      success: true,
+      claim: {
+        ...doc,
+        code: doc.code || code,
+        status: "claimed",
+        claimed_at: claimedAt,
+        claimed_by_email: claimedBy,
+      },
+    };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Failed to redeem feedback claim pass." };
   }
 }

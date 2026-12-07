@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 
 import {
+  Banknote,
   Briefcase,
   Building2,
   Check,
@@ -103,11 +104,13 @@ interface ApplicantDetailDialogProps {
     isCollected: boolean,
     updatedSelectedMerchandise?: SelectedMerchandiseOrder[],
   ) => void;
+  onToggleCommitmentFeeCollected?: (registration: FirestoreRegistration, isCollected: boolean) => void;
   onCancelRegistration?: (registration: FirestoreRegistration) => void;
   onDelete?: (registration: FirestoreRegistration) => void;
   customQuestions?: CustomQuestion[];
   isPending?: boolean;
   isCollectingMerch?: boolean;
+  isCollectingCommitmentFee?: boolean;
   isApproving?: boolean;
   isRejecting?: boolean;
   isWaitlisting?: boolean;
@@ -196,6 +199,16 @@ const STATUS_VARIANTS: Record<RegistrationAuditActionStatus, { label: string; ba
     },
     merchandise_uncollected: {
       label: "Merchandise Uncollected",
+      badgeClass: "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+      dotClass: "bg-amber-500",
+    },
+    commitment_fee_collected: {
+      label: "Commitment Fee Collected",
+      badgeClass: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+      dotClass: "bg-emerald-500",
+    },
+    commitment_fee_uncollected: {
+      label: "Commitment Fee Uncollected",
       badgeClass: "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400",
       dotClass: "bg-amber-500",
     },
@@ -298,10 +311,12 @@ export function ApplicantDetailDialog({
   onResendAcceptedEmail,
   onToggleCheckIn,
   onToggleMerchandiseCollected,
+  onToggleCommitmentFeeCollected,
   onDelete,
   customQuestions = [],
   isPending = false,
   isCollectingMerch = false,
+  isCollectingCommitmentFee = false,
   isApproving = false,
   isRejecting = false,
   isWaitlisting = false,
@@ -1281,6 +1296,93 @@ export function ApplicantDetailDialog({
                     </Badge>
                   </div>
                 )}
+
+                {/* Commitment Fee On-Site Collection Toggle */}
+                {registration.ticket_type === "commitment_fee" &&
+                  (() => {
+                    const regStatusStr = ((registration.status as string) || "").toLowerCase().trim();
+                    const isEligibleStatus =
+                      rawStatus === "paid_and_registered" ||
+                      rawStatus === "paid_registered" ||
+                      regStatusStr === "paid_and_registered" ||
+                      regStatusStr === "paid_registered" ||
+                      regStatusStr === "approved" ||
+                      regStatusStr === "attended" ||
+                      regStatusStr === "registered";
+                    const canCollectCommitmentFee =
+                      Boolean(registration.is_commitment_fee_collected) || isEligibleStatus;
+
+                    return (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs">
+                        <div className="flex min-w-0 flex-col gap-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="shrink-0 font-medium text-[11px] text-muted-foreground">
+                              Commitment Fee:
+                            </span>
+                            {registration.is_commitment_fee_collected ? (
+                              <Badge
+                                variant="outline"
+                                className="gap-1 border-emerald-500/30 bg-emerald-500/10 font-medium text-[10px] text-emerald-600 dark:text-emerald-400"
+                              >
+                                <Banknote className="size-3" /> Collected
+                                {registration.commitment_fee_collected_at &&
+                                  ` • ${formatFirestoreDate(registration.commitment_fee_collected_at, "dd MMM yyyy, HH:mm")}`}
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                                Not Collected
+                              </Badge>
+                            )}
+                          </div>
+                          {registration.is_commitment_fee_collected &&
+                            registration.commitment_fee_collected_by_name && (
+                              <span className="text-[10px] text-muted-foreground">
+                                Marked by{" "}
+                                <span className="font-semibold text-foreground">
+                                  {registration.commitment_fee_collected_by_name}
+                                </span>
+                              </span>
+                            )}
+                        </div>
+
+                        {onToggleCommitmentFeeCollected && (
+                          <Button
+                            size="sm"
+                            variant={registration.is_commitment_fee_collected ? "ghost" : "outline"}
+                            className={cn(
+                              "h-6 px-2 text-[11px]",
+                              registration.is_commitment_fee_collected
+                                ? "text-muted-foreground hover:text-destructive"
+                                : "border-primary/30 text-primary hover:bg-primary/5",
+                            )}
+                            disabled={isPending || isCollectingCommitmentFee || !canCollectCommitmentFee}
+                            title={
+                              !canCollectCommitmentFee
+                                ? "Collection is only enabled when status is Confirmed or Paid & Registered"
+                                : undefined
+                            }
+                            onClick={() =>
+                              onToggleCommitmentFeeCollected(registration, !registration.is_commitment_fee_collected)
+                            }
+                          >
+                            {isCollectingCommitmentFee && <Loader2 className="mr-1 size-2.5 animate-spin" />}
+                            {!isCollectingCommitmentFee && registration.is_commitment_fee_collected && (
+                              <>
+                                <RotateCcw className="mr-1 size-2.5" />
+                                Undo
+                              </>
+                            )}
+                            {!isCollectingCommitmentFee && !registration.is_commitment_fee_collected && (
+                              <>
+                                <Banknote className="mr-1 size-2.5" />
+                                Collected
+                              </>
+                            )}
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                 {/* Invoice Number Reference */}
                 {Boolean(invoiceNumber) && (

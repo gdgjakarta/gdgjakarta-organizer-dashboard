@@ -3629,6 +3629,132 @@ export async function updateRegistrationMerchandiseCollection(
   return { statusLog, collectedAt: now };
 }
 
+export async function updateRegistrationCommitmentFeeCollection(
+  registrationId: string,
+  eventId: string,
+  isCollected: boolean,
+  reviewer?: {
+    id: string;
+    name: string;
+    email?: string;
+    notes?: string;
+  },
+  fallbackRegistration?: Partial<FirestoreRegistration>,
+): Promise<{ statusLog: RegistrationStatusLog; collectedAt: string }> {
+  if (typeof window === "undefined") {
+    throw new Error("Client Firestore call not supported on server.");
+  }
+
+  const now = new Date().toISOString();
+  if (registrationId.startsWith("sample_")) {
+    return {
+      statusLog: {
+        id: `log_${Date.now()}_commitment_fee`,
+        status: isCollected ? "commitment_fee_collected" : "commitment_fee_uncollected",
+        changed_at: now,
+        changed_by_id: reviewer?.id || "organizer",
+        changed_by_name: reviewer?.name || "GDG Organizer",
+        changed_by_email: reviewer?.email,
+        notes: isCollected
+          ? "Commitment fee marked as collected (Demo sample)"
+          : "Commitment fee collection undone (Demo sample)",
+      },
+      collectedAt: now,
+    };
+  }
+
+  const docRef = doc(db, "event_registrations", registrationId);
+  const existingSnap = await getDoc(docRef);
+  const existingData = existingSnap.exists() ? (existingSnap.data() as FirestoreRegistration) : null;
+
+  const actorId = reviewer?.id || "system_organizer";
+  const actorName = reviewer?.name || "GDG Organizer";
+  const actorEmail = reviewer?.email;
+
+  const ticketLabel = existingData?.ticket_name || fallbackRegistration?.ticket_name || "Commitment Fee";
+  const actionStatus = isCollected ? "commitment_fee_collected" : "commitment_fee_uncollected";
+  const defaultNote = isCollected
+    ? `Commitment fee marked as collected (${ticketLabel}) by ${actorName}.`
+    : `Commitment fee collection reverted to not collected (${ticketLabel}) by ${actorName}.`;
+
+  const statusLog: RegistrationStatusLog = sanitizeFirestoreData({
+    id: `cfee_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    status: actionStatus,
+    previous_status: existingData?.is_commitment_fee_collected
+      ? "commitment_fee_collected"
+      : "commitment_fee_uncollected",
+    changed_at: now,
+    changed_by_id: actorId,
+    changed_by_name: actorName,
+    ...(actorEmail ? { changed_by_email: actorEmail } : {}),
+    notes: reviewer?.notes || defaultNote,
+  });
+
+  const existingLogs = Array.isArray(existingData?.status_logs) ? existingData.status_logs : [];
+  const updatedLogs = [...existingLogs, statusLog];
+
+  const updatePayload = sanitizeFirestoreData<Partial<FirestoreRegistration>>({
+    is_commitment_fee_collected: isCollected,
+    commitment_fee_collected_at: isCollected ? now : null,
+    commitment_fee_collected_by_id: isCollected ? actorId : null,
+    commitment_fee_collected_by_name: isCollected ? actorName : null,
+    commitment_fee_collected_by_email: isCollected ? (actorEmail ?? null) : null,
+    status_logs: updatedLogs,
+  });
+
+  if (existingSnap.exists()) {
+    await updateDoc(docRef, updatePayload);
+  } else if (fallbackRegistration) {
+    const createPayload = sanitizeFirestoreData<FirestoreRegistration>({
+      id: registrationId,
+      event_id: eventId,
+      event_title: fallbackRegistration.event_title || "GDG Jakarta Event",
+      member_id: fallbackRegistration.member_id || String(fallbackRegistration.bevy_attendee_id || registrationId),
+      member_name: fallbackRegistration.member_name || "Community Attendee",
+      member_email: fallbackRegistration.member_email || "",
+      member_phone: fallbackRegistration.member_phone || "",
+      status: fallbackRegistration.status || "approved",
+      ticket_tier: fallbackRegistration.ticket_tier || "Bevy Ticket",
+      bevy_attendee_id: fallbackRegistration.bevy_attendee_id,
+      attendee_code: fallbackRegistration.attendee_code ?? null,
+      registered_at: fallbackRegistration.registered_at || now,
+      registered_at_millis: Date.now(),
+      ...fallbackRegistration,
+      ...updatePayload,
+    } as FirestoreRegistration);
+    await setDoc(docRef, createPayload, { merge: true });
+  } else {
+    await updateDoc(docRef, updatePayload);
+  }
+
+  try {
+    const auditEntry: AuditLogEntry = sanitizeFirestoreData({
+      action: "registration_status_change",
+      entity_type: "registration",
+      entity_id: registrationId,
+      event_id: eventId,
+      event_title: existingData?.event_title ? existingData.event_title.slice(0, 300) : undefined,
+      member_id: existingData?.member_id,
+      member_name: existingData?.member_name,
+      member_email: existingData?.member_email?.includes("@") ? existingData.member_email : undefined,
+      actor_id: actorId,
+      actor_name: actorName,
+      actor_email: actorEmail?.includes("@") ? actorEmail : undefined,
+      previous_value: existingData?.is_commitment_fee_collected
+        ? "commitment_fee_collected"
+        : "commitment_fee_uncollected",
+      new_value: actionStatus,
+      notes: reviewer?.notes || defaultNote,
+      timestamp: now,
+    });
+    await addDoc(collection(db, "audit_logs"), auditEntry);
+  } catch (err) {
+    console.warn("[Firestore] Failed to write commitment fee audit log entry:", err);
+  }
+
+  return { statusLog, collectedAt: now };
+}
+
 /**
  * Permanently deletes an event registration document and recalculates event counters,
  * freeing up capacity and allowing the attendee to re-register again.
