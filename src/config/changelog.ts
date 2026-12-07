@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.94",
+    releaseDate: "2026-12-07",
+    title: "Registration Late-Invite Quick Actions",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Updated Secret Late-Submission Invite Link controls on the Event Registration Form to compact icon-only buttons with hover tooltips for Copy, Open Link in New Tab, Rotate Token, and Revoke.",
+      },
+    ],
+  },
+  {
     version: "1.0.93",
     releaseDate: "2026-12-07",
     title: "CFP Portal & Registration Late-Invite Links",
-    badge: "Latest",
     items: [
       {
         category: "Added",

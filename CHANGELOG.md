@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.94] - 2026-12-07
+
+### Improved
+- **Registration Late-Invite Controls (`/dashboard/events/[eventId]` → Registration Form)**: Updated the active Secret Late-Submission Invite Link actions to compact icon-only buttons with hover tooltips for **Copy Invite Link**, **Open Link in New Tab**, **Rotate Token**, and **Revoke Link**.
+
+---
+
 ## [1.0.93] - 2026-12-07
 
 ### Added
