@@ -2,11 +2,12 @@
 
 import { useEffect, useState, useTransition } from "react";
 
-import { Ban, Copy, KeyRound, Loader2, RefreshCw } from "lucide-react";
+import { Ban, Copy, ExternalLink, KeyRound, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   getRegistrationLateInviteTokenAction,
   regenerateRegistrationLateInviteTokenAction,
@@ -71,48 +72,97 @@ export function RegistrationLateInviteCard({ eventId }: { eventId: string }) {
         </div>
         {isLoading ? (
           <Skeleton className="h-7 w-28" aria-busy="true" />
+        ) : inviteUrl ? (
+          <TooltipProvider>
+            <div className="flex items-center gap-1.5">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="outline"
+                    className="size-7"
+                    aria-label="Copy Invite Link"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(inviteUrl);
+                      toast.success("Copied secret invite link.");
+                    }}
+                  >
+                    <Copy className="size-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Copy Invite Link</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="outline"
+                    className="size-7"
+                    aria-label="Open Link in New Tab"
+                    asChild
+                  >
+                    <a href={inviteUrl} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink className="size-3.5" />
+                    </a>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Open Link in New Tab</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="secondary"
+                    className="size-7"
+                    aria-label="Rotate Token"
+                    disabled={isBusy}
+                    onClick={handleRegenerate}
+                  >
+                    {isRegenerating ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="size-3.5" />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Rotate Token</TooltipContent>
+              </Tooltip>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    className="size-7 text-destructive hover:text-destructive"
+                    aria-label="Revoke Link"
+                    disabled={isBusy}
+                    onClick={handleRevoke}
+                  >
+                    {isRevoking ? <Loader2 className="size-3.5 animate-spin" /> : <Ban className="size-3.5" />}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Revoke Link</TooltipContent>
+              </Tooltip>
+            </div>
+          </TooltipProvider>
         ) : (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {inviteUrl && (
-              <>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-7 gap-1 text-xs"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(inviteUrl);
-                    toast.success("Copied secret invite link.");
-                  }}
-                >
-                  <Copy className="size-3" />
-                  Copy Invite Link
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 gap-1 text-destructive text-xs hover:text-destructive"
-                  disabled={isBusy}
-                  onClick={handleRevoke}
-                >
-                  {isRevoking ? <Loader2 className="size-3 animate-spin" /> : <Ban className="size-3" />}
-                  Revoke
-                </Button>
-              </>
-            )}
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              className="h-7 gap-1 text-xs"
-              disabled={isBusy}
-              onClick={handleRegenerate}
-            >
-              {isRegenerating ? <Loader2 className="size-3 animate-spin" /> : <RefreshCw className="size-3" />}
-              {inviteUrl ? "Rotate Token" : "Generate Link"}
-            </Button>
-          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="h-7 gap-1 text-xs"
+            disabled={isBusy}
+            onClick={handleRegenerate}
+          >
+            {isRegenerating ? <Loader2 className="size-3 animate-spin" /> : <RefreshCw className="size-3" />}
+            Generate Link
+          </Button>
         )}
       </div>
     </div>
