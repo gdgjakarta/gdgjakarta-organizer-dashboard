@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.96] - 2026-12-08
+
+### Added
+- **Volunteer Application Portal & Public Event CTA (`/events/[eventId]`, `/events/[eventId]/volunteer`, `/dashboard/member/my-events`)**: Added a Call for Volunteers card on public event details linking to a dedicated application/edit page (supporting Google Sign-In, GDG Jakarta's 10 default roles and 9 community/GDGoC questions, response editing while open, withdrawal, and secret late-invite link bypass) plus a Volunteer Applications section in My Events & Proposals.
+- **Organizer-Only Volunteer Curation & AI Recommendations (`/dashboard/events/[eventId]` → Volunteers)**: Added an Executive Organizer–only curation workspace (Core Team can apply without seeing other applicants or curation data) featuring a Role Quota & Headcount Tracker, Gemini 3.5 Flash Lite per-applicant AI summarization and fit scoring with edit-staleness detection, cohort Smart Shortlist, rich HTML content editors, organizer role override, post-approval `cancelled` status, and Approved Volunteers CSV export.
+- **Role-Aware Volunteer Email Templates & WhatsApp Onboarding**: Added editable `volunteer_received`, `volunteer_approved`, and `volunteer_rejected` templates supporting `[[VolunteerRole]]`, private event-wide and per-role `[[WhatsAppGroupLink]]`, `[[ReplyContactEmail]]` (`info@gdgjakarta.org`), join-to-confirm / reply-to-cancel notes, single/bulk n8n dispatch, and strict Firestore Security Rules (`event_volunteer_private`, `volunteer_applications`, `volunteer_curation`, `event_volunteer_ai_shortlists`).
+
+---
+
 ## [1.0.95] - 2026-12-08
 
 ### Added

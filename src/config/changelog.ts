@@ -16,10 +16,29 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.96",
+    releaseDate: "2026-12-08",
+    title: "Volunteer Application Portal & AI Curation",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added a Call for Volunteers card on public event pages and launched /events/[eventId]/volunteer with Google Sign-In, GDG Jakarta's 10 default roles and 9 community/GDGoC questions, live editing while open, secret late-invite links, and tracking in My Events & Proposals.",
+      },
+      {
+        category: "Added",
+        text: "Built an Executive Organizer–only Volunteers workspace with role quota tracking, Gemini AI applicant summarization and Smart Shortlist recommendations, rich HTML content editors, organizer role overrides, post-approval cancellation status, and CSV export.",
+      },
+      {
+        category: "Added",
+        text: "Added editable volunteer_received, volunteer_approved, and volunteer_rejected email templates with assigned role tokens, private WhatsApp group links, info@gdgjakarta.org reply-to-cancel notes, and strict Firestore Security Rules.",
+      },
+    ],
+  },
+  {
     version: "1.0.95",
     releaseDate: "2026-12-08",
     title: "Public Call for Speakers Directory",
-    badge: "Latest",
     items: [
       {
         category: "Added",
