@@ -942,6 +942,132 @@ export const EMAIL_TEMPLATE_VARIABLES: Record<EmailTemplateKey, TemplateVariable
       sampleValue: "https://gdgjakarta.com/dashboard/member/my-events#proposals",
     },
   ],
+  volunteer_received: [
+    {
+      tag: "[[Name]]",
+      label: "Applicant Name",
+      description: "Volunteer applicant full name",
+      sampleValue: "Budi Santoso",
+    },
+    {
+      tag: "[[EventName]]",
+      label: "Event Name",
+      description: "Name of the GDG Jakarta event",
+      sampleValue: "DevFest Jakarta 2026",
+    },
+    {
+      tag: "[[EventDate]]",
+      label: "Event Date",
+      description: "Formatted event date",
+      sampleValue: "Saturday, 25 October 2026",
+    },
+    {
+      tag: "[[EventLocation]]",
+      label: "Event Location",
+      description: "Event venue or city",
+      sampleValue: "Google Indonesia, Pacific Century Place, SCBD",
+    },
+    {
+      tag: "[[VolunteerRole]]",
+      label: "Applied Volunteer Role",
+      description: "Primary role selected by the applicant",
+      sampleValue: "Check-in Team",
+    },
+    {
+      tag: "[[EditApplicationUrl]]",
+      label: "Edit Application URL",
+      description: "Link to review or update the volunteer application on gdgjakarta.com",
+      sampleValue: "https://gdgjakarta.com/events/sample/volunteer",
+    },
+    {
+      tag: "[[ReplyContactEmail]]",
+      label: "Reply Contact Email",
+      description: "Organizer contact email for questions",
+      sampleValue: "info@gdgjakarta.org",
+    },
+  ],
+  volunteer_approved: [
+    {
+      tag: "[[Name]]",
+      label: "Volunteer Name",
+      description: "Approved volunteer full name",
+      sampleValue: "Budi Santoso",
+    },
+    {
+      tag: "[[EventName]]",
+      label: "Event Name",
+      description: "Name of the GDG Jakarta event",
+      sampleValue: "DevFest Jakarta 2026",
+    },
+    {
+      tag: "[[EventDate]]",
+      label: "Event Date",
+      description: "Formatted event date",
+      sampleValue: "Saturday, 25 October 2026",
+    },
+    {
+      tag: "[[EventLocation]]",
+      label: "Event Location",
+      description: "Event venue or city",
+      sampleValue: "Google Indonesia, Pacific Century Place, SCBD",
+    },
+    {
+      tag: "[[VolunteerRole]]",
+      label: "Assigned Volunteer Role",
+      description: "Final assigned volunteer role",
+      sampleValue: "Check-in Team",
+    },
+    {
+      tag: "[[WhatsAppGroupLink]]",
+      label: "WhatsApp Group Link",
+      description: "Private WhatsApp group invite link for confirmed volunteers",
+      sampleValue: "https://chat.whatsapp.com/example-invite-link",
+    },
+    {
+      tag: "[[ReplyContactEmail]]",
+      label: "Reply Contact Email",
+      description: "Email to reply to if disagreeing with role or cancelling",
+      sampleValue: "info@gdgjakarta.org",
+    },
+  ],
+  volunteer_rejected: [
+    {
+      tag: "[[Name]]",
+      label: "Applicant Name",
+      description: "Volunteer applicant full name",
+      sampleValue: "Budi Santoso",
+    },
+    {
+      tag: "[[EventName]]",
+      label: "Event Name",
+      description: "Name of the GDG Jakarta event",
+      sampleValue: "DevFest Jakarta 2026",
+    },
+    {
+      tag: "[[EventDate]]",
+      label: "Event Date",
+      description: "Formatted event date",
+      sampleValue: "Saturday, 25 October 2026",
+    },
+    {
+      tag: "[[EventLocation]]",
+      label: "Event Location",
+      description: "Event venue or city",
+      sampleValue: "Google Indonesia, Pacific Century Place, SCBD",
+    },
+    {
+      tag: "[[VolunteerRole]]",
+      label: "Applied Volunteer Role",
+      description: "Role applied for",
+      sampleValue: "Check-in Team",
+    },
+    {
+      tag: "[[ReplyContactEmail]]",
+      label: "Reply Contact Email",
+      description: "Organizer contact email",
+      sampleValue: "info@gdgjakarta.org",
+    },
+  ],
 };
 
 export const DEFAULT_CFP_RECEIVED_EMAIL_HTML = `<!DOCTYPE html>
@@ -1028,6 +1154,75 @@ export const DEFAULT_CFP_WAITLISTED_EMAIL_HTML = `<!DOCTYPE html>
         <a href="{{ $('event-params').item.json.myProposalsUrl }}" style="display:inline-block;background:#4285f4;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:999px;font-weight:600;">View My Proposals</a>
       </div>
       <p style="font-size:13px;color:#5f6368;">Thank you for being part of GDG Jakarta!<br/>GDG Jakarta Organizing Team</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+export const DEFAULT_VOLUNTEER_RECEIVED_EMAIL_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Volunteer Application Received: [[EventName]]</title></head>
+<body style="margin:0;padding:0;font-family:'Poppins',Arial,sans-serif;background-color:#f1f3f4;color:#3c4043;">
+  <div style="max-width:540px;margin:24px auto;background:#ffffff;border-radius:10px;overflow:hidden;">
+    <img src="[[EventBannerUrl]]" alt="[[EventName]]" style="width:100%;height:auto;display:block;" />
+    <div style="padding:28px;">
+      <h2 style="margin-top:0;color:#202124;">Hi [[Name]],</h2>
+      <p>Thank you for applying to volunteer for <strong>[[EventName]]</strong> with <strong>Google Developer Group Jakarta</strong>!</p>
+      <div style="background:#f8f9fa;border:1px solid #e0e0e0;border-left:4px solid #4285f4;border-radius:8px;padding:16px;margin:20px 0;">
+        <div style="font-size:12px;text-transform:uppercase;color:#5f6368;font-weight:600;">Application Summary</div>
+        <div style="font-size:15px;font-weight:600;color:#202124;margin-top:4px;">Preferred Role: [[VolunteerRole]]</div>
+        <div style="font-size:13px;color:#5f6368;margin-top:6px;">Date: [[EventDate]]<br/>Location: [[EventLocation]]</div>
+      </div>
+      <p>Our organizing team is reviewing applications and will notify you once final volunteer selections are confirmed. While the application window is open, you can review or update your submission anytime.</p>
+      <div style="text-align:center;margin:24px 0;">
+        <a href="[[EditApplicationUrl]]" style="display:inline-block;background:#4285f4;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:999px;font-weight:600;">View or Update Application</a>
+      </div>
+      <p style="font-size:13px;color:#5f6368;">Questions? Reach us at <a href="mailto:[[ReplyContactEmail]]" style="color:#1a73e8;">[[ReplyContactEmail]]</a>.<br/><br/>Warm regards,<br/>GDG Jakarta Organizing Team</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+export const DEFAULT_VOLUNTEER_APPROVED_EMAIL_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Welcome to the Volunteer Crew: [[EventName]]</title></head>
+<body style="margin:0;padding:0;font-family:'Poppins',Arial,sans-serif;background-color:#f1f3f4;color:#3c4043;">
+  <div style="max-width:540px;margin:24px auto;background:#ffffff;border-radius:10px;overflow:hidden;">
+    <img src="[[EventBannerUrl]]" alt="[[EventName]]" style="width:100%;height:auto;display:block;" />
+    <div style="padding:28px;">
+      <h2 style="margin-top:0;color:#137333;">Congratulations, [[Name]]!</h2>
+      <p>We are excited to welcome you to the <strong>GDG Jakarta</strong> (Google Developer Group Jakarta) volunteer crew for <strong>[[EventName]]</strong>!</p>
+      <div style="background:#e6f4ea;border:1px solid #ceead6;border-left:4px solid #34a853;border-radius:8px;padding:16px;margin:20px 0;">
+        <div style="font-size:12px;text-transform:uppercase;color:#137333;font-weight:600;">Assigned Volunteer Role</div>
+        <div style="font-size:18px;font-weight:700;color:#202124;margin-top:4px;">[[VolunteerRole]]</div>
+        <div style="font-size:13px;color:#3c4043;margin-top:6px;">Date: [[EventDate]]<br/>Location: [[EventLocation]]</div>
+      </div>
+      <p><strong>Next Step — Join the Volunteer WhatsApp Group:</strong><br/>Joining the WhatsApp group below confirms your participation as a volunteer for this event.</p>
+      <div style="text-align:center;margin:24px 0;">
+        <a href="[[WhatsAppGroupLink]]" style="display:inline-block;background:#34a853;color:#ffffff;text-decoration:none;padding:12px 28px;border-radius:999px;font-weight:600;">Join Volunteer WhatsApp Group</a>
+      </div>
+      <div style="background:#fef7e0;border:1px solid #fde293;border-left:4px solid #fbbc04;border-radius:8px;padding:14px;margin:20px 0;font-size:13px;color:#5f4300;">
+        <strong>Need to adjust your role or cancel?</strong><br/>
+        If you disagree with your assigned role or are unable to participate and want to cancel, please reply directly to this email (<a href="mailto:[[ReplyContactEmail]]" style="color:#1a73e8;">[[ReplyContactEmail]]</a>) before joining the group so we can reassign your slot.
+      </div>
+      <p style="font-size:13px;color:#5f6368;">See you at [[EventName]]!<br/>GDG Jakarta Organizing Team</p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+export const DEFAULT_VOLUNTEER_REJECTED_EMAIL_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Update on Your Volunteer Application: [[EventName]]</title></head>
+<body style="margin:0;padding:0;font-family:'Poppins',Arial,sans-serif;background-color:#f1f3f4;color:#3c4043;">
+  <div style="max-width:540px;margin:24px auto;background:#ffffff;border-radius:10px;overflow:hidden;">
+    <img src="[[EventBannerUrl]]" alt="[[EventName]]" style="width:100%;height:auto;display:block;" />
+    <div style="padding:28px;">
+      <h2 style="margin-top:0;color:#202124;">Hi [[Name]],</h2>
+      <p>Thank you so much for applying to volunteer as <strong>[[VolunteerRole]]</strong> for <strong>[[EventName]]</strong> with Google Developer Group Jakarta.</p>
+      <p>We received an inspiring number of applications from across the community for a limited number of volunteer slots. Unfortunately, we are unable to include you in the volunteer crew for this event.</p>
+      <p>We truly appreciate your enthusiasm and hope to see you at [[EventName]] as an attendee and in future GDG Jakarta volunteer opportunities.</p>
+      <p style="font-size:13px;color:#5f6368;">Questions? Reach us at <a href="mailto:[[ReplyContactEmail]]" style="color:#1a73e8;">[[ReplyContactEmail]]</a>.<br/><br/>Warm regards,<br/>GDG Jakarta Organizing Team</p>
     </div>
   </div>
 </body>
@@ -1333,6 +1528,43 @@ export const EMAIL_TEMPLATES_CONFIG: EmailTemplateMeta[] = [
     isCuratedOnly: false,
     variables: EMAIL_TEMPLATE_VARIABLES.cfp_waitlisted,
   },
+  {
+    key: "volunteer_received",
+    name: "Volunteer Application Received",
+    badge: "Volunteer • Auto-Receipt",
+    subjectDefault: "Volunteer Application Received — [[EventName]]",
+    description: "Automatically sent to applicants when they submit a volunteer application.",
+    n8nNode: "send-email",
+    triggerDescription: "Auto-dispatched on volunteer application submission",
+    defaultHtml: DEFAULT_VOLUNTEER_RECEIVED_EMAIL_HTML,
+    isCuratedOnly: false,
+    variables: EMAIL_TEMPLATE_VARIABLES.volunteer_received,
+  },
+  {
+    key: "volunteer_approved",
+    name: "Volunteer Application Approved",
+    badge: "Volunteer • Approved",
+    subjectDefault: "You're In! Volunteer Crew for [[EventName]] ([[VolunteerRole]])",
+    description:
+      "Sent by organizers to approved volunteers with their assigned role and private WhatsApp group invite.",
+    n8nNode: "send-bulk-email",
+    triggerDescription: "Dispatched from the Volunteers tab after approval",
+    defaultHtml: DEFAULT_VOLUNTEER_APPROVED_EMAIL_HTML,
+    isCuratedOnly: false,
+    variables: EMAIL_TEMPLATE_VARIABLES.volunteer_approved,
+  },
+  {
+    key: "volunteer_rejected",
+    name: "Volunteer Application Not Selected",
+    badge: "Volunteer • Declined",
+    subjectDefault: "Update on Your Volunteer Application for [[EventName]]",
+    description: "Sent by organizers to volunteer applicants who were not selected for this event crew.",
+    n8nNode: "send-bulk-email",
+    triggerDescription: "Dispatched from the Volunteers tab",
+    defaultHtml: DEFAULT_VOLUNTEER_REJECTED_EMAIL_HTML,
+    isCuratedOnly: false,
+    variables: EMAIL_TEMPLATE_VARIABLES.volunteer_rejected,
+  },
 ];
 
 export const CUSTOM_DEFAULT_TEMPLATES_KEY = "gdg_custom_default_email_templates";
@@ -1428,6 +1660,12 @@ export function getFactoryDefaultTemplateByKey(key: EmailTemplateKey): string {
       return DEFAULT_CFP_REJECTED_EMAIL_HTML;
     case "cfp_waitlisted":
       return DEFAULT_CFP_WAITLISTED_EMAIL_HTML;
+    case "volunteer_received":
+      return DEFAULT_VOLUNTEER_RECEIVED_EMAIL_HTML;
+    case "volunteer_approved":
+      return DEFAULT_VOLUNTEER_APPROVED_EMAIL_HTML;
+    case "volunteer_rejected":
+      return DEFAULT_VOLUNTEER_REJECTED_EMAIL_HTML;
     default:
       return "";
   }
@@ -1492,6 +1730,10 @@ export interface TemplateSimulatedData {
   cfpTrack?: string;
   speakerConfirmationUrl?: string;
   myProposalsUrl?: string;
+  volunteerRole?: string;
+  whatsappGroupLink?: string;
+  replyContactEmail?: string;
+  editApplicationUrl?: string;
 }
 
 export const DEFAULT_INTEREST_CHECKLIST_ITEMS: string[] = [
@@ -1615,6 +1857,18 @@ export const DEFAULT_CHECKLIST_ITEMS_BY_TYPE: Record<EmailTemplateKey, string[]>
     "Stay connected for our upcoming meetups and future Calls for Speakers.",
   ],
   cfp_waitlisted: ["Your proposal is on our speaker waitlist; we will reach out immediately if a slot opens."],
+  volunteer_received: [
+    "Our organizing team will review your application and send an update by email.",
+    "You can update your application before the volunteer window closes.",
+  ],
+  volunteer_approved: [
+    "Join the Volunteer WhatsApp group using the button above to confirm your participation.",
+    "Reply directly to the email if you disagree with your assigned role or need to cancel.",
+  ],
+  volunteer_rejected: [
+    "Thank you for your interest in supporting Google Developer Group Jakarta.",
+    "We hope to welcome you at our upcoming meetups and future volunteer calls.",
+  ],
 };
 
 export function renderEventHighlightsHtml(params: {
@@ -2219,6 +2473,9 @@ export function getAllCleanDefaultTemplatesData(
     cfp_accepted: getCleanDefaultTemplateDataForType("cfp_accepted", event),
     cfp_rejected: getCleanDefaultTemplateDataForType("cfp_rejected", event),
     cfp_waitlisted: getCleanDefaultTemplateDataForType("cfp_waitlisted", event),
+    volunteer_received: getCleanDefaultTemplateDataForType("volunteer_received", event),
+    volunteer_approved: getCleanDefaultTemplateDataForType("volunteer_approved", event),
+    volunteer_rejected: getCleanDefaultTemplateDataForType("volunteer_rejected", event),
   };
 }
 
@@ -2349,6 +2606,9 @@ export function getAllDefaultTemplatesData(event: FirestoreEvent): Record<EmailT
     cfp_accepted: getDefaultTemplateDataForType("cfp_accepted", event),
     cfp_rejected: getDefaultTemplateDataForType("cfp_rejected", event),
     cfp_waitlisted: getDefaultTemplateDataForType("cfp_waitlisted", event),
+    volunteer_received: getDefaultTemplateDataForType("volunteer_received", event),
+    volunteer_approved: getDefaultTemplateDataForType("volunteer_approved", event),
+    volunteer_rejected: getDefaultTemplateDataForType("volunteer_rejected", event),
   };
 }
 
@@ -2621,6 +2881,7 @@ export function interpolateTemplateHtml(
   rendered = rendered.replaceAll("[[EventDate]]", data.eventDate || "");
   rendered = rendered.replaceAll("[[EventTime]]", sessionTime);
   rendered = rendered.replaceAll("[[EventVenue]]", venueLoc);
+  rendered = rendered.replaceAll("[[EventLocation]]", venueLoc);
   rendered = rendered.replaceAll("[[EventVenueUrl]]", venueLocUrl);
   rendered = rendered.replaceAll("[[EventUrl]]", event.eventCtaUrl);
   rendered = rendered.replaceAll("[[EventBannerUrl]]", event.headerEmailUrl);
@@ -2655,6 +2916,18 @@ export function interpolateTemplateHtml(
   rendered = rendered.replaceAll("{{ myProposalsUrl }}", myProposalsUrl);
   rendered = rendered.replaceAll("[[MyProposalsUrl]]", myProposalsUrl);
   rendered = rendered.replaceAll("[[TalkTitle]]", talkTitle);
+
+  // Volunteer variables (always use gdgjakarta.com for app routes)
+  const volunteerRole = data.volunteerRole || "Check-in Team";
+  const whatsappGroupLink = data.whatsappGroupLink || "https://chat.whatsapp.com/example-invite-link";
+  const replyContactEmail = data.replyContactEmail || "info@gdgjakarta.org";
+  const editApplicationUrl =
+    data.editApplicationUrl ||
+    (event.eventCtaUrl ? `${event.eventCtaUrl}/volunteer` : "https://gdgjakarta.com/dashboard/member/my-events");
+  rendered = rendered.replaceAll("[[VolunteerRole]]", volunteerRole);
+  rendered = rendered.replaceAll("[[WhatsAppGroupLink]]", whatsappGroupLink);
+  rendered = rendered.replaceAll("[[ReplyContactEmail]]", replyContactEmail);
+  rendered = rendered.replaceAll("[[EditApplicationUrl]]", editApplicationUrl);
 
   const certificateUrl = data.certificateUrl ?? "https://gdgjakarta.com/certificates/cert_sample";
   const certificateCode = data.certificateCode ?? "";
@@ -2882,6 +3155,10 @@ export function buildRenderedEmailForAttendee({
   cfpTrack?: string;
   speakerConfirmationUrl?: string;
   myProposalsUrl?: string;
+  volunteerRole?: string;
+  whatsappGroupLink?: string;
+  replyContactEmail?: string;
+  editApplicationUrl?: string;
 }): {
   firstName: string;
   lastName: string;

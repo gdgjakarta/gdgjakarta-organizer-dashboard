@@ -15,6 +15,7 @@ import {
   CreditCard,
   Eye,
   Handshake,
+  HeartHandshake,
   Info,
   Laptop,
   Mail,
@@ -122,6 +123,9 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       cfp_accepted: event.email_templates?.cfp_accepted ?? getDefaultTemplateByKey("cfp_accepted"),
       cfp_rejected: event.email_templates?.cfp_rejected ?? getDefaultTemplateByKey("cfp_rejected"),
       cfp_waitlisted: event.email_templates?.cfp_waitlisted ?? getDefaultTemplateByKey("cfp_waitlisted"),
+      volunteer_received: event.email_templates?.volunteer_received ?? getDefaultTemplateByKey("volunteer_received"),
+      volunteer_approved: event.email_templates?.volunteer_approved ?? getDefaultTemplateByKey("volunteer_approved"),
+      volunteer_rejected: event.email_templates?.volunteer_rejected ?? getDefaultTemplateByKey("volunteer_rejected"),
     };
   });
 
@@ -155,6 +159,9 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       cfp_accepted: event.email_templates?.cfp_accepted ?? getDefaultTemplateByKey("cfp_accepted"),
       cfp_rejected: event.email_templates?.cfp_rejected ?? getDefaultTemplateByKey("cfp_rejected"),
       cfp_waitlisted: event.email_templates?.cfp_waitlisted ?? getDefaultTemplateByKey("cfp_waitlisted"),
+      volunteer_received: event.email_templates?.volunteer_received ?? getDefaultTemplateByKey("volunteer_received"),
+      volunteer_approved: event.email_templates?.volunteer_approved ?? getDefaultTemplateByKey("volunteer_approved"),
+      volunteer_rejected: event.email_templates?.volunteer_rejected ?? getDefaultTemplateByKey("volunteer_rejected"),
     };
   });
 
@@ -282,6 +289,12 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
               cfp_accepted: docData.email_templates.cfp_accepted ?? getDefaultTemplateByKey("cfp_accepted"),
               cfp_rejected: docData.email_templates.cfp_rejected ?? getDefaultTemplateByKey("cfp_rejected"),
               cfp_waitlisted: docData.email_templates.cfp_waitlisted ?? getDefaultTemplateByKey("cfp_waitlisted"),
+              volunteer_received:
+                docData.email_templates.volunteer_received ?? getDefaultTemplateByKey("volunteer_received"),
+              volunteer_approved:
+                docData.email_templates.volunteer_approved ?? getDefaultTemplateByKey("volunteer_approved"),
+              volunteer_rejected:
+                docData.email_templates.volunteer_rejected ?? getDefaultTemplateByKey("volunteer_rejected"),
             };
             setTemplates(loaded);
             setSavedTemplates(loaded);
@@ -326,7 +339,10 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       templates.cfp_received !== savedTemplates.cfp_received ||
       templates.cfp_accepted !== savedTemplates.cfp_accepted ||
       templates.cfp_rejected !== savedTemplates.cfp_rejected ||
-      templates.cfp_waitlisted !== savedTemplates.cfp_waitlisted;
+      templates.cfp_waitlisted !== savedTemplates.cfp_waitlisted ||
+      templates.volunteer_received !== savedTemplates.volunteer_received ||
+      templates.volunteer_approved !== savedTemplates.volunteer_approved ||
+      templates.volunteer_rejected !== savedTemplates.volunteer_rejected;
 
     const dataChanged = JSON.stringify(templatesData) !== JSON.stringify(savedTemplatesData);
 
@@ -428,6 +444,9 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       cfp_accepted: getDefaultTemplateByKey("cfp_accepted"),
       cfp_rejected: getDefaultTemplateByKey("cfp_rejected"),
       cfp_waitlisted: getDefaultTemplateByKey("cfp_waitlisted"),
+      volunteer_received: getDefaultTemplateByKey("volunteer_received"),
+      volunteer_approved: getDefaultTemplateByKey("volunteer_approved"),
+      volunteer_rejected: getDefaultTemplateByKey("volunteer_rejected"),
     };
     setTemplates(allDefaults);
 
@@ -458,6 +477,9 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       cfp_accepted: getDefaultTemplateByKey("cfp_accepted"),
       cfp_rejected: getDefaultTemplateByKey("cfp_rejected"),
       cfp_waitlisted: getDefaultTemplateByKey("cfp_waitlisted"),
+      volunteer_received: getDefaultTemplateByKey("volunteer_received"),
+      volunteer_approved: getDefaultTemplateByKey("volunteer_approved"),
+      volunteer_rejected: getDefaultTemplateByKey("volunteer_rejected"),
     };
     const cleanData = getAllCleanDefaultTemplatesData(event);
     setTemplates(allDefaults);
@@ -485,6 +507,9 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
           cfp_accepted: allDefaults.cfp_accepted,
           cfp_rejected: allDefaults.cfp_rejected,
           cfp_waitlisted: allDefaults.cfp_waitlisted,
+          volunteer_received: allDefaults.volunteer_received,
+          volunteer_approved: allDefaults.volunteer_approved,
+          volunteer_rejected: allDefaults.volunteer_rejected,
           template_data: {
             headerEmailUrl: cleanData[activeKey].event.headerEmailUrl,
             eventName: cleanData[activeKey].event.eventName,
@@ -685,6 +710,9 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
           cfp_accepted: templates.cfp_accepted,
           cfp_rejected: templates.cfp_rejected,
           cfp_waitlisted: templates.cfp_waitlisted,
+          volunteer_received: templates.volunteer_received,
+          volunteer_approved: templates.volunteer_approved,
+          volunteer_rejected: templates.volunteer_rejected,
           // Legacy template_data fallback for existing listeners
           template_data: {
             headerEmailUrl: templatesData[activeKey].event.headerEmailUrl,
@@ -1066,6 +1094,13 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
                           <Handshake className="size-3.5 text-emerald-500 shrink-0" />
                         )}
                         {cfg.key === "speaker_thank_you" && <Award className="size-3.5 shrink-0 text-amber-500" />}
+                        {cfg.key === "volunteer_received" && (
+                          <HeartHandshake className="size-3.5 shrink-0 text-blue-500" />
+                        )}
+                        {cfg.key === "volunteer_approved" && (
+                          <CheckCircle2 className="size-3.5 shrink-0 text-emerald-500" />
+                        )}
+                        {cfg.key === "volunteer_rejected" && <XCircle className="size-3.5 shrink-0 text-red-500" />}
                         <span className="truncate">{cfg.name}</span>
                         {!isCurrentActiveInFlow && (
                           <Badge variant="outline" className="ml-1 px-1 py-0 text-[9px] opacity-70">

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import type { BevyEvent } from "@/lib/bevy/types";
 import { checkEventRegistrationAction } from "@/lib/firestore/actions";
 import type { FirestoreEvent, FirestoreRegistration } from "@/lib/firestore/types";
+import { sanitizePublicVolunteerConfig } from "@/lib/volunteers/validation";
 import type { PublicSpeakerEcosystemItem } from "@/server/speaker-confirmation-actions";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
@@ -16,6 +17,7 @@ import { PublicEventHero } from "./public-event-hero";
 import { PublicEventInfoCards } from "./public-event-info-cards";
 import { PublicEventRsvpCard } from "./public-event-rsvp-card";
 import { PublicEventTabs } from "./public-event-tabs";
+import { PublicEventVolunteerCard } from "./public-event-volunteer-card";
 
 interface PublicEventDetailViewProps {
   event: BevyEvent;
@@ -57,8 +59,19 @@ export function PublicEventDetailView({
         const { getFirestoreEventById } = await import("@/lib/firestore/client");
         const docData = await getFirestoreEventById(String(event.id));
         if (docData) {
-          const { vouchers: _stripped, registration_late_invite_token_hash: _inviteHash, ...safeDoc } = docData;
-          setFirestoreEvent(safeDoc as FirestoreEvent);
+          const {
+            vouchers: _stripped,
+            registration_late_invite_token_hash: _inviteHash,
+            volunteer_config: rawVolunteerConfig,
+            ...safeDoc
+          } = docData;
+          const sanitizedVolunteerConfig = rawVolunteerConfig
+            ? sanitizePublicVolunteerConfig(rawVolunteerConfig)
+            : undefined;
+          setFirestoreEvent({
+            ...safeDoc,
+            ...(sanitizedVolunteerConfig ? { volunteer_config: sanitizedVolunteerConfig } : {}),
+          } as FirestoreEvent);
         }
       } catch (err) {
         console.warn("[PublicEventDetailView] Failed to load Firestore event:", err);
@@ -143,6 +156,10 @@ export function PublicEventDetailView({
             )}
 
             <PublicEventInfoCards event={event} firestoreEvent={firestoreEvent} />
+
+            {firestoreEvent?.volunteer_config?.enabled && (
+              <PublicEventVolunteerCard eventId={String(event.id)} volunteerConfig={firestoreEvent.volunteer_config} />
+            )}
 
             <div id="public-event-tabs-container">
               <PublicEventTabs

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { CalendarCheck, Filter, Mic, Search, Sparkles, X } from "lucide-react";
+import { CalendarCheck, Filter, HandHeart, Mic, Search, Sparkles, X } from "lucide-react";
 
 import { EventCardItem } from "@/components/events/event-card-item";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
 import { MyProposalsList } from "./my-proposals-list";
+import { MyVolunteerApplicationsList } from "./my-volunteer-applications-list";
 
 interface MyEventsListProps {
   allEvents: FirestoreEvent[];
@@ -48,14 +49,18 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
   const [, setIsResolvingEvents] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [activeSection, setActiveSection] = useState<"registrations" | "proposals">("registrations");
+  const [activeSection, setActiveSection] = useState<"registrations" | "proposals" | "volunteers">("registrations");
 
   useEffect(() => {
     const syncHash = () => {
-      if (typeof window !== "undefined" && window.location.hash === "#proposals") {
-        setActiveSection("proposals");
-      } else {
-        setActiveSection("registrations");
+      if (typeof window !== "undefined") {
+        if (window.location.hash === "#proposals") {
+          setActiveSection("proposals");
+        } else if (window.location.hash === "#volunteers") {
+          setActiveSection("volunteers");
+        } else {
+          setActiveSection("registrations");
+        }
       }
     };
     syncHash();
@@ -64,10 +69,15 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
   }, []);
 
   const handleSectionChange = (next: string) => {
-    const val = next === "proposals" ? "proposals" : "registrations";
+    const val = next === "proposals" ? "proposals" : next === "volunteers" ? "volunteers" : "registrations";
     setActiveSection(val);
     if (typeof window !== "undefined") {
-      const nextUrl = val === "proposals" ? `${window.location.pathname}#proposals` : window.location.pathname;
+      const nextUrl =
+        val === "proposals"
+          ? `${window.location.pathname}#proposals`
+          : val === "volunteers"
+            ? `${window.location.pathname}#volunteers`
+            : window.location.pathname;
       window.history.replaceState(null, "", nextUrl);
     }
   };
@@ -388,9 +398,9 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
         </div>
       </div>
 
-      {/* ── Top-level Section Tabs (Registered Events | My Proposals) ── */}
+      {/* ── Top-level Section Tabs (Registered Events | My Proposals | Volunteer Applications) ── */}
       <Tabs value={activeSection} onValueChange={handleSectionChange} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:w-[380px]">
+        <TabsList className="grid w-full grid-cols-3 sm:w-[560px]">
           <TabsTrigger value="registrations" className="gap-1.5 text-xs sm:text-sm">
             <CalendarCheck className="size-3.5" />
             Registered Events
@@ -398,6 +408,10 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
           <TabsTrigger value="proposals" className="gap-1.5 text-xs sm:text-sm">
             <Mic className="size-3.5" />
             My Proposals
+          </TabsTrigger>
+          <TabsTrigger value="volunteers" className="gap-1.5 text-xs sm:text-sm">
+            <HandHeart className="size-3.5" />
+            Volunteer Applications
           </TabsTrigger>
         </TabsList>
 
@@ -574,6 +588,10 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
 
         <TabsContent value="proposals" className="space-y-4">
           <MyProposalsList />
+        </TabsContent>
+
+        <TabsContent value="volunteers" className="space-y-4">
+          <MyVolunteerApplicationsList />
         </TabsContent>
       </Tabs>
     </div>

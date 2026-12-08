@@ -886,6 +886,29 @@ service cloud.firestore {
     //   - create, update: `hasTeamAccess()` for own review only (`reviewer_uid == request.auth.uid`, score 1..5).
     //   - delete: `isStrictOrganizer()`.
     //
+    // Collection: event_volunteer_private
+    // Document ID: eventId
+    // Permissions:
+    //   - read, write: Strict executive organizers only (`isStrictOrganizer()`) — holds `whatsapp_group_link`, `role_whatsapp_links`, `reply_contact_email`, and plaintext `late_invite_token`.
+    //
+    // Collection: volunteer_applications
+    // Document ID: `${eventId}_${uid}`
+    // Permissions:
+    //   - get, list: `isStrictOrganizer()` or authenticated owner (`applicant_uid == request.auth.uid`). Core Team cannot list or read other applicants.
+    //   - create: Authenticated owner (`status == 'submitted'`, `notification_status == 'unsent'`, no pre-set role/decision/notification fields) or `isStrictOrganizer()`.
+    //   - update: `isStrictOrganizer()`, or owner editing applicant fields / withdrawing (`status == 'withdrawn'`) while `status in ['submitted', 'shortlisted']` without privilege escalation.
+    //   - delete: `isStrictOrganizer()`.
+    //
+    // Collection: volunteer_curation
+    // Document ID: applicationId (1:1 with volunteer_applications)
+    // Permissions:
+    //   - read, write: `isStrictOrganizer()` — holds organizer notes, AI summary/score, and decision metadata.
+    //
+    // Collection: event_volunteer_ai_shortlists
+    // Document ID: eventId
+    // Permissions:
+    //   - read, write: `isStrictOrganizer()`.
+    //
     // ===============================================================
 
     // ===============================================================
@@ -1394,7 +1417,7 @@ service cloud.firestore {
           'referral_discount_percentage', 'referral_discount_type', 'referral_discount_amount', 'referral_enabled',
           'refund_enabled', 'refund_cutoff_days_before', 'refund_cutoff_date', 'refund_policy_notes',
           'highlight_video_url', 'highlight_video_title', 'photo_album_url', 'photo_album_title', 'recap_description',
-          'email_templates', 'printer_config', 'cfp_config',
+          'email_templates', 'printer_config', 'cfp_config', 'volunteer_config',
           'synced_from_bevy_at', 'created_at', 'updated_at'
         ]) &&
         data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
@@ -1467,6 +1490,7 @@ service cloud.firestore {
         (!('email_templates' in data) || data.email_templates == null || (data.email_templates is map && data.email_templates.size() <= 20)) &&
         (!('printer_config' in data) || data.printer_config == null || (data.printer_config is map && data.printer_config.size() <= 20)) &&
         (!('cfp_config' in data) || data.cfp_config == null || (data.cfp_config is map && data.cfp_config.size() <= 40 && !('late_invite_token' in data.cfp_config))) &&
+        (!('volunteer_config' in data) || data.volunteer_config == null || (data.volunteer_config is map && data.volunteer_config.size() <= 40 && !('late_invite_token' in data.volunteer_config) && !('whatsapp_group_link' in data.volunteer_config) && !('role_whatsapp_links' in data.volunteer_config))) &&
         (!('synced_from_bevy_at' in data) || data.synced_from_bevy_at == null || (data.synced_from_bevy_at is string && data.synced_from_bevy_at.size() <= 50)) &&
         (!('created_at' in data) || data.created_at == null || (data.created_at is string && data.created_at.size() <= 50));
     }
@@ -2146,6 +2170,87 @@ service cloud.firestore {
         data.updated_at is string && data.updated_at.size() <= 50 &&
         (!('reviewer_email' in data) || data.reviewer_email == null || isValidEmail(data.reviewer_email)) &&
         (!('comment' in data) || data.comment == null || (data.comment is string && data.comment.size() <= 5000));
+    }
+
+    // Validates volunteer_applications document structure and bounds.
+    function isValidVolunteerApplication(data) {
+      return data != null &&
+        hasRequiredFields(data, [
+          'id', 'event_id', 'applicant_uid', 'applicant_name', 'applicant_email',
+          'status', 'notification_status', 'created_at', 'updated_at'
+        ]) &&
+        hasOnlyAllowedFields(data, [
+          'id', 'event_id', 'event_title', 'applicant_uid', 'applicant_name', 'applicant_email',
+          'applicant_avatar_url', 'applicant_role_badge', 'whatsapp_number', 'phone',
+          'gender', 'domicile', 'institution', 'linkedin_url', 'other_social_media',
+          'github_url', 'portfolio_url', 'primary_role_id', 'primary_role_name',
+          'secondary_role_id', 'secondary_role_name', 'preferred_role_ids', 'preferred_roles',
+          'interest_reason', 'relevant_experience', 'why_choose_you',
+          'motivation', 'experience', 'availability', 'skills',
+          'portfolio_or_stories', 'questions_or_comments', 'custom_answers',
+          'tshirt_size', 'dietary_notes', 'notes_for_organizers',
+          'confirmation_jobdesc', 'confirmation_updates',
+          'used_late_invite', 'late_invite_used', 'content_hash',
+          'status', 'notification_status', 'notified_at', 'notified_status_snapshot',
+          'notification_sent_at', 'notification_error',
+          'assigned_role_id', 'assigned_role_name',
+          'decision_at', 'decision_by_id', 'decision_by_name',
+          'created_at', 'updated_at'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 300 &&
+        data.event_id is string && data.event_id.size() > 0 && data.event_id.size() <= 128 &&
+        data.applicant_uid is string && data.applicant_uid.size() > 0 && data.applicant_uid.size() <= 128 &&
+        data.applicant_name is string && data.applicant_name.size() > 0 && data.applicant_name.size() <= 150 &&
+        isValidEmail(data.applicant_email) &&
+        data.status in ['submitted', 'shortlisted', 'approved', 'accepted', 'waitlisted', 'rejected', 'cancelled', 'withdrawn'] &&
+        data.notification_status in ['unsent', 'sent', 'failed', 'skipped'] &&
+        data.created_at is string && data.created_at.size() <= 50 &&
+        data.updated_at is string && data.updated_at.size() <= 50 &&
+        (!('event_title' in data) || data.event_title == null || (data.event_title is string && data.event_title.size() <= 300)) &&
+        (!('applicant_avatar_url' in data) || data.applicant_avatar_url == null || (data.applicant_avatar_url is string && data.applicant_avatar_url.size() <= 3000)) &&
+        (!('applicant_role_badge' in data) || data.applicant_role_badge == null || data.applicant_role_badge in ['organizer', 'core_team', 'member']) &&
+        (!('whatsapp_number' in data) || data.whatsapp_number == null || (data.whatsapp_number is string && data.whatsapp_number.size() <= 50)) &&
+        (!('phone' in data) || data.phone == null || (data.phone is string && data.phone.size() <= 50)) &&
+        (!('gender' in data) || data.gender == null || (data.gender is string && data.gender.size() <= 50)) &&
+        (!('domicile' in data) || data.domicile == null || (data.domicile is string && data.domicile.size() <= 200)) &&
+        (!('institution' in data) || data.institution == null || (data.institution is string && data.institution.size() <= 200)) &&
+        (!('other_social_media' in data) || data.other_social_media == null || (data.other_social_media is string && data.other_social_media.size() <= 2000)) &&
+        (!('primary_role_id' in data) || data.primary_role_id == null || (data.primary_role_id is string && data.primary_role_id.size() <= 128)) &&
+        (!('primary_role_name' in data) || data.primary_role_name == null || (data.primary_role_name is string && data.primary_role_name.size() <= 150)) &&
+        (!('secondary_role_id' in data) || data.secondary_role_id == null || (data.secondary_role_id is string && data.secondary_role_id.size() <= 128)) &&
+        (!('secondary_role_name' in data) || data.secondary_role_name == null || (data.secondary_role_name is string && data.secondary_role_name.size() <= 150)) &&
+        (!('preferred_role_ids' in data) || data.preferred_role_ids == null || (data.preferred_role_ids is list && data.preferred_role_ids.size() <= 20)) &&
+        (!('preferred_roles' in data) || data.preferred_roles == null || (data.preferred_roles is list && data.preferred_roles.size() <= 20)) &&
+        (!('interest_reason' in data) || data.interest_reason == null || (data.interest_reason is string && data.interest_reason.size() <= 5000)) &&
+        (!('relevant_experience' in data) || data.relevant_experience == null || (data.relevant_experience is string && data.relevant_experience.size() <= 5000)) &&
+        (!('why_choose_you' in data) || data.why_choose_you == null || (data.why_choose_you is string && data.why_choose_you.size() <= 5000)) &&
+        (!('motivation' in data) || data.motivation == null || (data.motivation is string && data.motivation.size() <= 5000)) &&
+        (!('experience' in data) || data.experience == null || (data.experience is string && data.experience.size() <= 5000)) &&
+        (!('availability' in data) || data.availability == null || (data.availability is string && data.availability.size() <= 1000) || (data.availability is list && data.availability.size() <= 20) || (data.availability is map && data.availability.size() <= 20)) &&
+        (!('skills' in data) || data.skills == null || (data.skills is list && data.skills.size() <= 30) || (data.skills is string && data.skills.size() <= 1000)) &&
+        (!('portfolio_or_stories' in data) || data.portfolio_or_stories == null || (data.portfolio_or_stories is string && data.portfolio_or_stories.size() <= 2000)) &&
+        (!('questions_or_comments' in data) || data.questions_or_comments == null || (data.questions_or_comments is string && data.questions_or_comments.size() <= 2000)) &&
+        (!('custom_answers' in data) || data.custom_answers == null || (data.custom_answers is map && data.custom_answers.size() <= 50)) &&
+        (!('portfolio_url' in data) || data.portfolio_url == null || (data.portfolio_url is string && data.portfolio_url.size() <= 2000)) &&
+        (!('linkedin_url' in data) || data.linkedin_url == null || (data.linkedin_url is string && data.linkedin_url.size() <= 2000)) &&
+        (!('github_url' in data) || data.github_url == null || (data.github_url is string && data.github_url.size() <= 2000)) &&
+        (!('tshirt_size' in data) || data.tshirt_size == null || (data.tshirt_size is string && data.tshirt_size.size() <= 20)) &&
+        (!('dietary_notes' in data) || data.dietary_notes == null || (data.dietary_notes is string && data.dietary_notes.size() <= 500)) &&
+        (!('notes_for_organizers' in data) || data.notes_for_organizers == null || (data.notes_for_organizers is string && data.notes_for_organizers.size() <= 2000)) &&
+        (!('confirmation_jobdesc' in data) || data.confirmation_jobdesc == null || data.confirmation_jobdesc is bool) &&
+        (!('confirmation_updates' in data) || data.confirmation_updates == null || data.confirmation_updates is bool) &&
+        (!('used_late_invite' in data) || data.used_late_invite == null || data.used_late_invite is bool) &&
+        (!('late_invite_used' in data) || data.late_invite_used == null || data.late_invite_used is bool) &&
+        (!('content_hash' in data) || data.content_hash == null || (data.content_hash is string && data.content_hash.size() <= 128)) &&
+        (!('notified_at' in data) || data.notified_at == null || (data.notified_at is string && data.notified_at.size() <= 50)) &&
+        (!('notified_status_snapshot' in data) || data.notified_status_snapshot == null || data.notified_status_snapshot in ['submitted', 'shortlisted', 'approved', 'accepted', 'waitlisted', 'rejected', 'cancelled', 'withdrawn']) &&
+        (!('notification_sent_at' in data) || data.notification_sent_at == null || (data.notification_sent_at is string && data.notification_sent_at.size() <= 50)) &&
+        (!('notification_error' in data) || data.notification_error == null || (data.notification_error is string && data.notification_error.size() <= 1000)) &&
+        (!('assigned_role_id' in data) || data.assigned_role_id == null || (data.assigned_role_id is string && data.assigned_role_id.size() <= 128)) &&
+        (!('assigned_role_name' in data) || data.assigned_role_name == null || (data.assigned_role_name is string && data.assigned_role_name.size() <= 150)) &&
+        (!('decision_at' in data) || data.decision_at == null || (data.decision_at is string && data.decision_at.size() <= 50)) &&
+        (!('decision_by_id' in data) || data.decision_by_id == null || (data.decision_by_id is string && data.decision_by_id.size() <= 128)) &&
+        (!('decision_by_name' in data) || data.decision_by_name == null || (data.decision_by_name is string && data.decision_by_name.size() <= 150));
     }
 
     // ===============================================================
@@ -3166,6 +3271,84 @@ service cloud.firestore {
         request.resource.data.created_at == resource.data.created_at;
 
       allow delete: if isStrictOrganizer();
+    }
+
+    // -------------------------------------------------------------
+    // Event Volunteer Private Config (Strict Organizer-Only Secrets & Links)
+    // -------------------------------------------------------------
+    match /event_volunteer_private/{eventId} {
+      allow read, write: if isStrictOrganizer();
+    }
+
+    // -------------------------------------------------------------
+    // Volunteer Applications Collection (Applicant Submissions & Status)
+    // -------------------------------------------------------------
+    match /volunteer_applications/{applicationId} {
+      allow get: if isStrictOrganizer() ||
+        (isAuthenticated() && (resource == null || resource.data.applicant_uid == request.auth.uid));
+
+      allow list: if isStrictOrganizer() ||
+        (isAuthenticated() && resource.data.applicant_uid == request.auth.uid);
+
+      allow create: if isAuthenticated() &&
+        isValidVolunteerApplication(request.resource.data) &&
+        request.resource.data.id == applicationId &&
+        (
+          isStrictOrganizer() ||
+          (
+            request.resource.data.applicant_uid == request.auth.uid &&
+            applicationId == request.resource.data.event_id + '_' + request.auth.uid &&
+            request.resource.data.status == 'submitted' &&
+            request.resource.data.notification_status == 'unsent' &&
+            (!('assigned_role_id' in request.resource.data) || request.resource.data.assigned_role_id == null) &&
+            (!('assigned_role_name' in request.resource.data) || request.resource.data.assigned_role_name == null) &&
+            (!('notified_at' in request.resource.data) || request.resource.data.notified_at == null) &&
+            (!('notified_status_snapshot' in request.resource.data) || request.resource.data.notified_status_snapshot == null) &&
+            (!('notification_sent_at' in request.resource.data) || request.resource.data.notification_sent_at == null) &&
+            (!('notification_error' in request.resource.data) || request.resource.data.notification_error == null) &&
+            (!('decision_at' in request.resource.data) || request.resource.data.decision_at == null) &&
+            (!('decision_by_id' in request.resource.data) || request.resource.data.decision_by_id == null) &&
+            (!('decision_by_name' in request.resource.data) || request.resource.data.decision_by_name == null)
+          )
+        );
+
+      allow update: if isValidVolunteerApplication(request.resource.data) &&
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.event_id == resource.data.event_id &&
+        request.resource.data.applicant_uid == resource.data.applicant_uid &&
+        request.resource.data.created_at == resource.data.created_at &&
+        (
+          isStrictOrganizer() ||
+          (
+            isAuthenticated() &&
+            resource.data.applicant_uid == request.auth.uid &&
+            resource.data.status in ['submitted', 'shortlisted'] &&
+            (request.resource.data.status == resource.data.status || request.resource.data.status == 'withdrawn') &&
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+              'assigned_role_id', 'assigned_role_name',
+              'notification_status', 'notified_at', 'notified_status_snapshot',
+              'notification_sent_at', 'notification_error',
+              'decision_at', 'decision_by_id', 'decision_by_name',
+              'used_late_invite', 'late_invite_used'
+            ])
+          )
+        );
+
+      allow delete: if isStrictOrganizer();
+    }
+
+    // -------------------------------------------------------------
+    // Volunteer Curation Collection (Strict Organizer-Only Notes & AI Scores)
+    // -------------------------------------------------------------
+    match /volunteer_curation/{applicationId} {
+      allow read, write: if isStrictOrganizer();
+    }
+
+    // -------------------------------------------------------------
+    // Event Volunteer AI Shortlists (Strict Organizer-Only)
+    // -------------------------------------------------------------
+    match /event_volunteer_ai_shortlists/{eventId} {
+      allow read, write: if isStrictOrganizer();
     }
   }
 }

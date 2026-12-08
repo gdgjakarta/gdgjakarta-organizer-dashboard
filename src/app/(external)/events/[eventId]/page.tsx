@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 
 import { getPublicEventById } from "@/lib/bevy/client";
 import { registrationInviteScope, verifyInviteTokenHash } from "@/lib/cfp/token-crypto";
+import { sanitizePublicVolunteerConfig } from "@/lib/volunteers/validation";
 import { getFirestoreEventByIdServer } from "@/server/firestore-admin";
 import { getEventSpeakerEcosystemPublicAction } from "@/server/speaker-confirmation-actions";
 
@@ -100,13 +101,14 @@ export default async function PublicEventDetailPage({ params, searchParams }: Pu
     firestoreEvent?.registration_late_invite_token_hash,
   );
 
-  // Strip private vouchers, invite hash and speaker secret tokens before serializing into public client props
+  // Strip private vouchers, invite hash, volunteer invite hash, and speaker secret tokens before serializing into public client props
   let safeFirestoreEvent = firestoreEvent;
   if (safeFirestoreEvent) {
     const {
       vouchers: _stripped,
       registration_late_invite_token_hash: _inviteHash,
       speaker_config: rawSpeakerConfig,
+      volunteer_config: rawVolunteerConfig,
       ...rest
     } = safeFirestoreEvent;
     // Strip speaker_config.share_token so secret tokens are never exposed in public HTML props
@@ -116,10 +118,12 @@ export default async function PublicEventDetailPage({ params, searchParams }: Pu
           share_token: "",
         }
       : undefined;
+    const sanitizedVolunteerConfig = rawVolunteerConfig ? sanitizePublicVolunteerConfig(rawVolunteerConfig) : undefined;
 
     safeFirestoreEvent = {
       ...rest,
       ...(sanitizedSpeakerConfig ? { speaker_config: sanitizedSpeakerConfig } : {}),
+      ...(sanitizedVolunteerConfig ? { volunteer_config: sanitizedVolunteerConfig } : {}),
     } as typeof firestoreEvent;
   }
 

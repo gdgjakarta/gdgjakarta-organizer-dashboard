@@ -9,6 +9,7 @@ import {
   ClipboardList,
   CreditCard,
   FileSpreadsheet,
+  HeartHandshake,
   Layers,
   Mail,
   Megaphone,
@@ -62,6 +63,7 @@ import { SpeakersTab } from "./speakers-tab";
 import { SponsorsTab } from "./sponsors-tab";
 import { StreamAccessTab } from "./stream-access-tab";
 import { TicketsTab } from "./tickets-tab";
+import { VolunteersTab } from "./volunteers/volunteers-tab";
 import { VouchersTab } from "./vouchers-tab";
 
 const TAB_TO_HASH: Record<string, string> = {
@@ -72,6 +74,7 @@ const TAB_TO_HASH: Record<string, string> = {
   form: "custom-form",
   tickets: "tickets",
   cfp: "cfp",
+  volunteers: "volunteers",
   speakers: "speakers",
   sponsors: "sponsors",
   merch: "merchandise",
@@ -353,6 +356,7 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
       allowed.add("cfp");
     }
     if (isOrganizer) {
+      allowed.add("volunteers");
       allowed.add("form");
       allowed.add("tickets");
       allowed.add("speakers");
@@ -482,6 +486,15 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
 
           {isOrganizer && (
             <>
+              <TabsTrigger
+                id="tab-trigger-volunteers"
+                data-value="volunteers"
+                value="volunteers"
+                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
+              >
+                <HeartHandshake className="size-4" />
+                Volunteers
+              </TabsTrigger>
               <TabsTrigger
                 id="tab-trigger-form"
                 data-value="form"
@@ -758,6 +771,10 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
 
       {isOrganizer && (
         <>
+          <TabsContent value="volunteers" className="space-y-4">
+            <VolunteersTab eventId={eventId} event={activeEvent} />
+          </TabsContent>
+
           <TabsContent value="emails" className="space-y-4">
             <EmailTemplatesTab event={activeEvent} />
           </TabsContent>
