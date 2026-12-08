@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
+  Award,
   CheckCircle2,
   ClipboardList,
   Copy,
@@ -31,6 +32,7 @@ import type {
 } from "@/lib/volunteers/types";
 import { getOrganizerVolunteerConfigAction, listEventVolunteerApplicationsAction } from "@/server/volunteer-actions";
 
+import { VolunteerAppreciationPanel } from "./volunteer-appreciation-panel";
 import { VolunteerConfigPanel } from "./volunteer-config-panel";
 import { VolunteerCurationPanel } from "./volunteer-curation-panel";
 
@@ -72,7 +74,7 @@ function VolunteersLoadingSkeleton() {
 }
 
 export function VolunteersTab({ eventId, event }: VolunteersTabProps) {
-  const [activeSubTab, setActiveSubTab] = useState<"curation" | "config">("curation");
+  const [activeSubTab, setActiveSubTab] = useState<"curation" | "config" | "appreciation">("curation");
   const [applications, setApplications] = useState<VolunteerJoinedApplication[]>([]);
   const [roleStats, setRoleStats] = useState<VolunteerRoleQuotaStat[]>([]);
   const [shortlist, setShortlist] = useState<VolunteerCohortShortlist | null>(null);
@@ -293,16 +295,25 @@ export function VolunteersTab({ eventId, event }: VolunteersTabProps) {
 
           <Tabs
             value={activeSubTab}
-            onValueChange={(v) => setActiveSubTab(v as "curation" | "config")}
+            onValueChange={(v) => setActiveSubTab(v as "curation" | "config" | "appreciation")}
             className="space-y-4"
           >
-            <TabsList>
+            <TabsList className="flex-wrap">
               <TabsTrigger value="curation" className="gap-1.5 text-xs sm:text-sm">
                 <Users className="size-3.5" />
                 Curation
                 {kpis.total > 0 && (
                   <Badge variant="secondary" className="ml-0.5 h-4 px-1.5 text-[10px]">
                     {kpis.total}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="appreciation" className="gap-1.5 text-xs sm:text-sm">
+                <Award className="size-3.5" />
+                Appreciation &amp; Certificates
+                {kpis.approved > 0 && (
+                  <Badge variant="secondary" className="ml-0.5 h-4 px-1.5 text-[10px]">
+                    {kpis.approved}
                   </Badge>
                 )}
               </TabsTrigger>
@@ -325,6 +336,10 @@ export function VolunteersTab({ eventId, event }: VolunteersTabProps) {
                 onReload={() => void loadData(true)}
                 onOpenConfig={() => setActiveSubTab("config")}
               />
+            </TabsContent>
+
+            <TabsContent value="appreciation" className="space-y-4">
+              <VolunteerAppreciationPanel event={event} roles={publicConfig.roles} applications={applications} />
             </TabsContent>
 
             <TabsContent value="config" className="space-y-4">

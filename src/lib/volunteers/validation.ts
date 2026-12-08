@@ -7,6 +7,8 @@ import type {
   VolunteerApplicationStatus,
   VolunteerRoleOption,
   VolunteerRoleQuotaStat,
+  VolunteerSocialLink,
+  VolunteerSocialPlatform,
   VolunteerWindowState,
 } from "./types";
 
@@ -21,6 +23,8 @@ export const volunteerRoleOptionSchema = z.object({
   quota: z.number().int().min(1).max(500).nullable().optional(),
 });
 
+const socialPlatformEnum = z.enum(["linkedin", "instagram", "x", "github", "website", "other"]);
+
 export const volunteerPublicConfigSchema = z.object({
   enabled: z.boolean().default(false),
   status: z.enum(["draft", "open", "closed"]).default("draft"),
@@ -33,6 +37,12 @@ export const volunteerPublicConfigSchema = z.object({
   perks_markdown: z.string().max(5000).optional().default(""),
   roles: z.array(volunteerRoleOptionSchema).min(1, "At least one volunteer role is required").max(30),
   custom_questions: z.array(z.any()).max(40).default([]),
+  portfolio_required_role_ids: z.array(z.string().trim().min(1).max(64)).max(30).optional().default([]),
+  required_social_platforms: z.array(socialPlatformEnum).max(6).optional().default([]),
+  role_required_social_platforms: z
+    .record(z.string().trim().min(1).max(64), z.array(socialPlatformEnum).max(6))
+    .optional()
+    .default({}),
 });
 
 export type VolunteerPublicConfigInput = z.input<typeof volunteerPublicConfigSchema>;
@@ -86,7 +96,7 @@ export const volunteerApplicationSchema = z.object({
   domicile: z.string().trim().min(2, "Domicile / city is required").max(120),
   institution: z.string().trim().min(2, "Institution / company / university is required").max(180),
   linkedin_url: optionalHttpUrlSchema,
-  other_social_media: z.string().trim().max(300).nullable().optional(),
+  other_social_media: z.string().trim().max(2000).nullable().optional(),
   primary_role_id: z.string().trim().min(1, "Primary volunteer role is required").max(64),
   secondary_role_id: z.string().trim().max(64).nullable().optional(),
   interest_reason: z.string().trim().min(20, "Please share at least 20 characters on why you are interested").max(4000),
@@ -112,6 +122,9 @@ export const volunteerApplicationSchema = z.object({
   confirmation_updates: z
     .boolean()
     .refine((val) => val === true, { message: "You must agree to receive event volunteer updates." }),
+  confirmation_unpaid: z.boolean().refine((val) => val === true, {
+    message: "You must acknowledge that this volunteer role is voluntary (unpaid).",
+  }),
 });
 
 export type VolunteerApplicationInput = z.input<typeof volunteerApplicationSchema>;
@@ -339,6 +352,42 @@ export function computeRoleQuotaStats(
 }
 
 /**
+ * Evaluates whether a volunteer question is required given the applicant's selected role IDs.
+ */
+export function isVolunteerQuestionRequiredForRoles(
+  question: { required?: boolean; required_for_role_ids?: string[] },
+  selectedRoleIds: Array<string | null | undefined>,
+): { required: boolean; matchedRoleIds: string[] } {
+  const cleanSelected = new Set(selectedRoleIds.map((id) => (typeof id === "string" ? id.trim() : "")).filter(Boolean));
+  const roleSpecificIds = Array.isArray(question.required_for_role_ids)
+    ? question.required_for_role_ids.filter((id) => cleanSelected.has(id))
+    : [];
+  return {
+    required: Boolean(question.required) || roleSpecificIds.length > 0,
+    matchedRoleIds: roleSpecificIds,
+  };
+}
+
+/**
+ * Evaluates whether the built-in Portfolio / past creation field is required for the selected roles.
+ */
+export function isPortfolioRequiredForRoles(
+  config: Pick<EventVolunteerConfig, "portfolio_required_role_ids"> | null | undefined,
+  selectedRoleIds: Array<string | null | undefined>,
+): { required: boolean; matchedRoleIds: string[] } {
+  const roleIds = config?.portfolio_required_role_ids;
+  if (!Array.isArray(roleIds) || roleIds.length === 0) {
+    return { required: false, matchedRoleIds: [] };
+  }
+  const cleanSelected = new Set(selectedRoleIds.map((id) => (typeof id === "string" ? id.trim() : "")).filter(Boolean));
+  const matchedRoleIds = roleIds.filter((id) => cleanSelected.has(id));
+  return {
+    required: matchedRoleIds.length > 0,
+    matchedRoleIds,
+  };
+}
+
+/**
  * Strips private/secret fields from an `EventVolunteerConfig` before returning it to public callers.
  */
 export function sanitizePublicVolunteerConfig(
@@ -350,4 +399,181 @@ export function sanitizePublicVolunteerConfig(
   delete record.whatsapp_group_link;
   delete record.role_whatsapp_links;
   return record as Omit<EventVolunteerConfig, "late_invite_token_hash">;
+}
+
+// ---------------------------------------------------------------------------
+// Social Media Links Serialization & Parsing
+// ---------------------------------------------------------------------------
+
+const VALID_SOCIAL_PLATFORMS = new Set<VolunteerSocialPlatform>([
+  "linkedin",
+  "instagram",
+  "x",
+  "github",
+  "website",
+  "other",
+]);
+
+function detectSocialPlatform(rawValue: string): VolunteerSocialPlatform {
+  const lower = rawValue.toLowerCase();
+  if (lower.includes("linkedin.com")) return "linkedin";
+  if (lower.includes("instagram.com") || lower.includes("instagr.am")) return "instagram";
+  if (lower.includes("x.com") || lower.includes("twitter.com")) return "x";
+  if (lower.includes("github.com")) return "github";
+  if (/^https?:\/\//i.test(rawValue)) return "website";
+  return "other";
+}
+
+/**
+ * Parses stored `other_social_media` (JSON array or legacy plain text) into structured social links.
+ */
+export function parseVolunteerSocialLinks(raw?: string | null): VolunteerSocialLink[] {
+  const trimmed = raw?.trim();
+  if (!trimmed) return [];
+
+  if (trimmed.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(trimmed) as unknown;
+      if (Array.isArray(parsed)) {
+        const result: VolunteerSocialLink[] = [];
+        for (const item of parsed) {
+          if (!item || typeof item !== "object") continue;
+          const rec = item as Record<string, unknown>;
+          const url = typeof rec.url === "string" ? rec.url.trim() : "";
+          if (!url) continue;
+          const platform =
+            typeof rec.platform === "string" && VALID_SOCIAL_PLATFORMS.has(rec.platform as VolunteerSocialPlatform)
+              ? (rec.platform as VolunteerSocialPlatform)
+              : detectSocialPlatform(url);
+          const label = typeof rec.label === "string" ? rec.label.trim() : undefined;
+          result.push({
+            platform,
+            ...(label ? { label } : {}),
+            url,
+          });
+        }
+        return result.slice(0, 8);
+      }
+    } catch {
+      // Fallback to legacy string split
+    }
+  }
+
+  return trimmed
+    .split(/\s*·\s*|\n+|,\s*(?=https?:\/\/|@)/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .slice(0, 8)
+    .map((entry) => ({
+      platform: detectSocialPlatform(entry),
+      url: entry,
+    }));
+}
+
+/**
+ * Serializes structured social links into a compact JSON string (<= 2000 chars) for `other_social_media`.
+ */
+export function serializeVolunteerSocialLinks(links: VolunteerSocialLink[]): string | null {
+  const cleaned = links
+    .map((item) => ({
+      platform: VALID_SOCIAL_PLATFORMS.has(item.platform) ? item.platform : ("other" as VolunteerSocialPlatform),
+      ...(item.platform === "other" && item.label?.trim() ? { label: item.label.trim().slice(0, 40) } : {}),
+      url: item.url.trim().slice(0, 300),
+    }))
+    .filter((item) => item.url.length > 0)
+    .slice(0, 8);
+
+  if (cleaned.length === 0) return null;
+
+  let json = JSON.stringify(cleaned);
+  while (json.length > 2000 && cleaned.length > 1) {
+    cleaned.pop();
+    json = JSON.stringify(cleaned);
+  }
+  return json.length <= 2000 ? json : null;
+}
+
+/**
+ * Normalizes a social URL or @handle into a safe clickable https:// URL.
+ */
+export function normalizeSocialHref(link: Pick<VolunteerSocialLink, "platform" | "url">): string {
+  const raw = link.url.trim();
+  if (!raw) return "#";
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const handle = raw.replace(/^@+/, "").trim();
+  if (link.platform === "linkedin") return `https://linkedin.com/in/${encodeURIComponent(handle)}`;
+  if (link.platform === "instagram") return `https://instagram.com/${encodeURIComponent(handle)}`;
+  if (link.platform === "x") return `https://x.com/${encodeURIComponent(handle)}`;
+  if (link.platform === "github") return `https://github.com/${encodeURIComponent(handle)}`;
+  if (raw.includes(".") && !raw.includes(" ")) return `https://${raw}`;
+  return `https://google.com/search?q=${encodeURIComponent(raw)}`;
+}
+
+export const SOCIAL_PLATFORM_LABELS: Record<VolunteerSocialPlatform, string> = {
+  linkedin: "LinkedIn",
+  instagram: "Instagram",
+  x: "X (Twitter)",
+  github: "GitHub",
+  website: "Personal Website",
+  other: "Other",
+};
+
+/**
+ * Resolves all required social platforms for the applicant's selected roles (combining global + per-role rules).
+ */
+export function getRequiredSocialPlatformsForRoles(
+  config: Pick<EventVolunteerConfig, "required_social_platforms" | "role_required_social_platforms"> | null | undefined,
+  selectedRoleIds: Array<string | null | undefined>,
+): { platforms: VolunteerSocialPlatform[]; reasons: Partial<Record<VolunteerSocialPlatform, string[]>> } {
+  const reasons: Partial<Record<VolunteerSocialPlatform, string[]>> = {};
+  const ordered: VolunteerSocialPlatform[] = [];
+
+  const addReason = (platform: VolunteerSocialPlatform, reason: string) => {
+    if (!reasons[platform]) {
+      reasons[platform] = [];
+      ordered.push(platform);
+    }
+    if (!reasons[platform].includes(reason)) {
+      reasons[platform].push(reason);
+    }
+  };
+
+  for (const p of config?.required_social_platforms ?? []) {
+    if (VALID_SOCIAL_PLATFORMS.has(p)) {
+      addReason(p, "all");
+    }
+  }
+
+  const cleanSelected = selectedRoleIds.map((id) => (typeof id === "string" ? id.trim() : "")).filter(Boolean);
+  for (const roleId of cleanSelected) {
+    const rolePlatforms = config?.role_required_social_platforms?.[roleId] ?? [];
+    for (const p of rolePlatforms) {
+      if (VALID_SOCIAL_PLATFORMS.has(p)) {
+        addReason(p, roleId);
+      }
+    }
+  }
+
+  return { platforms: ordered, reasons };
+}
+
+/**
+ * Returns required social platforms that do not yet have a non-empty URL/handle provided.
+ */
+export function findMissingRequiredSocialPlatforms(
+  requiredPlatforms: VolunteerSocialPlatform[],
+  linkedinUrl?: string | null,
+  otherSocialMedia?: string | null,
+): VolunteerSocialPlatform[] {
+  if (requiredPlatforms.length === 0) return [];
+  const present = new Set<VolunteerSocialPlatform>();
+  if (linkedinUrl?.trim()) {
+    present.add("linkedin");
+  }
+  for (const link of parseVolunteerSocialLinks(otherSocialMedia)) {
+    if (link.url.trim()) {
+      present.add(link.platform);
+    }
+  }
+  return requiredPlatforms.filter((p) => !present.has(p));
 }

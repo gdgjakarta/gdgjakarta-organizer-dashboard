@@ -126,6 +126,8 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       volunteer_received: event.email_templates?.volunteer_received ?? getDefaultTemplateByKey("volunteer_received"),
       volunteer_approved: event.email_templates?.volunteer_approved ?? getDefaultTemplateByKey("volunteer_approved"),
       volunteer_rejected: event.email_templates?.volunteer_rejected ?? getDefaultTemplateByKey("volunteer_rejected"),
+      volunteer_appreciation:
+        event.email_templates?.volunteer_appreciation ?? getDefaultTemplateByKey("volunteer_appreciation"),
     };
   });
 
@@ -162,6 +164,8 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       volunteer_received: event.email_templates?.volunteer_received ?? getDefaultTemplateByKey("volunteer_received"),
       volunteer_approved: event.email_templates?.volunteer_approved ?? getDefaultTemplateByKey("volunteer_approved"),
       volunteer_rejected: event.email_templates?.volunteer_rejected ?? getDefaultTemplateByKey("volunteer_rejected"),
+      volunteer_appreciation:
+        event.email_templates?.volunteer_appreciation ?? getDefaultTemplateByKey("volunteer_appreciation"),
     };
   });
 
@@ -295,6 +299,8 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
                 docData.email_templates.volunteer_approved ?? getDefaultTemplateByKey("volunteer_approved"),
               volunteer_rejected:
                 docData.email_templates.volunteer_rejected ?? getDefaultTemplateByKey("volunteer_rejected"),
+              volunteer_appreciation:
+                docData.email_templates.volunteer_appreciation ?? getDefaultTemplateByKey("volunteer_appreciation"),
             };
             setTemplates(loaded);
             setSavedTemplates(loaded);
@@ -342,7 +348,8 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       templates.cfp_waitlisted !== savedTemplates.cfp_waitlisted ||
       templates.volunteer_received !== savedTemplates.volunteer_received ||
       templates.volunteer_approved !== savedTemplates.volunteer_approved ||
-      templates.volunteer_rejected !== savedTemplates.volunteer_rejected;
+      templates.volunteer_rejected !== savedTemplates.volunteer_rejected ||
+      templates.volunteer_appreciation !== savedTemplates.volunteer_appreciation;
 
     const dataChanged = JSON.stringify(templatesData) !== JSON.stringify(savedTemplatesData);
 
@@ -447,6 +454,7 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       volunteer_received: getDefaultTemplateByKey("volunteer_received"),
       volunteer_approved: getDefaultTemplateByKey("volunteer_approved"),
       volunteer_rejected: getDefaultTemplateByKey("volunteer_rejected"),
+      volunteer_appreciation: getDefaultTemplateByKey("volunteer_appreciation"),
     };
     setTemplates(allDefaults);
 
@@ -480,6 +488,7 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       volunteer_received: getDefaultTemplateByKey("volunteer_received"),
       volunteer_approved: getDefaultTemplateByKey("volunteer_approved"),
       volunteer_rejected: getDefaultTemplateByKey("volunteer_rejected"),
+      volunteer_appreciation: getDefaultTemplateByKey("volunteer_appreciation"),
     };
     const cleanData = getAllCleanDefaultTemplatesData(event);
     setTemplates(allDefaults);
@@ -510,6 +519,7 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
           volunteer_received: allDefaults.volunteer_received,
           volunteer_approved: allDefaults.volunteer_approved,
           volunteer_rejected: allDefaults.volunteer_rejected,
+          volunteer_appreciation: allDefaults.volunteer_appreciation,
           template_data: {
             headerEmailUrl: cleanData[activeKey].event.headerEmailUrl,
             eventName: cleanData[activeKey].event.eventName,
@@ -713,6 +723,7 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
           volunteer_received: templates.volunteer_received,
           volunteer_approved: templates.volunteer_approved,
           volunteer_rejected: templates.volunteer_rejected,
+          volunteer_appreciation: templates.volunteer_appreciation,
           // Legacy template_data fallback for existing listeners
           template_data: {
             headerEmailUrl: templatesData[activeKey].event.headerEmailUrl,
@@ -1094,6 +1105,10 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
                           <Handshake className="size-3.5 text-emerald-500 shrink-0" />
                         )}
                         {cfg.key === "speaker_thank_you" && <Award className="size-3.5 shrink-0 text-amber-500" />}
+                        {cfg.key === "cfp_received" && <Mic className="size-3.5 shrink-0 text-blue-500" />}
+                        {cfg.key === "cfp_accepted" && <CheckCircle2 className="size-3.5 shrink-0 text-emerald-500" />}
+                        {cfg.key === "cfp_rejected" && <XCircle className="size-3.5 shrink-0 text-red-500" />}
+                        {cfg.key === "cfp_waitlisted" && <Clock className="size-3.5 shrink-0 text-amber-500" />}
                         {cfg.key === "volunteer_received" && (
                           <HeartHandshake className="size-3.5 shrink-0 text-blue-500" />
                         )}
@@ -1101,6 +1116,7 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
                           <CheckCircle2 className="size-3.5 shrink-0 text-emerald-500" />
                         )}
                         {cfg.key === "volunteer_rejected" && <XCircle className="size-3.5 shrink-0 text-red-500" />}
+                        {cfg.key === "volunteer_appreciation" && <Award className="size-3.5 shrink-0 text-amber-500" />}
                         <span className="truncate">{cfg.name}</span>
                         {!isCurrentActiveInFlow && (
                           <Badge variant="outline" className="ml-1 px-1 py-0 text-[9px] opacity-70">

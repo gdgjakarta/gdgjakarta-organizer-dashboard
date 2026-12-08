@@ -30,7 +30,13 @@ import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { CustomQuestion } from "@/lib/firestore/types";
 import { DEFAULT_VOLUNTEER_CUSTOM_QUESTIONS, DEFAULT_VOLUNTEER_ROLES } from "@/lib/volunteers/defaults";
-import type { EventVolunteerConfig, EventVolunteerPrivateConfig, VolunteerRoleOption } from "@/lib/volunteers/types";
+import type {
+  EventVolunteerConfig,
+  EventVolunteerPrivateConfig,
+  VolunteerRoleOption,
+  VolunteerSocialPlatform,
+} from "@/lib/volunteers/types";
+import { SOCIAL_PLATFORM_LABELS } from "@/lib/volunteers/validation";
 import {
   regenerateVolunteerLateInviteTokenAction,
   revokeVolunteerLateInviteTokenAction,
@@ -120,6 +126,9 @@ export function VolunteerConfigPanel({
           perks_markdown: publicDraft.perks_markdown ?? "",
           roles: publicDraft.roles,
           custom_questions: publicDraft.custom_questions,
+          portfolio_required_role_ids: publicDraft.portfolio_required_role_ids ?? [],
+          required_social_platforms: publicDraft.required_social_platforms ?? [],
+          role_required_social_platforms: publicDraft.role_required_social_platforms ?? {},
         },
         {
           whatsapp_group_link: privateDraft.whatsapp_group_link,
@@ -230,6 +239,48 @@ export function VolunteerConfigPanel({
     };
     setPublicDraft((prev) => ({ ...prev, custom_questions: [...prev.custom_questions, q] }));
     setExpandedQuestionId(id);
+  };
+
+  const togglePortfolioRequiredRole = (roleId: string) => {
+    setPublicDraft((prev) => {
+      const current = prev.portfolio_required_role_ids ?? [];
+      const next = current.includes(roleId) ? current.filter((id) => id !== roleId) : [...current, roleId];
+      return { ...prev, portfolio_required_role_ids: next };
+    });
+  };
+
+  const toggleQuestionRequiredRole = (questionId: string, roleId: string) => {
+    setPublicDraft((prev) => ({
+      ...prev,
+      custom_questions: prev.custom_questions.map((q) => {
+        if (q.id !== questionId) return q;
+        const current = q.required_for_role_ids ?? [];
+        const next = current.includes(roleId) ? current.filter((id) => id !== roleId) : [...current, roleId];
+        return { ...q, required_for_role_ids: next };
+      }),
+    }));
+  };
+
+  const toggleGlobalSocialPlatform = (platform: VolunteerSocialPlatform) => {
+    setPublicDraft((prev) => {
+      const current = prev.required_social_platforms ?? [];
+      const next = current.includes(platform) ? current.filter((p) => p !== platform) : [...current, platform];
+      return { ...prev, required_social_platforms: next };
+    });
+  };
+
+  const toggleRoleSocialPlatform = (roleId: string, platform: VolunteerSocialPlatform) => {
+    setPublicDraft((prev) => {
+      const map = { ...(prev.role_required_social_platforms ?? {}) };
+      const current = map[roleId] ?? [];
+      const next = current.includes(platform) ? current.filter((p) => p !== platform) : [...current, platform];
+      if (next.length === 0) {
+        delete map[roleId];
+      } else {
+        map[roleId] = next;
+      }
+      return { ...prev, role_required_social_platforms: map };
+    });
   };
 
   const loadDefaultQuestions = () => {
@@ -746,6 +797,95 @@ export function VolunteerConfigPanel({
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
+          <div className="space-y-3 rounded-lg border border-border/60 bg-muted/20 p-3">
+            <div>
+              <p className="font-medium text-xs">Required Social Media Platforms</p>
+              <p className="text-[11px] text-muted-foreground">
+                Require specific social links for all applicants or only when certain roles are chosen.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-medium text-muted-foreground">All Applicants (Global)</p>
+              <div className="flex flex-wrap gap-1.5">
+                {(["linkedin", "instagram", "x", "github", "website"] as VolunteerSocialPlatform[]).map((platform) => {
+                  const selected = (publicDraft.required_social_platforms ?? []).includes(platform);
+                  return (
+                    <Button
+                      key={platform}
+                      type="button"
+                      size="sm"
+                      variant={selected ? "default" : "outline"}
+                      className="h-6 px-2 text-[11px]"
+                      onClick={() => toggleGlobalSocialPlatform(platform)}
+                    >
+                      {SOCIAL_PLATFORM_LABELS[platform]}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+            {publicDraft.roles.length > 0 && (
+              <div className="space-y-2 border-t border-border/50 pt-2">
+                <p className="text-[11px] font-medium text-muted-foreground">Per-Role Requirements</p>
+                <div className="space-y-1.5">
+                  {publicDraft.roles.map((role) => {
+                    const rolePlatforms = publicDraft.role_required_social_platforms?.[role.id] ?? [];
+                    return (
+                      <div key={role.id} className="flex flex-wrap items-center gap-1.5">
+                        <span className="min-w-[160px] text-[11px] font-medium text-foreground">{role.name}:</span>
+                        {(["linkedin", "instagram", "x", "github", "website"] as VolunteerSocialPlatform[]).map(
+                          (platform) => {
+                            const selected = rolePlatforms.includes(platform);
+                            return (
+                              <Button
+                                key={platform}
+                                type="button"
+                                size="sm"
+                                variant={selected ? "default" : "outline"}
+                                className="h-5 px-2 text-[10px]"
+                                onClick={() => toggleRoleSocialPlatform(role.id, platform)}
+                              >
+                                {SOCIAL_PLATFORM_LABELS[platform]}
+                              </Button>
+                            );
+                          },
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {publicDraft.roles.length > 0 && (
+            <div className="space-y-2 rounded-lg border border-border/60 bg-muted/20 p-3">
+              <div>
+                <p className="font-medium text-xs">Require Portfolio / Past Stories for Specific Roles</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Applicants choosing any selected role (primary or secondary) must fill out the Portfolio field.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {publicDraft.roles.map((role) => {
+                  const selected = (publicDraft.portfolio_required_role_ids ?? []).includes(role.id);
+                  return (
+                    <Button
+                      key={role.id}
+                      type="button"
+                      size="sm"
+                      variant={selected ? "default" : "outline"}
+                      className="h-6 px-2 text-[11px]"
+                      onClick={() => togglePortfolioRequiredRole(role.id)}
+                    >
+                      {role.name}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {publicDraft.custom_questions.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
               No custom questions yet. Click &ldquo;Load GDG Jakarta Defaults&rdquo; or &ldquo;Add Question&rdquo;.
@@ -761,21 +901,44 @@ export function VolunteerConfigPanel({
             >
               <div className="space-y-2.5">
                 {publicDraft.custom_questions.map((q, idx) => (
-                  <SortableQuestionCard
-                    key={q.id}
-                    question={q}
-                    index={idx}
-                    totalQuestions={publicDraft.custom_questions.length}
-                    eventName={eventTitle}
-                    availableSections={VOLUNTEER_QUESTION_SECTIONS}
-                    isExpanded={expandedQuestionId === q.id}
-                    onToggleExpand={() => setExpandedQuestionId((cur) => (cur === q.id ? null : q.id))}
-                    onUpdate={updateQuestion}
-                    onRemove={removeQuestion}
-                    onDuplicate={duplicateQuestion}
-                    onMoveUp={(i) => moveQuestion(i, i - 1)}
-                    onMoveDown={(i) => moveQuestion(i, i + 1)}
-                  />
+                  <div key={q.id} className="space-y-1.5">
+                    <SortableQuestionCard
+                      question={q}
+                      index={idx}
+                      totalQuestions={publicDraft.custom_questions.length}
+                      eventName={eventTitle}
+                      availableSections={VOLUNTEER_QUESTION_SECTIONS}
+                      isExpanded={expandedQuestionId === q.id}
+                      onToggleExpand={() => setExpandedQuestionId((cur) => (cur === q.id ? null : q.id))}
+                      onUpdate={updateQuestion}
+                      onRemove={removeQuestion}
+                      onDuplicate={duplicateQuestion}
+                      onMoveUp={(i) => moveQuestion(i, i - 1)}
+                      onMoveDown={(i) => moveQuestion(i, i + 1)}
+                    />
+                    {!q.required &&
+                      publicDraft.roles.length > 0 &&
+                      (expandedQuestionId === q.id || (q.required_for_role_ids?.length ?? 0) > 0) && (
+                        <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-border/50 bg-muted/15 px-3 py-2">
+                          <span className="text-[11px] text-muted-foreground">Required only for roles:</span>
+                          {publicDraft.roles.map((role) => {
+                            const active = (q.required_for_role_ids ?? []).includes(role.id);
+                            return (
+                              <Button
+                                key={role.id}
+                                type="button"
+                                size="sm"
+                                variant={active ? "default" : "outline"}
+                                className="h-5 px-2 text-[10px]"
+                                onClick={() => toggleQuestionRequiredRole(q.id, role.id)}
+                              >
+                                {role.name}
+                              </Button>
+                            );
+                          })}
+                        </div>
+                      )}
+                  </div>
                 ))}
               </div>
             </DragDropProvider>

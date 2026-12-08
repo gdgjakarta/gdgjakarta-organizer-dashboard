@@ -74,6 +74,8 @@ export const DEFAULT_VOLUNTEER_CUSTOM_QUESTIONS: CustomQuestion[] = [
       "Instagram (@gdgjakarta)",
       "LinkedIn",
       "X / Twitter",
+      "Discord Google Developers Community: Indonesia",
+      "Discord Google Developers Global",
       "Friend or Colleague",
       "Campus / GDGoC",
       "Other Community",

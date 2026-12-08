@@ -437,7 +437,7 @@ export async function renderCertificateOverlayPdf(params: {
  * when no Google Slides or Google Drawing template URL is configured.
  */
 export async function renderBuiltInCertificatePdf(params: {
-  type: "attendance" | "speaker";
+  type: "attendance" | "speaker" | "volunteer";
   recipientName: string;
   eventTitle: string;
   eventDate: string;
@@ -533,7 +533,10 @@ export async function renderBuiltInCertificatePdf(params: {
   page.drawLine({ start: { x: 332, y: 452 }, end: { x: 388, y: 452 }, thickness: 0.75, color: cQrBorder });
 
   // C. Title Hierarchy
-  const heading = params.type === "speaker" ? "Certificate of Appreciation" : "Certificate of Attendance";
+  const heading =
+    params.type === "speaker" || params.type === "volunteer"
+      ? "Certificate of Appreciation"
+      : "Certificate of Attendance";
   drawCentered(heading, 414, 30, fontBold, cInkPrimary);
   drawCentered("PROUDLY PRESENTED TO", 386, 9, fontSemiBold, cInkMuted);
 
@@ -547,10 +550,12 @@ export async function renderBuiltInCertificatePdf(params: {
   page.drawLine({ start: { x: 408, y: 321 }, end: { x: 540, y: 321 }, thickness: 0.75, color: cBorderHairline });
 
   // E. Body Copy & Conditional Speaker Session Pill
-  const introLine =
-    params.type === "speaker"
-      ? `in recognition of their valuable contribution as ${params.role} at`
-      : "for attending and actively participating in";
+  let introLine = "for attending and actively participating in";
+  if (params.type === "speaker") {
+    introLine = `in recognition of their valuable contribution as ${params.role} at`;
+  } else if (params.type === "volunteer") {
+    introLine = `in grateful appreciation for volunteering as ${params.role || "Volunteer"} at`;
+  }
   drawCentered(introLine, 286, 12.5, fontRegular, cInkBody, 560);
   drawCentered(params.eventTitle, 256, 18, fontBold, cInkPrimary, 580, 13);
 

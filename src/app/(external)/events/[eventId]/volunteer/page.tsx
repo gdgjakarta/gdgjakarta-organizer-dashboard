@@ -78,6 +78,7 @@ export default async function PublicVolunteerPage({ params, searchParams }: Publ
       canSubmit={Boolean(res.canSubmit)}
       hasValidLateInvite={Boolean(res.hasValidLateInvite)}
       existingApplication={res.existingApplication ?? null}
+      memberPrefill={res.memberPrefill ?? null}
     />
   );
 }

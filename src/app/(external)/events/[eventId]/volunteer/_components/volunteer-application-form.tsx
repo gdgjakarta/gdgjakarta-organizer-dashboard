@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
-import { CheckCircle2, Loader2, Send, ShieldCheck, UserCheck } from "lucide-react";
+import { CheckCircle2, Globe, Link2, Loader2, Plus, Send, ShieldCheck, Trash2, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -18,9 +18,25 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { CustomQuestion } from "@/lib/firestore/types";
-import type { EventVolunteerConfig, VolunteerApplicantGender, VolunteerApplication } from "@/lib/volunteers/types";
-import { volunteerApplicationSchema } from "@/lib/volunteers/validation";
-import { submitOrUpdateVolunteerApplicationAction } from "@/server/volunteer-actions";
+import type {
+  EventVolunteerConfig,
+  VolunteerApplicantGender,
+  VolunteerApplication,
+  VolunteerSocialLink,
+  VolunteerSocialPlatform,
+} from "@/lib/volunteers/types";
+import {
+  findMissingRequiredSocialPlatforms,
+  getRequiredSocialPlatformsForRoles,
+  isPortfolioRequiredForRoles,
+  isVolunteerQuestionRequiredForRoles,
+  normalizeSocialHref,
+  parseVolunteerSocialLinks,
+  SOCIAL_PLATFORM_LABELS,
+  serializeVolunteerSocialLinks,
+  volunteerApplicationSchema,
+} from "@/lib/volunteers/validation";
+import { submitOrUpdateVolunteerApplicationAction, type VolunteerMemberPrefill } from "@/server/volunteer-actions";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
 interface VolunteerApplicationFormProps {
@@ -29,10 +45,73 @@ interface VolunteerApplicationFormProps {
   config: Omit<EventVolunteerConfig, "late_invite_token_hash">;
   inviteToken?: string | null;
   existingApplication?: VolunteerApplication | null;
+  memberPrefill?: VolunteerMemberPrefill | null;
   onSuccess?: () => void;
 }
 
 const GENDER_OPTIONS: VolunteerApplicantGender[] = ["Male", "Female", "Prefer not to say"];
+
+const SOCIAL_PLATFORM_OPTIONS: Array<{
+  value: VolunteerSocialPlatform;
+  label: string;
+  placeholder: string;
+}> = [
+  { value: "linkedin", label: "LinkedIn", placeholder: "https://linkedin.com/in/username or username" },
+  { value: "instagram", label: "Instagram", placeholder: "https://instagram.com/username or @username" },
+  { value: "x", label: "X (Twitter)", placeholder: "https://x.com/username or @username" },
+  { value: "github", label: "GitHub", placeholder: "https://github.com/username" },
+  { value: "website", label: "Personal Website", placeholder: "https://yourdomain.com" },
+  { value: "other", label: "Other", placeholder: "https://... or @handle" },
+];
+
+function FormSocialIcon({ platform }: { platform: VolunteerSocialPlatform }) {
+  switch (platform) {
+    case "linkedin":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          className="size-3.5 shrink-0 text-sky-600 dark:text-sky-400"
+          aria-hidden="true"
+        >
+          <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77Z" />
+        </svg>
+      );
+    case "instagram":
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="size-3.5 shrink-0 text-pink-600 dark:text-pink-400"
+          aria-hidden="true"
+        >
+          <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+          <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+        </svg>
+      );
+    case "x":
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="size-3.5 shrink-0" aria-hidden="true">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        </svg>
+      );
+    case "github":
+      return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="size-3.5 shrink-0" aria-hidden="true">
+          <path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z" />
+        </svg>
+      );
+    case "website":
+      return <Globe className="size-3.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />;
+    default:
+      return <Link2 className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />;
+  }
+}
 
 export function VolunteerApplicationForm({
   eventId,
@@ -40,6 +119,7 @@ export function VolunteerApplicationForm({
   config,
   inviteToken,
   existingApplication,
+  memberPrefill,
   onSuccess,
 }: VolunteerApplicationFormProps) {
   const router = useRouter();
@@ -49,14 +129,36 @@ export function VolunteerApplicationForm({
     existingApplication && existingApplication.status !== "withdrawn" && existingApplication.status !== "cancelled",
   );
 
-  const [applicantName, setApplicantName] = useState(existingApplication?.applicant_name || user?.name || "");
-  const [applicantEmail, setApplicantEmail] = useState(existingApplication?.applicant_email || user?.email || "");
-  const [whatsappNumber, setWhatsappNumber] = useState(existingApplication?.whatsapp_number || "");
-  const [gender, setGender] = useState<VolunteerApplicantGender>(existingApplication?.gender || "Prefer not to say");
-  const [domicile, setDomicile] = useState(existingApplication?.domicile || "");
-  const [institution, setInstitution] = useState(existingApplication?.institution || "");
-  const [linkedinUrl, setLinkedinUrl] = useState(existingApplication?.linkedin_url || "");
-  const [otherSocialMedia, setOtherSocialMedia] = useState(existingApplication?.other_social_media || "");
+  const [applicantName, setApplicantName] = useState(
+    existingApplication?.applicant_name || memberPrefill?.name || user?.name || "",
+  );
+  const [applicantEmail, setApplicantEmail] = useState(
+    existingApplication?.applicant_email || memberPrefill?.email || user?.email || "",
+  );
+  const [whatsappNumber, setWhatsappNumber] = useState(
+    existingApplication?.whatsapp_number || memberPrefill?.whatsapp_number || "",
+  );
+  const [gender, setGender] = useState<VolunteerApplicantGender>(
+    existingApplication?.gender || memberPrefill?.gender || "Prefer not to say",
+  );
+  const [domicile, setDomicile] = useState(existingApplication?.domicile || memberPrefill?.domicile || "");
+  const [institution, setInstitution] = useState(existingApplication?.institution || memberPrefill?.institution || "");
+  const [socialLinks, setSocialLinks] = useState<VolunteerSocialLink[]>(() => {
+    const parsed = parseVolunteerSocialLinks(
+      existingApplication?.other_social_media || memberPrefill?.other_social_media,
+    );
+    const initialLinkedin = (existingApplication?.linkedin_url || memberPrefill?.linkedin_url || "").trim();
+    if (initialLinkedin && !parsed.some((item) => item.platform === "linkedin")) {
+      return [{ platform: "linkedin", url: initialLinkedin }, ...parsed];
+    }
+    return parsed;
+  });
+
+  useEffect(() => {
+    if (!user || isEditing) return;
+    setApplicantName((prev) => prev || memberPrefill?.name || user.name || "");
+    setApplicantEmail((prev) => prev || memberPrefill?.email || user.email || "");
+  }, [user, isEditing, memberPrefill?.name, memberPrefill?.email]);
 
   const [primaryRoleId, setPrimaryRoleId] = useState(existingApplication?.primary_role_id || config.roles[0]?.id || "");
   const [secondaryRoleId, setSecondaryRoleId] = useState(existingApplication?.secondary_role_id || "");
@@ -73,6 +175,7 @@ export function VolunteerApplicationForm({
 
   const [confirmationJobdesc, setConfirmationJobdesc] = useState(Boolean(existingApplication?.confirmation_jobdesc));
   const [confirmationUpdates, setConfirmationUpdates] = useState(Boolean(existingApplication?.confirmation_updates));
+  const [confirmationUnpaid, setConfirmationUnpaid] = useState(Boolean(existingApplication?.confirmation_jobdesc));
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -86,6 +189,27 @@ export function VolunteerApplicationForm({
     }
     return Array.from(groups.entries());
   }, [config.custom_questions]);
+
+  const selectedRoleIds = useMemo(() => [primaryRoleId, secondaryRoleId], [primaryRoleId, secondaryRoleId]);
+
+  const portfolioRequirement = useMemo(
+    () => isPortfolioRequiredForRoles(config, selectedRoleIds),
+    [config, selectedRoleIds],
+  );
+
+  const requiredSocialInfo = useMemo(
+    () => getRequiredSocialPlatformsForRoles(config, selectedRoleIds),
+    [config, selectedRoleIds],
+  );
+
+  useEffect(() => {
+    if (requiredSocialInfo.platforms.length === 0) return;
+    setSocialLinks((prev) => {
+      const missing = requiredSocialInfo.platforms.filter((p) => !prev.some((item) => item.platform === p));
+      if (missing.length === 0) return prev;
+      return [...prev, ...missing.map((platform) => ({ platform, url: "" }))];
+    });
+  }, [requiredSocialInfo.platforms]);
 
   const secondaryRoleOptions = useMemo(
     () => config.roles.filter((r) => r.id !== primaryRoleId),
@@ -109,8 +233,32 @@ export function VolunteerApplicationForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    for (const q of config.custom_questions ?? []) {
-      if (q.required) {
+    const primaryLinkedinIndex = socialLinks.findIndex(
+      (item) => item.platform === "linkedin" && item.url.trim().length > 0,
+    );
+    const previewLinkedinUrl =
+      primaryLinkedinIndex >= 0 ? normalizeSocialHref(socialLinks[primaryLinkedinIndex]) : null;
+    const previewOtherSocials = serializeVolunteerSocialLinks(
+      socialLinks.filter((_, idx) => idx !== primaryLinkedinIndex),
+    );
+    const missingSocials = findMissingRequiredSocialPlatforms(
+      requiredSocialInfo.platforms,
+      previewLinkedinUrl,
+      previewOtherSocials,
+    );
+    if (missingSocials.length > 0) {
+      const labels = missingSocials.map((p) => SOCIAL_PLATFORM_LABELS[p]).join(", ");
+      toast.error(`Please provide your required social media link(s): ${labels}.`);
+      return;
+    }
+
+    if (portfolioRequirement.required && !portfolioOrStories.trim()) {
+      toast.error("Portfolio or past creation stories are required for your selected volunteer role.");
+      return;
+    }
+
+    for (const q of config.custom_questions) {
+      if (isVolunteerQuestionRequiredForRoles(q, selectedRoleIds).required) {
         const ans = customAnswers[q.id];
         const isEmpty = Array.isArray(ans) ? ans.length === 0 : !String(ans ?? "").trim();
         if (isEmpty) {
@@ -127,8 +275,8 @@ export function VolunteerApplicationForm({
       gender,
       domicile: domicile.trim(),
       institution: institution.trim(),
-      linkedin_url: linkedinUrl.trim() || null,
-      other_social_media: otherSocialMedia.trim() || null,
+      linkedin_url: previewLinkedinUrl,
+      other_social_media: previewOtherSocials,
       primary_role_id: primaryRoleId,
       secondary_role_id: secondaryRoleId || null,
       interest_reason: interestReason.trim(),
@@ -139,6 +287,7 @@ export function VolunteerApplicationForm({
       custom_answers: customAnswers,
       confirmation_jobdesc: confirmationJobdesc,
       confirmation_updates: confirmationUpdates,
+      confirmation_unpaid: confirmationUnpaid,
     };
 
     const parsed = volunteerApplicationSchema.safeParse(payload);
@@ -296,25 +445,131 @@ export function VolunteerApplicationForm({
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="vol-linkedin">LinkedIn Profile URL</Label>
-              <Input
-                id="vol-linkedin"
-                type="url"
-                value={linkedinUrl}
-                onChange={(e) => setLinkedinUrl(e.target.value)}
-                placeholder="https://linkedin.com/in/username"
-              />
-            </div>
+            <div className="space-y-2.5 sm:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Label>
+                    Social Media &amp; Personal Links (LinkedIn, Instagram, X, GitHub, Website, Other)
+                    {requiredSocialInfo.platforms.length > 0 && <span className="ml-1 text-destructive">*</span>}
+                  </Label>
+                  {requiredSocialInfo.platforms.map((platform) => (
+                    <Badge key={platform} variant="outline" className="text-[10px]">
+                      {SOCIAL_PLATFORM_LABELS[platform]} required
+                    </Badge>
+                  ))}
+                </div>
+                {socialLinks.length < 8 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 gap-1 text-xs"
+                    onClick={() => setSocialLinks((prev) => [...prev, { platform: "linkedin", url: "" }])}
+                  >
+                    <Plus className="size-3.5" />
+                    Add Social Link
+                  </Button>
+                )}
+              </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="vol-social">Other Social Media (Instagram / X / GitHub)</Label>
-              <Input
-                id="vol-social"
-                value={otherSocialMedia}
-                onChange={(e) => setOtherSocialMedia(e.target.value)}
-                placeholder="e.g., @username on Instagram"
-              />
+              {socialLinks.length > 0 && (
+                <div className="space-y-2">
+                  {socialLinks.map((link, idx) => {
+                    const platformMeta =
+                      SOCIAL_PLATFORM_OPTIONS.find((opt) => opt.value === link.platform) ?? SOCIAL_PLATFORM_OPTIONS[5];
+                    const isPlatformRequired = requiredSocialInfo.platforms.includes(link.platform);
+                    const samePlatformCount = socialLinks.filter((l) => l.platform === link.platform).length;
+                    const isLockedRequiredRow = isPlatformRequired && samePlatformCount <= 1;
+                    return (
+                      <div key={`${link.platform}-${idx}`} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <Select
+                          value={link.platform}
+                          disabled={isLockedRequiredRow}
+                          onValueChange={(val) =>
+                            setSocialLinks((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, platform: val as VolunteerSocialPlatform } : item,
+                              ),
+                            )
+                          }
+                        >
+                          <SelectTrigger className="w-full sm:w-44">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {SOCIAL_PLATFORM_OPTIONS.map((opt) => (
+                              <SelectItem key={opt.value} value={opt.value}>
+                                <span className="inline-flex items-center gap-2">
+                                  <FormSocialIcon platform={opt.value} />
+                                  {opt.label}
+                                </span>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+
+                        {link.platform === "other" && (
+                          <Input
+                            value={link.label ?? ""}
+                            onChange={(e) =>
+                              setSocialLinks((prev) =>
+                                prev.map((item, i) => (i === idx ? { ...item, label: e.target.value } : item)),
+                              )
+                            }
+                            placeholder="Platform (e.g., Threads)"
+                            className="sm:w-40"
+                          />
+                        )}
+
+                        <Input
+                          value={link.url}
+                          onChange={(e) =>
+                            setSocialLinks((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, url: e.target.value } : item)),
+                            )
+                          }
+                          placeholder={platformMeta.placeholder}
+                          required={isLockedRequiredRow}
+                          className="flex-1"
+                        />
+
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled={isLockedRequiredRow}
+                          className="shrink-0 text-muted-foreground hover:text-destructive disabled:opacity-30"
+                          aria-label="Remove social link"
+                          onClick={() => setSocialLinks((prev) => prev.filter((_, i) => i !== idx))}
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {socialLinks.length < 8 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <span className="text-[11px] text-muted-foreground">Quick add:</span>
+                  {SOCIAL_PLATFORM_OPTIONS.filter(
+                    (opt) => opt.value === "other" || !socialLinks.some((l) => l.platform === opt.value),
+                  ).map((opt) => (
+                    <Button
+                      key={opt.value}
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="h-6 gap-1 px-2 text-[11px]"
+                      onClick={() => setSocialLinks((prev) => [...prev, { platform: opt.value, url: "" }])}
+                    >
+                      <FormSocialIcon platform={opt.value} />
+                      {opt.label}
+                    </Button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </CardContent>
@@ -418,13 +673,27 @@ export function VolunteerApplicationForm({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="vol-portfolio">Portfolio / Relevant Stories (Optional)</Label>
+              <div className="flex flex-wrap items-center gap-2">
+                <Label htmlFor="vol-portfolio">
+                  Portfolio / Relevant Stories{" "}
+                  {portfolioRequirement.required ? <span className="text-destructive">*</span> : "(Optional)"}
+                </Label>
+                {portfolioRequirement.required && (
+                  <Badge variant="outline" className="text-[10px]">
+                    Required for{" "}
+                    {portfolioRequirement.matchedRoleIds
+                      .map((id) => config.roles.find((r) => r.id === id)?.name || id)
+                      .join(", ")}
+                  </Badge>
+                )}
+              </div>
               <Textarea
                 id="vol-portfolio"
                 rows={2}
                 value={portfolioOrStories}
                 onChange={(e) => setPortfolioOrStories(e.target.value)}
                 placeholder="Links to past work, photography, MC clips, or community stories..."
+                required={portfolioRequirement.required}
               />
             </div>
 
@@ -449,14 +718,22 @@ export function VolunteerApplicationForm({
             <CardTitle className="text-base">{sectionTitle}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {questions.map((q) => (
-              <VolunteerCustomQuestionField
-                key={q.id}
-                question={q}
-                value={customAnswers[q.id]}
-                onChange={(val) => handleCustomAnswerChange(q.id, val)}
-              />
-            ))}
+            {questions.map((q) => {
+              const reqInfo = isVolunteerQuestionRequiredForRoles(q, selectedRoleIds);
+              const matchedRoleNames = reqInfo.matchedRoleIds
+                .map((id) => config.roles.find((r) => r.id === id)?.name || id)
+                .join(", ");
+              return (
+                <VolunteerCustomQuestionField
+                  key={q.id}
+                  question={q}
+                  isRequired={reqInfo.required}
+                  requiredForRoleLabel={!q.required && matchedRoleNames ? matchedRoleNames : undefined}
+                  value={customAnswers[q.id]}
+                  onChange={(val) => handleCustomAnswerChange(q.id, val)}
+                />
+              );
+            })}
           </CardContent>
         </Card>
       ))}
@@ -477,7 +754,7 @@ export function VolunteerApplicationForm({
               onCheckedChange={(checked) => setConfirmationJobdesc(Boolean(checked))}
               className="mt-0.5"
             />
-            <Label htmlFor="vol-confirm-jobdesc" className="font-normal text-sm leading-relaxed">
+            <Label htmlFor="vol-confirm-jobdesc" className="block font-normal text-sm leading-relaxed">
               I understand the volunteer role responsibilities and commit to fulfilling the job description and
               event-day schedule if selected. <span className="text-destructive">*</span>
             </Label>
@@ -490,9 +767,22 @@ export function VolunteerApplicationForm({
               onCheckedChange={(checked) => setConfirmationUpdates(Boolean(checked))}
               className="mt-0.5"
             />
-            <Label htmlFor="vol-confirm-updates" className="font-normal text-sm leading-relaxed">
+            <Label htmlFor="vol-confirm-updates" className="block font-normal text-sm leading-relaxed">
               I agree to receive volunteer selection updates, briefing invites, and event communications from GDG
               Jakarta. <span className="text-destructive">*</span>
+            </Label>
+          </div>
+
+          <div className="flex items-start space-x-2.5">
+            <Checkbox
+              id="vol-confirm-unpaid"
+              checked={confirmationUnpaid}
+              onCheckedChange={(checked) => setConfirmationUnpaid(Boolean(checked))}
+              className="mt-0.5"
+            />
+            <Label htmlFor="vol-confirm-unpaid" className="block font-normal text-sm leading-relaxed">
+              I understand and agree that this volunteer role is strictly voluntary (unpaid) and does not involve
+              monetary compensation. <span className="text-destructive">*</span>
             </Label>
           </div>
 
@@ -521,10 +811,14 @@ export function VolunteerApplicationForm({
 
 function VolunteerCustomQuestionField({
   question,
+  isRequired,
+  requiredForRoleLabel,
   value,
   onChange,
 }: {
   question: CustomQuestion;
+  isRequired: boolean;
+  requiredForRoleLabel?: string;
   value: string | string[] | undefined;
   onChange: (val: string | string[]) => void;
 }) {
@@ -533,10 +827,17 @@ function VolunteerCustomQuestionField({
 
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={`vq-${question.id}`} className="text-sm">
-        {question.label}
-        {question.required && <span className="ml-1 text-destructive">*</span>}
-      </Label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Label htmlFor={`vq-${question.id}`} className="block text-sm">
+          {question.label}
+          {isRequired && <span className="ml-1 text-destructive">*</span>}
+        </Label>
+        {requiredForRoleLabel && (
+          <Badge variant="outline" className="text-[10px]">
+            Required for {requiredForRoleLabel}
+          </Badge>
+        )}
+      </div>
       {question.description && <p className="text-muted-foreground text-xs">{question.description}</p>}
 
       {question.type === "textarea" ? (

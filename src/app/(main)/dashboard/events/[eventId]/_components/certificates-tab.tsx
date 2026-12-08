@@ -90,6 +90,10 @@ function normalizeConfigState(event: FirestoreEvent): EventCertificateConfig {
       ...createDefaultTemplateConfig("speaker"),
       ...(existing?.speaker ?? {}),
     },
+    volunteer: {
+      ...createDefaultTemplateConfig("volunteer"),
+      ...(existing?.volunteer ?? {}),
+    },
     updated_at: existing?.updated_at,
   };
 }
@@ -112,6 +116,7 @@ export function CertificatesTab({ event, registrations }: CertificatesTabProps) 
   >({
     attendance: null,
     speaker: null,
+    volunteer: null,
   });
   const [isUpdatingRelease, setIsUpdatingRelease] = useState(false);
 
@@ -157,6 +162,16 @@ export function CertificatesTab({ event, registrations }: CertificatesTabProps) 
           attendance: {
             ...createDefaultTemplateConfig("attendance"),
             ...(prev.attendance ?? {}),
+            ...patch,
+          },
+        };
+      }
+      if (type === "volunteer") {
+        return {
+          ...prev,
+          volunteer: {
+            ...createDefaultTemplateConfig("volunteer"),
+            ...(prev.volunteer ?? {}),
             ...patch,
           },
         };
@@ -220,7 +235,7 @@ export function CertificatesTab({ event, registrations }: CertificatesTabProps) 
   };
 
   const handleSyncDrawing = async (type: CertificateType) => {
-    const tpl = type === "attendance" ? config.attendance : config.speaker;
+    const tpl = type === "attendance" ? config.attendance : type === "volunteer" ? config.volunteer : config.speaker;
     if (!tpl?.template_url) {
       toast.error("Paste a Google Drawing URL first.");
       return;
@@ -244,7 +259,7 @@ export function CertificatesTab({ event, registrations }: CertificatesTabProps) 
   };
 
   const handleTestPreview = async (type: CertificateType) => {
-    const tpl = type === "attendance" ? config.attendance : config.speaker;
+    const tpl = type === "attendance" ? config.attendance : type === "volunteer" ? config.volunteer : config.speaker;
     if (!tpl) return;
     setIsTestingPreview(true);
     try {
@@ -317,23 +332,32 @@ export function CertificatesTab({ event, registrations }: CertificatesTabProps) 
   }, [certificates, certSearch, certTypeFilter]);
 
   const renderTemplatePanel = (type: CertificateType) => {
-    const tpl = (type === "attendance" ? config.attendance : config.speaker) ?? createDefaultTemplateConfig(type);
+    const tpl =
+      (type === "attendance" ? config.attendance : type === "volunteer" ? config.volunteer : config.speaker) ??
+      createDefaultTemplateConfig(type);
     const isSlides = tpl.engine === "google_slides";
     const hasCustomTemplate = Boolean(tpl.template_file_id || tpl.background_pdf_url);
     const showVerificationBadge = Boolean(tpl.show_verification_badge ?? !hasCustomTemplate);
+
+    let enableTitle = "Enable Speaker Appreciation Certificate";
+    let enableDescription =
+      "Organizers can generate and email Certificates of Appreciation individually or in bulk from the Speakers tab.";
+    if (type === "attendance") {
+      enableTitle = "Enable Attendance Certificate";
+      enableDescription =
+        "Checked-in attendees can lazily generate, download, and copy their verified link once wrapped up.";
+    } else if (type === "volunteer") {
+      enableTitle = "Enable Volunteer Appreciation Certificate";
+      enableDescription =
+        "Executive organizers can generate and email Certificates of Appreciation to approved volunteers from the Volunteers tab.";
+    }
 
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
           <div>
-            <p className="text-sm font-medium">
-              Enable {type === "attendance" ? "Attendance Certificate" : "Speaker Appreciation Certificate"}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {type === "attendance"
-                ? "Checked-in attendees can lazily generate, download, and copy their verified link once wrapped up."
-                : "Organizers can generate and email Certificates of Appreciation individually or in bulk from the Speakers tab."}
-            </p>
+            <p className="text-sm font-medium">{enableTitle}</p>
+            <p className="text-xs text-muted-foreground">{enableDescription}</p>
           </div>
           <Switch
             checked={Boolean(tpl.enabled)}
@@ -645,17 +669,19 @@ export function CertificatesTab({ event, registrations }: CertificatesTabProps) 
         <CardHeader>
           <CardTitle className="text-base">Certificate Templates</CardTitle>
           <CardDescription>
-            Configure separate templates for Attendance Certificates and Speaker Appreciation Certificates.
+            Configure separate templates for Attendance, Speaker Appreciation, and Volunteer Appreciation Certificates.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Tabs value={activeSubTab} onValueChange={(v) => setActiveSubTab(v as CertificateType)}>
-            <TabsList className="mb-4">
+            <TabsList className="mb-4 flex-wrap">
               <TabsTrigger value="attendance">Attendance Certificate</TabsTrigger>
-              <TabsTrigger value="speaker">Speaker Appreciation Certificate</TabsTrigger>
+              <TabsTrigger value="speaker">Speaker Appreciation</TabsTrigger>
+              <TabsTrigger value="volunteer">Volunteer Appreciation</TabsTrigger>
             </TabsList>
             <TabsContent value="attendance">{renderTemplatePanel("attendance")}</TabsContent>
             <TabsContent value="speaker">{renderTemplatePanel("speaker")}</TabsContent>
+            <TabsContent value="volunteer">{renderTemplatePanel("volunteer")}</TabsContent>
           </Tabs>
         </CardContent>
       </Card>
@@ -687,6 +713,7 @@ export function CertificatesTab({ event, registrations }: CertificatesTabProps) 
                 <SelectItem value="all">All Types</SelectItem>
                 <SelectItem value="attendance">Attendance</SelectItem>
                 <SelectItem value="speaker">Speaker</SelectItem>
+                <SelectItem value="volunteer">Volunteer</SelectItem>
               </SelectContent>
             </Select>
             <Button size="sm" variant="outline" className="h-8" onClick={() => void loadCertificates()}>

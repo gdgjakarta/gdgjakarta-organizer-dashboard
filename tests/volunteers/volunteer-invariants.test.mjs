@@ -60,7 +60,14 @@ const {
   resolveVolunteerEffectiveRole,
   resolveVolunteerWhatsAppLink,
   computeRoleQuotaStats,
+  findMissingRequiredSocialPlatforms,
+  getRequiredSocialPlatformsForRoles,
+  isPortfolioRequiredForRoles,
+  isVolunteerQuestionRequiredForRoles,
+  normalizeSocialHref,
+  parseVolunteerSocialLinks,
   sanitizePublicVolunteerConfig,
+  serializeVolunteerSocialLinks,
 } = validationMod;
 const { getFactoryDefaultTemplateByKey, interpolateTemplateHtml } = emailTemplatesMod;
 
@@ -340,5 +347,71 @@ describe("Volunteer email template rendering", () => {
     assert.match(rejected, /Andi/);
     assert.match(rejected, /DevFest Jakarta 2026/);
     assert.doesNotMatch(rejected, /\[\[.*\]\]/);
+  });
+});
+
+describe("Volunteer social links serialization & parsing", () => {
+  test("round-trips structured social links and normalizes handles", () => {
+    const serialized = serializeVolunteerSocialLinks([
+      { platform: "instagram", url: "@gdgjakarta" },
+      { platform: "github", url: "https://github.com/gdgjakarta" },
+      { platform: "other", label: "Threads", url: "https://threads.net/@gdgjakarta" },
+      { platform: "website", url: "   " },
+    ]);
+    assert.ok(serialized);
+    const parsed = parseVolunteerSocialLinks(serialized);
+    assert.equal(parsed.length, 3);
+    assert.equal(parsed[0].platform, "instagram");
+    assert.equal(normalizeSocialHref(parsed[0]), "https://instagram.com/gdgjakarta");
+    assert.equal(parsed[2].label, "Threads");
+
+    const legacy = parseVolunteerSocialLinks("https://x.com/gdgjakarta · https://example.dev");
+    assert.equal(legacy.length, 2);
+    assert.equal(legacy[0].platform, "x");
+    assert.equal(legacy[1].platform, "website");
+  });
+});
+
+describe("Role-conditional required questions & portfolio", () => {
+  test("isVolunteerQuestionRequiredForRoles and isPortfolioRequiredForRoles match primary or secondary role", () => {
+    const qAlways = { required: true, required_for_role_ids: [] };
+    assert.equal(isVolunteerQuestionRequiredForRoles(qAlways, ["check-in-team"]).required, true);
+
+    const qRoleOnly = { required: false, required_for_role_ids: ["photographer", "mc-moderator"] };
+    assert.deepEqual(isVolunteerQuestionRequiredForRoles(qRoleOnly, ["check-in-team", null]), {
+      required: false,
+      matchedRoleIds: [],
+    });
+    assert.deepEqual(isVolunteerQuestionRequiredForRoles(qRoleOnly, ["check-in-team", "photographer"]), {
+      required: true,
+      matchedRoleIds: ["photographer"],
+    });
+
+    const cfg = { portfolio_required_role_ids: ["photographer"] };
+    assert.equal(isPortfolioRequiredForRoles(cfg, ["photographer"]).required, true);
+    assert.equal(isPortfolioRequiredForRoles(cfg, ["logistic-specialist"]).required, false);
+  });
+});
+
+describe("Global + per-role required social platforms", () => {
+  test("getRequiredSocialPlatformsForRoles and findMissingRequiredSocialPlatforms combine global and role rules", () => {
+    const cfg = {
+      required_social_platforms: ["linkedin"],
+      role_required_social_platforms: {
+        photographer: ["instagram"],
+        "technical-team": ["github"],
+      },
+    };
+    const reqs = getRequiredSocialPlatformsForRoles(cfg, ["check-in-team", "photographer"]);
+    assert.deepEqual(reqs.platforms, ["linkedin", "instagram"]);
+    assert.deepEqual(reqs.reasons.linkedin, ["all"]);
+    assert.deepEqual(reqs.reasons.instagram, ["photographer"]);
+
+    const otherJson = serializeVolunteerSocialLinks([{ platform: "instagram", url: "@gdgjakarta" }]);
+    assert.deepEqual(findMissingRequiredSocialPlatforms(reqs.platforms, "https://linkedin.com/in/test", otherJson), []);
+    assert.deepEqual(findMissingRequiredSocialPlatforms(reqs.platforms, "", otherJson), ["linkedin"]);
+    assert.deepEqual(findMissingRequiredSocialPlatforms(reqs.platforms, "https://linkedin.com/in/test", null), [
+      "instagram",
+    ]);
   });
 });

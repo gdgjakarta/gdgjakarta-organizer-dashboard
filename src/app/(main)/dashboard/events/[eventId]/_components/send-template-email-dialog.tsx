@@ -478,7 +478,7 @@ export function SendTemplateEmailDialog({
             ) : (
               <>
                 <Send className="size-3.5" />
-                Send Request via Webhook
+                Send Request
               </>
             )}
           </Button>

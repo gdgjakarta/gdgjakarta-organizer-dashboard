@@ -25,7 +25,9 @@ export function PublicCertificateViewer({ certificate }: PublicCertificateViewer
   const linkedInUrl = buildLinkedInAddCertificationUrl(certificate);
   const isRevoked = certificate.status === "revoked";
   const certTitle =
-    certificate.certificate_type === "speaker" ? "Certificate of Appreciation" : "Certificate of Attendance";
+    certificate.certificate_type === "speaker" || certificate.certificate_type === "volunteer"
+      ? "Certificate of Appreciation"
+      : "Certificate of Attendance";
 
   const handleCopy = async () => {
     try {

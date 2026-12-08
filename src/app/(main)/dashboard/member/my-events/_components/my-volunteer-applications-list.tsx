@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import Link from "next/link";
 
-import { Calendar, CheckCircle2, Edit3, ExternalLink, HandHeart, Loader2, Trash2 } from "lucide-react";
+import { Award, Calendar, CheckCircle2, Edit3, ExternalLink, HandHeart, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -22,9 +22,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { EventCertificateRecord } from "@/lib/firestore/types";
 import { cn } from "@/lib/utils";
 import type { VolunteerApplicationStatus, VolunteerJoinedApplication } from "@/lib/volunteers/types";
 import { resolveVolunteerEffectiveRole } from "@/lib/volunteers/validation";
+import { listMyVolunteerCertificatesAction } from "@/server/certificate-actions";
 import { listMyVolunteerApplicationsAction, withdrawOwnVolunteerApplicationAction } from "@/server/volunteer-actions";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
@@ -73,6 +75,7 @@ export function MyVolunteerApplicationsList() {
   const isAuthLoading = useAuthStore((s) => s.isLoading);
 
   const [applications, setApplications] = useState<MyVolunteerItem[]>([]);
+  const [certsByAppId, setCertsByAppId] = useState<Record<string, EventCertificateRecord>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [withdrawTarget, setWithdrawTarget] = useState<MyVolunteerItem | null>(null);
@@ -89,12 +92,24 @@ export function MyVolunteerApplicationsList() {
       try {
         setIsLoading(true);
         setError(null);
-        const res = await listMyVolunteerApplicationsAction();
+        const [res, certRes] = await Promise.all([
+          listMyVolunteerApplicationsAction(),
+          listMyVolunteerCertificatesAction(),
+        ]);
         if (cancelled) return;
         if (!res.success) {
           setError(res.error || "Failed to load your volunteer applications.");
         } else {
           setApplications(res.applications ?? []);
+        }
+        if (certRes.success) {
+          const map: Record<string, EventCertificateRecord> = {};
+          for (const cert of certRes.certificates) {
+            if (cert.volunteer_application_id) {
+              map[cert.volunteer_application_id] = cert;
+            }
+          }
+          setCertsByAppId(map);
         }
       } catch (err) {
         if (!cancelled) {
@@ -263,6 +278,14 @@ export function MyVolunteerApplicationsList() {
                 </Button>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  {app.status === "approved" && certsByAppId[app.id] && (
+                    <Button asChild size="sm" className="h-8 gap-1.5 text-xs">
+                      <Link href={`/certificates/${certsByAppId[app.id].token}`}>
+                        <Award className="size-3.5" />
+                        Certificate
+                      </Link>
+                    </Button>
+                  )}
                   {canWithdraw && (
                     <Button
                       type="button"

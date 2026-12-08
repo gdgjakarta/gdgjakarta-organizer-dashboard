@@ -759,12 +759,13 @@ service cloud.firestore {
     //   - id: string (required, immutable, must match certificateId, 1-128 chars) - Certificate document ID (`cert_<32-hex>`)
     //   - token: string (required, immutable, must match certificateId, 1-128 chars) - Opaque verification token (same as id)
     //   - certificate_code: string|null (optional, <= 64 chars) - Human-readable certificate code (e.g. GDGJKT-2026-A8F3K2)
-    //   - certificate_type: string (required, immutable) - Certificate category ('attendance'|'speaker')
+    //   - certificate_type: string (required, immutable) - Certificate category ('attendance'|'speaker'|'volunteer')
     //   - event_id: string (required, immutable, 1-128 chars) - Associated event ID
     //   - event_title: string (required, 1-300 chars) - Event title snapshot
     //   - event_date: string|null (optional, <= 50 chars) - Event start date snapshot
     //   - registration_id: string|null (optional, <= 200 chars) - Associated event_registrations doc ID (attendance certificates)
     //   - speaker_confirmation_id: string|null (optional, <= 200 chars) - Associated event_speaker_confirmations doc ID (speaker certificates)
+    //   - volunteer_application_id: string|null (optional, <= 200 chars) - Associated event_volunteer_applications doc ID (volunteer certificates)
     //   - member_id: string|null (optional, <= 128 chars) - Recipient Firebase Auth UID
     //   - recipient_name: string (required, 1-200 chars) - Recipient display name
     //   - recipient_email: string|null (optional, <= 150 chars) - Recipient email (never exposed publicly)
@@ -1930,7 +1931,7 @@ service cloud.firestore {
         keys.hasOnly([
           'id', 'token', 'certificate_code', 'certificate_type',
           'event_id', 'event_title', 'event_date',
-          'registration_id', 'speaker_confirmation_id', 'member_id',
+          'registration_id', 'speaker_confirmation_id', 'volunteer_application_id', 'member_id',
           'recipient_name', 'recipient_email', 'presenter_role', 'talk_title',
           'engine', 'pdf_url', 'pdf_key', 'sha256', 'ecert_status',
           'status', 'issued_at', 'issued_at_millis', 'revoked_at',
@@ -1939,7 +1940,7 @@ service cloud.firestore {
         ]) &&
         data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
         data.token is string && data.token.size() > 0 && data.token.size() <= 128 &&
-        data.certificate_type in ['attendance', 'speaker'] &&
+        data.certificate_type in ['attendance', 'speaker', 'volunteer'] &&
         data.event_id is string && data.event_id.size() > 0 && data.event_id.size() <= 128 &&
         data.event_title is string && data.event_title.size() > 0 && data.event_title.size() <= 300 &&
         data.recipient_name is string && data.recipient_name.size() > 0 && data.recipient_name.size() <= 200 &&
@@ -1955,6 +1956,7 @@ service cloud.firestore {
         optStr(data, 'event_date', 50) &&
         optStr(data, 'registration_id', 200) &&
         optStr(data, 'speaker_confirmation_id', 200) &&
+        optStr(data, 'volunteer_application_id', 200) &&
         optStr(data, 'member_id', 128) &&
         optStr(data, 'recipient_email', 150) &&
         optStr(data, 'presenter_role', 100) &&
@@ -2954,7 +2956,7 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------
-    // Event Certificates Collection (Attendance & Speaker Appreciation PDFs)
+    // Event Certificates Collection (Attendance, Speaker & Volunteer Appreciation PDFs)
     // -------------------------------------------------------------
     match /event_certificates/{certificateId} {
       // Get: Public single-document lookup strictly by unguessable cert_<32-hex> document ID
@@ -2962,14 +2964,14 @@ service cloud.firestore {
       allow get: if true;
 
       // List: Authenticated members querying their own certificates (by member_id or lowercased recipient_email,
-      // e.g. claimAttendanceCertificateAction), or team members (Organizers & Staff) listing event/speaker certificates.
+      // e.g. claimAttendanceCertificateAction), or team members (Organizers & Staff) listing event/speaker/volunteer certificates.
       allow list: if (isAuthenticated() && (
           resource.data.member_id == request.auth.uid ||
           (request.auth.token.email != null && resource.data.recipient_email == request.auth.token.email.lower())
         )) || hasTeamAccess();
 
       // Create: Authenticated members claiming their own active attendance certificate (evaluated before hasTeamAccess
-      // to avoid unnecessary member lookups), or team members (Organizers & Staff) issuing speaker/attendance certificates.
+      // to avoid unnecessary member lookups), strict organizers issuing volunteer certificates, or team members issuing speaker/attendance certificates.
       allow create: if isValidEventCertificate(request.resource.data) &&
         request.resource.data.id == certificateId &&
         request.resource.data.token == certificateId && (
@@ -2983,12 +2985,20 @@ service cloud.firestore {
             request.auth.token.email != null &&
             request.resource.data.get('recipient_email', '') == request.auth.token.email.lower()
           ) ||
-          hasTeamAccess()
+          (
+            request.resource.data.certificate_type == 'volunteer'
+              ? isStrictOrganizer()
+              : hasTeamAccess()
+          )
         );
 
-      // Update: Team members (Organizers & Staff) regenerating, revoking, or updating email dispatch metadata,
-      // validating schema/bounds and preserving immutable identity fields.
-      allow update: if hasTeamAccess() &&
+      // Update: Strict organizers for volunteer certificates, or team members (Organizers & Staff) for attendance/speaker
+      // certificates regenerating, revoking, or updating email dispatch metadata, validating schema/bounds and preserving immutable identity fields.
+      allow update: if (
+          resource.data.certificate_type == 'volunteer'
+            ? isStrictOrganizer()
+            : hasTeamAccess()
+        ) &&
         isValidEventCertificate(request.resource.data) &&
         request.resource.data.id == resource.data.id &&
         request.resource.data.token == resource.data.token &&

@@ -16,6 +16,7 @@ import { createDefaultVolunteerConfig } from "@/lib/volunteers/defaults";
 import type {
   EventVolunteerConfig,
   EventVolunteerPrivateConfig,
+  VolunteerApplicantGender,
   VolunteerApplicantRoleBadge,
   VolunteerApplication,
   VolunteerApplicationStatus,
@@ -23,16 +24,23 @@ import type {
   VolunteerCurationRecord,
   VolunteerJoinedApplication,
   VolunteerRoleQuotaStat,
+  VolunteerSocialLink,
   VolunteerWindowState,
 } from "@/lib/volunteers/types";
 import {
   canApplicantEditApplication,
   computeRoleQuotaStats,
   computeVolunteerContentHash,
+  findMissingRequiredSocialPlatforms,
+  getRequiredSocialPlatformsForRoles,
   getVolunteerWindowState,
+  isPortfolioRequiredForRoles,
+  isVolunteerQuestionRequiredForRoles,
   resolveVolunteerEffectiveRole,
   resolveVolunteerWhatsAppLink,
+  SOCIAL_PLATFORM_LABELS,
   sanitizePublicVolunteerConfig,
+  serializeVolunteerSocialLinks,
   type VolunteerApplicationInput,
   type VolunteerCurationUpdateInput,
   type VolunteerPrivateConfigInput,
@@ -103,6 +111,26 @@ function formatSubjectWithTokens(
 // 1. Public & Applicant Actions
 // ---------------------------------------------------------------------------
 
+export interface VolunteerMemberPrefill {
+  name?: string;
+  email?: string;
+  whatsapp_number?: string;
+  gender?: VolunteerApplicantGender;
+  domicile?: string;
+  institution?: string;
+  linkedin_url?: string;
+  other_social_media?: string;
+}
+
+function normalizeMemberGender(raw: unknown): VolunteerApplicantGender | undefined {
+  if (typeof raw !== "string") return undefined;
+  const lower = raw.trim().toLowerCase();
+  if (lower === "male" || lower === "m" || lower === "laki-laki") return "Male";
+  if (lower === "female" || lower === "f" || lower === "perempuan") return "Female";
+  if (lower === "prefer not to say") return "Prefer not to say";
+  return undefined;
+}
+
 export async function getEventVolunteerPublicAction(
   eventId: string | number,
   inviteToken?: string | null,
@@ -117,6 +145,7 @@ export async function getEventVolunteerPublicAction(
   canSubmit?: boolean;
   hasValidLateInvite?: boolean;
   existingApplication?: VolunteerApplication | null;
+  memberPrefill?: VolunteerMemberPrefill | null;
   error?: string;
 }> {
   try {
@@ -134,12 +163,56 @@ export async function getEventVolunteerPublicAction(
     const windowCheck = getVolunteerWindowState(config, new Date(), hasValidLateInvite);
 
     let existingApplication: VolunteerApplication | null = null;
+    let memberPrefill: VolunteerMemberPrefill | null = null;
     const authUser = await getAuthenticatedSessionUser();
     if (authUser?.id) {
-      existingApplication = await getTypedDoc<VolunteerApplication>(
-        "volunteer_applications",
-        buildApplicationId(eventId, authUser.id),
-      );
+      const [appDoc, memberDoc] = await Promise.all([
+        getTypedDoc<VolunteerApplication>("volunteer_applications", buildApplicationId(eventId, authUser.id)),
+        getFirestoreDoc("members", authUser.id),
+      ]);
+      existingApplication = appDoc;
+      if (memberDoc) {
+        const prefillLinks: VolunteerSocialLink[] = [];
+        const pushPrefillLink = (platform: VolunteerSocialLink["platform"], rawVal: unknown, label?: string) => {
+          if (typeof rawVal === "string" && rawVal.trim()) {
+            prefillLinks.push({ platform, ...(label ? { label } : {}), url: rawVal.trim() });
+          }
+        };
+        pushPrefillLink("instagram", memberDoc.instagram_url);
+        pushPrefillLink("x", memberDoc.x_url || memberDoc.twitter);
+        pushPrefillLink("github", memberDoc.github_url || memberDoc.github);
+        pushPrefillLink("website", memberDoc.website_url);
+        pushPrefillLink("other", memberDoc.threads_url, "Threads");
+
+        memberPrefill = {
+          name: (typeof memberDoc.name === "string" && memberDoc.name.trim()) || authUser.name || undefined,
+          email: (typeof memberDoc.email === "string" && memberDoc.email.trim()) || authUser.email || undefined,
+          whatsapp_number:
+            (typeof memberDoc.phone === "string" && memberDoc.phone.trim()) ||
+            (typeof memberDoc.whatsapp === "string" && memberDoc.whatsapp.trim()) ||
+            (typeof memberDoc.whatsapp_number === "string" && memberDoc.whatsapp_number.trim()) ||
+            undefined,
+          gender: normalizeMemberGender(memberDoc.gender),
+          domicile:
+            (typeof memberDoc.domicile === "string" && memberDoc.domicile.trim()) ||
+            (typeof memberDoc.city === "string" && memberDoc.city.trim()) ||
+            undefined,
+          institution:
+            (typeof memberDoc.company_or_institution === "string" && memberDoc.company_or_institution.trim()) ||
+            (typeof memberDoc.company === "string" && memberDoc.company.trim()) ||
+            undefined,
+          linkedin_url:
+            (typeof memberDoc.linkedin_url === "string" && memberDoc.linkedin_url.trim()) ||
+            (typeof memberDoc.linkedin === "string" && memberDoc.linkedin.trim()) ||
+            undefined,
+          other_social_media: serializeVolunteerSocialLinks(prefillLinks) || undefined,
+        };
+      } else {
+        memberPrefill = {
+          name: authUser.name || undefined,
+          email: authUser.email || undefined,
+        };
+      }
     }
 
     return {
@@ -159,6 +232,7 @@ export async function getEventVolunteerPublicAction(
       canSubmit: windowCheck.open,
       hasValidLateInvite,
       existingApplication,
+      memberPrefill,
     };
   } catch (err) {
     return {
@@ -224,6 +298,41 @@ export async function submitOrUpdateVolunteerApplicationAction(input: {
         return { success: false, error: "Selected secondary volunteer role is invalid." };
       }
       secondaryRoleName = secondaryRole.name;
+    }
+
+    const selectedRoleIds = [primaryRole.id, cleanSecondaryId];
+    const requiredSocials = getRequiredSocialPlatformsForRoles(config, selectedRoleIds);
+    const missingSocials = findMissingRequiredSocialPlatforms(
+      requiredSocials.platforms,
+      data.linkedin_url,
+      data.other_social_media,
+    );
+    if (missingSocials.length > 0) {
+      const labels = missingSocials.map((p) => SOCIAL_PLATFORM_LABELS[p]).join(", ");
+      return {
+        success: false,
+        error: `Please provide your required social media link(s): ${labels}.`,
+      };
+    }
+
+    if (isPortfolioRequiredForRoles(config, selectedRoleIds).required && !data.portfolio_or_stories?.trim()) {
+      return {
+        success: false,
+        error: "Portfolio or past creation stories are required for your selected volunteer role.",
+      };
+    }
+
+    for (const q of config.custom_questions) {
+      if (isVolunteerQuestionRequiredForRoles(q, selectedRoleIds).required) {
+        const ans = data.custom_answers?.[q.id];
+        const isEmpty = Array.isArray(ans) ? ans.length === 0 : !String(ans ?? "").trim();
+        if (isEmpty) {
+          return {
+            success: false,
+            error: `Please answer the required question: "${q.label}"`,
+          };
+        }
+      }
     }
 
     const existing = await getTypedDoc<VolunteerApplication>("volunteer_applications", applicationId);
@@ -589,6 +698,9 @@ export async function saveOrganizerVolunteerConfigAction(
       perks_markdown: pub.perks_markdown,
       roles: pub.roles,
       custom_questions: pub.custom_questions,
+      portfolio_required_role_ids: pub.portfolio_required_role_ids ?? [],
+      required_social_platforms: pub.required_social_platforms ?? [],
+      role_required_social_platforms: pub.role_required_social_platforms ?? {},
       // Preserve existing hash — never store plaintext invite token on public events doc
       late_invite_token_hash: event.volunteer_config?.late_invite_token_hash ?? null,
       updated_at: now,

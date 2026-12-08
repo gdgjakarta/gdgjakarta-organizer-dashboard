@@ -48,6 +48,7 @@ export interface CustomQuestion {
     | "rating_grid";
   options?: string[];
   required: boolean;
+  required_for_role_ids?: string[];
   placeholder?: string;
   description?: string;
   section?: string;
@@ -374,11 +375,12 @@ export type EmailTemplateKey =
   | "cfp_waitlisted"
   | "volunteer_received"
   | "volunteer_approved"
-  | "volunteer_rejected";
+  | "volunteer_rejected"
+  | "volunteer_appreciation";
 
-// --- Attendance & Speaker Certificates ---
+// --- Attendance, Speaker & Volunteer Certificates ---
 export type CertificateEngine = "google_slides" | "google_drawing";
-export type CertificateType = "attendance" | "speaker";
+export type CertificateType = "attendance" | "speaker" | "volunteer";
 export type CertificateVerificationBadgePosition = "bottom-right" | "bottom-left" | "top-right" | "top-left";
 
 /** Text/QR stamped onto a cached Google Drawing PDF background. Coordinates are 0..1 fractions of page size (origin top-left). */
@@ -418,6 +420,7 @@ export interface EventCertificateConfig {
     paused?: boolean;
   };
   speaker?: EventCertificateTemplateConfig;
+  volunteer?: EventCertificateTemplateConfig;
   updated_at?: string;
 }
 
@@ -431,6 +434,7 @@ export interface EventCertificateRecord {
   event_date?: string;
   registration_id?: string | null;
   speaker_confirmation_id?: string | null;
+  volunteer_application_id?: string | null;
   member_id?: string | null;
   recipient_name: string;
   recipient_email?: string; // never exposed publicly
@@ -738,6 +742,8 @@ export interface EventEmailTemplates {
   volunteer_approved_subject?: string;
   volunteer_rejected?: string;
   volunteer_rejected_subject?: string;
+  volunteer_appreciation?: string;
+  volunteer_appreciation_subject?: string;
 
   // Saved event template data configuration (legacy fallback)
   template_data?: EventEmailTemplateData;

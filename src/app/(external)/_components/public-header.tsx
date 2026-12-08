@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { LayoutDashboard, LogOut } from "lucide-react";
+import { HandHeart, LayoutDashboard, LogOut, Megaphone } from "lucide-react";
 
 import { GoogleButton } from "@/app/(main)/auth/_components/social-auth/google-button";
 import { GdgLogo } from "@/components/gdg-logo";
@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { APP_CONFIG } from "@/config/app-config";
-import { getDashboardHomeUrl } from "@/lib/auth-roles";
+import { getDashboardHomeUrl, isExecutiveOrganizer } from "@/lib/auth-roles";
 import { getInitials } from "@/lib/utils";
 import { signOutOrganizer, useAuthStore } from "@/stores/auth/auth-provider";
 
@@ -31,6 +31,40 @@ export function PublicHeader() {
   const user = useAuthStore((s) => s.user);
   const isLoading = useAuthStore((s) => s.isLoading);
   const { isNavigating } = useNavigationProgress();
+
+  const resolveAccountMenuTarget = () => {
+    if (user && isExecutiveOrganizer(user) && pathname) {
+      const volunteerMatch = pathname.match(/^\/events\/([^/]+)\/volunteer(?:\/|$)/);
+      if (volunteerMatch?.[1]) {
+        return {
+          href: `/dashboard/events/${volunteerMatch[1]}#volunteers`,
+          label: "Manage Volunteers",
+          icon: <HandHeart />,
+        };
+      }
+      const cfpMatch = pathname.match(/^\/events\/([^/]+)\/cfp(?:\/|$)/);
+      if (cfpMatch?.[1]) {
+        return {
+          href: `/dashboard/events/${cfpMatch[1]}#cfp`,
+          label: "Manage CFP",
+          icon: <Megaphone />,
+        };
+      }
+      const eventMatch = pathname.match(/^\/events\/([^/]+)\/?$/);
+      if (eventMatch?.[1]) {
+        return {
+          href: `/dashboard/events/${eventMatch[1]}`,
+          label: "Manage Event",
+          icon: <LayoutDashboard />,
+        };
+      }
+    }
+    return {
+      href: getDashboardHomeUrl(user),
+      label: "Dashboard",
+      icon: <LayoutDashboard />,
+    };
+  };
 
   const renderAuthAction = () => {
     if (isLoading) {
@@ -79,10 +113,15 @@ export function PublicHeader() {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild className="cursor-pointer">
-                <Link href={getDashboardHomeUrl(user)}>
-                  <LayoutDashboard />
-                  Dashboard
-                </Link>
+                {(() => {
+                  const target = resolveAccountMenuTarget();
+                  return (
+                    <Link href={target.href}>
+                      {target.icon}
+                      {target.label}
+                    </Link>
+                  );
+                })()}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => void signOutOrganizer()}

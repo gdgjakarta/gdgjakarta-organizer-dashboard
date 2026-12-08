@@ -76,7 +76,7 @@ export function CfpCopyConfigDialog({ open, onOpenChange, targetEventId, onClone
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="overflow-hidden sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Copy className="size-4 text-primary" />
@@ -88,7 +88,7 @@ export function CfpCopyConfigDialog({ open, onOpenChange, targetEventId, onClone
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-3 py-2">
+        <div className="min-w-0 space-y-3 py-2">
           {loading ? (
             <div className="space-y-2" aria-busy="true">
               <Skeleton className="h-4 w-32" />
@@ -99,15 +99,18 @@ export function CfpCopyConfigDialog({ open, onOpenChange, targetEventId, onClone
               No other events have a saved CFP configuration yet.
             </p>
           ) : (
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label>Source Event</Label>
               <Select value={sourceId} onValueChange={setSourceId}>
-                <SelectTrigger>
+                <SelectTrigger className="w-full min-w-0 overflow-hidden [&_[data-slot=select-value]]:truncate">
                   <SelectValue placeholder="Choose an event" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent
+                  position="popper"
+                  className="w-[var(--radix-select-trigger-width)] max-w-[var(--radix-select-trigger-width)]"
+                >
                   {events.map((ev) => (
-                    <SelectItem key={ev.id} value={String(ev.id)}>
+                    <SelectItem key={ev.id} value={String(ev.id)} className="whitespace-normal break-words">
                       {ev.title} ({ev.cfp_config?.tracks?.length ?? 0} tracks,{" "}
                       {ev.cfp_config?.custom_questions?.length ?? 0} questions)
                     </SelectItem>

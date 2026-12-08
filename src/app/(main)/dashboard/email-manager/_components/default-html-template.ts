@@ -6,12 +6,12 @@ export const defaultHtmlTemplate = `<!DOCTYPE html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Update regarding: [[EventName]]</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
     <style>
       body {
         margin: 0;
         padding: 0;
-        font-family: 'Poppins', sans-serif;
+        font-family: 'Google Sans', 'Google Sans Text', Roboto, Arial, sans-serif;
         background-color: #f1f3f4;
         color: #3c4043;
       }
@@ -20,13 +20,15 @@ export const defaultHtmlTemplate = `<!DOCTYPE html>
         max-width: 510px;
         margin: 0 auto;
         background-color: #ffffff;
-        padding: 30px;
+        padding: 0;
         border-radius: 8px;
+        overflow: hidden;
       }
 
       .header-img {
         width: 100%;
         height: auto;
+        display: block;
         border-radius: 8px 8px 0 0;
         background-color: #4285f4;
         min-height: 100px;
@@ -197,7 +199,7 @@ export const defaultHtmlTemplate = `<!DOCTYPE html>
       }
 
       .content {
-        padding: 0 15px;
+        padding: 0 30px;
       }
 
       p {
@@ -283,12 +285,12 @@ export const speakerInvitationHtmlTemplate = `<!DOCTYPE html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Invitation to Speak at [[EventName]]</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
     <style>
       body {
         margin: 0;
         padding: 0;
-        font-family: 'Poppins', sans-serif;
+        font-family: 'Google Sans', 'Google Sans Text', Roboto, Arial, sans-serif;
         background-color: #f1f3f4;
         color: #3c4043;
       }
@@ -297,13 +299,15 @@ export const speakerInvitationHtmlTemplate = `<!DOCTYPE html>
         max-width: 510px;
         margin: 0 auto;
         background-color: #ffffff;
-        padding: 30px;
+        padding: 0;
         border-radius: 8px;
+        overflow: hidden;
       }
 
       .header-img {
         width: 100%;
         height: auto;
+        display: block;
         border-radius: 8px 8px 0 0;
         background-color: #4285f4;
         min-height: 100px;
@@ -422,7 +426,7 @@ export const speakerInvitationHtmlTemplate = `<!DOCTYPE html>
       }
 
       .content {
-        padding: 0 15px;
+        padding: 0 30px;
       }
 
       p {
@@ -546,12 +550,12 @@ export const memberRegisterInvitationHtmlTemplate = `<!DOCTYPE html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>You're Invited: [[EventName]]</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
     <style>
       body {
         margin: 0;
         padding: 0;
-        font-family: 'Poppins', sans-serif;
+        font-family: 'Google Sans', 'Google Sans Text', Roboto, Arial, sans-serif;
         background-color: #f1f3f4;
         color: #3c4043;
       }
@@ -560,13 +564,15 @@ export const memberRegisterInvitationHtmlTemplate = `<!DOCTYPE html>
         max-width: 510px;
         margin: 0 auto;
         background-color: #ffffff;
-        padding: 30px;
+        padding: 0;
         border-radius: 8px;
+        overflow: hidden;
       }
 
       .header-img {
         width: 100%;
         height: auto;
+        display: block;
         border-radius: 8px 8px 0 0;
         background-color: #4285f4;
         min-height: 100px;
@@ -659,7 +665,7 @@ export const memberRegisterInvitationHtmlTemplate = `<!DOCTYPE html>
       }
 
       .content {
-        padding: 0 15px;
+        padding: 0 30px;
       }
 
       p {
@@ -766,12 +772,12 @@ export const memberOnlineInvitationHtmlTemplate = `<!DOCTYPE html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Join Us Live Online: [[EventName]]</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
     <style>
       body {
         margin: 0;
         padding: 0;
-        font-family: 'Poppins', sans-serif;
+        font-family: 'Google Sans', 'Google Sans Text', Roboto, Arial, sans-serif;
         background-color: #f1f3f4;
         color: #3c4043;
       }
@@ -780,13 +786,15 @@ export const memberOnlineInvitationHtmlTemplate = `<!DOCTYPE html>
         max-width: 510px;
         margin: 0 auto;
         background-color: #ffffff;
-        padding: 30px;
+        padding: 0;
         border-radius: 8px;
+        overflow: hidden;
       }
 
       .header-img {
         width: 100%;
         height: auto;
+        display: block;
         border-radius: 8px 8px 0 0;
         background-color: #1a73e8;
         min-height: 100px;
@@ -879,7 +887,7 @@ export const memberOnlineInvitationHtmlTemplate = `<!DOCTYPE html>
       }
 
       .content {
-        padding: 0 15px;
+        padding: 0 30px;
       }
 
       p {
@@ -985,12 +993,12 @@ export const venueTicketHtmlTemplate = `<!DOCTYPE html>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Your Venue Ticket: [[EventName]]</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
     <style>
       body {
         margin: 0;
         padding: 0;
-        font-family: 'Poppins', sans-serif;
+        font-family: 'Google Sans', 'Google Sans Text', Roboto, Arial, sans-serif;
         background-color: #f1f3f4;
         color: #3c4043;
       }
@@ -999,13 +1007,15 @@ export const venueTicketHtmlTemplate = `<!DOCTYPE html>
         max-width: 510px;
         margin: 0 auto;
         background-color: #ffffff;
-        padding: 30px;
+        padding: 0;
         border-radius: 8px;
+        overflow: hidden;
       }
 
       .header-img {
         width: 100%;
         height: auto;
+        display: block;
         border-radius: 8px 8px 0 0;
         background-color: #4285f4;
         min-height: 100px;
@@ -1114,7 +1124,7 @@ export const venueTicketHtmlTemplate = `<!DOCTYPE html>
       }
 
       .content {
-        padding: 0 15px;
+        padding: 0 30px;
       }
 
       p {

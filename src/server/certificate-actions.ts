@@ -37,9 +37,16 @@ import {
 import { signRawPdfBytesWithEnvP12 } from "@/lib/pdf/sign-pdf";
 import { uploadMediaObject } from "@/lib/r2/client";
 import { extractApiMessage } from "@/lib/utils";
+import type { EventVolunteerPrivateConfig, VolunteerApplication } from "@/lib/volunteers/types";
+import { resolveVolunteerEffectiveRole } from "@/lib/volunteers/validation";
 
 import { verifyFirebaseIdToken } from "./auth-actions";
-import { getAuthenticatedSessionEmail, isAuthorizedOrganizerSession } from "./auth-guard";
+import {
+  getAuthenticatedSessionEmail,
+  getAuthenticatedSessionUser,
+  isAuthorizedExecutiveOrganizerSession,
+  isAuthorizedOrganizerSession,
+} from "./auth-guard";
 import { getFirestoreDoc, patchFirestoreDoc, queryFirestoreDocs } from "./firestore-admin";
 import { createHash, randomBytes } from "node:crypto";
 
@@ -155,7 +162,7 @@ async function generatePdfBytesForTemplate(params: {
         values,
         verifyUrl: params.verifyUrl,
         metadata: {
-          title: `${type === "speaker" ? "Certificate of Appreciation" : "Certificate of Attendance"} - ${params.recipientName}`,
+          title: `${type === "attendance" ? "Certificate of Attendance" : "Certificate of Appreciation"} - ${params.recipientName}`,
           subject: params.eventTitle,
         },
       });
@@ -221,7 +228,7 @@ async function generatePdfBytesForTemplate(params: {
 
   // Cryptographically sign with Cloudflare Worker PKCS#7 X.509 secrets (graceful hash_only fallback if unconfigured)
   const signed = await signRawPdfBytesWithEnvP12(rawPdfBytes, {
-    reason: `${type === "speaker" ? "Certificate of Appreciation" : "Certificate of Attendance"} — ${params.eventTitle}`,
+    reason: `${type === "attendance" ? "Certificate of Attendance" : "Certificate of Appreciation"} — ${params.eventTitle}`,
     signerName: templateCfg.signer_name || "GDG Jakarta",
     contactInfo: "info@gdgjakarta.org",
     location: "Jakarta, Indonesia",
@@ -430,7 +437,9 @@ export async function testGenerateCertificatePreviewAction(params: {
       eventTitle: eventDoc.title || "GDG Jakarta Event",
       eventDate: eventDoc.start_date,
       recipientName: params.sampleName?.trim() || "Veronica Putri A.",
-      role: params.sampleRole?.trim() || (params.type === "speaker" ? "Speaker" : "Attendee"),
+      role:
+        params.sampleRole?.trim() ||
+        (params.type === "speaker" ? "Speaker" : params.type === "volunteer" ? "Volunteer" : "Attendee"),
       talkTitle: params.sampleTalkTitle?.trim() || "Building AI Agents with Gemini",
       certificateCode: buildCertificateCode(params.eventId, sampleToken),
       verifyUrl: buildCertificateVerifyUrl(sampleToken),
@@ -439,7 +448,7 @@ export async function testGenerateCertificatePreviewAction(params: {
     return {
       success: true,
       pdfBase64: Buffer.from(pdfBytes).toString("base64"),
-      fileName: `Preview-${params.type === "speaker" ? "Appreciation" : "Attendance"}-${sanitizeSlug(eventDoc.title || params.eventId)}.pdf`,
+      fileName: `Preview-${params.type === "attendance" ? "Attendance" : "Appreciation"}-${sanitizeSlug(eventDoc.title || params.eventId)}.pdf`,
     };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to generate preview certificate.") };
@@ -507,10 +516,12 @@ export async function revokeOrRegenerateCertificateAction(
     const eventDoc = (await getFirestoreDoc("events", eventId)) as unknown as FirestoreEvent | null;
     if (!eventDoc) return { success: false, error: "Event not found." };
 
-    const templateCfg =
-      existing.certificate_type === "speaker"
-        ? eventDoc.certificate_config?.speaker
-        : eventDoc.certificate_config?.attendance;
+    let templateCfg = eventDoc.certificate_config?.attendance;
+    if (existing.certificate_type === "speaker") {
+      templateCfg = eventDoc.certificate_config?.speaker;
+    } else if (existing.certificate_type === "volunteer") {
+      templateCfg = eventDoc.certificate_config?.volunteer;
+    }
 
     if (!templateCfg) {
       return { success: false, error: "Certificate template configuration is missing." };
@@ -518,19 +529,25 @@ export async function revokeOrRegenerateCertificateAction(
 
     const verifyUrl = buildCertificateVerifyUrl(existing.token);
     const certCode = existing.certificate_code || buildCertificateCode(eventId, existing.token);
+    const fallbackRole =
+      existing.certificate_type === "speaker"
+        ? "Speaker"
+        : existing.certificate_type === "volunteer"
+          ? "Volunteer"
+          : "Attendee";
     const pdfBytes = await generatePdfBytesForTemplate({
       templateCfg,
       type: existing.certificate_type,
       eventTitle: eventDoc.title || existing.event_title,
       eventDate: eventDoc.start_date || existing.event_date,
       recipientName: existing.recipient_name,
-      role: existing.presenter_role || (existing.certificate_type === "speaker" ? "Speaker" : "Attendee"),
+      role: existing.presenter_role || fallbackRole,
       talkTitle: existing.talk_title,
       certificateCode: certCode,
       verifyUrl,
     });
 
-    const folder = existing.certificate_type === "speaker" ? "speaker" : "attendance";
+    const folder = existing.certificate_type;
     const prefix = `community-dashboard/events/${eventId}/certificates/${folder}`;
     const fileName = `${sanitizeSlug(existing.recipient_name)}-${existing.token.slice(0, 16)}-${Date.now().toString(36)}.pdf`;
     const uploaded = await uploadMediaObject(prefix, fileName, pdfBytes, {
@@ -795,6 +812,296 @@ export async function sendSpeakerAppreciationEmailAction(
     }
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to send speaker appreciation email.") };
+  }
+}
+
+/**
+ * Executive Organizer: Generates (or returns cached) Certificate of Appreciation for an approved volunteer.
+ */
+export async function generateVolunteerCertificateAction(
+  eventId: string,
+  applicationId: string,
+  options?: { recipientNameOverride?: string; forceRegenerate?: boolean },
+): Promise<{ success: boolean; certificate?: EventCertificateRecord; verifyUrl?: string; error?: string }> {
+  try {
+    if (!(await isAuthorizedExecutiveOrganizerSession())) {
+      return { success: false, error: "Unauthorized: Organizer access required." };
+    }
+
+    const eventDoc = (await getFirestoreDoc("events", eventId)) as unknown as FirestoreEvent | null;
+    if (!eventDoc) return { success: false, error: "Event not found." };
+
+    const templateCfg = eventDoc.certificate_config?.volunteer;
+    if (!templateCfg?.enabled) {
+      return {
+        success: false,
+        error: "Volunteer Appreciation Certificate is not enabled. Configure it in the Certificates tab first.",
+      };
+    }
+
+    const application = (await getFirestoreDoc(
+      "volunteer_applications",
+      applicationId,
+    )) as unknown as VolunteerApplication | null;
+    if (!application || application.event_id !== eventId) {
+      return { success: false, error: "Volunteer application record not found." };
+    }
+    if (application.status !== "approved") {
+      return { success: false, error: "Certificates can only be issued to approved volunteers." };
+    }
+
+    const existingList =
+      (await queryFirestoreDocs<EventCertificateRecord>("event_certificates", [
+        {
+          fieldFilter: {
+            field: { fieldPath: "event_id" },
+            op: "EQUAL",
+            value: { stringValue: eventId },
+          },
+        },
+        {
+          fieldFilter: {
+            field: { fieldPath: "volunteer_application_id" },
+            op: "EQUAL",
+            value: { stringValue: applicationId },
+          },
+        },
+        {
+          fieldFilter: {
+            field: { fieldPath: "certificate_type" },
+            op: "EQUAL",
+            value: { stringValue: "volunteer" },
+          },
+        },
+      ])) || [];
+
+    const existing = existingList.find((c) => c.status === "active");
+    if (existing && !options?.forceRegenerate) {
+      return {
+        success: true,
+        certificate: existing,
+        verifyUrl: buildCertificateVerifyUrl(existing.token),
+      };
+    }
+
+    const token = existing?.token || generateCertificateToken();
+    const certCode = existing?.certificate_code || buildCertificateCode(eventId, token);
+    const verifyUrl = buildCertificateVerifyUrl(token);
+    const recipientName = options?.recipientNameOverride?.trim() || application.applicant_name.trim() || "Volunteer";
+    const effectiveRole = resolveVolunteerEffectiveRole(application, eventDoc.volunteer_config?.roles);
+    const roleLabel = effectiveRole.roleName || "Volunteer";
+
+    const pdfBytes = await generatePdfBytesForTemplate({
+      templateCfg,
+      type: "volunteer",
+      eventTitle: eventDoc.title || "GDG Jakarta Event",
+      eventDate: eventDoc.start_date,
+      recipientName,
+      role: roleLabel,
+      talkTitle: null,
+      certificateCode: certCode,
+      verifyUrl,
+    });
+
+    const prefix = `community-dashboard/events/${eventId}/certificates/volunteer`;
+    const versionSuffix = options?.forceRegenerate ? `-${Date.now().toString(36)}` : "";
+    const fileName = `${sanitizeSlug(recipientName)}-${token.slice(0, 16)}${versionSuffix}.pdf`;
+    const uploaded = await uploadMediaObject(prefix, fileName, pdfBytes, {
+      contentType: "application/pdf",
+      customMetadata: {
+        eventId,
+        certificateType: "volunteer",
+        volunteerApplicationId: applicationId,
+      },
+    });
+
+    if (!uploaded.success || !uploaded.item) {
+      return { success: false, error: uploaded.error || "Failed to upload volunteer certificate PDF to R2." };
+    }
+
+    const nowIso = new Date().toISOString();
+    const record: EventCertificateRecord = {
+      id: token,
+      token,
+      certificate_code: certCode,
+      certificate_type: "volunteer",
+      event_id: eventId,
+      event_title: eventDoc.title || "GDG Jakarta Event",
+      event_date: eventDoc.start_date || "",
+      registration_id: null,
+      speaker_confirmation_id: null,
+      volunteer_application_id: applicationId,
+      member_id: application.applicant_uid || null,
+      recipient_name: recipientName,
+      recipient_email: (application.applicant_email || "").toLowerCase().trim(),
+      presenter_role: roleLabel,
+      talk_title: null,
+      engine: templateCfg.engine,
+      pdf_url: uploaded.item.url,
+      pdf_key: uploaded.item.key,
+      sha256: sha256Hex(pdfBytes),
+      status: "active",
+      issued_at: existing?.issued_at || nowIso,
+      issued_at_millis: existing?.issued_at_millis || Date.now(),
+      revoked_at: null,
+      email_status: existing?.email_status || "not_sent",
+      email_sent_at: existing?.email_sent_at || null,
+      email_sent_count: existing?.email_sent_count || 0,
+      email_error: existing?.email_error || null,
+      updated_at: nowIso,
+    };
+
+    const saved = await patchFirestoreDoc(
+      "event_certificates",
+      token,
+      record as unknown as Record<string, unknown>,
+      false,
+    );
+    if (!saved) {
+      return { success: false, error: "Failed to save volunteer certificate record in Firestore." };
+    }
+
+    return { success: true, certificate: record, verifyUrl };
+  } catch (err) {
+    return { success: false, error: extractApiMessage(err, "Failed to generate volunteer certificate.") };
+  }
+}
+
+/**
+ * Executive Organizer: Ensures volunteer certificate exists, renders `volunteer_appreciation` email,
+ * and dispatches via n8n `/webhook/api/send-certificate-email` with the PDF attached.
+ */
+export async function sendVolunteerAppreciationEmailAction(
+  eventId: string,
+  applicationId: string,
+  options?: { recipientNameOverride?: string; forceRegenerate?: boolean },
+): Promise<{ success: boolean; certificate?: EventCertificateRecord; error?: string }> {
+  try {
+    if (!(await isAuthorizedExecutiveOrganizerSession())) {
+      return { success: false, error: "Unauthorized: Organizer access required." };
+    }
+
+    const genRes = await generateVolunteerCertificateAction(eventId, applicationId, options);
+    if (!genRes.success || !genRes.certificate || !genRes.verifyUrl) {
+      return { success: false, error: genRes.error || "Failed to prepare volunteer certificate." };
+    }
+
+    const cert = genRes.certificate;
+    const recipientEmail = (cert.recipient_email || "").trim();
+    if (!recipientEmail) {
+      return { success: false, error: "Volunteer does not have an email address." };
+    }
+
+    const [eventDoc, privateCfg] = await Promise.all([
+      getFirestoreDoc("events", eventId) as unknown as Promise<FirestoreEvent | null>,
+      getFirestoreDoc("event_volunteer_private", eventId) as unknown as Promise<EventVolunteerPrivateConfig | null>,
+    ]);
+    if (!eventDoc) return { success: false, error: "Event not found." };
+
+    const replyContactEmail = privateCfg?.reply_contact_email?.trim() || "info@gdgjakarta.org";
+    const rendered = buildRenderedEmailForAttendee({
+      templateKey: "volunteer_appreciation",
+      attendee: {
+        name: cert.recipient_name,
+        email: recipientEmail,
+      },
+      event: eventDoc,
+      volunteerRole: cert.presenter_role || "Volunteer",
+      replyContactEmail,
+      certificateUrl: genRes.verifyUrl,
+      certificateCode: cert.certificate_code || cert.token,
+    });
+
+    const attachmentFileName = `Volunteer Certificate of Appreciation - ${cert.recipient_name} - ${eventDoc.title || "GDG Jakarta"}.pdf`;
+
+    try {
+      await callSendCertificateEmailWebhook({
+        first_name: rendered.firstName,
+        last_name: rendered.lastName,
+        email: recipientEmail,
+        subjectEmail: rendered.subjectEmail,
+        bodyEmail: rendered.bodyEmail,
+        attachmentUrl: cert.pdf_url,
+        attachmentFileName,
+      });
+
+      const nowIso = new Date().toISOString();
+      const nextCount = (cert.email_sent_count || 0) + 1;
+      await patchFirestoreDoc("event_certificates", cert.id, {
+        email_status: "sent",
+        email_sent_at: nowIso,
+        email_sent_count: nextCount,
+        email_error: null,
+        updated_at: nowIso,
+      });
+
+      return {
+        success: true,
+        certificate: {
+          ...cert,
+          email_status: "sent",
+          email_sent_at: nowIso,
+          email_sent_count: nextCount,
+          email_error: null,
+          updated_at: nowIso,
+        },
+      };
+    } catch (mailErr) {
+      const errMsg = extractApiMessage(mailErr, "Failed to send volunteer appreciation email.");
+      const nowIso = new Date().toISOString();
+      await patchFirestoreDoc("event_certificates", cert.id, {
+        email_status: "failed",
+        email_error: errMsg,
+        updated_at: nowIso,
+      });
+      return { success: false, error: errMsg, certificate: { ...cert, email_status: "failed", email_error: errMsg } };
+    }
+  } catch (err) {
+    return { success: false, error: extractApiMessage(err, "Failed to send volunteer appreciation email.") };
+  }
+}
+
+/**
+ * Authenticated Member: Lists active Volunteer Certificates of Appreciation belonging to the signed-in user.
+ */
+export async function listMyVolunteerCertificatesAction(): Promise<{
+  success: boolean;
+  certificates: EventCertificateRecord[];
+  error?: string;
+}> {
+  try {
+    const authUser = await getAuthenticatedSessionUser();
+    if (!authUser?.id) {
+      return { success: false, certificates: [], error: "Authentication required." };
+    }
+
+    const docs =
+      (await queryFirestoreDocs<EventCertificateRecord>("event_certificates", [
+        {
+          fieldFilter: {
+            field: { fieldPath: "member_id" },
+            op: "EQUAL",
+            value: { stringValue: authUser.id },
+          },
+        },
+        {
+          fieldFilter: {
+            field: { fieldPath: "certificate_type" },
+            op: "EQUAL",
+            value: { stringValue: "volunteer" },
+          },
+        },
+      ])) || [];
+
+    const active = docs.filter((c) => c.status === "active");
+    active.sort((a, b) => (b.issued_at_millis || 0) - (a.issued_at_millis || 0));
+    return { success: true, certificates: active };
+  } catch (err) {
+    return {
+      success: false,
+      certificates: [],
+      error: extractApiMessage(err, "Failed to load volunteer certificates."),
+    };
   }
 }
 

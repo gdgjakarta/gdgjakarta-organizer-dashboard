@@ -21,6 +21,14 @@ export type VolunteerApplicantGender = "Male" | "Female" | "Prefer not to say";
 
 export type VolunteerApplicantRoleBadge = "organizer" | "core_team" | "member";
 
+export type VolunteerSocialPlatform = "linkedin" | "instagram" | "x" | "github" | "website" | "other";
+
+export interface VolunteerSocialLink {
+  platform: VolunteerSocialPlatform;
+  label?: string;
+  url: string;
+}
+
 export interface VolunteerRoleOption {
   id: string;
   name: string;
@@ -44,6 +52,9 @@ export interface EventVolunteerConfig {
   perks_markdown?: string;
   roles: VolunteerRoleOption[];
   custom_questions: CustomQuestion[];
+  portfolio_required_role_ids?: string[];
+  required_social_platforms?: VolunteerSocialPlatform[];
+  role_required_social_platforms?: Record<string, VolunteerSocialPlatform[]>;
   late_invite_token_hash?: string | null;
   updated_at: string;
 }

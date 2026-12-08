@@ -24,7 +24,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const label = cert.certificate_type === "speaker" ? "Certificate of Appreciation" : "Certificate of Attendance";
+  const label =
+    cert.certificate_type === "speaker" || cert.certificate_type === "volunteer"
+      ? "Certificate of Appreciation"
+      : "Certificate of Attendance";
   const title = `${label} — ${cert.recipient_name} | ${cert.event_title}`;
   const description = `Official ${label} issued by GDG Jakarta to ${cert.recipient_name} for ${cert.event_title}.`;
 

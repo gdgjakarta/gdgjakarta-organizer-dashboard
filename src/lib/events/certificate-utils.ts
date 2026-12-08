@@ -144,7 +144,10 @@ export function buildCertificateCode(eventId: string, token: string): string {
 export function buildLinkedInAddCertificationUrl(
   cert: Pick<EventCertificateRecord, "event_title" | "certificate_type" | "certificate_code" | "issued_at" | "token">,
 ): string {
-  const titlePrefix = cert.certificate_type === "speaker" ? "Certificate of Appreciation" : "Certificate of Attendance";
+  const titlePrefix =
+    cert.certificate_type === "speaker" || cert.certificate_type === "volunteer"
+      ? "Certificate of Appreciation"
+      : "Certificate of Attendance";
   const issuedDate = cert.issued_at ? new Date(cert.issued_at) : new Date();
   const issueYear = Number.isNaN(issuedDate.getTime()) ? new Date().getFullYear() : issuedDate.getFullYear();
   const issueMonth = Number.isNaN(issuedDate.getTime()) ? new Date().getMonth() + 1 : issuedDate.getMonth() + 1;
@@ -260,7 +263,7 @@ export function buildDefaultOverlayFields(type: CertificateType): CertificateOve
     },
   ];
 
-  if (type === "speaker") {
+  if (type === "speaker" || type === "volunteer") {
     base.splice(1, 0, {
       key: "role",
       x: 0.2,
