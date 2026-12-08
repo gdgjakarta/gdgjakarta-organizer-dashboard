@@ -16,6 +16,7 @@ import type {
   CfpWindowState,
   EventCfpConfig,
   EventCfpPrivateConfig,
+  PublicCfpDirectoryItem,
 } from "@/lib/cfp/types";
 import {
   buildDefaultEventCfpConfig,
@@ -27,6 +28,7 @@ import {
   cfpReviewSchema,
   cfpSlotAssignSchema,
   cfpSubmitSchema,
+  classifyPublicCfpDirectoryItems,
   computeReviewStats,
   deriveCfpPseudonym,
   findAgendaSlotConflicts,
@@ -69,8 +71,43 @@ function stripPrivateHashFromConfig(config: EventCfpConfig): Omit<EventCfpConfig
 }
 
 // ---------------------------------------------------------------------------
-// 1. Public CFP Landing & Config Reads
+// 1. Public CFP Landing, Directory & Config Reads
 // ---------------------------------------------------------------------------
+
+export async function listPublicCfpDirectoryAction(): Promise<{
+  success: boolean;
+  active: PublicCfpDirectoryItem[];
+  upcoming: PublicCfpDirectoryItem[];
+  completed: PublicCfpDirectoryItem[];
+  error?: string;
+}> {
+  try {
+    const events = await queryFirestoreDocs<FirestoreEvent>(
+      "events",
+      [
+        {
+          fieldFilter: {
+            field: { fieldPath: "cfp_config.enabled" },
+            op: "EQUAL",
+            value: { booleanValue: true },
+          },
+        },
+      ],
+      100,
+    );
+
+    const { active, upcoming, completed } = classifyPublicCfpDirectoryItems(events);
+    return { success: true, active, upcoming, completed };
+  } catch (err) {
+    return {
+      success: false,
+      active: [],
+      upcoming: [],
+      completed: [],
+      error: extractApiMessage(err, "Failed to load Call for Speakers directory."),
+    };
+  }
+}
 
 export async function getEventCfpPublicAction(
   eventId: string | number,

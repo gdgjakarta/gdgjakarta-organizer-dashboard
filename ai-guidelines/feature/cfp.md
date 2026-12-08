@@ -6,6 +6,7 @@ The **Call for Speakers (CFP)** feature provides an integrated speaker proposal,
 
 | Surface | Route / File | Access |
 |---|---|---|
+| **Public CFP Directory** | `src/app/(external)/cfp/page.tsx` (linked in `public-nav-items.ts`) | Public read; lists active/upcoming CFPs, empty state when none active, and completed CFPs as preparation references |
 | **Public CFP Landing & Form** | `src/app/(external)/events/[eventId]/cfp/page.tsx` | Public read; Google Sign-In required to submit/edit |
 | **Member "My Proposals"** | `src/app/(main)/dashboard/member/my-events/_components/my-proposals-list.tsx` (`#proposals`) | Authenticated member (`speaker_uid == uid`) |
 | **Organizer & Team CFP Tab** | `src/app/(main)/dashboard/events/[eventId]/_components/cfp/` (`#cfp`) | `hasTeamAccess` (`Review` only for Core Team; `Submissions` + `Review` + `Config` for Executive Organizers) |

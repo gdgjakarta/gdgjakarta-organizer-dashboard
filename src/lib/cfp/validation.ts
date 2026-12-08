@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { parseTimeLabel } from "@/lib/events/live-agenda";
-import type { EventSpeakerConfirmation, SpeakerTalkType } from "@/lib/firestore/types";
+import type { EventSpeakerConfirmation, FirestoreEvent, SpeakerTalkType } from "@/lib/firestore/types";
 
 import {
   type CfpAiConsensus,
@@ -17,6 +17,7 @@ import {
   DEFAULT_CFP_FORMATS,
   DEFAULT_CFP_TRACKS,
   type EventCfpConfig,
+  type PublicCfpDirectoryItem,
 } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -458,4 +459,137 @@ export function sanitizeCfpAiCurationResult(
     recommendations,
     generated_at: meta.nowIso ?? new Date().toISOString(),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Public CFP Directory Classification
+// ---------------------------------------------------------------------------
+
+function stripMarkdownPreview(raw: string | undefined | null, maxLen = 200): string {
+  if (!raw || typeof raw !== "string") return "";
+  const cleaned = raw
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[`*_>#~]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (cleaned.length <= maxLen) return cleaned;
+  return `${cleaned.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+function parseTimeMs(value: string | null | undefined): number {
+  if (!value) return Number.NaN;
+  return Date.parse(value);
+}
+
+/**
+ * Classifies public events with enabled non-draft CFP configurations into
+ * `active`, `upcoming`, and `completed` directory buckets without leaking
+ * private hashes, vouchers, or speaker confirmation tokens.
+ */
+export function classifyPublicCfpDirectoryItems(
+  events: Array<
+    Pick<
+      FirestoreEvent,
+      | "id"
+      | "title"
+      | "start_date"
+      | "end_date"
+      | "status"
+      | "venue"
+      | "is_virtual"
+      | "banner_url"
+      | "picture_url"
+      | "description_short"
+      | "is_hidden"
+      | "is_test"
+      | "cfp_config"
+    > & { hidden?: boolean }
+  >,
+  now: Date = new Date(),
+): {
+  active: PublicCfpDirectoryItem[];
+  upcoming: PublicCfpDirectoryItem[];
+  completed: PublicCfpDirectoryItem[];
+} {
+  const nowMs = now.getTime();
+  const active: PublicCfpDirectoryItem[] = [];
+  const upcoming: PublicCfpDirectoryItem[] = [];
+  const completed: PublicCfpDirectoryItem[] = [];
+
+  for (const ev of events) {
+    if (ev.is_hidden || ev.hidden || ev.is_test) continue;
+    const cfg = ev.cfp_config;
+    if (!cfg || !cfg.enabled || cfg.status === "draft") continue;
+
+    const windowCheck = isCfpWindowOpen(cfg, now, false);
+    const eventStatusLower = (ev.status || "").toLowerCase();
+    const endMs = parseTimeMs(ev.end_date || ev.start_date);
+    const isEventCompleted = eventStatusLower === "completed" || (!Number.isNaN(endMs) && endMs < nowMs);
+
+    let bucket: PublicCfpDirectoryItem["bucket"];
+    if (isEventCompleted || windowCheck.state === "closed") {
+      bucket = "completed";
+    } else if (windowCheck.state === "upcoming") {
+      bucket = "upcoming";
+    } else {
+      bucket = "active";
+    }
+
+    const item: PublicCfpDirectoryItem = {
+      event_id: String(ev.id),
+      event_title: ev.title,
+      event_start_date: ev.start_date,
+      event_end_date: ev.end_date,
+      event_status: ev.status,
+      venue_name: ev.venue?.name,
+      venue_city: ev.venue?.city,
+      is_virtual_event: ev.is_virtual,
+      banner_url: cfg.banner_override_url || ev.banner_url || ev.picture_url,
+      headline: cfg.headline?.trim() || `Call for Speakers — ${ev.title}`,
+      intro_preview: stripMarkdownPreview(cfg.intro_markdown || cfg.guidelines_markdown || ev.description_short),
+      open_at: cfg.open_at ?? null,
+      close_at: cfg.close_at ?? null,
+      tracks: Array.isArray(cfg.tracks) ? cfg.tracks : [],
+      formats: Array.isArray(cfg.formats) ? cfg.formats : [],
+      audience_levels: Array.isArray(cfg.audience_levels) ? cfg.audience_levels : [],
+      allow_co_speakers: Boolean(cfg.allow_co_speakers),
+      max_submissions_per_speaker: Number(cfg.max_submissions_per_speaker || 3),
+      window_state: windowCheck.state,
+      bucket,
+    };
+
+    if (bucket === "active") active.push(item);
+    else if (bucket === "upcoming") upcoming.push(item);
+    else completed.push(item);
+  }
+
+  // Active: soonest deadline first (missing deadlines last)
+  active.sort((a, b) => {
+    const aMs = parseTimeMs(a.close_at);
+    const bMs = parseTimeMs(b.close_at);
+    if (Number.isNaN(aMs) && Number.isNaN(bMs)) return 0;
+    if (Number.isNaN(aMs)) return 1;
+    if (Number.isNaN(bMs)) return -1;
+    return aMs - bMs;
+  });
+
+  // Upcoming: soonest open_at first
+  upcoming.sort((a, b) => {
+    const aMs = parseTimeMs(a.open_at);
+    const bMs = parseTimeMs(b.open_at);
+    if (Number.isNaN(aMs) && Number.isNaN(bMs)) return 0;
+    if (Number.isNaN(aMs)) return 1;
+    if (Number.isNaN(bMs)) return -1;
+    return aMs - bMs;
+  });
+
+  // Completed: most recent event_start_date / close_at first
+  completed.sort((a, b) => {
+    const aMs = parseTimeMs(a.event_start_date) || parseTimeMs(a.close_at) || 0;
+    const bMs = parseTimeMs(b.event_start_date) || parseTimeMs(b.close_at) || 0;
+    return bMs - aMs;
+  });
+
+  return { active, upcoming, completed };
 }

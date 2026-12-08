@@ -159,6 +159,31 @@ export interface CfpJoinedSubmission extends CfpSubmission {
 
 export type CfpWindowState = "disabled" | "draft" | "upcoming" | "open" | "closed" | "invite_open";
 
+export type PublicCfpDirectoryBucket = "active" | "upcoming" | "completed";
+
+export interface PublicCfpDirectoryItem {
+  event_id: string;
+  event_title: string;
+  event_start_date: string;
+  event_end_date?: string;
+  event_status?: string;
+  venue_name?: string;
+  venue_city?: string;
+  is_virtual_event?: boolean;
+  banner_url?: string;
+  headline: string;
+  intro_preview: string;
+  open_at?: string | null;
+  close_at?: string | null;
+  tracks: string[];
+  formats: CfpFormatOption[];
+  audience_levels: string[];
+  allow_co_speakers: boolean;
+  max_submissions_per_speaker: number;
+  window_state: CfpWindowState;
+  bucket: PublicCfpDirectoryBucket;
+}
+
 export type CfpAiConsensus = "strong_accept" | "lean_accept" | "split" | "lean_reject" | "strong_reject";
 
 export interface CfpAiReviewSummary {

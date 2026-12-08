@@ -5,6 +5,7 @@ export interface PublicNavItem {
 
 export const PUBLIC_NAV_ITEMS: PublicNavItem[] = [
   { title: "Events", href: "/events" },
+  { title: "Call for Speakers", href: "/cfp" },
   { title: "Partnership", href: "/partnership" },
   { title: "FAQ", href: "/faq" },
 ];

@@ -62,6 +62,7 @@ const {
   buildSpeakerConfirmationFromCfp,
   cfpSlotAssignSchema,
   cfpSubmitSchema,
+  classifyPublicCfpDirectoryItems,
   computeReviewStats,
   deriveCfpPseudonym,
   findAgendaSlotConflicts,
@@ -295,5 +296,102 @@ describe("AI review summary & curation sanitization", () => {
     assert.equal(curation.recommendations[0].submission_id, "cfp_a");
     assert.equal(curation.recommendations[0].recommended_status, "accepted");
     assert.equal(curation.recommendations[1].submission_id, "cfp_b");
+  });
+});
+
+describe("classifyPublicCfpDirectoryItems", () => {
+  test("buckets active, upcoming, completed while excluding draft, hidden, and test events", () => {
+    const now = new Date("2026-06-15T10:00:00Z");
+    const baseCfg = buildDefaultEventCfpConfig("Event");
+    const { active, upcoming, completed } = classifyPublicCfpDirectoryItems(
+      [
+        {
+          id: "ev_draft",
+          title: "Draft CFP Event",
+          start_date: "2026-07-01T09:00:00Z",
+          cfp_config: { ...baseCfg, enabled: true, status: "draft" },
+        },
+        {
+          id: "ev_hidden",
+          title: "Hidden Event",
+          start_date: "2026-07-01T09:00:00Z",
+          is_hidden: true,
+          cfp_config: { ...baseCfg, enabled: true, status: "open" },
+        },
+        {
+          id: "ev_test",
+          title: "Test Event",
+          start_date: "2026-07-01T09:00:00Z",
+          is_test: true,
+          cfp_config: { ...baseCfg, enabled: true, status: "open" },
+        },
+        {
+          id: "ev_open_late",
+          title: "Open CFP Later Deadline",
+          start_date: "2026-08-10T09:00:00Z",
+          cfp_config: {
+            ...baseCfg,
+            enabled: true,
+            status: "open",
+            close_at: "2026-07-20T23:59:00Z",
+            late_invite_token_hash: "secret_hash_must_not_leak",
+          },
+        },
+        {
+          id: "ev_open_soon",
+          title: "Open CFP Sooner Deadline",
+          start_date: "2026-08-01T09:00:00Z",
+          cfp_config: {
+            ...baseCfg,
+            enabled: true,
+            status: "open",
+            close_at: "2026-06-25T23:59:00Z",
+            intro_markdown: "## Welcome **Speakers**! [Guide](https://gdgjakarta.com)",
+          },
+        },
+        {
+          id: "ev_upcoming",
+          title: "Upcoming CFP",
+          start_date: "2026-09-01T09:00:00Z",
+          cfp_config: {
+            ...baseCfg,
+            enabled: true,
+            status: "open",
+            open_at: "2026-06-20T00:00:00Z",
+            close_at: "2026-07-15T23:59:00Z",
+          },
+        },
+        {
+          id: "ev_completed_old",
+          title: "Past DevFest 2025",
+          start_date: "2025-11-20T09:00:00Z",
+          end_date: "2025-11-20T17:00:00Z",
+          status: "Completed",
+          cfp_config: { ...baseCfg, enabled: true, status: "closed" },
+        },
+        {
+          id: "ev_completed_recent",
+          title: "Recent Meetup 2026",
+          start_date: "2026-05-10T09:00:00Z",
+          end_date: "2026-05-10T17:00:00Z",
+          status: "Completed",
+          cfp_config: { ...baseCfg, enabled: true, status: "open" },
+        },
+      ],
+      now,
+    );
+
+    assert.equal(active.length, 2);
+    assert.equal(active[0].event_id, "ev_open_soon");
+    assert.equal(active[1].event_id, "ev_open_late");
+    assert.equal(active[0].intro_preview, "Welcome Speakers! Guide");
+    assert.equal("late_invite_token_hash" in active[1], false);
+
+    assert.equal(upcoming.length, 1);
+    assert.equal(upcoming[0].event_id, "ev_upcoming");
+
+    assert.equal(completed.length, 2);
+    assert.equal(completed[0].event_id, "ev_completed_recent");
+    assert.equal(completed[1].event_id, "ev_completed_old");
   });
 });
