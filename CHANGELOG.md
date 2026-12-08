@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.95] - 2026-12-08
+
+### Added
+- **Public Call for Speakers Directory (`/cfp`)**: Added a dedicated **Call for Speakers** entry to the public header navigation and `/cfp` directory page listing active and upcoming CFPs, an empty state when no CFP is open, and past/completed CFPs as preparation references (with tracks, formats, audience levels, guidelines preview, and links to CFP briefs and event lineups).
+
+### Improved
+- **Member Navigation Label**: Renamed the member dashboard navigation item from "My Events & RSVPs" to "My Events & Proposals" to reflect both event registrations and Call for Speakers submissions.
+
+---
+
 ## [1.0.94] - 2026-12-07
 
 ### Improved

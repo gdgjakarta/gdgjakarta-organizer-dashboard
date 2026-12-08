@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.95",
+    releaseDate: "2026-12-08",
+    title: "Public Call for Speakers Directory",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added a Call for Speakers link to the public header navigation and launched the /cfp directory listing active and upcoming CFPs, an empty state when none are open, and completed CFPs as preparation references.",
+      },
+      {
+        category: "Improved",
+        text: "Renamed the member dashboard navigation item from My Events & RSVPs to My Events & Proposals.",
+      },
+    ],
+  },
+  {
     version: "1.0.94",
     releaseDate: "2026-12-07",
     title: "Registration Late-Invite Quick Actions",
-    badge: "Latest",
     items: [
       {
         category: "Improved",
