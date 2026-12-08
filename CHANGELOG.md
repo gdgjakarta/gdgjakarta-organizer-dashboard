@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.98] - 2026-12-08
+
+### Fixed
+- **Public CFP Rich HTML Sizing (`/events/[eventId]/cfp`)**: Replaced ineffective `prose` classes with explicit rich-HTML typography and list styling (`h1`–`h4`, `ul`/`ol`, links, and inline formatting) so Speaker Guidelines, Speaker Perks, and the CFP intro render with proportional heading sizes and bullet/numbered lists.
+
+### Improved
+- **Rich HTML Editor & Public Event Header Cleanup**: Removed the redundant `<>` text before `HTML` in the `HtmlEditText` source toggle button and removed the duplicate `Manage Event` button from the public event detail header (already available in the profile navbar).
+
+---
+
 ## [1.0.97] - 2026-12-08
 
 ### Added

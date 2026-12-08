@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.98",
+    releaseDate: "2026-12-08",
+    title: "Public CFP Rich HTML Sizing & UI Polish",
+    badge: "Latest",
+    items: [
+      {
+        category: "Fixed",
+        text: "Fixed rich HTML heading sizes and list bullets on the public Call for Speakers page so Speaker Guidelines, Speaker Perks, and the CFP intro render proportionally.",
+      },
+      {
+        category: "Improved",
+        text: "Removed the redundant <> text before HTML in the Rich HTML Editor toggle button and removed the duplicate Manage Event button from the public event detail header.",
+      },
+    ],
+  },
+  {
     version: "1.0.97",
     releaseDate: "2026-12-08",
     title: "Volunteer Certificates, Role Requirements & Email Polish",
-    badge: "Latest",
     items: [
       {
         category: "Added",
