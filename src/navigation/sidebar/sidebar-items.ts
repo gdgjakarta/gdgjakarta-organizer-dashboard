@@ -84,7 +84,7 @@ export const organizerSidebarItems: NavGroup[] = [
       },
       {
         id: "my-events",
-        title: "My Events",
+        title: "My Events & Proposals",
         url: "/dashboard/my-events",
         icon: CalendarCheck,
       },
@@ -241,7 +241,7 @@ export const coreTeamSidebarItems: NavGroup[] = [
       },
       {
         id: "my-events",
-        title: "My Events",
+        title: "My Events & Proposals",
         url: "/dashboard/my-events",
         icon: CalendarCheck,
       },
@@ -268,7 +268,7 @@ export const memberSidebarItems: NavGroup[] = [
     items: [
       {
         id: "my-events",
-        title: "My Events",
+        title: "My Events & Proposals",
         url: "/dashboard/member/my-events",
         icon: CalendarCheck,
       },

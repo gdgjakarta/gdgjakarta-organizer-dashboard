@@ -375,10 +375,9 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
       {/* Header Greeting */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-bold text-2xl tracking-tight sm:text-3xl">My Events & RSVPs 🎟️</h1>
+          <h1 className="font-bold text-2xl tracking-tight sm:text-3xl">My Events & Proposals</h1>
           <p className="text-muted-foreground text-sm">
-            Manage GDG Jakarta events you registered for. Edit your form inputs anytime before applications are approved
-            or rejected.
+            Manage GDG Jakarta events you registered for and track your speaker talk proposals.
           </p>
         </div>
 
