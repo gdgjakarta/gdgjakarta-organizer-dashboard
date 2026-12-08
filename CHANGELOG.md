@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.97] - 2026-12-08
+
+### Added
+- **Volunteer Certificates of Appreciation (`/dashboard/events/[eventId]` → Certificates & Volunteers, `/certificates/[token]`, `/dashboard/member/my-events`)**: Extended the Certificates engine to support `volunteer` certificates with configurable templates, built-in PDF rendering, bulk/single generation and `volunteer_appreciation` email dispatch from the Volunteers Appreciation tab, public verification/download links, and My Events claim/download access (backed by updated `firestore.rules`).
+- **Role-Conditional Portfolio, Questions & Social Platforms (`/dashboard/events/[eventId]` → Volunteers, `/events/[eventId]/volunteer`)**: Added global and per-role required social media platforms, role-conditional required custom questions and portfolio URLs, an addable multi-platform Social Media & Personal Links list (LinkedIn, Instagram, X, GitHub, Website, Other), Discord community discovery options, and a required voluntary (unpaid) agreement checkbox.
+
+### Improved
+- **Member Profile Prefill & Organizer Navbar Shortcut**: Prefilled volunteer application fields from `members/{uid}`, rendered rich HTML content properly on the public volunteer page, and added contextual `Manage Volunteers` / `Manage CFP` / `Manage Event` shortcuts for Executive Organizers in the public header menu.
+- **Default Email Templates Standardization**: Standardized all default event and Email Manager templates to use Google Sans, the GDG Jakarta bubble-signature footer, and a full-bleed header/footer layout with zero `.container` padding (`.content { padding: 0 30px; }`).
+- **Email Templates & Send Dialog Polish**: Added leading icons for all 4 CFP email template options and simplified the email send button label from "Send Request via Webhook" to "Send Request".
+
+### Fixed
+- **Volunteer Form & CFP Clone Dialog UI**: Fixed multi-line required asterisk alignment on volunteer form labels and constrained the open Source Event dropdown in the Clone CFP Config dialog (`position="popper"` + trigger-width clamping + text wrapping) so long event titles no longer overflow.
+
+---
+
 ## [1.0.96] - 2026-12-08
 
 ### Added

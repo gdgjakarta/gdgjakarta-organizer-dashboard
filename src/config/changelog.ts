@@ -16,10 +16,41 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.97",
+    releaseDate: "2026-12-08",
+    title: "Volunteer Certificates, Role Requirements & Email Polish",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Extended the Certificates engine to support Volunteer Certificates of Appreciation with configurable templates, built-in PDF rendering, bulk/single generation and email dispatch from the Volunteers Appreciation tab, public verification links, and My Events claim/download access.",
+      },
+      {
+        category: "Added",
+        text: "Added global and per-role required social media platforms, role-conditional required custom questions and portfolio URLs, an addable multi-platform Social Media & Personal Links list, Discord community discovery options, and a required voluntary (unpaid) agreement checkbox.",
+      },
+      {
+        category: "Improved",
+        text: "Prefilled volunteer application fields from member profiles, rendered rich HTML content cleanly on the public volunteer page, and added contextual Manage Volunteers, Manage CFP, and Manage Event shortcuts for Executive Organizers in the public header menu.",
+      },
+      {
+        category: "Improved",
+        text: "Standardized all default event and Email Manager templates to use Google Sans, the GDG Jakarta bubble-signature footer, and a full-bleed header and footer layout without container padding.",
+      },
+      {
+        category: "Improved",
+        text: "Added leading icons for all 4 CFP email template options and simplified the email send button label to Send Request.",
+      },
+      {
+        category: "Fixed",
+        text: "Fixed multi-line required asterisk alignment on volunteer form labels and constrained the open Source Event dropdown in the Clone CFP Config dialog so long event titles wrap cleanly without overflowing.",
+      },
+    ],
+  },
+  {
     version: "1.0.96",
     releaseDate: "2026-12-08",
     title: "Volunteer Application Portal & AI Curation",
-    badge: "Latest",
     items: [
       {
         category: "Added",
