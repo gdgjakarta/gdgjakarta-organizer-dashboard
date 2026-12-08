@@ -240,7 +240,7 @@ export function HtmlEditText({
             ) : (
               <>
                 <Code className="size-3" />
-                <span>&lt;&gt; HTML</span>
+                <span>HTML</span>
               </>
             )}
           </Button>

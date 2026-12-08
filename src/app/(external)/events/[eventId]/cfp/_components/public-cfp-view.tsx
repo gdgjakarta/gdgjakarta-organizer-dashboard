@@ -50,6 +50,9 @@ interface PublicCfpViewProps {
   editSubmissionId?: string;
 }
 
+const RICH_HTML_CLASS =
+  "leading-relaxed text-muted-foreground [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-2 [&_b]:font-semibold [&_b]:text-foreground [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:italic [&_em]:italic [&_h1]:mt-2 [&_h1]:mb-1 [&_h1]:font-bold [&_h1]:text-base [&_h1]:tracking-normal [&_h1]:text-foreground [&_h2]:mt-2 [&_h2]:mb-1 [&_h2]:font-semibold [&_h2]:text-sm [&_h2]:tracking-normal [&_h2]:text-foreground [&_h3]:mt-1.5 [&_h3]:mb-1 [&_h3]:font-semibold [&_h3]:text-xs [&_h3]:tracking-normal [&_h3]:text-foreground [&_h4]:mt-1 [&_h4]:mb-0.5 [&_h4]:font-semibold [&_h4]:text-xs [&_h4]:tracking-normal [&_h4]:text-foreground [&_hr]:my-2 [&_hr]:border-border [&_i]:italic [&_li]:my-0.5 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_s]:line-through [&_strong]:font-semibold [&_strong]:text-foreground [&_u]:underline [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5";
+
 function renderRichContent(raw?: string | null): string {
   const trimmed = raw?.trim();
   if (!trimmed) return "";
@@ -285,7 +288,7 @@ export function PublicCfpView({
           </CardHeader>
           <CardContent>
             <div
-              className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground text-xs leading-relaxed"
+              className={`text-xs ${RICH_HTML_CLASS}`}
               // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML sanitized via sanitizeHtml()
               dangerouslySetInnerHTML={{ __html: guidelinesHtml }}
             />
@@ -304,7 +307,7 @@ export function PublicCfpView({
           </CardHeader>
           <CardContent>
             <div
-              className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground text-xs leading-relaxed"
+              className={`text-xs ${RICH_HTML_CLASS}`}
               // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML sanitized via sanitizeHtml()
               dangerouslySetInnerHTML={{ __html: perksHtml }}
             />
@@ -393,7 +396,7 @@ export function PublicCfpView({
 
           {introHtml && (
             <div
-              className="prose prose-sm dark:prose-invert max-w-3xl pt-1 text-muted-foreground leading-relaxed"
+              className={`max-w-3xl pt-1 text-sm ${RICH_HTML_CLASS} [&_h3]:text-sm`}
               // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML sanitized via sanitizeHtml()
               dangerouslySetInnerHTML={{ __html: introHtml }}
             />
