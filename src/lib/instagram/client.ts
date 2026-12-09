@@ -887,7 +887,7 @@ export async function fetchInstagramRateCardMetrics(): Promise<InstagramRateCard
     ? `${cfg.host}/${cfg.version}/${encodeURIComponent(adAccountId)}/ads?fields=${encodeURIComponent("creative{source_instagram_media_id,effective_instagram_media_id}")}&limit=100&access_token=${encodeURIComponent(cfg.token)}`
     : null;
 
-  const todayWib = toWibDateKey(new Date());
+  const todayWib = toWibDateKey(new Date().toISOString()) ?? new Date().toISOString().slice(0, 10);
   const since30d = addDays(todayWib, -29);
 
   const [profileRes, mediaRes, adsRes, totalsRes, ageRes, genderRes, cityRes] = await Promise.allSettled([
