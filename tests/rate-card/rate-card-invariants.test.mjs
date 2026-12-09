@@ -382,4 +382,51 @@ describe("Rate card strict save validation", () => {
       assert.equal(result.data.terms.length, 0);
     }
   });
+
+  test("normalizes and resolves non-PII audience insights without breaking legacy caches", () => {
+    const now = Date.parse("2026-06-01T12:00:00.000Z");
+    const legacy = normalizeRateCardMetricsCache({
+      followersCount: 19600,
+      avgOrganicReelsViews: 9000,
+      reelsSampleSize: 12,
+      fetchedAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + RATE_CARD_METRICS_TTL_MS).toISOString(),
+      status: "ok",
+    });
+    assert.equal(legacy?.insights, null);
+
+    const withInsights = buildRateCardMetricsCache({
+      followersCount: 20500,
+      avgOrganicReelsViews: 11200,
+      reelsSampleSize: 12,
+      insights: {
+        monthlyViews: 185000,
+        monthlyReach: 92000,
+        monthlyAccountsEngaged: 6440,
+        engagementRatePct: 7,
+        age: [
+          { label: "18-24", pct: 44.2 },
+          { label: "25-34", pct: 41.8 },
+        ],
+        gender: [
+          { label: "Male", pct: 68.5 },
+          { label: "Female", pct: 31.5 },
+        ],
+        topCities: [{ label: "Jakarta", pct: 52.1 }],
+      },
+      now,
+    });
+    const normalized = normalizeRateCardMetricsCache(withInsights);
+    assert.equal(normalized?.insights?.monthlyViews, 185000);
+    assert.equal(normalized?.insights?.engagementRatePct, 7);
+    assert.equal(normalized?.insights?.age.length, 2);
+    assert.equal(normalized?.insights?.topCities[0]?.label, "Jakarta");
+
+    const resolved = resolveRateCardMetrics({
+      override: DEFAULT_RATE_CARD_CONTENT.metricsOverride,
+      cache: normalized,
+      now,
+    });
+    assert.equal(resolved.metrics.insights?.monthlyReach, 92000);
+  });
 });

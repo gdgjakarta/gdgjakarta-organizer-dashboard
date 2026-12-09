@@ -1,5 +1,7 @@
 import { RATE_CARD_FALLBACK_FOLLOWERS, RATE_CARD_FALLBACK_REELS_VIEWS } from "./defaults";
 import type {
+  RateCardAudienceInsights,
+  RateCardDemographicSlice,
   RateCardLiveMetrics,
   RateCardMetricsOverride,
   RateCardMetricsSource,
@@ -16,6 +18,7 @@ export function buildRateCardMetricsCache(input: {
   followersCount: number;
   avgOrganicReelsViews: number;
   reelsSampleSize: number;
+  insights?: RateCardAudienceInsights | null;
   now?: number;
 }): RateCardLiveMetrics {
   const now = input.now ?? Date.now();
@@ -23,6 +26,7 @@ export function buildRateCardMetricsCache(input: {
     followersCount: input.followersCount,
     avgOrganicReelsViews: input.avgOrganicReelsViews,
     reelsSampleSize: input.reelsSampleSize,
+    insights: input.insights ?? null,
     fetchedAt: new Date(now).toISOString(),
     expiresAt: new Date(now + RATE_CARD_METRICS_TTL_MS).toISOString(),
     status: "ok",
@@ -40,6 +44,7 @@ export function markRateCardMetricsStale(
     followersCount: previous?.followersCount ?? null,
     avgOrganicReelsViews: previous?.avgOrganicReelsViews ?? null,
     reelsSampleSize: previous?.reelsSampleSize ?? 0,
+    insights: previous?.insights ?? null,
     fetchedAt: previous?.fetchedAt ?? new Date(now).toISOString(),
     expiresAt: new Date(now + RATE_CARD_METRICS_RETRY_MS).toISOString(),
     status: "stale",
@@ -53,6 +58,61 @@ function toMetricCount(value: unknown): number | null {
   return Number.isFinite(num) && num >= 0 ? Math.round(num) : null;
 }
 
+function normalizeDemographicSlices(raw: unknown): RateCardDemographicSlice[] {
+  if (!Array.isArray(raw)) return [];
+  const slices: RateCardDemographicSlice[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const record = item as Record<string, unknown>;
+    const label = typeof record.label === "string" ? record.label.trim() : "";
+    const pct = Number(record.pct);
+    if (!label || !Number.isFinite(pct) || pct < 0) continue;
+    slices.push({ label, pct: Math.round(pct * 10) / 10 });
+  }
+  return slices;
+}
+
+function normalizeAudienceInsights(raw: unknown): RateCardAudienceInsights | null {
+  if (!raw || typeof raw !== "object") return null;
+  const record = raw as Record<string, unknown>;
+  const monthlyViews = toMetricCount(record.monthlyViews);
+  const monthlyReach = toMetricCount(record.monthlyReach);
+  const monthlyAccountsEngaged = toMetricCount(record.monthlyAccountsEngaged);
+  const rawRate = record.engagementRatePct;
+  const engagementRatePct =
+    rawRate !== null &&
+    rawRate !== undefined &&
+    rawRate !== "" &&
+    Number.isFinite(Number(rawRate)) &&
+    Number(rawRate) >= 0
+      ? Math.round(Number(rawRate) * 10) / 10
+      : null;
+  const age = normalizeDemographicSlices(record.age);
+  const gender = normalizeDemographicSlices(record.gender);
+  const topCities = normalizeDemographicSlices(record.topCities);
+
+  if (
+    monthlyViews === null &&
+    monthlyReach === null &&
+    monthlyAccountsEngaged === null &&
+    age.length === 0 &&
+    gender.length === 0 &&
+    topCities.length === 0
+  ) {
+    return null;
+  }
+
+  return {
+    monthlyViews,
+    monthlyReach,
+    monthlyAccountsEngaged,
+    engagementRatePct,
+    age,
+    gender,
+    topCities,
+  };
+}
+
 export function normalizeRateCardMetricsCache(raw: Record<string, unknown> | null): RateCardLiveMetrics | null {
   if (!raw) return null;
   const fetchedAt = typeof raw.fetchedAt === "string" ? raw.fetchedAt : null;
@@ -62,6 +122,7 @@ export function normalizeRateCardMetricsCache(raw: Record<string, unknown> | nul
     followersCount: toMetricCount(raw.followersCount),
     avgOrganicReelsViews: toMetricCount(raw.avgOrganicReelsViews),
     reelsSampleSize: Number.isFinite(Number(raw.reelsSampleSize)) ? Number(raw.reelsSampleSize) : 0,
+    insights: normalizeAudienceInsights(raw.insights),
     fetchedAt,
     expiresAt,
     status: raw.status === "stale" ? "stale" : "ok",
@@ -118,6 +179,7 @@ export function resolveRateCardMetrics(input: {
         source: "manual_override",
         lastSyncedAt: null,
         reelsSampleSize: 0,
+        insights: cache?.insights ?? null,
       },
       needsRefresh: false,
     };
@@ -132,6 +194,7 @@ export function resolveRateCardMetrics(input: {
         source,
         lastSyncedAt: cache.fetchedAt,
         reelsSampleSize: cache.reelsSampleSize,
+        insights: cache.insights ?? null,
       },
       needsRefresh: shouldRefreshRateCardMetrics(cache, now),
     };
@@ -148,6 +211,7 @@ export function resolveRateCardMetrics(input: {
       source: "fallback",
       lastSyncedAt: null,
       reelsSampleSize: 0,
+      insights: cache?.insights ?? null,
     },
     needsRefresh: shouldRefreshRateCardMetrics(cache, now),
   };

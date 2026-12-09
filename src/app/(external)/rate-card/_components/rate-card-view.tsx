@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { PublicRateCardData, RateCardDurationKey, RateCardProductionMode } from "@/lib/rate-card/types";
 
+import { RateCardAudienceInsights } from "./rate-card-audience-insights";
 import { RateCardBarterTerms } from "./rate-card-barter-terms";
 import { RateCardHero, RateCardInstagramBadge } from "./rate-card-hero";
 import { RateCardPackages } from "./rate-card-packages";
@@ -29,9 +30,12 @@ export function RateCardView({ data }: { data: PublicRateCardData }) {
     <div className="bg-background text-foreground print:bg-white print:text-black">
       <RateCardHero content={content} metrics={metrics} />
 
+      <RateCardAudienceInsights insights={metrics.insights} />
+
       <RateCardPackages
         packages={content.packages}
         footnote={content.packagesFootnote}
+        cta={content.cta}
         duration={duration}
         productionMode={productionMode}
         onDurationChange={setDuration}

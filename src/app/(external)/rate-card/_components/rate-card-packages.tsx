@@ -1,10 +1,12 @@
-import { Check } from "lucide-react";
+import { ArrowUpRight, Check, Mail } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   RATE_CARD_DURATION_KEYS,
   RATE_CARD_DURATION_LABELS,
+  type RateCardCtaConfig,
   type RateCardDurationKey,
   type RateCardPackage,
   type RateCardProductionMode,
@@ -18,6 +20,7 @@ import { RateCardPricingControls } from "./rate-card-pricing-controls";
 interface RateCardPackagesProps {
   packages: RateCardPackage[];
   footnote: string;
+  cta: RateCardCtaConfig;
   duration: RateCardDurationKey;
   productionMode: RateCardProductionMode;
   onDurationChange: (value: RateCardDurationKey) => void;
@@ -27,12 +30,14 @@ interface RateCardPackagesProps {
 export function RateCardPackages({
   packages,
   footnote,
+  cta,
   duration,
   productionMode,
   onDurationChange,
   onProductionModeChange,
 }: RateCardPackagesProps) {
   const activePackages = packages.filter((pkg) => pkg.isActive);
+  const isExternalCta = cta.ctaUrl.startsWith("https:");
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 print:px-8 print:py-6">
@@ -139,6 +144,38 @@ export function RateCardPackages({
           );
         })}
       </div>
+
+      <Card className="mt-5 rounded-2xl border-dashed border-border/80 bg-muted/20 shadow-xs transition-colors hover:border-primary/40">
+        <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-lg font-semibold tracking-tight text-foreground">Have a custom request?</h3>
+              <Badge variant="outline" className="rounded-full bg-background/80 px-2.5 text-xs">
+                Custom
+              </Badge>
+            </div>
+            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+              Need a tailored campaign, multi-event sponsorship, or custom deliverables? Let&apos;s build a package
+              around your goals.
+            </p>
+          </div>
+          <Button
+            asChild
+            variant="outline"
+            className="h-10 shrink-0 gap-2 rounded-full border-border/80 bg-background/90 px-5 font-medium shadow-xs transition-all hover:border-border hover:bg-muted/80"
+          >
+            <a
+              href={cta.ctaUrl}
+              rel={isExternalCta ? "noopener noreferrer" : undefined}
+              target={isExternalCta ? "_blank" : undefined}
+            >
+              <Mail className="size-4 text-primary" aria-hidden="true" />
+              <span>Contact Us</span>
+              <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden="true" />
+            </a>
+          </Button>
+        </CardContent>
+      </Card>
 
       <div
         className="prose prose-xs dark:prose-invert mt-6 max-w-none rounded-xl border border-border/60 bg-muted/30 px-4 py-3 text-xs leading-relaxed text-muted-foreground [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:my-1 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:pl-4"

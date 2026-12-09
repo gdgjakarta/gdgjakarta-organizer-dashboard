@@ -16,6 +16,7 @@ import type {
   InstagramBoostedPost,
   InstagramPostInsight,
 } from "@/lib/analytics/types";
+import type { RateCardAudienceInsights } from "@/lib/rate-card/types";
 
 interface MetaInsightResult {
   dimension_values?: string[];
@@ -328,7 +329,7 @@ async function fetchMediaPosts(
 
 async function fetchDemographicBreakdown(
   cfg: ReturnType<typeof getInstagramConfig>,
-  breakdown: "age" | "gender",
+  breakdown: "age" | "gender" | "city",
   timeframe: "last_14_days" | "last_30_days" | "last_90_days",
 ): Promise<BreakdownItem[]> {
   const qs = new URLSearchParams({
@@ -838,6 +839,7 @@ export interface InstagramRateCardMetrics {
   followersCount: number;
   avgOrganicReelsViews: number;
   reelsSampleSize: number;
+  insights: RateCardAudienceInsights | null;
 }
 
 interface MetaRateCardMediaItem {
@@ -885,10 +887,17 @@ export async function fetchInstagramRateCardMetrics(): Promise<InstagramRateCard
     ? `${cfg.host}/${cfg.version}/${encodeURIComponent(adAccountId)}/ads?fields=${encodeURIComponent("creative{source_instagram_media_id,effective_instagram_media_id}")}&limit=100&access_token=${encodeURIComponent(cfg.token)}`
     : null;
 
-  const [profileRes, mediaRes, adsRes] = await Promise.allSettled([
+  const todayWib = toWibDateKey(new Date());
+  const since30d = addDays(todayWib, -29);
+
+  const [profileRes, mediaRes, adsRes, totalsRes, ageRes, genderRes, cityRes] = await Promise.allSettled([
     metaFetch<{ id: string; username?: string; followers_count?: number }>(profileUrl, 10_000),
     metaFetch<{ data?: MetaRateCardMediaItem[] }>(mediaUrl, 15_000),
     adsUrl ? metaFetch<{ data?: MetaRateCardAdItem[] }>(adsUrl, 10_000) : Promise.resolve(null),
+    fetchCoreTotals(cfg, since30d, todayWib),
+    fetchDemographicBreakdown(cfg, "age", "last_30_days"),
+    fetchDemographicBreakdown(cfg, "gender", "last_30_days"),
+    fetchDemographicBreakdown(cfg, "city", "last_30_days"),
   ]);
 
   if (profileRes.status === "rejected") {
@@ -928,9 +937,47 @@ export async function fetchInstagramRateCardMetrics(): Promise<InstagramRateCard
 
   const totalViews = sample.reduce((sum, item) => sum + item.views, 0);
 
+  const totals = totalsRes.status === "fulfilled" ? totalsRes.value : null;
+  const monthlyViews = totals && Number.isFinite(totals.views) ? Math.round(totals.views) : null;
+  const monthlyReach = totals && Number.isFinite(totals.reach) ? Math.round(totals.reach) : null;
+  const monthlyAccountsEngaged =
+    totals && Number.isFinite(totals.accounts_engaged) ? Math.round(totals.accounts_engaged) : null;
+  const engagementRatePct =
+    monthlyReach && monthlyReach > 0 && monthlyAccountsEngaged !== null
+      ? Math.round((monthlyAccountsEngaged / monthlyReach) * 1000) / 10
+      : null;
+
+  const toSlices = (items: BreakdownItem[], limit?: number) => {
+    const filtered = items.filter((item) => item.pct > 0).map((item) => ({ label: item.label, pct: item.pct }));
+    return limit ? filtered.slice(0, limit) : filtered;
+  };
+
+  const age = ageRes.status === "fulfilled" ? toSlices(ageRes.value, 5) : [];
+  const gender = genderRes.status === "fulfilled" ? toSlices(genderRes.value) : [];
+  const topCities = cityRes.status === "fulfilled" ? toSlices(cityRes.value, 5) : [];
+
+  const hasInsights =
+    monthlyViews !== null ||
+    monthlyReach !== null ||
+    monthlyAccountsEngaged !== null ||
+    age.length > 0 ||
+    gender.length > 0 ||
+    topCities.length > 0;
+
   return {
     followersCount: Math.round(followersCount),
     avgOrganicReelsViews: Math.round(totalViews / sample.length),
     reelsSampleSize: sample.length,
+    insights: hasInsights
+      ? {
+          monthlyViews,
+          monthlyReach,
+          monthlyAccountsEngaged,
+          engagementRatePct,
+          age,
+          gender,
+          topCities,
+        }
+      : null,
   };
 }

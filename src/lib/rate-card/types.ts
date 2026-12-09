@@ -120,11 +120,28 @@ export interface RateCardContent {
   updatedBy?: string | null;
 }
 
+export interface RateCardDemographicSlice {
+  label: string;
+  pct: number;
+}
+
+/** Non-PII 30-day Instagram performance & follower demographic summary. */
+export interface RateCardAudienceInsights {
+  monthlyViews: number | null;
+  monthlyReach: number | null;
+  monthlyAccountsEngaged: number | null;
+  engagementRatePct: number | null;
+  age: RateCardDemographicSlice[];
+  gender: RateCardDemographicSlice[];
+  topCities: RateCardDemographicSlice[];
+}
+
 /** Raw Meta API snapshot persisted in `rate_card_private/metrics_cache`. */
 export interface RateCardLiveMetrics {
   followersCount: number | null;
   avgOrganicReelsViews: number | null;
   reelsSampleSize: number;
+  insights?: RateCardAudienceInsights | null;
   fetchedAt: string;
   /** Cache expiry. Normally `fetchedAt + 6h`; shortened to a retry backoff after a Meta error. */
   expiresAt: string;
@@ -141,6 +158,7 @@ export interface RateCardResolvedMetrics {
   source: RateCardMetricsSource;
   lastSyncedAt: string | null;
   reelsSampleSize: number;
+  insights?: RateCardAudienceInsights | null;
 }
 
 /** Organizer-facing share link state. `rawToken` never leaves the dashboard. */
