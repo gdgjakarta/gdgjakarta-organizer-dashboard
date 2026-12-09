@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.1] - 2026-12-09
+
+### Improved
+- **Public Rate Card Page Redesign (`/rate-card`)**: Redesigned the token-gated public Rate Card into a sponsor-ready media kit with upgraded editorial hero typography, tinted icon reach metric tiles, a labeled Duration/Production pricing control bar, elevated Popular package styling with structured deliverable lists, a 2-column A La Carte single services grid, numbered terms cards, a framed footer CTA showcase card, and aligned loading/invalid-token states.
+- **Clickable Social & Contact Badge Buttons (`/rate-card`)**: Upgraded hero and footer action buttons to pill CTAs and replaced plain `@ @gdgjakarta` and contact email text with clickable outline badge buttons featuring Instagram and Mail icons linking directly to Instagram and `mailto:`.
+
+---
+
 ## [1.1.0] - 2026-12-09
 
 ### Added

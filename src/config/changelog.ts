@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.1",
+    releaseDate: "2026-12-09",
+    title: "Public Rate Card Redesign & Social Badge CTAs",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Redesigned the public /rate-card page with editorial hero typography, tinted icon reach cards, a labeled Duration/Production control bar, elevated Popular package cards, a 2-column Single Services grid, numbered terms, and a framed footer CTA card.",
+      },
+      {
+        category: "Improved",
+        text: "Upgraded Rate Card CTA buttons to pill buttons and turned the Instagram handle and contact email into clickable icon badge buttons linking to Instagram and email.",
+      },
+    ],
+  },
+  {
     version: "1.1.0",
     releaseDate: "2026-12-09",
     title: "Manageable Rate Card, Live Instagram Metrics & Rich HTML",
-    badge: "Latest",
     items: [
       {
         category: "Added",
