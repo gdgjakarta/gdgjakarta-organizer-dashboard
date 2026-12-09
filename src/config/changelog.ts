@@ -16,10 +16,29 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.99",
+    releaseDate: "2026-12-09",
+    title: "Chapter Member Unsubscribe & Leave Flow",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Automatically appends GDG Jakarta unsubscribe terms and per-recipient signed gdgjakarta.com/unsubscribe links to all chapter-member email blasts.",
+      },
+      {
+        category: "Added",
+        text: "Added the public /unsubscribe page with a required leave reason selector, irreversible confirmation check, Google Sign-In fallback, and an Organizer/Core Team self-removal safeguard.",
+      },
+      {
+        category: "Added",
+        text: "Automates member removal across Bevy, Firestore members, and Firebase Auth sign-in while recording anonymized leave feedback in chapter_leave_logs.",
+      },
+    ],
+  },
+  {
     version: "1.0.98",
     releaseDate: "2026-12-08",
     title: "Public CFP Rich HTML Sizing & UI Polish",
-    badge: "Latest",
     items: [
       {
         category: "Fixed",

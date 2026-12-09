@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.99] - 2026-12-09
+
+### Added
+- **Chapter Member Email Unsubscribe Footer (`/dashboard/email-manager`)**: Automatically appends brand-compliant unsubscribe terms below the GDG Jakarta bubble signature and mints per-recipient HMAC-SHA256 signed `gdgjakarta.com/unsubscribe` links for all three chapter-member audiences (`chapter_members`, `chapter_members_without_ticket`, `chapter_members_never_registered`).
+- **Public Unsubscribe & Leave Chapter Page (`/unsubscribe`)**: Added a standalone confirmation page with a required leave reason selector, irreversible confirmation check, Google Sign-In fallback for direct/expired links, and an Organizer/Core Team self-removal safeguard.
+- **Automated Bevy, Firestore & Firebase Auth Removal**: Removes departing members from Bevy (`DELETE /chapter/{chapterId}/member/{memberId}/`) first, then deletes all matching Firestore `members` documents and Firebase Auth sign-in via Identity Toolkit REST, clears matching session cookies, and logs anonymized feedback in `chapter_leave_logs` (protected by updated `firestore.rules`).
+
+---
+
 ## [1.0.98] - 2026-12-08
 
 ### Fixed
