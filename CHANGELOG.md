@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.3] - 2026-12-09
+
+### Added
+- **Custom Request Tier (`/rate-card`)**: Added a full-width **"Have a custom request?"** card tier below the Strategic Promotion Packages grid with a **Contact Us** button wired to the rate card CTA target.
+- **30-Day Audience Insights & Impressions (`/rate-card`)**: Extended Meta Instagram sync and the public rate card report with non-PII 30-day Views/Impressions, Accounts Reached, Engagement Rate (by Reach), and Age Distribution, Gender Split, and Top Cities breakdowns.
+
+---
+
 ## [1.1.2] - 2026-12-09
 
 ### Improved

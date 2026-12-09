@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.3",
+    releaseDate: "2026-12-09",
+    title: "Rate Card Custom Tier & Audience Insights",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added a Have a custom request? tier card below the Strategic Promotion Packages grid on /rate-card with a Contact Us action.",
+      },
+      {
+        category: "Added",
+        text: "Added non-PII 30-day Instagram Views/Impressions, Accounts Reached, Engagement Rate, and Age, Gender, and Top Cities breakdowns to the public /rate-card report.",
+      },
+    ],
+  },
+  {
     version: "1.1.2",
     releaseDate: "2026-12-09",
     title: "Rate Card Controls & Layout Polish",
-    badge: "Latest",
     items: [
       {
         category: "Improved",
