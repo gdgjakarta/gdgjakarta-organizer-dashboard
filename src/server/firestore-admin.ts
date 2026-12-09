@@ -228,6 +228,39 @@ export async function getFirestoreDoc(
 }
 
 /**
+ * Fetches a single document via Firestore REST API and preserves HTTP/auth failures instead of returning `null`.
+ */
+export async function getFirestoreDocDetailed(
+  collectionName: string,
+  docId: string,
+  token?: string,
+): Promise<{ ok: true; data: Record<string, unknown> | null } | { ok: false; status?: number; error: string }> {
+  try {
+    const url = `${getFirestoreBaseUrl()}/${collectionName}/${encodeURIComponent(docId)}?key=${getFirebaseApiKey()}`;
+    const headers: Record<string, string> = { Accept: "application/json" };
+    const authToken = await resolveAuthToken(token);
+    if (authToken) {
+      headers.Authorization = `Bearer ${authToken}`;
+    }
+    const res = await fetch(url, {
+      method: "GET",
+      headers,
+      cache: "no-store",
+      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(6_000) : undefined,
+    });
+    if (res.status === 404) return { ok: true, data: null };
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      return { ok: false, status: res.status, error: errText || `HTTP ${res.status}` };
+    }
+    const data = (await res.json()) as { fields?: Record<string, unknown> };
+    return { ok: true, data: decodeFirestoreDoc(data) };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/**
  * Fetches a single document along with its server `updateTime` for atomic optimistic concurrency (SEC-1).
  */
 export async function getFirestoreDocWithMeta(
@@ -337,10 +370,7 @@ export async function commitFirestoreDocIfMatch(
  * Executes chunked Firestore REST `:commit` batch writes (up to 500 ops per request).
  */
 export async function batchCommitFirestoreWrites(
-  ops: Array<
-    | { type: "set"; docPath: string; data: Record<string, unknown> }
-    | { type: "delete"; docPath: string }
-  >,
+  ops: Array<{ type: "set"; docPath: string; data: Record<string, unknown> } | { type: "delete"; docPath: string }>,
   token?: string,
 ): Promise<{ ok: boolean; error?: string }> {
   if (ops.length === 0) return { ok: true };
@@ -613,9 +643,7 @@ export async function queryFirestoreDocs<T = Record<string, unknown>>(
   },
 ): Promise<T[]> {
   try {
-    const baseUrl = options?.parentPath
-      ? `${getFirestoreBaseUrl()}/${options.parentPath}`
-      : getFirestoreBaseUrl();
+    const baseUrl = options?.parentPath ? `${getFirestoreBaseUrl()}/${options.parentPath}` : getFirestoreBaseUrl();
     const url = `${baseUrl}:runQuery?key=${getFirebaseApiKey()}`;
     const headers: Record<string, string> = {
       "Content-Type": "application/json",

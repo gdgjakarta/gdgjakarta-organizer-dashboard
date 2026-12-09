@@ -2669,6 +2669,16 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------
+    // Rate Card Private Collection (Unlisted Media & Promotion Rate Card)
+    // -------------------------------------------------------------
+    match /rate_card_private/{docId} {
+      // Read, Write: Strict executive organizers only. Holds pricing content, the plaintext share token,
+      // its HMAC-SHA256 hash, cached Meta metrics, and custom organizer baseline (`defaults`). Public visitors
+      // reach this data exclusively through `src/server/rate-card-loader.ts` (service account) after the `?token=` hash is verified.
+      allow read, write: if isStrictOrganizer() && docId in ['content', 'access', 'metrics_cache', 'defaults'];
+    }
+
+    // -------------------------------------------------------------
     // Audit Logs Collection
     // -------------------------------------------------------------
     match /audit_logs/{auditId} {

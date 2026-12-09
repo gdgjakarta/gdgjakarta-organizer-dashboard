@@ -829,3 +829,108 @@ export async function fetchInstagramInsights(
     demographics,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Rate Card lightweight metrics
+// ---------------------------------------------------------------------------
+
+export interface InstagramRateCardMetrics {
+  followersCount: number;
+  avgOrganicReelsViews: number;
+  reelsSampleSize: number;
+}
+
+interface MetaRateCardMediaItem {
+  id: string;
+  media_product_type?: string;
+  timestamp?: string;
+  insights?: {
+    data?: Array<{ name: string; values?: Array<{ value?: number }> }>;
+  };
+}
+
+interface MetaRateCardAdItem {
+  creative?: {
+    source_instagram_media_id?: string;
+    effective_instagram_media_id?: string;
+  };
+}
+
+const RATE_CARD_REELS_SAMPLE_SIZE = 12;
+
+/**
+ * Lightweight 2–3 call Meta Graph API read used by the public Rate Card page.
+ *
+ * Unlike `fetchInstagramInsights()` (11 calls, date-windowed), this only needs the account follower count and the
+ * average views of the most recent organic Reels. Boosted (paid) Reels are excluded when the ad account is readable,
+ * so the published number reflects organic reach only. Throws when Meta is unavailable so the caller can keep
+ * serving its cached snapshot.
+ */
+export async function fetchInstagramRateCardMetrics(): Promise<InstagramRateCardMetrics> {
+  if (!isInstagramConfigured()) {
+    throw new Error("Instagram is not configured (INSTAGRAM_ACCESS_TOKEN / INSTAGRAM_BUSINESS_ACCOUNT_ID).");
+  }
+
+  const cfg = getInstagramConfig();
+  const profileUrl = `${cfg.host}/${cfg.version}/${encodeURIComponent(cfg.accountId)}?fields=id,username,followers_count&access_token=${encodeURIComponent(cfg.token)}`;
+  const mediaFields = "id,media_product_type,timestamp,insights.metric(views)";
+  const mediaUrl = `${cfg.host}/${cfg.version}/${encodeURIComponent(cfg.accountId)}/media?fields=${encodeURIComponent(mediaFields)}&limit=50&access_token=${encodeURIComponent(cfg.token)}`;
+
+  const rawAdAccountId = process.env.META_AD_ACCOUNT_ID?.trim() ?? "";
+  let adAccountId = "";
+  if (rawAdAccountId) {
+    adAccountId = rawAdAccountId.startsWith("act_") ? rawAdAccountId : `act_${rawAdAccountId}`;
+  }
+  const adsUrl = adAccountId
+    ? `${cfg.host}/${cfg.version}/${encodeURIComponent(adAccountId)}/ads?fields=${encodeURIComponent("creative{source_instagram_media_id,effective_instagram_media_id}")}&limit=100&access_token=${encodeURIComponent(cfg.token)}`
+    : null;
+
+  const [profileRes, mediaRes, adsRes] = await Promise.allSettled([
+    metaFetch<{ id: string; username?: string; followers_count?: number }>(profileUrl, 10_000),
+    metaFetch<{ data?: MetaRateCardMediaItem[] }>(mediaUrl, 15_000),
+    adsUrl ? metaFetch<{ data?: MetaRateCardAdItem[] }>(adsUrl, 10_000) : Promise.resolve(null),
+  ]);
+
+  if (profileRes.status === "rejected") {
+    throw profileRes.reason instanceof Error ? profileRes.reason : new Error("Failed to read Instagram profile.");
+  }
+
+  const followersCount = Number(profileRes.value.followers_count ?? 0);
+  if (!Number.isFinite(followersCount) || followersCount <= 0) {
+    throw new Error("Instagram profile did not return a follower count.");
+  }
+
+  const boostedMediaIds = new Set<string>();
+  if (adsRes.status === "fulfilled" && adsRes.value) {
+    for (const ad of adsRes.value.data ?? []) {
+      const sourceId = ad.creative?.source_instagram_media_id?.trim();
+      const effectiveId = ad.creative?.effective_instagram_media_id?.trim();
+      if (sourceId) boostedMediaIds.add(sourceId);
+      if (effectiveId) boostedMediaIds.add(effectiveId);
+    }
+  }
+
+  const media = mediaRes.status === "fulfilled" ? (mediaRes.value.data ?? []) : [];
+  const reels = media
+    .filter((item) => item.media_product_type === "REELS")
+    .map((item) => ({
+      id: item.id,
+      views: Number(item.insights?.data?.find((metric) => metric.name === "views")?.values?.[0]?.value ?? 0),
+    }))
+    .filter((item) => Number.isFinite(item.views) && item.views > 0);
+
+  const organicReels = reels.filter((item) => !boostedMediaIds.has(item.id));
+  const sample = (organicReels.length > 0 ? organicReels : reels).slice(0, RATE_CARD_REELS_SAMPLE_SIZE);
+
+  if (sample.length === 0) {
+    throw new Error("No Instagram Reels views available to average.");
+  }
+
+  const totalViews = sample.reduce((sum, item) => sum + item.views, 0);
+
+  return {
+    followersCount: Math.round(followersCount),
+    avgOrganicReelsViews: Math.round(totalViews / sample.length),
+    reelsSampleSize: sample.length,
+  };
+}

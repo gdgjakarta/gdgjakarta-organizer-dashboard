@@ -8,6 +8,7 @@ import { Copy, KeyRound, Loader2, Plus, RefreshCw, Trash2, X } from "lucide-reac
 import { toast } from "sonner";
 
 import { FloatingSaveBar } from "@/app/(main)/dashboard/_components/floating-save-bar";
+import { HtmlEditText } from "@/components/html-edit-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,7 +21,6 @@ import { buildDefaultEventCfpConfig } from "@/lib/cfp/validation";
 import type { CustomQuestion, FirestoreEvent } from "@/lib/firestore/types";
 import { regenerateCfpLateInviteTokenAction, updateEventCfpConfigAction } from "@/server/cfp-actions";
 
-import { HtmlEditText } from "../html-edit-text";
 import { SortableQuestionCard } from "../sortable-question-card";
 import { CfpCopyConfigDialog } from "./cfp-copy-config-dialog";
 

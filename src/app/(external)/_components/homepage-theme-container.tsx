@@ -106,7 +106,10 @@ export function HomepageThemeContainer({ initialTheme, children }: HomepageTheme
       `}</style>
 
       {/* Floating Theme Palette Controller (Shows Active Google Core Color & Switcher) */}
-      <aside aria-label="Google color theme switcher" className="fixed bottom-20 left-4 z-40 sm:bottom-6 sm:left-6">
+      <aside
+        aria-label="Google color theme switcher"
+        className="fixed bottom-20 left-4 z-40 sm:bottom-6 sm:left-6 print:hidden"
+      >
         <div className="flex items-center rounded-full border border-border/80 bg-background/90 p-1.5 shadow-lg backdrop-blur-md transition-shadow hover:shadow-xl dark:bg-card/90">
           {/* Toggle: shows the active color and expands/collapses the switcher */}
           <button

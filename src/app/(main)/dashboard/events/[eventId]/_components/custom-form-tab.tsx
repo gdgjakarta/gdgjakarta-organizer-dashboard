@@ -29,6 +29,7 @@ import { toast } from "sonner";
 
 import { FloatingSaveBar } from "@/app/(main)/dashboard/_components/floating-save-bar";
 import { DatePicker } from "@/components/date-picker";
+import { HtmlEditText } from "@/components/html-edit-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -89,7 +90,6 @@ import type { CustomQuestion, EventSession, EventTicketTier, FirestoreEvent } fr
 import { cn } from "@/lib/utils";
 
 import { type CopiedFormData, CopyEventFormDialog } from "./copy-event-form-dialog";
-import { HtmlEditText } from "./html-edit-text";
 import { RegistrationLateInviteCard } from "./registration-late-invite-card";
 import { SortableQuestionCard } from "./sortable-question-card";
 

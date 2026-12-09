@@ -1,5 +1,6 @@
 import {
   Activity,
+  BadgeDollarSign,
   Calendar,
   CalendarCheck,
   CreditCard,
@@ -135,6 +136,12 @@ export const organizerSidebarItems: NavGroup[] = [
         title: "FAQ & Policy",
         url: "/dashboard/faq",
         icon: HelpCircle,
+      },
+      {
+        id: "rate-card",
+        title: "Rate Card",
+        url: "/dashboard/rate-card",
+        icon: BadgeDollarSign,
       },
     ],
   },

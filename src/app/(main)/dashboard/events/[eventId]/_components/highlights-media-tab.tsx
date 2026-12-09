@@ -9,6 +9,7 @@ import { Camera, Copy, ExternalLink, FolderOpen, Link2, Loader2, Play, Sparkles,
 import { toast } from "sonner";
 
 import { FloatingSaveBar } from "@/app/(main)/dashboard/_components/floating-save-bar";
+import { HtmlEditText } from "@/components/html-edit-text";
 import { Shimmer } from "@/components/shimmer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,6 @@ import { createShortLinkAction, getEventShortLinksAction } from "@/server/shorti
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
 import { DriveFolderPicker } from "./drive-folder-picker";
-import { HtmlEditText } from "./html-edit-text";
 
 interface HighlightsMediaTabProps {
   event: FirestoreEvent;

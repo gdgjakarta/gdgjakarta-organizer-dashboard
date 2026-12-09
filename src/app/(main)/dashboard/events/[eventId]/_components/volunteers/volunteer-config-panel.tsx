@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner";
 
 import { FloatingSaveBar } from "@/app/(main)/dashboard/_components/floating-save-bar";
+import { HtmlEditText } from "@/components/html-edit-text";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -43,7 +44,6 @@ import {
   saveOrganizerVolunteerConfigAction,
 } from "@/server/volunteer-actions";
 
-import { HtmlEditText } from "../html-edit-text";
 import { SortableQuestionCard } from "../sortable-question-card";
 
 const VOLUNTEER_QUESTION_SECTIONS = [

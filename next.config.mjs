@@ -94,6 +94,24 @@ const nextConfig = {
           },
         ],
       },
+      {
+        // Unlisted rate card: never leak the `?token=` share secret to outbound links, never cache it, never index it.
+        source: "/rate-card",
+        headers: [
+          {
+            key: "Referrer-Policy",
+            value: "no-referrer",
+          },
+          {
+            key: "Cache-Control",
+            value: "private, no-store, max-age=0",
+          },
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow, noarchive",
+          },
+        ],
+      },
     ];
   },
   async rewrites() {

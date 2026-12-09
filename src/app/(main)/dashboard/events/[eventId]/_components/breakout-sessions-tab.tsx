@@ -36,6 +36,7 @@ import {
 import { toast } from "sonner";
 
 import { FloatingSaveBar } from "@/app/(main)/dashboard/_components/floating-save-bar";
+import { HtmlEditText } from "@/components/html-edit-text";
 import { Shimmer } from "@/components/shimmer";
 import {
   AlertDialog,
@@ -86,7 +87,6 @@ import { cn, getInitials } from "@/lib/utils";
 import { checkInBevyAttendeeAction, updateBevyEventAction } from "@/server/bevy-actions";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
-import { HtmlEditText } from "./html-edit-text";
 import { QrCheckInScannerDialog } from "./qr-checkin-scanner-dialog";
 
 const STATUS_VARIANTS: Record<RegistrationStatus, { label: string; badgeClass: string; dotClass: string }> = {
