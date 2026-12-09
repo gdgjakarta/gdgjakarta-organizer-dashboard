@@ -186,6 +186,7 @@ export interface AttendeeDynamicPlaceholders {
   TicketType: string;
   CheckinStatus: string;
   VenueTicketUrl: string;
+  UnsubscribeUrl: string;
   [customKey: string]: string;
 }
 
@@ -197,6 +198,7 @@ export const STANDARD_ATTENDEE_PLACEHOLDER_KEYS: readonly string[] = [
   "TicketType",
   "CheckinStatus",
   "VenueTicketUrl",
+  "UnsubscribeUrl",
 ];
 
 export const defaultAttendeePlaceholders: AttendeeDynamicPlaceholders = {
@@ -207,4 +209,5 @@ export const defaultAttendeePlaceholders: AttendeeDynamicPlaceholders = {
   TicketType: "In-Person Pass (Free)",
   CheckinStatus: "Checked In",
   VenueTicketUrl: "https://drive.google.com/file/d/sample-venue-ticket/view",
+  UnsubscribeUrl: "https://gdgjakarta.com/unsubscribe?token=sample-preview-token",
 };

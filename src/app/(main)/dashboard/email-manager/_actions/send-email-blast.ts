@@ -2,6 +2,9 @@
 
 import { z } from "zod";
 
+import { injectChapterUnsubscribeFooter } from "@/lib/unsubscribe/email-footer";
+import { buildUnsubscribeUrl, signUnsubscribeToken } from "@/lib/unsubscribe/token";
+import { isChapterMemberAudience } from "@/lib/unsubscribe/types";
 import { extractApiMessage } from "@/lib/utils";
 
 // Extra string keys are kept so the bulk worker can fill per-recipient [[Key]] tokens.
@@ -106,6 +109,34 @@ export async function sendEmailBlast(data: BulkEmailInput) {
     audienceLabel = validData.audienceLabel || "";
   }
 
+  let bodyEmail = validData.body;
+  let recipientsPayload = isSheet ? [] : validData.recipients || [];
+
+  // For chapter-member audiences, auto-inject the unsubscribe footer and mint a signed per-recipient URL.
+  if (!isSheet && isChapterMemberAudience(validData.audienceType)) {
+    try {
+      bodyEmail = injectChapterUnsubscribeFooter(bodyEmail);
+      recipientsPayload = await Promise.all(
+        recipientsPayload.map(async (recipient) => {
+          const signedToken = await signUnsubscribeToken({
+            email: recipient.email,
+            bevyMemberId: recipient.bevyMemberId,
+          });
+          return {
+            ...recipient,
+            UnsubscribeUrl: buildUnsubscribeUrl(signedToken),
+          };
+        }),
+      );
+    } catch (tokenErr) {
+      console.error("[sendEmailBlast] Failed to mint chapter unsubscribe links:", tokenErr);
+      return {
+        success: false,
+        error: "Unable to generate chapter unsubscribe links (SESSION_SECRET may not be configured).",
+      };
+    }
+  }
+
   const payload = {
     eventId: validData.eventId,
     eventTitle: validData.eventTitle || validData.subject,
@@ -118,9 +149,9 @@ export async function sendEmailBlast(data: BulkEmailInput) {
     subjectEmail: validData.subject,
     headerUrl:
       validData.headerUrl || "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png",
-    bodyEmail: validData.body,
+    bodyEmail,
     totalRecipients: totalCount,
-    recipients: isSheet ? [] : validData.recipients || [],
+    recipients: recipientsPayload,
   };
 
   console.log(

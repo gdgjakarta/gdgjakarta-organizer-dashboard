@@ -54,6 +54,7 @@ import {
   listDriveSpreadsheets,
   requestDriveAccessToken,
 } from "@/lib/google-drive/venue-tickets";
+import { isChapterMemberAudience } from "@/lib/unsubscribe/types";
 import { cn, extractApiMessage } from "@/lib/utils";
 
 import { fetchBevyEventDetailAction, fetchPublishedEventsAction } from "../_actions/fetch-published-events";
@@ -378,6 +379,7 @@ export function EmailBlastForm({
         TicketType: "Confirmed Entry Pass",
         CheckinStatus: "Confirmed",
         VenueTicketUrl: attendeePlaceholders.VenueTicketUrl,
+        UnsubscribeUrl: attendeePlaceholders.UnsubscribeUrl,
       };
     }
     return attendeePlaceholders;
@@ -1724,6 +1726,15 @@ export function EmailBlastForm({
                   <FieldDescription>
                     Filter confirmed attendees, check-in status, ticket types, or chapter members directly from Bevy.
                   </FieldDescription>
+                  {isChapterMemberAudience(audienceType) && (
+                    <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-muted-foreground text-xs leading-relaxed">
+                      <span className="font-medium text-foreground">Chapter Unsubscribe Footer:</span> A signed{" "}
+                      <code className="rounded bg-muted px-1 py-0.5 text-[11px] text-foreground">
+                        gdgjakarta.com/unsubscribe
+                      </code>{" "}
+                      link and membership notice will be automatically appended to the email footer for every recipient.
+                    </div>
+                  )}
                 </TabsContent>
 
                 {/* Google Sheets Option (Drive Picker + Manual URL) */}

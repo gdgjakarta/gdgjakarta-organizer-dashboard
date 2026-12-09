@@ -19,6 +19,7 @@ export interface ResolvedRecipient {
   ticketType?: string;
   isCheckedIn?: boolean;
   status?: string;
+  bevyMemberId?: string;
 }
 
 export interface AudienceBreakdown {
@@ -217,6 +218,9 @@ export async function resolveAudienceRecipientsAction(
             lastName: nameParts.slice(1).join(" ") || "",
             ticketType: "Community Member",
             status: "Chapter Member",
+            ...(m.id !== undefined && m.id !== null && String(m.id).trim() !== ""
+              ? { bevyMemberId: String(m.id).trim() }
+              : {}),
           };
         });
     }

@@ -1253,6 +1253,56 @@ export async function getBevyChapterMemberById(
 }
 
 /**
+ * Remove a chapter member from Bevy (uses the chapter member id `BevyChapterMember.id`, not the user id).
+ * Endpoint: DELETE /chapter/{chapterId}/member/{memberId}/
+ * Treats 200, 204, and 404 (already removed) as idempotent success.
+ */
+export async function deleteBevyChapterMember(
+  memberId: string | number,
+  chapterId: string | number = BEVY_CONFIG.chapterId,
+): Promise<{ success: boolean; notFound?: boolean; status?: number; error?: string }> {
+  try {
+    const cleanId = String(memberId).trim();
+    if (!cleanId) return { success: false, error: "Chapter member ID is required." };
+
+    const chapterSlug = process.env.BEVY_CHAPTER_SLUG || BEVY_CONFIG.chapterSlug || "gdg-jakarta";
+    const referer = `https://gdg.community.dev/${chapterSlug}/`;
+
+    console.log(`[deleteBevyChapterMember] Removing chapter member ${cleanId} from chapter ${chapterId}...`);
+
+    const result = await bevyFetchWithResponse<unknown>(
+      `/chapter/${chapterId}/member/${encodeURIComponent(cleanId)}/`,
+      {
+        method: "DELETE",
+        headers: {
+          Origin: "https://gdg.community.dev",
+          Referer: referer,
+          "Auth-Type": "AUTHORIZED",
+          "X-Requested-With": "XMLHttpRequest",
+        },
+        requireAuth: true,
+      },
+      chapterId,
+    );
+
+    if (result.status === 404) {
+      return { success: true, notFound: true, status: 404 };
+    }
+
+    if (result.ok || result.status === 204 || result.status === 200) {
+      return { success: true, status: result.status };
+    }
+
+    const errorMsg = extractApiMessage(result.data, `Failed to remove chapter member on Bevy (HTTP ${result.status})`);
+    console.error(`[deleteBevyChapterMember] Failed (HTTP ${result.status}):`, errorMsg, result.data);
+    return { success: false, status: result.status, error: errorMsg };
+  } catch (error) {
+    console.error("[deleteBevyChapterMember] Exception:", error);
+    return { success: false, error: extractApiMessage(error, "Failed to connect to Bevy server.") };
+  }
+}
+
+/**
  * Fetch all registered chapter community members from Bevy, handling pagination.
  * If maxMembers is specified, stops once that count is reached.
  */

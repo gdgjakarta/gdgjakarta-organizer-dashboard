@@ -206,3 +206,23 @@ export async function setFirestoreDocAsService(
     throw new Error(`Firestore PATCH ${collectionName}/${docId} failed (${res.status}): ${await res.text()}`);
   }
 }
+
+/** Deletes a document using a service-account token. Treats 404 as idempotent success. */
+export async function deleteFirestoreDocAsService(
+  collectionName: string,
+  docId: string,
+  token: string,
+): Promise<"deleted" | "not_found"> {
+  const url = `${getFirestoreBaseUrl()}/${collectionName}/${encodeURIComponent(docId)}?key=${getFirebaseApiKey()}`;
+  const res = await fetch(url, {
+    method: "DELETE",
+    headers: authHeaders(token),
+    cache: "no-store",
+    signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(8_000) : undefined,
+  });
+  if (res.status === 404) return "not_found";
+  if (!res.ok) {
+    throw new Error(`Firestore DELETE ${collectionName}/${docId} failed (${res.status}): ${await res.text()}`);
+  }
+  return "deleted";
+}

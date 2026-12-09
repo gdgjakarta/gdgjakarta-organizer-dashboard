@@ -910,6 +910,12 @@ service cloud.firestore {
     // Permissions:
     //   - read, write: `isStrictOrganizer()`.
     //
+    // Collection: chapter_leave_logs
+    // Document ID: logId
+    // Permissions:
+    //   - read: `isStrictOrganizer()`.
+    //   - write: `false` (server-only via service account).
+    //
     // ===============================================================
 
     // ===============================================================
@@ -3359,6 +3365,14 @@ service cloud.firestore {
     // -------------------------------------------------------------
     match /event_volunteer_ai_shortlists/{eventId} {
       allow read, write: if isStrictOrganizer();
+    }
+
+    // -------------------------------------------------------------
+    // Chapter Leave Logs Collection (Server-Only Write, Strict Organizer Read)
+    // -------------------------------------------------------------
+    match /chapter_leave_logs/{logId} {
+      allow read: if isStrictOrganizer();
+      allow write: if false; // Server-only via service account
     }
   }
 }
