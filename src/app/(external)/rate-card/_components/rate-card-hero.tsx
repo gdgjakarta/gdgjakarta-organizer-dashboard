@@ -1,7 +1,6 @@
-import { ArrowUpRight, Globe, Mail, PlayCircle, Printer, Sparkles, Users } from "lucide-react";
+import { ArrowUpRight, Globe, PlayCircle, Sparkles, Users } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { describeRateCardMetricsSource } from "@/lib/rate-card/metrics";
 import type { RateCardContent, RateCardResolvedMetrics } from "@/lib/rate-card/types";
@@ -45,13 +44,10 @@ export function RateCardInstagramBadge({ handle }: { handle: string }) {
 interface RateCardHeroProps {
   content: RateCardContent;
   metrics: RateCardResolvedMetrics;
-  onPrint: () => void;
 }
 
-export function RateCardHero({ content, metrics, onPrint }: RateCardHeroProps) {
+export function RateCardHero({ content, metrics }: RateCardHeroProps) {
   const syncedAt = formatRateCardSyncedAt(metrics.lastSyncedAt);
-  const isExternalCta = content.cta.ctaUrl.startsWith("https:");
-  const hasIgHandle = content.cta.instagramHandle.trim().replace(/^@+/, "").length > 0;
 
   return (
     <section className="relative overflow-hidden border-b border-border/60 bg-gradient-to-b from-muted/50 via-background to-background">
@@ -159,53 +155,11 @@ export function RateCardHero({ content, metrics, onPrint }: RateCardHeroProps) {
             </Card>
           </div>
 
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Button
-                asChild
-                size="lg"
-                className="h-10 gap-2 rounded-full px-5 font-medium shadow-sm transition-all hover:shadow"
-              >
-                <a
-                  href={content.cta.ctaUrl}
-                  rel={isExternalCta ? "noopener noreferrer" : undefined}
-                  target={isExternalCta ? "_blank" : undefined}
-                >
-                  <Mail className="size-4" aria-hidden="true" />
-                  <span>{content.cta.ctaLabel}</span>
-                  <ArrowUpRight
-                    className="size-4 opacity-80 transition-transform group-hover/button:translate-x-0.5 group-hover/button:-translate-y-0.5"
-                    aria-hidden="true"
-                  />
-                </a>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                onClick={onPrint}
-                className="h-10 gap-2 rounded-full border-border/80 bg-background/80 px-4.5 font-medium shadow-xs transition-all hover:border-border hover:bg-muted/80 print:hidden"
-              >
-                <Printer
-                  className="size-4 text-muted-foreground transition-colors group-hover/button:text-foreground"
-                  aria-hidden="true"
-                />
-                <span>Print / Save as PDF</span>
-              </Button>
-              {hasIgHandle ? (
-                <>
-                  <span className="mx-0.5 hidden h-5 w-px bg-border/70 sm:block print:hidden" aria-hidden="true" />
-                  <RateCardInstagramBadge handle={content.cta.instagramHandle} />
-                </>
-              ) : null}
-            </div>
-
-            <p className="text-xs text-muted-foreground/80">
-              {describeRateCardMetricsSource(metrics.source)}
-              {syncedAt ? ` · ${syncedAt}` : ""}
-              {metrics.source === "meta_cached" ? " · refreshed every 6 hours" : ""}
-            </p>
-          </div>
+          <p className="text-xs text-muted-foreground/80">
+            {describeRateCardMetricsSource(metrics.source)}
+            {syncedAt ? ` · ${syncedAt}` : ""}
+            {metrics.source === "meta_cached" ? " · refreshed every 6 hours" : ""}
+          </p>
         </div>
       </div>
     </section>

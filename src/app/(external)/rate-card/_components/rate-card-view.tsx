@@ -27,7 +27,7 @@ export function RateCardView({ data }: { data: PublicRateCardData }) {
 
   return (
     <div className="bg-background text-foreground print:bg-white print:text-black">
-      <RateCardHero content={content} metrics={metrics} onPrint={handlePrint} />
+      <RateCardHero content={content} metrics={metrics} />
 
       <RateCardPackages
         packages={content.packages}
@@ -38,7 +38,13 @@ export function RateCardView({ data }: { data: PublicRateCardData }) {
         onProductionModeChange={setProductionMode}
       />
 
-      <RateCardSingleServices services={content.singleServices} duration={duration} productionMode={productionMode} />
+      <RateCardSingleServices
+        services={content.singleServices}
+        duration={duration}
+        productionMode={productionMode}
+        onDurationChange={setDuration}
+        onProductionModeChange={setProductionMode}
+      />
 
       <RateCardBarterTerms barterProgram={content.barterProgram} terms={content.terms} />
 

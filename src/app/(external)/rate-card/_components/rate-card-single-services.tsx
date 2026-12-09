@@ -9,20 +9,29 @@ import {
 } from "@/lib/rate-card/types";
 
 import { formatRateCardIdr, pickRateCardPrice } from "./rate-card-format";
+import { RateCardPricingControls } from "./rate-card-pricing-controls";
 
 interface RateCardSingleServicesProps {
   services: RateCardSingleService[];
   duration: RateCardDurationKey;
   productionMode: RateCardProductionMode;
+  onDurationChange: (value: RateCardDurationKey) => void;
+  onProductionModeChange: (value: RateCardProductionMode) => void;
 }
 
-export function RateCardSingleServices({ services, duration, productionMode }: RateCardSingleServicesProps) {
+export function RateCardSingleServices({
+  services,
+  duration,
+  productionMode,
+  onDurationChange,
+  onProductionModeChange,
+}: RateCardSingleServicesProps) {
   const activeServices = services.filter((service) => service.isActive);
 
   return (
     <section className="border-y border-border/60 bg-muted/25">
       <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 print:px-8 print:py-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-widest text-primary">A La Carte</p>
             <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Single Services</h2>
@@ -30,14 +39,12 @@ export function RateCardSingleServices({ services, duration, productionMode }: R
               One-off placements for teams that only need a specific channel or format.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 print:hidden">
-            <Badge variant="outline" className="h-6 rounded-full bg-background/80 px-2.5 text-xs">
-              {RATE_CARD_DURATION_LABELS[duration]}
-            </Badge>
-            <Badge variant="outline" className="h-6 rounded-full bg-background/80 px-2.5 text-xs text-muted-foreground">
-              {productionMode === "gdg_production" ? "GDG Design & Production" : "Partner Assets"}
-            </Badge>
-          </div>
+          <RateCardPricingControls
+            duration={duration}
+            productionMode={productionMode}
+            onDurationChange={onDurationChange}
+            onProductionModeChange={onProductionModeChange}
+          />
         </div>
 
         <div className="mt-8 grid gap-4 md:grid-cols-2">
