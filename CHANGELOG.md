@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.100] - 2026-12-09
+
+### Added
+- **Manageable Rate Card & Unlisted Share Link (`/dashboard/rate-card`, `/rate-card`)**: Added an Organizer-only Rate Card CMS with tabbed editing (Hero & CTA, Packages, Single Services, Barter & Terms), a Defaults popup menu (`Set Current as Default` / `Reset to Default`), and a token-gated public `/rate-card?token=...` page with `noindex` / `no-referrer` headers, interactive duration/production toggles, and Print / Save as PDF support.
+- **Live Instagram Metrics Integration**: Connected `/dashboard/rate-card` and `/rate-card` to the Meta Instagram Graph API (`@gdgjakarta` followers and average organic Reels views) with Firestore caching (`rate_card_private/metrics_cache`), manual refresh, and auto/manual override controls.
+- **Rich HTML Editor for Rate Card Copy**: Promoted `HtmlEditText` to shared components and enabled sanitized HTML rich-text editing and rendering for the Hero subtitle, Pricing Footnote, Barter Program description, and Terms & Consequences.
+
+---
+
 ## [1.0.99] - 2026-12-09
 
 ### Added

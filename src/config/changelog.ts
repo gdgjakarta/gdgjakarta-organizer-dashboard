@@ -16,10 +16,29 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.0.100",
+    releaseDate: "2026-12-09",
+    title: "Manageable Rate Card, Live Instagram Metrics & Rich HTML",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added an Organizer-only Rate Card dashboard (/dashboard/rate-card) with tabbed editing, Defaults management, and a token-gated public /rate-card page with Print / Save as PDF.",
+      },
+      {
+        category: "Added",
+        text: "Connected live Meta Instagram Graph API metrics (followers and average organic Reels views) with caching, manual refresh, and auto/manual override controls.",
+      },
+      {
+        category: "Improved",
+        text: "Enabled visual rich HTML editing and sanitized rendering across Rate Card Hero subtitle, Pricing Footnote, Barter Program description, and Terms & Consequences.",
+      },
+    ],
+  },
+  {
     version: "1.0.99",
     releaseDate: "2026-12-09",
     title: "Chapter Member Unsubscribe & Leave Flow",
-    badge: "Latest",
     items: [
       {
         category: "Added",
