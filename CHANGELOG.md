@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.2] - 2026-12-09
+
+### Improved
+- **Rate Card Controls & Layout Polish (`/rate-card`)**: Removed the redundant hero CTA button row and popular package top accent bar, renamed the production toggle option to `+ Production from GDG Jakarta`, and added synced Display Duration and Production Mode toggle controls directly on the Single Services section.
+
+---
+
 ## [1.1.1] - 2026-12-09
 
 ### Improved

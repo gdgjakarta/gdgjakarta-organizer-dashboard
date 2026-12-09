@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.2",
+    releaseDate: "2026-12-09",
+    title: "Rate Card Controls & Layout Polish",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Cleaned up the public /rate-card hero and popular package card, updated the production toggle label to + Production from GDG Jakarta, and added synced Display Duration and Production Mode toggles to Single Services.",
+      },
+    ],
+  },
+  {
     version: "1.1.1",
     releaseDate: "2026-12-09",
     title: "Public Rate Card Redesign & Social Badge CTAs",
-    badge: "Latest",
     items: [
       {
         category: "Improved",
