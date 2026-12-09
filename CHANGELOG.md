@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.0.100] - 2026-12-09
+## [1.1.0] - 2026-12-09
 
 ### Added
 - **Manageable Rate Card & Unlisted Share Link (`/dashboard/rate-card`, `/rate-card`)**: Added an Organizer-only Rate Card CMS with tabbed editing (Hero & CTA, Packages, Single Services, Barter & Terms), a Defaults popup menu (`Set Current as Default` / `Reset to Default`), and a token-gated public `/rate-card?token=...` page with `noindex` / `no-referrer` headers, interactive duration/production toggles, and Print / Save as PDF support.

@@ -16,7 +16,7 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
-    version: "1.0.100",
+    version: "1.1.0",
     releaseDate: "2026-12-09",
     title: "Manageable Rate Card, Live Instagram Metrics & Rich HTML",
     badge: "Latest",

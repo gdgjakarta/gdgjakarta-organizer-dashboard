@@ -48,10 +48,10 @@ git log <last-tag>..HEAD --no-merges --pretty=format:"%h %ad %s%n%b---" --date=s
 ### 3. Determine Target Version & Date
 
 - If the user supplied an explicit version (e.g. `v1.0.66`), use it (strip leading `v` for `CHANGELOG.md` and `changelog.ts`; keep `v` for the git tag).
-- Otherwise bump `<last-tag>`:
+- Otherwise bump `<last-tag>` (keeping minor `Y` and patch `Z` at **at most 2 digits**, `0`–`99`):
   - `major` (or commit has `BREAKING CHANGE` / `!:`): `(X+1).0.0`
-  - `minor`: `X.(Y+1).0`
-  - `patch` (default for this repo's `1.0.N` cadence): `X.Y.(Z+1)`
+  - `minor`: `X.(Y+1).0` (or `(X+1).0.0` if `Y >= 99`)
+  - `patch` (default): `X.Y.(Z+1)` when `Z < 99`; if `Z >= 99`, roll over to `X.(Y+1).0` (or `(X+1).0.0` if `Y >= 99`) so no version segment exceeds 2 digits (e.g. `v1.0.99` → `v1.1.0`).
 - Release date: today in `YYYY-MM-DD` (WIB / `Asia/Jakarta`).
 
 ### 4. Update Both Files Together (Mandatory Invariant)
