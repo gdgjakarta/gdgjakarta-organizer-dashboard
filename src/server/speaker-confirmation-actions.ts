@@ -3,6 +3,11 @@
 import { revalidatePath } from "next/cache";
 
 import {
+  type AccessibilityFields,
+  stripAccessibilityFields,
+  validateAccessibilityInput,
+} from "@/lib/accessibility/schema";
+import {
   type BevyImageUploadResponse,
   createBevyPerson,
   getBevyPerson,
@@ -1327,6 +1332,15 @@ export async function submitSpeakerConfirmationAction(
     }
     const event = val.event;
 
+    const accValidation = validateAccessibilityInput({
+      accessibility_status: input.accessibility_status,
+      accessibility_needs: input.accessibility_needs,
+      accessibility_notes: input.accessibility_notes,
+    });
+    if (!accValidation.success) {
+      return { success: false, error: accValidation.error };
+    }
+
     const cleanEmail = input.speaker_email.trim().toLowerCase();
     const deterministicId = buildSpeakerConfirmationDocId(input.event_id, cleanEmail);
 
@@ -1412,6 +1426,9 @@ export async function submitSpeakerConfirmationAction(
       dietary_restrictions_list: input.dietary_restrictions_list?.length
         ? input.dietary_restrictions_list
         : existingDoc?.dietary_restrictions_list,
+      accessibility_status: accValidation.data.accessibility_status,
+      accessibility_needs: accValidation.data.accessibility_needs,
+      accessibility_notes: accValidation.data.accessibility_notes,
       additional_inquiry: optStr(input.additional_inquiry, existingDoc?.additional_inquiry),
       bevy_person_id: input.bevy_person_id ?? existingDoc?.bevy_person_id ?? null,
       bevy_synced: Boolean(input.bevy_person_id || existingDoc?.bevy_synced),
@@ -1464,7 +1481,9 @@ export async function submitSpeakerConfirmationAction(
     if (gcalWebhook && (!isUpdate || !existingDoc?.calendar_invite_sent)) {
       const gcalResult = await triggerN8nSpeakerCalendarWebhook(gcalWebhook, {
         event,
-        confirmation: record,
+        confirmation: stripAccessibilityFields(
+          record as unknown as Record<string, unknown>,
+        ) as unknown as EventSpeakerConfirmation,
       });
       if (gcalResult.success) {
         record.calendar_invite_sent = true;
@@ -1850,7 +1869,7 @@ export async function syncSpeakerConfirmationToBevyAction(
   }
 }
 
-export interface AddManualSpeakerConfirmationInput {
+export interface AddManualSpeakerConfirmationInput extends AccessibilityFields {
   event_id: string | number;
   full_name: string;
   display_name?: string;
@@ -1930,6 +1949,19 @@ export async function addManualSpeakerConfirmationAction(
     const confirmationId = buildSpeakerConfirmationDocId(input.event_id, cleanEmail);
     const now = new Date().toISOString();
 
+    let manualAcc: AccessibilityFields = {};
+    if (input.accessibility_status) {
+      const accValidation = validateAccessibilityInput({
+        accessibility_status: input.accessibility_status,
+        accessibility_needs: input.accessibility_needs,
+        accessibility_notes: input.accessibility_notes,
+      });
+      if (!accValidation.success) {
+        return { success: false, error: accValidation.error };
+      }
+      manualAcc = accValidation.data;
+    }
+
     const record: EventSpeakerConfirmation = {
       id: confirmationId,
       event_id: String(input.event_id),
@@ -1961,6 +1993,7 @@ export async function addManualSpeakerConfirmationAction(
       swag_selections: input.swag_selections,
       dietary_restrictions: input.dietary_restrictions?.trim() || undefined,
       dietary_restrictions_list: input.dietary_restrictions_list,
+      ...manualAcc,
       additional_inquiry: input.additional_inquiry?.trim() || undefined,
       bevy_person_id: input.bevy_person_id || null,
       bevy_synced: Boolean(input.bevy_person_id),
@@ -2103,7 +2136,7 @@ function cleanLinkedInIdentifier(raw?: string | null): string | undefined {
   return stripped || undefined;
 }
 
-export interface UpdateSpeakerConfirmationInput {
+export interface UpdateSpeakerConfirmationInput extends AccessibilityFields {
   confirmation_id: string;
   event_id: string | number;
   full_name: string;
@@ -2226,6 +2259,23 @@ export async function updateSpeakerConfirmationAction(
 
     const currentConf = (rawConf as unknown as EventSpeakerConfirmation) || {};
 
+    let updatedAcc: AccessibilityFields = {
+      accessibility_status: currentConf.accessibility_status,
+      accessibility_needs: currentConf.accessibility_needs,
+      accessibility_notes: currentConf.accessibility_notes,
+    };
+    if (input.accessibility_status) {
+      const accValidation = validateAccessibilityInput({
+        accessibility_status: input.accessibility_status,
+        accessibility_needs: input.accessibility_needs,
+        accessibility_notes: input.accessibility_notes,
+      });
+      if (!accValidation.success) {
+        return { success: false, error: accValidation.error };
+      }
+      updatedAcc = accValidation.data;
+    }
+
     // If the user provided a new valid email that differs from the existing document's speaker_email,
     // write to the canonical email-based doc ID (which satisfies `allow create` in firestore.rules)
     // instead of mutating `speaker_email` on the old doc (which `allow update` rejects without hasTeamAccess).
@@ -2282,6 +2332,7 @@ export async function updateSpeakerConfirmationAction(
       dietary_restrictions_list: input.dietary_restrictions_list || currentConf.dietary_restrictions_list,
       tshirt_size: input.tshirt_size?.trim() || currentConf.tshirt_size || undefined,
       swag_selections: input.swag_selections !== undefined ? input.swag_selections : currentConf.swag_selections,
+      ...updatedAcc,
       additional_inquiry: input.additional_inquiry?.trim() || currentConf.additional_inquiry || undefined,
       updated_at: now,
     };

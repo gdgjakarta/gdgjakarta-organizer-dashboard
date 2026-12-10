@@ -1,3 +1,4 @@
+import type { AccessibilityFields } from "@/lib/accessibility/schema";
 import type { CustomQuestion } from "@/lib/firestore/types";
 
 export type CfpConfigStatus = "draft" | "open" | "closed";
@@ -105,7 +106,7 @@ export interface CfpSubmission {
  * Speaker & co-speaker PII stored at `cfp_submission_identities/{submissionId}`.
  * Readable only by owner, strict organizer, or team when `blind_mode != true`.
  */
-export interface CfpSubmissionIdentity {
+export interface CfpSubmissionIdentity extends AccessibilityFields {
   id: string;
   event_id: string;
   speaker_uid: string;

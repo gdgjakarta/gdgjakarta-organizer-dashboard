@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
 import { AdjustImageDialog } from "@/components/ui/adjust-image-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +32,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { type AccessibilityFields, validateAccessibilityInput } from "@/lib/accessibility/schema";
 import type { CfpCoSpeaker, CfpJoinedSubmission, EventCfpConfig } from "@/lib/cfp/types";
 import type { CustomQuestion } from "@/lib/firestore/types";
 import { cn } from "@/lib/utils";
@@ -127,6 +129,11 @@ export function CfpSubmissionForm({
   const [speakerGoogleEcosystem, setSpeakerGoogleEcosystem] = useState(
     initialSubmission?.identity?.speaker_google_ecosystem ?? "None / Independent",
   );
+  const [accessibility, setAccessibility] = useState<AccessibilityFields>({
+    accessibility_status: initialSubmission?.identity?.accessibility_status,
+    accessibility_needs: initialSubmission?.identity?.accessibility_needs ?? [],
+    accessibility_notes: initialSubmission?.identity?.accessibility_notes ?? "",
+  });
   const [speakerLinkedinUrl, setSpeakerLinkedinUrl] = useState(
     initialSubmission?.identity?.speaker_linkedin_url ?? memberPrefill?.linkedin_url ?? "",
   );
@@ -239,6 +246,11 @@ export function CfpSubmissionForm({
       toast.error("Portfolio URL must start with http:// or https://");
       return false;
     }
+    const a11yRes = validateAccessibilityInput(accessibility);
+    if (!a11yRes.success) {
+      toast.error(a11yRes.error);
+      return false;
+    }
     return true;
   };
 
@@ -344,6 +356,9 @@ export function CfpSubmissionForm({
       speaker_portfolio_url: speakerPortfolioUrl.trim() || null,
       speaker_google_ecosystem: speakerGoogleEcosystem === "None / Independent" ? null : speakerGoogleEcosystem,
       co_speakers: config.allow_co_speakers ? coSpeakers : [],
+      accessibility_status: accessibility.accessibility_status!,
+      accessibility_needs: accessibility.accessibility_needs ?? [],
+      accessibility_notes: accessibility.accessibility_notes,
     };
 
     setIsSubmitting(true);
@@ -645,6 +660,8 @@ export function CfpSubmissionForm({
                   onChange={(e) => setSpeakerBio(e.target.value)}
                 />
               </div>
+
+              <AccessibilityNeedsField value={accessibility} onChange={setAccessibility} />
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">

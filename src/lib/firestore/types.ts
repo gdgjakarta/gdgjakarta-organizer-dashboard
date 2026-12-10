@@ -1,3 +1,4 @@
+import type { AccessibilityFields, FeedbackAccessibilityFields } from "@/lib/accessibility/schema";
 import type { BevyAgenda, BevySpeaker } from "@/lib/bevy/types";
 import type { EventCfpConfig } from "@/lib/cfp/types";
 import type { PaymentFeeBearer, PaymentFeeConfig, PaymentFeeType } from "@/lib/events/payment-fee";
@@ -643,7 +644,7 @@ export interface EventSpeakerConfig {
   updated_at?: string;
 }
 
-export interface EventSpeakerConfirmation {
+export interface EventSpeakerConfirmation extends AccessibilityFields {
   id: string; // `${event_id}_${sanitizedEmail}`
   event_id: string;
   event_title?: string;
@@ -1127,7 +1128,7 @@ export interface AuditLogEntry {
   timestamp: string;
 }
 
-export interface FirestoreRegistration {
+export interface FirestoreRegistration extends AccessibilityFields {
   id: string; // `${event_id}_${member_id}`
   event_id: string;
   event_title: string;
@@ -1477,6 +1478,7 @@ export interface FeedbackAiInsights {
   improvements: string[];
   next_event_actions: string[];
   speaker_highlights?: string[];
+  accessibility_takeaway?: string;
   model?: string;
 }
 
@@ -1505,7 +1507,7 @@ export interface EventFeedbackConfig {
   updated_at: string;
 }
 
-export interface FeedbackResponse {
+export interface FeedbackResponse extends AccessibilityFields, FeedbackAccessibilityFields {
   id: string;
   event_id: string;
   event_title?: string;

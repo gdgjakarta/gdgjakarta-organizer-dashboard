@@ -68,6 +68,7 @@ const {
   parseVolunteerSocialLinks,
   sanitizePublicVolunteerConfig,
   serializeVolunteerSocialLinks,
+  volunteerApplicationSchema,
 } = validationMod;
 const { getFactoryDefaultTemplateByKey, interpolateTemplateHtml } = emailTemplatesMod;
 
@@ -413,5 +414,58 @@ describe("Global + per-role required social platforms", () => {
     assert.deepEqual(findMissingRequiredSocialPlatforms(reqs.platforms, "https://linkedin.com/in/test", null), [
       "instagram",
     ]);
+  });
+});
+
+describe("Volunteer accessibility invariants", () => {
+  const baseValidApp = {
+    applicant_name: "Budi Santoso",
+    applicant_email: "budi@example.com",
+    whatsapp_number: "+6281234567890",
+    gender: "Male",
+    domicile: "Jakarta",
+    institution: "GDG Jakarta",
+    primary_role_id: "check_in_team",
+    interest_reason: "I want to help welcome attendees and learn event operations.",
+    relevant_experience: "Volunteered at campus tech meetup last year.",
+    why_choose_you: "Reliable, punctual, and experienced with QR check-in.",
+    confirmation_jobdesc: true,
+    confirmation_updates: true,
+    confirmation_unpaid: true,
+  };
+
+  test("volunteerApplicationSchema requires accessibility_status and validates needs", () => {
+    assert.equal(volunteerApplicationSchema.safeParse(baseValidApp).success, false);
+    assert.equal(
+      volunteerApplicationSchema.safeParse({ ...baseValidApp, accessibility_status: "none" }).success,
+      true,
+    );
+    assert.equal(
+      volunteerApplicationSchema.safeParse({
+        ...baseValidApp,
+        accessibility_status: "yes",
+        accessibility_needs: [],
+      }).success,
+      false,
+    );
+    assert.equal(
+      volunteerApplicationSchema.safeParse({
+        ...baseValidApp,
+        accessibility_status: "yes",
+        accessibility_needs: ["wheelchair_access"],
+      }).success,
+      true,
+    );
+  });
+
+  test("computeVolunteerContentHash excludes accessibility fields", () => {
+    const hashBase = computeVolunteerContentHash(baseValidApp);
+    const hashWithAccessibility = computeVolunteerContentHash({
+      ...baseValidApp,
+      accessibility_status: "yes",
+      accessibility_needs: ["wheelchair_access", "sign_language_interpreter"],
+      accessibility_notes: "Need ramp access near stage",
+    });
+    assert.equal(hashBase, hashWithAccessibility);
   });
 });

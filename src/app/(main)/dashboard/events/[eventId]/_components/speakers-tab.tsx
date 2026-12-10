@@ -36,6 +36,15 @@ import { HtmlEditorPreview } from "@/app/(main)/dashboard/email-manager/_compone
 import { DatePicker } from "@/components/date-picker";
 import { GoogleMapsPinpointDialog } from "@/components/maps/google-maps-pinpoint-dialog";
 import { AdjustImageDialog } from "@/components/ui/adjust-image-dialog";
+import {
+  AccessibilityDetailBlock,
+  AccessibilityIndicatorBadge,
+} from "@/components/accessibility-badge";
+import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
+import {
+  type AccessibilityFields,
+  hasAccessibilityNeeds,
+} from "@/lib/accessibility/schema";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -350,6 +359,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
   const [confirmations, setConfirmations] = useState<EventSpeakerConfirmation[]>([]);
   const [loadingConfirmations, setLoadingConfirmations] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [accessibilityFilter, setAccessibilityFilter] = useState(false);
   const [activeSubTab, setActiveSubTab] = useState<
     "roster" | "handbook" | "invitation_email" | "appreciation" | "settings"
   >("roster");
@@ -408,6 +418,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
   const [editSwagSelections, setEditSwagSelections] = useState<Record<string, string>>({});
   const [editDietaryRestrictions, setEditDietaryRestrictions] = useState<string[]>(["None"]);
   const [editDietaryOther, setEditDietaryOther] = useState("");
+  const [editAccessibility, setEditAccessibility] = useState<AccessibilityFields>({});
   const [editAdditionalInquiry, setEditAdditionalInquiry] = useState("");
 
   const [addMode, setAddMode] = useState<"search" | "manual">("search");
@@ -484,6 +495,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
   const [manualSwagSelections, setManualSwagSelections] = useState<Record<string, string>>({});
   const [manualDietaryRestrictions, setManualDietaryRestrictions] = useState<string[]>(["None"]);
   const [manualDietaryOther, setManualDietaryOther] = useState("");
+  const [manualAccessibility, setManualAccessibility] = useState<AccessibilityFields>({});
   const [manualAdditionalInquiry, setManualAdditionalInquiry] = useState("");
   const [manualSendEmail, setManualSendEmail] = useState(true);
   const [isSubmittingSpeaker, setIsSubmittingSpeaker] = useState(false);
@@ -533,6 +545,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
   };
 
   const resetAddSpeakerForm = () => {
+    setManualAccessibility({});
     setSelectedBevyPerson(null);
     setAlgoliaSearchQuery("");
     setAlgoliaResults([]);
@@ -621,6 +634,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
         swag_selections: manualSwagSelections,
         dietary_restrictions: finalDietaryString || undefined,
         dietary_restrictions_list: finalDietaryList,
+        ...manualAccessibility,
         additional_inquiry: manualAdditionalInquiry.trim() || undefined,
         biography: manualBiography.trim(),
         bevy_person_id: selectedBevyPerson?.id,
@@ -960,6 +974,11 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
 
     setEditDietaryRestrictions(selectedStd.length > 0 ? selectedStd : customDietary.length > 0 ? [] : ["None"]);
     setEditDietaryOther(customDietary.join(", "));
+    setEditAccessibility({
+      accessibility_status: enrichedConf.accessibility_status,
+      accessibility_needs: enrichedConf.accessibility_needs ?? [],
+      accessibility_notes: enrichedConf.accessibility_notes ?? "",
+    });
     setEditAdditionalInquiry(enrichedConf.additional_inquiry || "");
     setSyncToBevyOnSave(Boolean(enrichedConf.bevy_person_id));
 
@@ -1041,6 +1060,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
         swag_selections: editSwagSelections,
         dietary_restrictions: finalDietaryString || undefined,
         dietary_restrictions_list: finalDietaryList,
+        ...editAccessibility,
         additional_inquiry: editAdditionalInquiry.trim() || undefined,
         sync_to_bevy: syncToBevyOnSave,
       });
@@ -1079,6 +1099,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
           swag_selections: editSwagSelections,
           dietary_restrictions: finalDietaryString || undefined,
           dietary_restrictions_list: finalDietaryList,
+          ...editAccessibility,
           additional_inquiry: editAdditionalInquiry.trim() || undefined,
           bevy_synced: syncToBevyOnSave ? true : editingSpeaker.bevy_synced,
           updated_at: new Date().toISOString(),
@@ -1327,16 +1348,18 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
   }, [event.merchandise, config]);
 
   const filteredConfirmations = useMemo(() => {
-    if (!searchQuery.trim()) return confirmations;
-    const q = searchQuery.toLowerCase();
-    return confirmations.filter(
-      (c) =>
+    const q = searchQuery.trim().toLowerCase();
+    return confirmations.filter((c) => {
+      if (accessibilityFilter && !hasAccessibilityNeeds(c)) return false;
+      if (!q) return true;
+      return (
         c.full_name.toLowerCase().includes(q) ||
         c.speaker_email.toLowerCase().includes(q) ||
         c.talk_title.toLowerCase().includes(q) ||
-        c.talk_type.toLowerCase().includes(q),
-    );
-  }, [confirmations, searchQuery]);
+        c.talk_type.toLowerCase().includes(q)
+      );
+    });
+  }, [confirmations, searchQuery, accessibilityFilter]);
 
   // Rendered handbook HTML preview
   const handbookHtmlPreview = useMemo(() => {
@@ -1640,12 +1663,22 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
 
             <CardContent className="space-y-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <Input
-                  placeholder="Search speaker by name, email, or talk title..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="max-w-md text-sm"
-                />
+                <div className="flex flex-1 flex-wrap items-center gap-2">
+                  <Input
+                    placeholder="Search speaker by name, email, or talk title..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="max-w-md text-sm"
+                  />
+                  <Button
+                    type="button"
+                    variant={accessibilityFilter ? "secondary" : "outline"}
+                    size="sm"
+                    onClick={() => setAccessibilityFilter((prev) => !prev)}
+                  >
+                    Accessibility
+                  </Button>
+                </div>
                 <div className="flex items-center gap-2">
                   {canAddSpeaker && (
                     <Button
@@ -1770,7 +1803,10 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                                   <AvatarFallback className="font-semibold text-xs">{initials || "SP"}</AvatarFallback>
                                 </Avatar>
                                 <div className="min-w-0">
-                                  <div className="font-medium">{conf.full_name}</div>
+                                  <div className="font-medium flex flex-wrap items-center gap-1.5">
+                                    <span>{conf.full_name}</span>
+                                    <AccessibilityIndicatorBadge record={conf} />
+                                  </div>
                                   <div className="text-muted-foreground text-xs">{conf.speaker_email}</div>
                                   <div className="text-[11px] text-muted-foreground">
                                     {conf.job_title} {conf.company_institution ? `at ${conf.company_institution}` : ""}
@@ -3705,6 +3741,11 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                   otherValue={manualDietaryOther}
                   onChangeOtherValue={setManualDietaryOther}
                 />
+                <AccessibilityNeedsField
+                  value={manualAccessibility}
+                  onChange={setManualAccessibility}
+                  idPrefix="manual-speaker-accessibility"
+                />
 
                 <div className="space-y-1 sm:col-span-2">
                   <Label htmlFor="manual_talk_description">Talk Description (Caption)</Label>
@@ -4270,6 +4311,9 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                         );
                       })()}
                     </div>
+                    <div className="sm:col-span-2">
+                      <AccessibilityDetailBlock record={viewingConfirmation} />
+                    </div>
                   </div>
                   {viewingConfirmation.additional_inquiry && (
                     <div className="border-t pt-2">
@@ -4754,6 +4798,11 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                   onChangeSelected={setEditDietaryRestrictions}
                   otherValue={editDietaryOther}
                   onChangeOtherValue={setEditDietaryOther}
+                />
+                <AccessibilityNeedsField
+                  value={editAccessibility}
+                  onChange={setEditAccessibility}
+                  idPrefix="edit-speaker-accessibility"
                 />
 
                 <div className="space-y-1 sm:col-span-2">

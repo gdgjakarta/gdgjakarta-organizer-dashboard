@@ -56,6 +56,8 @@ import {
   parseOtherAnswer,
   validateQuestionAnswer,
 } from "@/lib/events/question-validator";
+import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
+import { type AccessibilityFields, validateAccessibilityInput } from "@/lib/accessibility/schema";
 import { updateRegistrationAnswersAction } from "@/lib/firestore/actions";
 import type {
   CustomQuestion,
@@ -111,6 +113,8 @@ export function EditRegistrationModal({
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
 
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
+  const [accessibility, setAccessibility] = useState<AccessibilityFields>({});
+  const [accessibilityError, setAccessibilityError] = useState<string | undefined>();
   const [otherInputs, setOtherInputs] = useState<Record<string, string>>({});
   const otherInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [selectedSessionId, setSelectedSessionId] = useState<string>("");
@@ -172,6 +176,12 @@ export function EditRegistrationModal({
     // Pre-populate answers from registration record
     const regAnswers = registration.answers ?? {};
     setAnswers({ ...regAnswers });
+    setAccessibility({
+      accessibility_status: registration.accessibility_status,
+      accessibility_needs: registration.accessibility_needs ?? [],
+      accessibility_notes: registration.accessibility_notes ?? "",
+    });
+    setAccessibilityError(undefined);
 
     const initialSession =
       registration.session_id ?? (typeof regAnswers.session_id === "string" ? regAnswers.session_id : "");
@@ -401,6 +411,13 @@ export function EditRegistrationModal({
       return;
     }
 
+    const accResult = validateAccessibilityInput(accessibility);
+    if (!accResult.success) {
+      setAccessibilityError(accResult.error);
+      toast.error(accResult.error);
+      return;
+    }
+
     startTransition(async () => {
       try {
         const selectedSessionObj = sessions.find((s) => s.id === selectedSessionId);
@@ -414,6 +431,9 @@ export function EditRegistrationModal({
           answers: combinedAnswers,
           session_id: selectedSessionId || undefined,
           session_title: selectedSessionObj?.title || undefined,
+          accessibility_status: accResult.data.accessibility_status,
+          accessibility_needs: accResult.data.accessibility_needs,
+          accessibility_notes: accResult.data.accessibility_notes,
         });
 
         if (!result.success) {
@@ -423,6 +443,9 @@ export function EditRegistrationModal({
 
         const updatedRegistration: FirestoreRegistration = {
           ...registration,
+          accessibility_status: accResult.data.accessibility_status,
+          accessibility_needs: accResult.data.accessibility_needs,
+          accessibility_notes: accResult.data.accessibility_notes,
           answers: combinedAnswers,
           session_id: selectedSessionId || undefined,
           session_title: selectedSessionObj?.title || undefined,
@@ -1649,6 +1672,17 @@ export function EditRegistrationModal({
                 })}
               </div>
             )}
+
+            <AccessibilityNeedsField
+              value={accessibility}
+              onChange={(next) => {
+                setAccessibility(next);
+                setAccessibilityError(undefined);
+              }}
+              error={accessibilityError}
+              disabled={!canEdit}
+              idPrefix="edit-reg-accessibility"
+            />
           </div>
 
           {/* Sticky Footer */}

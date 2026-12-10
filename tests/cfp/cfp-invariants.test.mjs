@@ -395,3 +395,103 @@ describe("classifyPublicCfpDirectoryItems", () => {
     assert.equal(completed[1].event_id, "ev_completed_old");
   });
 });
+
+describe("CFP accessibility invariants", () => {
+  test("cfpSubmitSchema requires accessibility_status and validates needs", () => {
+    const base = {
+      title: "Accessible Cloud Architectures",
+      abstract: "Designing resilient and inclusive developer tooling at scale.",
+      track: "Cloud",
+      format: "Technical Talk (45 mins)",
+      level: "Intermediate",
+      speaker_name: "Siti Rahma",
+      speaker_email: "siti@example.com",
+      speaker_bio: "Staff engineer working on distributed systems.",
+    };
+    assert.equal(cfpSubmitSchema.safeParse(base).success, false);
+    assert.equal(
+      cfpSubmitSchema.safeParse({
+        ...base,
+        accessibility_status: "yes",
+        accessibility_needs: ["wheelchair_access"],
+        accessibility_notes: "Prefer ramp access to stage.",
+      }).success,
+      true,
+    );
+  });
+
+  test("projectCfpSubmission strips accessibility fields in Blind Mode or when canViewAccessibility=false", () => {
+    const sub = {
+      id: "cfp_a11y",
+      event_id: "ev_1",
+      speaker_uid: "uid_1",
+      title: "Inclusive UI",
+      abstract: "Building inclusive web apps for everyone.",
+      status: "submitted",
+      notification_status: "pending",
+      created_at: "2026-06-01T00:00:00Z",
+      updated_at: "2026-06-01T00:00:00Z",
+    };
+    const identity = {
+      id: "cfp_a11y",
+      event_id: "ev_1",
+      speaker_uid: "uid_1",
+      speaker_name: "Siti Rahma",
+      speaker_email: "siti@example.com",
+      accessibility_status: "yes",
+      accessibility_needs: ["wheelchair_access"],
+      accessibility_notes: "Ramp needed.",
+      created_at: "2026-06-01T00:00:00Z",
+      updated_at: "2026-06-01T00:00:00Z",
+    };
+
+    const blind = projectCfpSubmission(sub, identity, true, { canViewAccessibility: true });
+    assert.equal(blind.identity, null);
+
+    const coreTeam = projectCfpSubmission(sub, identity, false, { canViewAccessibility: false });
+    assert.ok(coreTeam.identity);
+    assert.equal(coreTeam.identity.speaker_name, "Siti Rahma");
+    assert.equal(coreTeam.identity.accessibility_status, undefined);
+    assert.equal(coreTeam.identity.accessibility_needs, undefined);
+    assert.equal(coreTeam.identity.accessibility_notes, undefined);
+
+    const strictOrg = projectCfpSubmission(sub, identity, false, { canViewAccessibility: true });
+    assert.equal(strictOrg.identity?.accessibility_status, "yes");
+    assert.deepEqual(strictOrg.identity?.accessibility_needs, ["wheelchair_access"]);
+    assert.equal(strictOrg.identity?.accessibility_notes, "Ramp needed.");
+  });
+
+  test("buildSpeakerConfirmationFromCfp carries over primary speaker accessibility only", () => {
+    const conf = buildSpeakerConfirmationFromCfp({
+      eventId: "ev_1",
+      submission: {
+        id: "cfp_a11y",
+        event_id: "ev_1",
+        speaker_uid: "uid_1",
+        title: "Inclusive UI",
+        abstract: "Building inclusive web apps for everyone.",
+        status: "accepted",
+        notification_status: "sent",
+        created_at: "2026-06-01T00:00:00Z",
+        updated_at: "2026-06-01T00:00:00Z",
+      },
+      identity: {
+        id: "cfp_a11y",
+        event_id: "ev_1",
+        speaker_uid: "uid_1",
+        speaker_name: "Siti Rahma",
+        speaker_email: "siti@example.com",
+        accessibility_status: "yes",
+        accessibility_needs: ["sign_language_interpreter"],
+        accessibility_notes: "BISINDO interpreter.",
+        co_speakers: [{ name: "Co Speaker", email: "co@example.com" }],
+        created_at: "2026-06-01T00:00:00Z",
+        updated_at: "2026-06-01T00:00:00Z",
+      },
+    });
+    assert.equal(conf.accessibility_status, "yes");
+    assert.deepEqual(conf.accessibility_needs, ["sign_language_interpreter"]);
+    assert.equal(conf.accessibility_notes, "BISINDO interpreter.");
+    assert.equal("co_speakers" in conf, false);
+  });
+});

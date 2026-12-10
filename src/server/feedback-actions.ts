@@ -1,5 +1,10 @@
 "use server";
 
+import {
+  validateAccessibilityInput,
+  validateFeedbackAccessibilityInput,
+} from "@/lib/accessibility/schema";
+
 import { revalidatePath } from "next/cache";
 
 import {
@@ -296,6 +301,26 @@ export async function submitFeedbackResponseAction(
       return { success: false, error: "This feedback form is currently closed." };
     }
 
+    if (input.accessibility_status !== undefined) {
+      const accRes = validateAccessibilityInput({
+        accessibility_status: input.accessibility_status,
+        accessibility_needs: input.accessibility_needs,
+        accessibility_notes: input.accessibility_notes,
+      });
+      if (!accRes.success) {
+        return { success: false, error: accRes.error };
+      }
+    }
+    if (input.accessibility_rating !== undefined) {
+      const fbAccRes = validateFeedbackAccessibilityInput({
+        accessibility_rating: input.accessibility_rating,
+        accessibility_feedback: input.accessibility_feedback,
+      });
+      if (!fbAccRes.success) {
+        return { success: false, error: fbAccRes.error };
+      }
+    }
+
     const sanitized = sanitizeFeedbackSubmissionPayload(input);
 
     if (!sanitized.is_anonymous) {
@@ -338,6 +363,19 @@ export async function submitFeedbackResponseAction(
       contact_consent: sanitized.contact_consent,
       ...(sanitized.respondent_name ? { respondent_name: sanitized.respondent_name } : {}),
       ...(sanitized.respondent_email ? { respondent_email: sanitized.respondent_email } : {}),
+      ...(sanitized.accessibility_status !== undefined
+        ? {
+            accessibility_status: sanitized.accessibility_status,
+            accessibility_needs: sanitized.accessibility_needs ?? [],
+            ...(sanitized.accessibility_notes ? { accessibility_notes: sanitized.accessibility_notes } : {}),
+          }
+        : {}),
+      ...(sanitized.accessibility_rating !== undefined
+        ? {
+            accessibility_rating: sanitized.accessibility_rating,
+            ...(sanitized.accessibility_feedback ? { accessibility_feedback: sanitized.accessibility_feedback } : {}),
+          }
+        : {}),
       answers: sanitized.answers,
       submitted_at: nowIso,
       created_at: nowIso,
@@ -625,6 +663,7 @@ export async function generateFeedbackAiInsightsAction(
       improvements?: string[];
       next_event_actions?: string[];
       speaker_highlights?: string[];
+      accessibility_takeaway?: string;
     };
 
     const insights: FeedbackAiInsights = {
@@ -635,6 +674,9 @@ export async function generateFeedbackAiInsightsAction(
       improvements: Array.isArray(parsed.improvements) ? parsed.improvements.slice(0, 5) : [],
       next_event_actions: Array.isArray(parsed.next_event_actions) ? parsed.next_event_actions.slice(0, 5) : [],
       speaker_highlights: Array.isArray(parsed.speaker_highlights) ? parsed.speaker_highlights.slice(0, 3) : [],
+      ...(typeof parsed.accessibility_takeaway === "string" && parsed.accessibility_takeaway.trim()
+        ? { accessibility_takeaway: parsed.accessibility_takeaway.trim() }
+        : {}),
       model: "gemini-3.5-flash-lite",
     };
 

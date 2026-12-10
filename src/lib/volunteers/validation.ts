@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { accessibilitySchema } from "@/lib/accessibility/schema";
 
 import type {
   EventVolunteerConfig,
@@ -125,7 +126,7 @@ export const volunteerApplicationSchema = z.object({
   confirmation_unpaid: z.boolean().refine((val) => val === true, {
     message: "You must acknowledge that this volunteer role is voluntary (unpaid).",
   }),
-});
+}).and(accessibilitySchema);
 
 export type VolunteerApplicationInput = z.input<typeof volunteerApplicationSchema>;
 
@@ -239,6 +240,7 @@ export function computeVolunteerContentHash(
     | "custom_answers"
   >,
 ): string {
+  // Accessibility fields are intentionally excluded so AI curation hashes remain invariant.
   const canonical = JSON.stringify(
     stableSortValue({
       applicant_name: app.applicant_name || "",

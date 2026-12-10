@@ -5,7 +5,9 @@ import { useMemo, useState, useTransition } from "react";
 import { AlertTriangle, CheckCircle2, Download, Eye, Loader2, Mail, Search, Sparkles, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AccessibilityIndicatorBadge } from "@/components/accessibility-badge";
 import { Badge } from "@/components/ui/badge";
+import { getAccessibilityNeedLabel, hasAccessibilityNeeds } from "@/lib/accessibility/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -97,6 +99,7 @@ export function VolunteerCurationPanel({
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [aiFilter, setAiFilter] = useState<string>("all");
+  const [accessibilityFilter, setAccessibilityFilter] = useState<string>("all");
 
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
   const [shortlistOpen, setShortlistOpen] = useState(false);
@@ -145,6 +148,8 @@ export function VolunteerCurationPanel({
           return false;
         }
       }
+      if (accessibilityFilter === "has_needs" && !hasAccessibilityNeeds(app)) return false;
+      if (accessibilityFilter === "none" && app.accessibility_status !== "none") return false;
       if (q) {
         const haystack = [
           app.applicant_name,
@@ -162,7 +167,7 @@ export function VolunteerCurationPanel({
       }
       return true;
     });
-  }, [applications, searchQuery, statusFilter, roleFilter, aiFilter, roles]);
+  }, [applications, searchQuery, statusFilter, roleFilter, aiFilter, accessibilityFilter, roles]);
 
   const handleBatchAnalyze = () => {
     startBatchAnalyze(async () => {
@@ -222,6 +227,9 @@ export function VolunteerCurationPanel({
       "Community Role",
       "Email Status",
       "Curated By",
+      "Accessibility Status",
+      "Accessibility Needs",
+      "Accessibility Notes",
     ];
 
     const rows = approved.map((app) => {
@@ -238,6 +246,9 @@ export function VolunteerCurationPanel({
         ROLE_BADGE_META[app.applicant_role_badge]?.label || app.applicant_role_badge,
         app.notification_status,
         app.curation?.decision_by_name || "",
+        app.accessibility_status || "",
+        (app.accessibility_needs ?? []).map((n) => getAccessibilityNeedLabel(n)).join("; "),
+        app.accessibility_notes || "",
       ]
         .map(escapeCsvCell)
         .join(",");
@@ -417,6 +428,17 @@ export function VolunteerCurationPanel({
             <SelectItem value="unscored">Unscored</SelectItem>
           </SelectContent>
         </Select>
+
+        <Select value={accessibilityFilter} onValueChange={setAccessibilityFilter}>
+          <SelectTrigger className="h-9 w-[170px] text-xs">
+            <SelectValue placeholder="All Accessibility" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Accessibility</SelectItem>
+            <SelectItem value="has_needs">Has Accessibility Needs</SelectItem>
+            <SelectItem value="none">No Accessibility Needs</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Applications Table */}
@@ -459,6 +481,7 @@ export function VolunteerCurationPanel({
                           <Badge variant="outline" className={`px-1.5 py-0 text-[10px] ${roleBadge.className}`}>
                             {roleBadge.label}
                           </Badge>
+                          <AccessibilityIndicatorBadge record={app} />
                         </div>
                         <p className="text-[11px] text-muted-foreground">{app.applicant_email}</p>
                         <p className="text-[11px] text-muted-foreground">

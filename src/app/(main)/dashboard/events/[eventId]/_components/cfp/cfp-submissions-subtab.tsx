@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AccessibilityIndicatorBadge } from "@/components/accessibility-badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -72,6 +73,7 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [trackFilter, setTrackFilter] = useState<string>("all");
   const [notifFilter, setNotifFilter] = useState<string>("all");
+  const [accessibilityFilter, setAccessibilityFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<"created_at" | "avg_score" | "title">("created_at");
   const [sortDesc, setSortDesc] = useState<boolean>(true);
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
@@ -96,6 +98,8 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
       if (statusFilter !== "all" && s.status !== statusFilter) return false;
       if (trackFilter !== "all" && s.track !== trackFilter) return false;
       if (notifFilter !== "all" && s.notification_status !== notifFilter) return false;
+      if (accessibilityFilter === "has_needs" && s.identity?.accessibility_status !== "yes") return false;
+      if (accessibilityFilter === "no_needs" && s.identity?.accessibility_status !== "none") return false;
       if (!q) return true;
       return (
         s.title.toLowerCase().includes(q) ||
@@ -110,7 +114,7 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
       if (sortBy === "title") return a.title.localeCompare(b.title) * dir;
       return (Date.parse(a.created_at) - Date.parse(b.created_at)) * dir;
     });
-  }, [submissions, search, statusFilter, trackFilter, notifFilter, sortBy, sortDesc]);
+  }, [submissions, search, statusFilter, trackFilter, notifFilter, accessibilityFilter, sortBy, sortDesc]);
 
   const toggleSort = (col: "created_at" | "avg_score" | "title") => {
     if (sortBy === col) {
@@ -232,6 +236,16 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
               <SelectItem value="pending">Pending</SelectItem>
               <SelectItem value="sent">Sent</SelectItem>
               <SelectItem value="failed">Failed</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={accessibilityFilter} onValueChange={setAccessibilityFilter}>
+            <SelectTrigger className="h-9 w-40 text-xs">
+              <SelectValue placeholder="Accessibility" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Accessibility</SelectItem>
+              <SelectItem value="has_needs">Has Needs</SelectItem>
+              <SelectItem value="no_needs">No Needs</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -358,6 +372,7 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
                         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                           <span>{s.identity ? s.identity.speaker_name : s.pseudonym}</span>
                           {s.identity?.speaker_company && <span>• {s.identity.speaker_company}</span>}
+                          {s.identity && <AccessibilityIndicatorBadge record={s.identity} />}
                           {s.co_speakers_count ? (
                             <Badge variant="outline" className="h-4 gap-0.5 px-1 text-[10px]">
                               <Users className="size-2.5" />+{s.co_speakers_count}
