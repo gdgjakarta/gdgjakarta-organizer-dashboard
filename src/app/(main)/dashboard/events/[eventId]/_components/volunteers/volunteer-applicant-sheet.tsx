@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AccessibilityDetailBlock } from "@/components/accessibility-badge";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -337,6 +339,9 @@ export function VolunteerApplicantSheet({
             <div>
               <p className="text-[11px] text-muted-foreground">Institution / Company</p>
               <p>{application.institution}</p>
+            </div>
+            <div className="sm:col-span-2">
+              <AccessibilityDetailBlock record={application} />
             </div>
             {(application.linkedin_url || application.other_social_media) && (
               <div className="sm:col-span-2">

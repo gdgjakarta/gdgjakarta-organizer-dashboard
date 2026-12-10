@@ -1,3 +1,4 @@
+import type { AccessibilityFields } from "@/lib/accessibility/schema";
 import type { CustomQuestion } from "@/lib/firestore/types";
 
 export type VolunteerConfigStatus = "draft" | "open" | "closed";
@@ -75,7 +76,7 @@ export interface EventVolunteerPrivateConfig {
 /**
  * Volunteer application document stored at `volunteer_applications/${eventId}_${uid}`.
  */
-export interface VolunteerApplication {
+export interface VolunteerApplication extends AccessibilityFields {
   id: string;
   event_id: string;
   applicant_uid: string;

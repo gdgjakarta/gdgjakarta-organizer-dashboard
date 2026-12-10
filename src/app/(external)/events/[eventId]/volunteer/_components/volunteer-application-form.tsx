@@ -36,6 +36,8 @@ import {
   serializeVolunteerSocialLinks,
   volunteerApplicationSchema,
 } from "@/lib/volunteers/validation";
+import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
+import type { AccessibilityFields } from "@/lib/accessibility/schema";
 import { submitOrUpdateVolunteerApplicationAction, type VolunteerMemberPrefill } from "@/server/volunteer-actions";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
@@ -153,6 +155,11 @@ export function VolunteerApplicationForm({
     }
     return parsed;
   });
+  const [accessibility, setAccessibility] = useState<AccessibilityFields>(() => ({
+    accessibility_status: existingApplication?.accessibility_status,
+    accessibility_needs: existingApplication?.accessibility_needs ?? [],
+    accessibility_notes: existingApplication?.accessibility_notes ?? "",
+  }));
 
   useEffect(() => {
     if (!user || isEditing) return;
@@ -288,6 +295,9 @@ export function VolunteerApplicationForm({
       confirmation_jobdesc: confirmationJobdesc,
       confirmation_updates: confirmationUpdates,
       confirmation_unpaid: confirmationUnpaid,
+      accessibility_status: accessibility.accessibility_status,
+      accessibility_needs: accessibility.accessibility_needs ?? [],
+      accessibility_notes: accessibility.accessibility_notes ?? "",
     };
 
     const parsed = volunteerApplicationSchema.safeParse(payload);
@@ -572,6 +582,7 @@ export function VolunteerApplicationForm({
               )}
             </div>
           </div>
+          <AccessibilityNeedsField value={accessibility} onChange={setAccessibility} disabled={isSubmitting} />
         </CardContent>
       </Card>
 
