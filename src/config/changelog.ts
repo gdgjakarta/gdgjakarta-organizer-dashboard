@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.5",
+    releaseDate: "2026-12-10",
+    title: "Event Report Media Mention Link Preview",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added an Open link icon button beside the remove button on each Event Report media mention row to open valid URLs in a new tab.",
+      },
+    ],
+  },
+  {
     version: "1.1.4",
     releaseDate: "2026-12-10",
     title: "Event Report AI Insights, Event Place & Copy Link",
-    badge: "Latest",
     items: [
       {
         category: "Added",

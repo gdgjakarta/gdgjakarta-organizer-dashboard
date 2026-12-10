@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.5] - 2026-12-10
+
+### Added
+- **Media Mention Open Link Action (`/dashboard/events/[eventId]#event-report`)**: Added an **Open link** icon button beside the remove button for each media mention URL so organizers can verify press and social links in a new tab.
+
+---
+
 ## [1.1.4] - 2026-12-10
 
 ### Added
