@@ -28,6 +28,7 @@ export const ALL_GOOGLE_REPORT_PRODUCTS: readonly string[] = GOOGLE_REPORT_PRODU
 export interface EventReportData {
   chapter_name: string;
   event_name: string;
+  event_place: string;
   event_date_label: string;
   event_status: string;
   inperson_attendees: number;
@@ -395,13 +396,46 @@ export function computeEventReportMetrics(
   };
 }
 
+export function formatEventReportPlace(event: FirestoreEvent): string {
+  const rawParts = [event.venue?.name, event.venue?.address, event.venue?.city]
+    .map((part) => (part || "").trim())
+    .filter(Boolean);
+  const deduped: string[] = [];
+  for (const part of rawParts) {
+    if (!deduped.some((existing) => existing.toLowerCase() === part.toLowerCase())) {
+      deduped.push(part);
+    }
+  }
+  if (deduped.length > 0) return deduped.join(", ");
+  if (event.is_virtual || event.audience_type === "VIRTUAL") return "Online";
+  return "";
+}
+
+export function formatEventReportStatus(event: FirestoreEvent): string {
+  const rawStatus = (event.status || "").trim();
+  const lower = rawStatus.toLowerCase();
+  if (lower === "canceled" || lower === "cancelled") return "Canceled";
+  if (lower === "postponed") return "Postponed";
+  if (lower === "completed") return "Completed";
+
+  const endTimestamp = Date.parse(event.end_date || event.start_date || "");
+  if (!Number.isNaN(endTimestamp) && endTimestamp < Date.now()) {
+    return "Completed";
+  }
+
+  if (lower === "live" || lower === "in progress") return "In Progress";
+  if (lower === "published" || lower === "upcoming" || !rawStatus) return "Upcoming";
+  return rawStatus;
+}
+
 export function createDefaultEventReport(event: FirestoreEvent, metrics: EventReportMetrics): EventReportData {
   const bestPhotos = event.photo_album_url?.trim() ? [event.photo_album_url.trim()] : [];
   return {
     chapter_name: "GDG Jakarta",
     event_name: event.title || "",
+    event_place: formatEventReportPlace(event),
     event_date_label: formatEventReportDate(event.start_date),
-    event_status: event.status || "Completed",
+    event_status: formatEventReportStatus(event),
     inperson_attendees: metrics.inperson_attendees,
     online_attendees: metrics.online_attendees,
     prodev_attendees: metrics.prodev_attendees,
@@ -449,6 +483,7 @@ export function sanitizeEventReportPayload(report: EventReportData): EventReport
   return {
     chapter_name: (report.chapter_name || "GDG Jakarta").trim(),
     event_name: (report.event_name || "").trim(),
+    event_place: (report.event_place || "").trim(),
     event_date_label: (report.event_date_label || "").trim(),
     event_status: (report.event_status || "Completed").trim(),
     inperson_attendees: nonNegInt(report.inperson_attendees),
@@ -518,6 +553,7 @@ export function buildEventReportAiPrompt(params: {
     "### Verified Event Metrics",
     `- **Chapter**: ${report.chapter_name || "GDG Jakarta"}`,
     `- **Event Name**: ${report.event_name}`,
+    `- **Event Place**: ${report.event_place || "—"}`,
     `- **Date**: ${report.event_date_label || "—"}`,
     `- **Status**: ${report.event_status || "Completed"}`,
     `- **#In-Person Attendees**: ${report.inperson_attendees}${dropRatePct ? ` (${dropRatePct} drop rate from ${report.confirmed_attendees} confirmed)` : ""}`,

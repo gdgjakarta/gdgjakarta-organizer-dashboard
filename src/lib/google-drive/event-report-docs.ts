@@ -432,9 +432,9 @@ export async function createEventReportGoogleDoc(
     { spaceBelow: { magnitude: 4, unit: "PT" } },
   );
 
-  // Event Date & Status line
+  // Event Date, Place & Status line
   appendText(
-    `Event Date: ${report.event_date_label || "-"}  |  Event Status: ${report.event_status || "Completed"}\n\n`,
+    `Event Date: ${report.event_date_label || "-"}  |  Event Place: ${report.event_place || "-"}  |  Event Status: ${report.event_status || "Completed"}\n\n`,
     {
       fontSize: { magnitude: 10, unit: "PT" },
       foregroundColor: MUTED_TEXT_COLOR,
@@ -469,6 +469,15 @@ export async function createEventReportGoogleDoc(
 
   const mediaMentions = (report.media_mentions ?? []).map((u) => u.trim()).filter(Boolean);
   const mediaMentionsLineText = `#Media Mentions: ${mediaMentions.length > 0 ? mediaMentions.length : report.media_mentions_count || 0}`;
+  const insightLines = (report.insights_highlight || "")
+    .split(/\r?\n/)
+    .map((line) =>
+      line
+        .trim()
+        .replace(/^[-*•]\s+/, "")
+        .trim(),
+    )
+    .filter(Boolean);
 
   const dropRatePct =
     report.confirmed_attendees && report.confirmed_attendees > 0
@@ -486,6 +495,7 @@ export async function createEventReportGoogleDoc(
   }> = [
     { text: `Date: ${report.event_date_label || "-"}` },
     { text: `Event Name: ${report.event_name || "-"}` },
+    { text: `Event Place: ${report.event_place || "-"}` },
     { text: `#In-Person Attendees: ${report.inperson_attendees}${dropRatePct ? ` (${dropRatePct} drop rate)` : ""}` },
     { text: `#Online Attendees: ${report.online_attendees}` },
     { text: `#ProDev Attendees: ${report.prodev_attendees}${proDevPct ? ` (${proDevPct})` : ""}` },
@@ -503,7 +513,9 @@ export async function createEventReportGoogleDoc(
       linkPrefix: "Event Survey Sheet link: ",
       linkUrl: isHttpUrl(report.survey_sheet_url) ? report.survey_sheet_url.trim() : undefined,
     },
-    { text: `Insights & Highlights from the event: ${report.insights_highlight || "-"}` },
+    insightLines.length > 0
+      ? { text: "Insights & Highlights from the event:", subItems: insightLines }
+      : { text: "Insights & Highlights from the event: -" },
   ];
 
   let strippedTabsCount = 0;

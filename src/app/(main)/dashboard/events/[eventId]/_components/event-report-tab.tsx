@@ -30,6 +30,14 @@ import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -47,6 +55,8 @@ import {
   computeEventReportMetrics,
   createDefaultEventReport,
   type EventReportData,
+  formatEventReportPlace,
+  formatEventReportStatus,
   formatReportPct,
   GOOGLE_REPORT_PRODUCT_COLUMNS,
   sanitizeEventReportPayload,
@@ -60,6 +70,7 @@ import {
 } from "@/lib/google-drive/event-report-docs";
 import { type DriveSpreadsheetItem, listDriveSpreadsheets } from "@/lib/google-drive/venue-tickets";
 import {
+  generateEventReportInsightsAction,
   getEventOnlineViewersAction,
   getEventReportAction,
   type OnlineViewersMetricType,
@@ -106,6 +117,11 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
   const [photosShortLink, setPhotosShortLink] = useState<string | null>(null);
   const [isCheckingPhotosShortLink, setIsCheckingPhotosShortLink] = useState(false);
   const [isGeneratingPhotosShortLink, setIsGeneratingPhotosShortLink] = useState(false);
+  const [copiedDocUrl, setCopiedDocUrl] = useState(false);
+  const [aiDialogOpen, setAiDialogOpen] = useState(false);
+  const [aiPromptText, setAiPromptText] = useState("");
+  const [aiAdditionalNotes, setAiAdditionalNotes] = useState("");
+  const [isGeneratingAiInsights, setIsGeneratingAiInsights] = useState(false);
 
   const liveMetrics = useMemo(
     () => computeEventReportMetrics(event, registrations, speakers),
@@ -155,9 +171,19 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
           ...computeEventReportMetrics(event, registrations, loadedSpeakers),
           online_attendees: onlineViewers,
         };
+        const defaultPlace = formatEventReportPlace(event);
+        const defaultStatus = formatEventReportStatus(event);
         const initial =
           reportRes.success && reportRes.data
-            ? sanitizeEventReportPayload(reportRes.data)
+            ? sanitizeEventReportPayload({
+                ...reportRes.data,
+                event_place: reportRes.data.event_place?.trim() || defaultPlace,
+                event_status:
+                  !reportRes.data.event_status?.trim() ||
+                  (reportRes.data.event_status.trim().toLowerCase() === "published" && defaultStatus === "Completed")
+                    ? defaultStatus
+                    : reportRes.data.event_status,
+              })
             : createDefaultEventReport(event, computed);
 
         setReport(initial);
@@ -354,6 +380,32 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
       );
     } catch {
       toast.error("Failed to copy prompt to clipboard.");
+    }
+  };
+
+  const handleOpenAiInsightsDialog = () => {
+    setAiPromptText(buildEventReportAiPrompt({ mode: "insights", report, speakers }));
+    setAiDialogOpen(true);
+  };
+
+  const handleGenerateAiInsights = async () => {
+    setIsGeneratingAiInsights(true);
+    try {
+      const res = await generateEventReportInsightsAction({
+        prompt: aiPromptText,
+        additionalNotes: aiAdditionalNotes,
+      });
+      if (!res.success || !res.text) {
+        toast.error(res.error || "Failed to generate AI insights.");
+        return;
+      }
+      setReport((prev) => ({ ...prev, insights_highlight: res.text! }));
+      setAiDialogOpen(false);
+      toast.success("AI insights generated and applied.");
+    } catch {
+      toast.error("Failed to generate AI insights.");
+    } finally {
+      setIsGeneratingAiInsights(false);
     }
   };
 
@@ -614,12 +666,35 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
                         : "Ready to view"}
                     </p>
                   </div>
-                  <Button asChild size="sm" variant="secondary" className="shrink-0 gap-1.5">
-                    <a href={report.generated_doc_url} target="_blank" rel="noopener noreferrer">
-                      Open Doc
-                      <ExternalLink className="size-3.5" />
-                    </a>
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="gap-1.5"
+                      onClick={async () => {
+                        if (!report.generated_doc_url) return;
+                        try {
+                          await navigator.clipboard.writeText(report.generated_doc_url);
+                          setCopiedDocUrl(true);
+                          toast.success("Google Doc link copied to clipboard.");
+                          setTimeout(() => setCopiedDocUrl(false), 2000);
+                        } catch {
+                          toast.error("Failed to copy Google Doc link.");
+                        }
+                      }}
+                      aria-label="Copy Google Doc link"
+                    >
+                      {copiedDocUrl ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+                      {copiedDocUrl ? "Copied" : "Copy Link"}
+                    </Button>
+                    <Button asChild size="sm" variant="secondary" className="gap-1.5">
+                      <a href={report.generated_doc_url} target="_blank" rel="noopener noreferrer">
+                        Open Doc
+                        <ExternalLink className="size-3.5" />
+                      </a>
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <div className="rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
@@ -715,6 +790,15 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
                     ))}
                   </SelectContent>
                 </Select>
+              </Field>
+              <Field className="sm:col-span-2 lg:col-span-12">
+                <FieldLabel htmlFor="report-event-place">Event Place</FieldLabel>
+                <Input
+                  id="report-event-place"
+                  placeholder="e.g. Google Indonesia, Jakarta or Online"
+                  value={report.event_place}
+                  onChange={(e) => setReport((prev) => ({ ...prev, event_place: e.target.value }))}
+                />
               </Field>
             </div>
           </div>
@@ -1094,11 +1178,23 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
           </div>
 
           <Field>
-            <FieldLabel htmlFor="report-insights">Insights &amp; Highlights from the event</FieldLabel>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <FieldLabel htmlFor="report-insights">Insights &amp; Highlights from the event</FieldLabel>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1.5 px-2.5 text-xs"
+                onClick={handleOpenAiInsightsDialog}
+              >
+                <Sparkles className="size-3.5" />
+                Generate with AI
+              </Button>
+            </div>
             <Textarea
               id="report-insights"
               rows={4}
-              placeholder="Summarize key takeaways, audience engagement, or use Copy AI Prompt -> Draft Insights & Highlights..."
+              placeholder="Summarize key takeaways, audience engagement, or use Generate with AI..."
               value={report.insights_highlight}
               onChange={(e) => setReport((prev) => ({ ...prev, insights_highlight: e.target.value }))}
             />
@@ -1265,6 +1361,83 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
         helperText="You have unsaved Event Report changes."
         saveLabel="Save Report Draft"
       />
+
+      <Dialog open={aiDialogOpen} onOpenChange={setAiDialogOpen}>
+        <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-4xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="size-4 text-primary" />
+              Generate Insights &amp; Highlights with AI
+            </DialogTitle>
+            <DialogDescription>
+              Uses the verified event metrics prompt below. Add any real-world event notes—such as incidents, issues,
+              special highlights, or sponsor feedback—to include them as key points.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto py-2 pr-1">
+            <Field>
+              <FieldLabel htmlFor="ai-additional-notes">
+                Additional Event Notes (Incidents, Issues, Highlights, etc.)
+              </FieldLabel>
+              <Textarea
+                id="ai-additional-notes"
+                rows={3}
+                className="max-h-36 min-h-20 resize-y overflow-y-auto [field-sizing:fixed]"
+                placeholder="e.g. Projector cable failed for 10 mins before keynote; strong Q&A on Cloud Run pricing; community networking ran 30 mins overtime..."
+                value={aiAdditionalNotes}
+                onChange={(e) => setAiAdditionalNotes(e.target.value)}
+              />
+            </Field>
+
+            <Field>
+              <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="ai-base-prompt">Base AI Prompt (Verified Event Metrics)</FieldLabel>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-[11px] text-muted-foreground"
+                  onClick={() => setAiPromptText(buildEventReportAiPrompt({ mode: "insights", report, speakers }))}
+                >
+                  Reset Prompt
+                </Button>
+              </div>
+              <Textarea
+                id="ai-base-prompt"
+                rows={10}
+                className="h-56 max-h-72 min-h-36 resize-y overflow-y-auto font-mono text-xs [field-sizing:fixed]"
+                value={aiPromptText}
+                onChange={(e) => setAiPromptText(e.target.value)}
+              />
+            </Field>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setAiDialogOpen(false)}
+              disabled={isGeneratingAiInsights}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              className="gap-1.5"
+              onClick={() => void handleGenerateAiInsights()}
+              disabled={isGeneratingAiInsights || !aiPromptText.trim()}
+            >
+              {isGeneratingAiInsights ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="size-3.5" />
+              )}
+              {isGeneratingAiInsights ? "Generating..." : "Generate Insights"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

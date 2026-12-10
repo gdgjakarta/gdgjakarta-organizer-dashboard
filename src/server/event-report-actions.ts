@@ -232,3 +232,93 @@ export async function getEventOnlineViewersAction(
     return { success: false, viewers: 0, metricType: "none", error: message };
   }
 }
+
+export async function generateEventReportInsightsAction(input: {
+  prompt: string;
+  additionalNotes?: string;
+}): Promise<{ success: boolean; text?: string; error?: string }> {
+  try {
+    const authorized = await isAuthorizedExecutiveOrganizerSession();
+    if (!authorized) {
+      return { success: false, error: "Unauthorized: Executive Organizer access required." };
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+      return {
+        success: false,
+        error: "GEMINI_API_KEY is not configured on the server. Add it to generate AI insights.",
+      };
+    }
+
+    const cleanPrompt = String(input.prompt ?? "")
+      .trim()
+      .slice(0, 20_000);
+    if (!cleanPrompt) {
+      return { success: false, error: "Prompt cannot be empty." };
+    }
+
+    const cleanNotes = String(input.additionalNotes ?? "")
+      .trim()
+      .slice(0, 8_000);
+
+    const combinedPrompt = [
+      cleanPrompt,
+      ...(cleanNotes
+        ? [
+            "",
+            "### Additional Organizer Notes (Actual Event Incidents, Issues, & Highlights)",
+            "Incorporate these real-world event observations as key points alongside the verified metrics:",
+            cleanNotes,
+          ]
+        : []),
+      "",
+      "### Output Format",
+      'Return plain-text lines only (one key point per line, e.g. "Category: concise factual summary"). Do not include markdown headings, bold/italic markers, or bullet symbols.',
+    ].join("\n");
+
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: combinedPrompt }] }],
+        generationConfig: {
+          temperature: 0.3,
+        },
+      }),
+      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(25_000) : undefined,
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      return { success: false, error: `Gemini API returned ${res.status}: ${errText.slice(0, 200)}` };
+    }
+
+    const payload = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!rawText) {
+      return { success: false, error: "Gemini API returned an empty response." };
+    }
+
+    const normalized = rawText
+      .split(/\r?\n/)
+      .map((line) =>
+        line
+          .trim()
+          .replace(/^[-*•]\s+/, "")
+          .replace(/\*\*/g, "")
+          .trim(),
+      )
+      .filter(Boolean)
+      .join("\n");
+
+    return { success: true, text: normalized };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to generate AI insights.";
+    console.error("[generateEventReportInsightsAction] error:", message);
+    return { success: false, error: message };
+  }
+}
