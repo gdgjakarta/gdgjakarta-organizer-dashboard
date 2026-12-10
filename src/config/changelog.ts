@@ -16,10 +16,33 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.4",
+    releaseDate: "2026-12-10",
+    title: "Event Report AI Insights, Event Place & Copy Link",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added a Generate with AI dialog on Event Report Insights & Highlights prefilled with verified event metrics and an Additional Event Notes field for incidents, issues, or highlights.",
+      },
+      {
+        category: "Added",
+        text: "Added Event Place (autofilled from event venue or Online) to Event Report Overview and Google Doc exports, plus a Copy Link button on the Latest Generated Google Doc card.",
+      },
+      {
+        category: "Fixed",
+        text: "Formatted multi-line Insights & Highlights as indented sub-bullets in generated Google Docs and defaulted finished events to Completed status instead of Published.",
+      },
+      {
+        category: "Fixed",
+        text: "Fixed TypeScript compilation on /rate-card by passing an ISO string to toWibDateKey.",
+      },
+    ],
+  },
+  {
     version: "1.1.3",
     releaseDate: "2026-12-09",
     title: "Rate Card Custom Tier & Audience Insights",
-    badge: "Latest",
     items: [
       {
         category: "Added",

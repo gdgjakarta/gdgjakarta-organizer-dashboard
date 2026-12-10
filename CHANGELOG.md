@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.4] - 2026-12-10
+
+### Added
+- **Event Report AI Insights Generator (`/dashboard/events/[eventId]#event-report`)**: Added a **Generate with AI** button and dialog on **Insights & Highlights from the event** prefilled with the verified event metrics prompt, plus an **Additional Event Notes** field for real-world incidents, issues, or highlights.
+- **Event Place & Copy Link (`/dashboard/events/[eventId]#event-report`)**: Added an **Event Place** field under Event Overview (autofilled from event venue/online metadata and exported to generated Google Docs) and a **Copy Link** button beside **Open Doc** on the **Latest Generated Google Doc** card.
+
+### Fixed
+- **Insights Sub-Bullet Formatting in Google Docs**: Split **Insights & Highlights from the event** by line into indented sub-bullet items beneath `"Insights & Highlights from the event:"` when generating or updating the Google Doc.
+- **Completed Default Status for Finished Events**: Defaulted Event Report status to **Completed** instead of **Published** when the event end/start date has passed.
+- **Rate Card TypeScript Build (`/rate-card`)**: Passed an ISO date string to `toWibDateKey` for clean TypeScript compilation.
+
+---
+
 ## [1.1.3] - 2026-12-09
 
 ### Added
