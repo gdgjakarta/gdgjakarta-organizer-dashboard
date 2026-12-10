@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import Image from "next/image";
 
+import { AccessibilityDetailBlock } from "@/components/accessibility-badge";
+
 import {
   Banknote,
   Briefcase,
@@ -1269,6 +1271,8 @@ export function ApplicantDetailDialog({
                     </Badge>
                   </div>
                 )}
+
+                <AccessibilityDetailBlock record={registration} />
 
                 {/* Ticket Pass Details if present */}
                 {Boolean(registration.ticket_name ?? registration.ticket_type) && (

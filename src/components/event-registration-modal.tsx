@@ -3,6 +3,9 @@
 import React, { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 
 import Image from "next/image";
+
+import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
+import { type AccessibilityFields, validateAccessibilityInput } from "@/lib/accessibility/schema";
 import { useRouter } from "next/navigation";
 
 import {
@@ -275,6 +278,8 @@ export function EventRegistrationModal({
     [isControlled, propOnOpenChange],
   );
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
+  const [accessibility, setAccessibility] = useState<AccessibilityFields>({});
+  const [accessibilityError, setAccessibilityError] = useState<string | undefined>();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set());
   const [selectedSessionId, setSelectedSessionId] = useState<string>("");
@@ -1974,6 +1979,13 @@ export function EventRegistrationModal({
       return;
     }
 
+    const accResult = validateAccessibilityInput(accessibility);
+    if (!accResult.success) {
+      setAccessibilityError(accResult.error);
+      toast.error(accResult.error);
+      return;
+    }
+
     startTransition(async () => {
       let createdRegistrationId: string | null = null;
       let targetAttendeeEmail: string | undefined = user.email;
@@ -2305,6 +2317,9 @@ export function EventRegistrationModal({
           referral_discount_percent: appliedReferral?.discountPercentage,
           referral_discount_amount: referralDiscount > 0 ? referralDiscount : undefined,
           registered_at: new Date(effectiveNow).toISOString(),
+          accessibility_status: accResult.data.accessibility_status,
+          accessibility_needs: accResult.data.accessibility_needs,
+          accessibility_notes: accResult.data.accessibility_notes,
           late_invite_used: usedLateInvite ? true : undefined,
           payment_status: !isWaitlistMode && requiresPayment ? "unpaid" : undefined,
           payment_url: isWaitlistMode ? undefined : generatedPaymentUrl,
@@ -2508,6 +2523,9 @@ export function EventRegistrationModal({
           member_email: attendeeEmail,
           status: effectiveStatus,
           registered_at: new Date(effectiveNow).toISOString(),
+          accessibility_status: accResult.data.accessibility_status,
+          accessibility_needs: accResult.data.accessibility_needs,
+          accessibility_notes: accResult.data.accessibility_notes,
           late_invite_used: usedLateInvite ? true : undefined,
           answers: combinedAnswers,
           session_id: selectedSession?.id,
@@ -5258,6 +5276,16 @@ export function EventRegistrationModal({
                         </div>
                       ))}
                     </div>
+
+                    <AccessibilityNeedsField
+                      value={accessibility}
+                      onChange={(next) => {
+                        setAccessibility(next);
+                        setAccessibilityError(undefined);
+                      }}
+                      error={accessibilityError}
+                      idPrefix="reg-accessibility"
+                    />
                   </form>
                 )}
               </div>

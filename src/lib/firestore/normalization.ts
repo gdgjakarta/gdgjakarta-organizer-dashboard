@@ -1,3 +1,9 @@
+import {
+  ACCESSIBILITY_NEED_OPTIONS,
+  ACCESSIBILITY_STATUSES,
+  type AccessibilityNeedOption,
+  type AccessibilityStatus,
+} from "@/lib/accessibility/schema";
 import { toISOStringSafe } from "@/lib/date-utils";
 import { ensureEventTickets } from "@/lib/events/ticket-templates";
 import type {
@@ -123,9 +129,26 @@ export function normalizeRegistrationDoc(docData: Record<string, unknown>, id: s
     }
   }
 
+  const validNeedValues = new Set<string>(ACCESSIBILITY_NEED_OPTIONS.map((o) => o.value));
+  const accessibilityStatus =
+    typeof docData.accessibility_status === "string" &&
+    (ACCESSIBILITY_STATUSES as readonly string[]).includes(docData.accessibility_status)
+      ? (docData.accessibility_status as AccessibilityStatus)
+      : undefined;
+  const accessibilityNeeds = Array.isArray(docData.accessibility_needs)
+    ? (docData.accessibility_needs.filter(
+        (n): n is AccessibilityNeedOption => typeof n === "string" && validNeedValues.has(n),
+      ) as AccessibilityNeedOption[])
+    : undefined;
+  const accessibilityNotes =
+    typeof docData.accessibility_notes === "string" ? docData.accessibility_notes : undefined;
+
   return {
     ...docData,
     id,
+    ...(accessibilityStatus !== undefined ? { accessibility_status: accessibilityStatus } : {}),
+    ...(accessibilityNeeds !== undefined ? { accessibility_needs: accessibilityNeeds } : {}),
+    ...(accessibilityNotes !== undefined ? { accessibility_notes: accessibilityNotes } : {}),
     registered_at: registeredAtStr,
     reviewed_at: reviewedAtStr,
     checked_in_at: checkedInAtStr,
@@ -148,9 +171,26 @@ export function normalizeRegistrationDoc(docData: Record<string, unknown>, id: s
  * created_at, updated_at) are serialized strings rather than raw Timestamp instances.
  */
 export function normalizeEventDoc(docData: Record<string, unknown>, id: string): FirestoreEvent {
+  const validNeedValues = new Set<string>(ACCESSIBILITY_NEED_OPTIONS.map((o) => o.value));
+  const accessibilityStatus =
+    typeof docData.accessibility_status === "string" &&
+    (ACCESSIBILITY_STATUSES as readonly string[]).includes(docData.accessibility_status)
+      ? (docData.accessibility_status as AccessibilityStatus)
+      : undefined;
+  const accessibilityNeeds = Array.isArray(docData.accessibility_needs)
+    ? (docData.accessibility_needs.filter(
+        (n): n is AccessibilityNeedOption => typeof n === "string" && validNeedValues.has(n),
+      ) as AccessibilityNeedOption[])
+    : undefined;
+  const accessibilityNotes =
+    typeof docData.accessibility_notes === "string" ? docData.accessibility_notes : undefined;
+
   return {
     ...docData,
     id,
+    ...(accessibilityStatus !== undefined ? { accessibility_status: accessibilityStatus } : {}),
+    ...(accessibilityNeeds !== undefined ? { accessibility_needs: accessibilityNeeds } : {}),
+    ...(accessibilityNotes !== undefined ? { accessibility_notes: accessibilityNotes } : {}),
     start_date:
       toISOStringSafe(docData.start_date) ??
       (typeof docData.start_date === "string" ? docData.start_date : new Date().toISOString()),

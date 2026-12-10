@@ -2,6 +2,9 @@
 
 import * as React from "react";
 
+import { AccessibilityIndicatorBadge } from "@/components/accessibility-badge";
+import { getAccessibilityNeedLabel } from "@/lib/accessibility/schema";
+
 import {
   AlertCircle,
   Banknote,
@@ -2186,6 +2189,17 @@ export function QrCheckInScannerDialog({
                         </Badge>
                       )}
                     </div>
+
+                    {activeReg.accessibility_status === "yes" && (
+                      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/30 px-2.5 py-1.5 text-xs">
+                        <AccessibilityIndicatorBadge record={activeReg} />
+                        {(activeReg.accessibility_needs ?? []).length > 0 && (
+                          <span className="text-muted-foreground">
+                            {(activeReg.accessibility_needs ?? []).map(getAccessibilityNeedLabel).join(", ")}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                     {/* Institution / Role / Ticket Summary */}
                     <div className="grid grid-cols-1 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs sm:grid-cols-2">

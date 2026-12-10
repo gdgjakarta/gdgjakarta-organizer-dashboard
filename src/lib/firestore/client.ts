@@ -1,5 +1,7 @@
 "use client";
 
+import type { AccessibilityFields } from "@/lib/accessibility/schema";
+
 import {
   addDoc,
   collection,
@@ -3326,7 +3328,7 @@ export async function updateRegistrationAnswers(
     answers: Record<string, unknown>;
     session_id?: string;
     session_title?: string;
-  },
+  } & AccessibilityFields,
 ): Promise<void> {
   if (typeof window === "undefined") return;
 
@@ -3385,6 +3387,13 @@ export async function updateRegistrationAnswers(
     answers: updatedAnswers,
     session_id: data.session_id ? data.session_id : null,
     session_title: data.session_title ? data.session_title : null,
+    ...(data.accessibility_status !== undefined
+      ? {
+          accessibility_status: data.accessibility_status,
+          accessibility_needs: data.accessibility_needs ?? [],
+          accessibility_notes: data.accessibility_notes ?? "",
+        }
+      : {}),
   });
 
   await updateDoc(docRef, updatePayload);
