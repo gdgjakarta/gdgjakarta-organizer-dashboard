@@ -661,7 +661,7 @@ export function CfpSubmissionForm({
                 />
               </div>
 
-              <AccessibilityNeedsField value={accessibility} onChange={setAccessibility} required />
+              <AccessibilityNeedsField value={accessibility} onChange={setAccessibility} />
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AccessibilityIndicatorBadge } from "@/components/accessibility-badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,7 +30,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { AccessibilityIndicatorBadge } from "@/components/accessibility-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -372,7 +372,7 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
                         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                           <span>{s.identity ? s.identity.speaker_name : s.pseudonym}</span>
                           {s.identity?.speaker_company && <span>• {s.identity.speaker_company}</span>}
-                          {s.identity && <AccessibilityIndicatorBadge record={s.identity} compact />}
+                          {s.identity && <AccessibilityIndicatorBadge record={s.identity} />}
                           {s.co_speakers_count ? (
                             <Badge variant="outline" className="h-4 gap-0.5 px-1 text-[10px]">
                               <Users className="size-2.5" />+{s.co_speakers_count}

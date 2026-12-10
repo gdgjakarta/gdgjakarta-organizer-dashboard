@@ -850,10 +850,12 @@ export function FeedbackAnalyticsDashboard({
       </div>
 
       {/* Accessibility & Inclusion Insights */}
-      <FeedbackAccessibilitySection
-        accessibility={metrics.accessibility}
-        aiTakeaway={activeAiInsights?.accessibility_takeaway}
-      />
+      {metrics?.accessibility && (
+        <FeedbackAccessibilitySection
+          accessibility={metrics.accessibility}
+          aiTakeaway={activeAiInsights?.accessibility_takeaway}
+        />
+      )}
 
       {/* Responses Table Card */}
       <Card className="rounded-xl shadow-xs">

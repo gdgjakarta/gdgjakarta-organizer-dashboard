@@ -1,4 +1,4 @@
-import type { AccessibilityFields } from "@/lib/accessibility/schema";
+import type { AccessibilityFields, FeedbackAccessibilityFields } from "@/lib/accessibility/schema";
 import type { BevyAgenda, BevySpeaker } from "@/lib/bevy/types";
 import type { EventCfpConfig } from "@/lib/cfp/types";
 import type { PaymentFeeBearer, PaymentFeeConfig, PaymentFeeType } from "@/lib/events/payment-fee";
@@ -1506,8 +1506,6 @@ export interface EventFeedbackConfig {
   created_at: string;
   updated_at: string;
 }
-
-import type { AccessibilityFields, FeedbackAccessibilityFields } from "@/lib/accessibility/schema";
 
 export interface FeedbackResponse extends AccessibilityFields, FeedbackAccessibilityFields {
   id: string;

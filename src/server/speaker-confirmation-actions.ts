@@ -7,7 +7,6 @@ import {
   stripAccessibilityFields,
   validateAccessibilityInput,
 } from "@/lib/accessibility/schema";
-
 import {
   type BevyImageUploadResponse,
   createBevyPerson,
@@ -1870,7 +1869,7 @@ export async function syncSpeakerConfirmationToBevyAction(
   }
 }
 
-export interface AddManualSpeakerConfirmationInput {
+export interface AddManualSpeakerConfirmationInput extends AccessibilityFields {
   event_id: string | number;
   full_name: string;
   display_name?: string;

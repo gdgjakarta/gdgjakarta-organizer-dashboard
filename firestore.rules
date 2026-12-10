@@ -1382,6 +1382,19 @@ service cloud.firestore {
     }
 
     // Validates event_registrations document structure, data types, and bounds
+    // Validates optional accessibility fields shared across registration, CFP, speaker, volunteer, and feedback forms.
+    function isValidAccessibilityFields(data) {
+      return (!('accessibility_status' in data) || data.accessibility_status == null || (data.accessibility_status is string && data.accessibility_status in ['none', 'yes', 'prefer_not_to_say'])) &&
+        (!('accessibility_needs' in data) || data.accessibility_needs == null || (data.accessibility_needs is list && data.accessibility_needs.size() <= 6)) &&
+        (!('accessibility_notes' in data) || data.accessibility_notes == null || (data.accessibility_notes is string && data.accessibility_notes.size() <= 500));
+    }
+
+    // Validates optional accessibility rating and feedback fields on event feedback responses.
+    function isValidFeedbackAccessibilityFields(data) {
+      return (!('accessibility_rating' in data) || data.accessibility_rating == null || (data.accessibility_rating is int && data.accessibility_rating >= 1 && data.accessibility_rating <= 5)) &&
+        (!('accessibility_feedback' in data) || data.accessibility_feedback == null || (data.accessibility_feedback is string && data.accessibility_feedback.size() <= 500));
+    }
+
     function isValidRegistration(data) {
       return hasRequiredFields(data, ['id', 'event_id', 'event_title', 'member_id', 'member_name', 'member_email', 'status', 'registered_at']) &&
         data.id is string && data.id.size() > 0 && data.id.size() <= 200 &&
@@ -1399,7 +1412,8 @@ service cloud.firestore {
         (!('commitment_fee_collected_by_id' in data) || data.commitment_fee_collected_by_id == null || (data.commitment_fee_collected_by_id is string && data.commitment_fee_collected_by_id.size() <= 128)) &&
         (!('commitment_fee_collected_by_name' in data) || data.commitment_fee_collected_by_name == null || (data.commitment_fee_collected_by_name is string && data.commitment_fee_collected_by_name.size() <= 150)) &&
         (!('commitment_fee_collected_by_email' in data) || data.commitment_fee_collected_by_email == null || (data.commitment_fee_collected_by_email is string && data.commitment_fee_collected_by_email.size() <= 150)) &&
-        (!('late_invite_used' in data) || data.late_invite_used == null || data.late_invite_used is bool);
+        (!('late_invite_used' in data) || data.late_invite_used == null || data.late_invite_used is bool) &&
+        isValidAccessibilityFields(data);
     }
 
     // Validates events document structure, data types, and bounds
@@ -1863,7 +1877,8 @@ service cloud.firestore {
           'additional_inquiry', 'calendar_event_id', 'calendar_event_url',
           'invitation_email_sent', 'invitation_email_sent_at', 'invitation_email_error',
           'calendar_invite_sent', 'calendar_invite_sent_at', 'calendar_invite_error',
-          'bevy_synced', 'bevy_person_id', 'bevy_synced_at'
+          'bevy_synced', 'bevy_person_id', 'bevy_synced_at',
+          'accessibility_status', 'accessibility_needs', 'accessibility_notes'
         ]) &&
         data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
         data.event_id is string && data.event_id.size() > 0 && data.event_id.size() <= 64 &&
@@ -1878,7 +1893,8 @@ service cloud.firestore {
         optList(data, 'contact_channels', 10) &&
         optList(data, 'dietary_restrictions_list', 20) &&
         optMap(data, 'swag_selections', 20) &&
-        optInt(data, 'bevy_person_id', 0, 2147483647);
+        optInt(data, 'bevy_person_id', 0, 2147483647) &&
+        isValidAccessibilityFields(data);
     }
 
     // Validates partner_signed_documents document structure, data types, and bounds.
@@ -2037,7 +2053,9 @@ service cloud.firestore {
         (!('respondent_name' in data) || data.respondent_name == null || (data.respondent_name is string && data.respondent_name.size() <= 200)) &&
         (!('respondent_email' in data) || data.respondent_email == null || (data.respondent_email is string && data.respondent_email.size() <= 320)) &&
         ((!data.is_anonymous && data.contact_consent) ||
-          (!('respondent_name' in data) && !('respondent_email' in data)));
+          (!('respondent_name' in data) && !('respondent_email' in data))) &&
+        isValidAccessibilityFields(data) &&
+        isValidFeedbackAccessibilityFields(data);
     }
 
     // Validates event_feedback_claims document creation structure and bounds.
@@ -2114,6 +2132,7 @@ service cloud.firestore {
         (!('notified_at' in data) || data.notified_at == null || (data.notified_at is string && data.notified_at.size() <= 50)) &&
         (!('notified_status_snapshot' in data) || data.notified_status_snapshot == null || data.notified_status_snapshot in ['submitted', 'under_review', 'shortlisted', 'accepted', 'waitlisted', 'rejected', 'withdrawn']) &&
         (!('notification_sent_at' in data) || data.notification_sent_at == null || (data.notification_sent_at is string && data.notification_sent_at.size() <= 50)) &&
+        isValidAccessibilityFields(data) &&
         (!('notification_error' in data) || data.notification_error == null || (data.notification_error is string && data.notification_error.size() <= 1000)) &&
         (!('avg_score' in data) || data.avg_score == null || ((data.avg_score is int || data.avg_score is float) && data.avg_score >= 0 && data.avg_score <= 5)) &&
         (!('review_count' in data) || data.review_count == null || (data.review_count is int && data.review_count >= 0)) &&
@@ -2136,7 +2155,8 @@ service cloud.firestore {
           'id', 'event_id', 'speaker_uid', 'speaker_name', 'speaker_email', 'speaker_phone',
           'speaker_job_title', 'speaker_company', 'speaker_bio', 'speaker_avatar_url',
           'speaker_linkedin_url', 'speaker_twitter_url', 'speaker_github_url', 'speaker_portfolio_url',
-          'speaker_google_ecosystem', 'co_speakers', 'created_at', 'updated_at'
+          'speaker_google_ecosystem', 'co_speakers', 'created_at', 'updated_at',
+          'accessibility_status', 'accessibility_needs', 'accessibility_notes'
         ]) &&
         data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
         data.event_id is string && data.event_id.size() > 0 && data.event_id.size() <= 128 &&
@@ -2155,7 +2175,8 @@ service cloud.firestore {
         (!('speaker_github_url' in data) || data.speaker_github_url == null || (data.speaker_github_url is string && data.speaker_github_url.size() <= 2000)) &&
         (!('speaker_portfolio_url' in data) || data.speaker_portfolio_url == null || (data.speaker_portfolio_url is string && data.speaker_portfolio_url.size() <= 2000)) &&
         (!('speaker_google_ecosystem' in data) || data.speaker_google_ecosystem == null || data.speaker_google_ecosystem is bool || (data.speaker_google_ecosystem is string && data.speaker_google_ecosystem.size() <= 200)) &&
-        (!('co_speakers' in data) || data.co_speakers == null || (data.co_speakers is list && data.co_speakers.size() <= 2));
+        (!('co_speakers' in data) || data.co_speakers == null || (data.co_speakers is list && data.co_speakers.size() <= 2)) &&
+        isValidAccessibilityFields(data);
     }
 
     // Validates cfp_reviews document structure and score bounds (1..5).
@@ -2203,7 +2224,8 @@ service cloud.firestore {
           'notification_sent_at', 'notification_error',
           'assigned_role_id', 'assigned_role_name',
           'decision_at', 'decision_by_id', 'decision_by_name',
-          'created_at', 'updated_at'
+          'created_at', 'updated_at',
+          'accessibility_status', 'accessibility_needs', 'accessibility_notes'
         ]) &&
         data.id is string && data.id.size() > 0 && data.id.size() <= 300 &&
         data.event_id is string && data.event_id.size() > 0 && data.event_id.size() <= 128 &&
@@ -2253,6 +2275,7 @@ service cloud.firestore {
         (!('notified_at' in data) || data.notified_at == null || (data.notified_at is string && data.notified_at.size() <= 50)) &&
         (!('notified_status_snapshot' in data) || data.notified_status_snapshot == null || data.notified_status_snapshot in ['submitted', 'shortlisted', 'approved', 'accepted', 'waitlisted', 'rejected', 'cancelled', 'withdrawn']) &&
         (!('notification_sent_at' in data) || data.notification_sent_at == null || (data.notification_sent_at is string && data.notification_sent_at.size() <= 50)) &&
+        isValidAccessibilityFields(data) &&
         (!('notification_error' in data) || data.notification_error == null || (data.notification_error is string && data.notification_error.size() <= 1000)) &&
         (!('assigned_role_id' in data) || data.assigned_role_id == null || (data.assigned_role_id is string && data.assigned_role_id.size() <= 128)) &&
         (!('assigned_role_name' in data) || data.assigned_role_name == null || (data.assigned_role_name is string && data.assigned_role_name.size() <= 150)) &&
@@ -2378,7 +2401,10 @@ service cloud.firestore {
           (prevData.status != 'paid_and_registered' || newData.status == 'paid_and_registered') &&
 
           // Terminal states (cancelled, rejected, refunded) cannot be altered
-          (!(prevData.status in ['cancelled', 'canceled', 'rejected', 'refunded']) || newData.status == prevData.status)
+          (!(prevData.status in ['cancelled', 'canceled', 'rejected', 'refunded']) || newData.status == prevData.status) &&
+
+          // Accessibility fields remain valid on member self-update
+          isValidAccessibilityFields(newData)
         );
       }
 
@@ -2802,9 +2828,8 @@ service cloud.firestore {
     // Event Speaker Confirmations Collection
     // -------------------------------------------------------------
     match /event_speaker_confirmations/{confirmationDocId} {
-      // Get: Allows fetching a single confirmation document by exact confirmationDocId (e.g. spkconf_${eventId}_${sanitizedEmail})
-      // when verifying if a speaker already submitted or loading their existing response to edit, without allowing collection scanning.
-      allow get: if true;
+      // Get: Restricted to team members (Organizers & Staff); public speaker confirmation reads go through Server Actions.
+      allow get: if hasTeamAccess();
 
       // List: Strictly restricted to team members (Organizers & Staff) so no one can enumerate or list all speaker confirmations.
       allow list: if hasTeamAccess();

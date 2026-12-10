@@ -19,27 +19,28 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import type { FeedbackClaimPassSummary } from "@/lib/events/feedback-claims";
-import { formatOtherAnswer, isOtherOption, parseOtherAnswer } from "@/lib/events/question-validator";
-import type { CustomQuestion, FeedbackFormSectionConfig } from "@/lib/firestore/types";
-import { cn } from "@/lib/utils";
-import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
 import {
   ACCESSIBILITY_NOTES_MAX_LENGTH,
   type AccessibilityFields,
   validateAccessibilityInput,
   validateFeedbackAccessibilityInput,
 } from "@/lib/accessibility/schema";
+import type { FeedbackClaimPassSummary } from "@/lib/events/feedback-claims";
+import { formatOtherAnswer, isOtherOption, parseOtherAnswer } from "@/lib/events/question-validator";
+import type { CustomQuestion, FeedbackFormSectionConfig } from "@/lib/firestore/types";
+import { cn } from "@/lib/utils";
 import { type PublicFeedbackFormPayload, submitFeedbackResponseAction } from "@/server/feedback-actions";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
@@ -720,9 +721,7 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
       <Card>
         <CardHeader className="pb-4">
           <CardTitle className="text-lg">Accessibility &amp; Inclusion</CardTitle>
-          <CardDescription>
-            Help us understand accessibility needs and barriers at GDG Jakarta events.
-          </CardDescription>
+          <CardDescription>Help us understand accessibility needs and barriers at GDG Jakarta events.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div data-error-key="accessibility_needs">
@@ -793,12 +792,16 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
               placeholder="Share any physical, sensory, language, or digital barriers you encountered..."
             />
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{fieldErrors.accessibility_feedback ? (
-                <span className="text-destructive">{fieldErrors.accessibility_feedback}</span>
-              ) : (
-                "Optional — helps organizers remove barriers for future events."
-              )}</span>
-              <span>{accessibilityFeedback.length}/{ACCESSIBILITY_NOTES_MAX_LENGTH}</span>
+              <span>
+                {fieldErrors.accessibility_feedback ? (
+                  <span className="text-destructive">{fieldErrors.accessibility_feedback}</span>
+                ) : (
+                  "Optional — helps organizers remove barriers for future events."
+                )}
+              </span>
+              <span>
+                {accessibilityFeedback.length}/{ACCESSIBILITY_NOTES_MAX_LENGTH}
+              </span>
             </div>
           </div>
         </CardContent>

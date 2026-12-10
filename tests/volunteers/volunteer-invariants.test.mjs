@@ -68,6 +68,7 @@ const {
   parseVolunteerSocialLinks,
   sanitizePublicVolunteerConfig,
   serializeVolunteerSocialLinks,
+  volunteerApplicationSchema,
 } = validationMod;
 const { getFactoryDefaultTemplateByKey, interpolateTemplateHtml } = emailTemplatesMod;
 
