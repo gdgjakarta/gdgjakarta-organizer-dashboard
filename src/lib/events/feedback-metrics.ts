@@ -1,3 +1,7 @@
+import {
+  ACCESSIBILITY_NEED_OPTIONS,
+  type AccessibilityNeedOption,
+} from "@/lib/accessibility/schema";
 import type {
   CustomQuestion,
   EventFeedbackAudienceConfig,
@@ -34,6 +38,19 @@ export interface FeedbackOpenTextSampleGroup {
   answers: string[];
 }
 
+export interface FeedbackAccessibilityMetrics {
+  totalResponsesWithAccessibility: number;
+  needsCount: number;
+  needsPercent: number;
+  preferNotToSayCount: number;
+  noneCount: number;
+  avgAccessibilityRating: number | null;
+  avgRatingAmongNeedsRespondents: number | null;
+  ratingDistribution: Array<{ rating: number; count: number; percentage: number }>;
+  categoryCounts: Array<{ category: AccessibilityNeedOption; label: string; count: number }>;
+  barrierComments: string[];
+}
+
 export interface FeedbackComputedMetrics {
   totalResponses: number;
   anonymousCount: number;
@@ -46,6 +63,7 @@ export interface FeedbackComputedMetrics {
   questionBreakdowns: FeedbackQuestionBreakdown[];
   deterministicSuggestions: string[];
   openTextSamples: FeedbackOpenTextSampleGroup[];
+  accessibility: FeedbackAccessibilityMetrics;
 }
 
 function roundTo2(value: number): number {
@@ -319,6 +337,119 @@ export function computeFeedbackMetrics(
     }
   }
 
+  let totalResponsesWithAccessibility = 0;
+  let needsCount = 0;
+  let preferNotToSayCount = 0;
+  let noneCount = 0;
+  const accessibilityRatings: number[] = [];
+  const needsRespondentRatings: number[] = [];
+  const ratingCounts: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  const categoryCountMap = new Map<AccessibilityNeedOption, number>();
+  const barrierComments: string[] = [];
+
+  for (const res of responses) {
+    const hasAccStatus = res.accessibility_status !== undefined;
+    const hasAccRating =
+      typeof res.accessibility_rating === "number" &&
+      Number.isFinite(res.accessibility_rating) &&
+      res.accessibility_rating >= 1 &&
+      res.accessibility_rating <= 5;
+
+    if (hasAccStatus || hasAccRating) {
+      totalResponsesWithAccessibility += 1;
+    }
+
+    if (res.accessibility_status === "yes") {
+      needsCount += 1;
+      for (const need of res.accessibility_needs ?? []) {
+        categoryCountMap.set(need, (categoryCountMap.get(need) ?? 0) + 1);
+      }
+    } else if (res.accessibility_status === "prefer_not_to_say") {
+      preferNotToSayCount += 1;
+    } else if (res.accessibility_status === "none") {
+      noneCount += 1;
+    }
+
+    if (hasAccRating) {
+      const r = Math.round(res.accessibility_rating as number);
+      accessibilityRatings.push(r);
+      if (r >= 1 && r <= 5) {
+        ratingCounts[r] = (ratingCounts[r] ?? 0) + 1;
+      }
+      if (res.accessibility_status === "yes") {
+        needsRespondentRatings.push(r);
+      }
+    }
+
+    if (typeof res.accessibility_feedback === "string" && res.accessibility_feedback.trim()) {
+      barrierComments.push(res.accessibility_feedback.trim());
+    }
+  }
+
+  const avgAccessibilityRating =
+    accessibilityRatings.length > 0
+      ? roundTo2(accessibilityRatings.reduce((a, b) => a + b, 0) / accessibilityRatings.length)
+      : null;
+  const avgRatingAmongNeedsRespondents =
+    needsRespondentRatings.length > 0
+      ? roundTo2(needsRespondentRatings.reduce((a, b) => a + b, 0) / needsRespondentRatings.length)
+      : null;
+  const needsPercent =
+    totalResponsesWithAccessibility > 0
+      ? roundTo2((needsCount / totalResponsesWithAccessibility) * 100)
+      : 0;
+
+  const ratingDistribution = [1, 2, 3, 4, 5].map((rating) => {
+    const count = ratingCounts[rating] ?? 0;
+    const percentage =
+      accessibilityRatings.length > 0 ? roundTo2((count / accessibilityRatings.length) * 100) : 0;
+    return { rating, count, percentage };
+  });
+
+  const labelByOption = new Map(ACCESSIBILITY_NEED_OPTIONS.map((o) => [o.value, o.label]));
+  const categoryCounts = Array.from(categoryCountMap.entries())
+    .map(([category, count]) => ({
+      category,
+      label: labelByOption.get(category) ?? category,
+      count,
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  const accessibility: FeedbackAccessibilityMetrics = {
+    totalResponsesWithAccessibility,
+    needsCount,
+    needsPercent,
+    preferNotToSayCount,
+    noneCount,
+    avgAccessibilityRating,
+    avgRatingAmongNeedsRespondents,
+    ratingDistribution,
+    categoryCounts,
+    barrierComments,
+  };
+
+  if (totalResponses > 0) {
+    if (avgAccessibilityRating !== null && avgAccessibilityRating < 3.5) {
+      deterministicSuggestions.push(
+        `Event accessibility rating averaged ${avgAccessibilityRating}/5 — review venue navigation, seating, and audio/captioning setup.`,
+      );
+    }
+    if (
+      avgRatingAmongNeedsRespondents !== null &&
+      avgAccessibilityRating !== null &&
+      avgRatingAmongNeedsRespondents < avgAccessibilityRating - 0.5
+    ) {
+      deterministicSuggestions.push(
+        `Respondents with accessibility needs rated the experience lower (${avgRatingAmongNeedsRespondents}/5 vs ${avgAccessibilityRating}/5 overall).`,
+      );
+    }
+    if (barrierComments.length > 0) {
+      deterministicSuggestions.push(
+        `${barrierComments.length} accessibility barrier comment${barrierComments.length === 1 ? "" : "s"} reported — review anonymized notes before the next event.`,
+      );
+    }
+  }
+
   return {
     totalResponses,
     anonymousCount,
@@ -331,6 +462,7 @@ export function computeFeedbackMetrics(
     questionBreakdowns,
     deterministicSuggestions,
     openTextSamples,
+    accessibility,
   };
 }
 
@@ -357,6 +489,17 @@ export function buildFeedbackAiPrompt(
     `Lowest Rated Areas: ${JSON.stringify(metrics.lowestRatedAreas)}`,
     `Top Requested Topics: ${JSON.stringify(metrics.topRequestedTopics)}`,
     `Anonymized Open-Text Feedback Samples (zero PII): ${JSON.stringify(truncatedSamples)}`,
+    `Accessibility Metrics: ${JSON.stringify({
+      totalResponsesWithAccessibility: metrics.accessibility.totalResponsesWithAccessibility,
+      needsCount: metrics.accessibility.needsCount,
+      needsPercent: metrics.accessibility.needsPercent,
+      avgAccessibilityRating: metrics.accessibility.avgAccessibilityRating,
+      avgRatingAmongNeedsRespondents: metrics.accessibility.avgRatingAmongNeedsRespondents,
+      categoryCounts: metrics.accessibility.categoryCounts,
+    })}`,
+    `Anonymized Accessibility Barrier Comments (zero PII): ${JSON.stringify(
+      metrics.accessibility.barrierComments.slice(0, 20).map((c) => c.slice(0, 350)),
+    )}`,
     "",
     "Return ONLY valid JSON (no markdown fences) with this exact shape:",
     `{`,
@@ -364,7 +507,8 @@ export function buildFeedbackAiPrompt(
     `  "strengths": ["3 concise bullet points of what worked well"],`,
     `  "improvements": ["3 concise bullet points of what needs improvement"],`,
     `  "next_event_actions": ["3 concrete, actionable recommendations for the next GDG Jakarta event"],`,
-    `  "speaker_highlights": ["1-2 notable takeaways about speakers/sessions if mentioned"]`,
+    `  "speaker_highlights": ["1-2 notable takeaways about speakers/sessions if mentioned"],`,
+    `  "accessibility_takeaway": "1-2 sentence takeaway on event accessibility and inclusion"`,
     `}`,
   ].join("\n");
 }

@@ -469,7 +469,16 @@ export function buildDefaultEventFeedbackConfig(event: {
   };
 }
 
-export interface RawFeedbackSubmissionInput {
+import type {
+  AccessibilityFields,
+  FeedbackAccessibilityFields,
+} from "@/lib/accessibility/schema";
+import {
+  validateAccessibilityInput,
+  validateFeedbackAccessibilityInput,
+} from "@/lib/accessibility/schema";
+
+export interface RawFeedbackSubmissionInput extends AccessibilityFields, FeedbackAccessibilityFields {
   is_anonymous?: boolean;
   contact_consent?: boolean;
   respondent_name?: string | null;
@@ -477,7 +486,7 @@ export interface RawFeedbackSubmissionInput {
   answers?: Record<string, unknown>;
 }
 
-export interface SanitizedFeedbackSubmission {
+export interface SanitizedFeedbackSubmission extends AccessibilityFields, FeedbackAccessibilityFields {
   is_anonymous: boolean;
   contact_consent: boolean;
   respondent_name?: string;
@@ -571,6 +580,34 @@ export function sanitizeFeedbackSubmissionPayload(input: RawFeedbackSubmissionIn
   }
   if (canStoreIdentity && rawEmail) {
     result.respondent_email = rawEmail;
+  }
+
+  if (input.accessibility_status !== undefined) {
+    const accRes = validateAccessibilityInput({
+      accessibility_status: input.accessibility_status,
+      accessibility_needs: input.accessibility_needs,
+      accessibility_notes: input.accessibility_notes,
+    });
+    if (accRes.success) {
+      result.accessibility_status = accRes.data.accessibility_status;
+      result.accessibility_needs = accRes.data.accessibility_needs;
+      if (accRes.data.accessibility_notes) {
+        result.accessibility_notes = accRes.data.accessibility_notes;
+      }
+    }
+  }
+
+  if (input.accessibility_rating !== undefined) {
+    const fbAccRes = validateFeedbackAccessibilityInput({
+      accessibility_rating: input.accessibility_rating,
+      accessibility_feedback: input.accessibility_feedback,
+    });
+    if (fbAccRes.success) {
+      result.accessibility_rating = fbAccRes.data.accessibility_rating;
+      if (fbAccRes.data.accessibility_feedback) {
+        result.accessibility_feedback = fbAccRes.data.accessibility_feedback;
+      }
+    }
   }
 
   return result;

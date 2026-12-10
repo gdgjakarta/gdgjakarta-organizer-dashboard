@@ -2,6 +2,7 @@
 
 import { Calendar, Lock, Mail, MessageSquareHeart, ShieldCheck, Star, User } from "lucide-react";
 
+import { AccessibilityDetailBlock } from "@/components/accessibility-badge";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { CustomQuestion, EventFeedbackConfig, FeedbackResponse } from "@/lib/firestore/types";
@@ -203,6 +204,8 @@ export function FeedbackResponseDetailDialog({
               </Badge>
             </div>
           )}
+
+          <AccessibilityDetailBlock record={response} showFeedbackRating />
 
           {/* Ordered Q&A List */}
           <div className="space-y-3">
