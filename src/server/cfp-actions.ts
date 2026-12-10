@@ -486,6 +486,9 @@ export async function submitCfpProposalAction(
       speaker_portfolio_url: data.speaker_portfolio_url || null,
       speaker_google_ecosystem: data.speaker_google_ecosystem || null,
       co_speakers: coSpeakers,
+      accessibility_status: data.accessibility_status,
+      accessibility_needs: data.accessibility_needs,
+      accessibility_notes: data.accessibility_notes,
       created_at: now,
       updated_at: now,
     };
@@ -615,6 +618,9 @@ export async function updateOwnCfpProposalAction(
           speaker_portfolio_url: data.speaker_portfolio_url || null,
           speaker_google_ecosystem: data.speaker_google_ecosystem || null,
           co_speakers: coSpeakers,
+          accessibility_status: data.accessibility_status,
+          accessibility_needs: data.accessibility_needs,
+          accessibility_notes: data.accessibility_notes,
           updated_at: now,
         },
         true,
@@ -703,6 +709,7 @@ export async function listMyCfpSubmissionsAction(): Promise<{
         return projectCfpSubmission(sub, identityMap.get(sub.id) ?? null, false, {
           event_title: ev?.title,
           event_start_date: ev?.start_date,
+          canViewAccessibility: true,
         });
       });
 
@@ -774,6 +781,7 @@ export async function listEventCfpSubmissionsAction(
           my_review: myReview,
           event_title: event.title,
           event_start_date: event.start_date,
+          canViewAccessibility: isExecutive,
         });
       });
 
