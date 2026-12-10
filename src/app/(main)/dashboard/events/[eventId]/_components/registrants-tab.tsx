@@ -1,5 +1,8 @@
 "use client";
 
+import { AccessibilityIndicatorBadge } from "@/components/accessibility-badge";
+import { getAccessibilityNeedLabel } from "@/lib/accessibility/schema";
+
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import { format } from "date-fns";
@@ -641,6 +644,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
   const [isLoading, setIsLoading] = useState(registrations.length === 0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [accessibilityFilter, setAccessibilityFilter] = useState<"all" | "needs_accommodation">("all");
   const [sessionFilter, setSessionFilter] = useState<string>("all");
   const [ticketFilter, setTicketFilter] = useState<string>("all");
   const [bundleFilter, setBundleFilter] = useState<string>("all");
@@ -2170,6 +2174,9 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
         tokensLower.length === 0 ||
         tokensLower.some((tokenLower) => matchesRegistrationToken(reg, tokenLower, bevyAtt));
 
+      const matchesAccessibility =
+        accessibilityFilter === "all" || reg.accessibility_status === "yes";
+
       const matchesSession =
         sessionFilter === "all" ||
         reg.session_id === sessionFilter ||
@@ -2281,6 +2288,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
       }
 
       if (
+        !matchesAccessibility ||
         !matchesSearch ||
         !matchesSession ||
         !matchesTicket ||
@@ -4768,6 +4776,9 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
       ...dynamicHeaders,
       ...(showAllResponses ? ["All Responses"] : []),
       ...(showRegisteredAt ? ["Registered At"] : []),
+      "Accessibility Status",
+      "Accessibility Needs",
+      "Accessibility Notes",
     ];
 
     const rows = filtered.map((r) => {
@@ -4864,6 +4875,9 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
         ...questionColsData,
         ...(showAllResponses ? [csvCell(cleanAnswers)] : []),
         ...(showRegisteredAt ? [csvCell(formatFirestoreDate(r.registered_at, "yyyy-MM-dd HH:mm:ss", ""))] : []),
+        csvCell(r.accessibility_status ?? ""),
+        csvCell((r.accessibility_needs ?? []).map(getAccessibilityNeedLabel).join("; ")),
+        csvCell(r.accessibility_notes ?? ""),
       ].join(",");
     });
 
@@ -5253,6 +5267,17 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
             {/* Filters & Actions Controls */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-1">
+                  <FilterSelect
+                    value={accessibilityFilter}
+                    onValueChange={(v) => setAccessibilityFilter(v as "all" | "needs_accommodation")}
+                    prefix="Accessibility:"
+                    options={[
+                      { value: "all", label: "All" },
+                      { value: "needs_accommodation", label: "Needs Accommodation" },
+                    ]}
+                  />
+                </div>
                 <div className="flex items-center gap-1">
                   <FilterSelect
                     value={statusFilter}
@@ -6333,6 +6358,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
                                   Late Invite
                                 </Badge>
                               )}
+                              <AccessibilityIndicatorBadge record={reg} />
                             </div>
                           </TableCell>
                         )}

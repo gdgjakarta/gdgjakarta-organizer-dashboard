@@ -1,3 +1,4 @@
+import type { AccessibilityFields } from "@/lib/accessibility/schema";
 import type { BevyAgenda, BevySpeaker } from "@/lib/bevy/types";
 import type { EventCfpConfig } from "@/lib/cfp/types";
 import type { PaymentFeeBearer, PaymentFeeConfig, PaymentFeeType } from "@/lib/events/payment-fee";
@@ -1127,7 +1128,7 @@ export interface AuditLogEntry {
   timestamp: string;
 }
 
-export interface FirestoreRegistration {
+export interface FirestoreRegistration extends AccessibilityFields {
   id: string; // `${event_id}_${member_id}`
   event_id: string;
   event_title: string;

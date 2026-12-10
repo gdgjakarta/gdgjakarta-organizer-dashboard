@@ -1,5 +1,6 @@
 "use client";
 
+import type { AccessibilityFields } from "@/lib/accessibility/schema";
 import { DEFAULT_PAYMENT_HEADER_EMAIL_URL } from "@/lib/events/doku-payment";
 import { revalidateDashboardPath } from "@/server/server-actions";
 
@@ -95,7 +96,7 @@ export async function updateRegistrationAnswersAction(
     answers: Record<string, unknown>;
     session_id?: string;
     session_title?: string;
-  },
+  } & AccessibilityFields,
 ) {
   try {
     const { updateRegistrationAnswers } = await import("./client");
