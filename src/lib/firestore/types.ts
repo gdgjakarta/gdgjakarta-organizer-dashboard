@@ -644,7 +644,7 @@ export interface EventSpeakerConfig {
   updated_at?: string;
 }
 
-export interface EventSpeakerConfirmation {
+export interface EventSpeakerConfirmation extends AccessibilityFields {
   id: string; // `${event_id}_${sanitizedEmail}`
   event_id: string;
   event_title?: string;

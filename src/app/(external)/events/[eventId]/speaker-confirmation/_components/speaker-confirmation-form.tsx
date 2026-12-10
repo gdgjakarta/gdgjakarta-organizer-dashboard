@@ -25,7 +25,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
 import { Badge } from "@/components/ui/badge";
+import {
+  type AccessibilityFields,
+  validateAccessibilityInput,
+} from "@/lib/accessibility/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -152,6 +157,7 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
   const [swagSelections, setSwagSelections] = useState<Record<string, string>>({});
   const [dietaryRestrictions, setDietaryRestrictions] = useState<string[]>(["Halal"]);
   const [dietaryOther, setDietaryOther] = useState("");
+  const [accessibility, setAccessibility] = useState<AccessibilityFields>({});
   const [additionalInquiry, setAdditionalInquiry] = useState("");
 
   // Bevy person profile search / autofill state
@@ -250,6 +256,11 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
       setDietaryRestrictions(selectedStd);
       setDietaryOther(others.join(", "));
     }
+    setAccessibility({
+      accessibility_status: conf.accessibility_status,
+      accessibility_needs: conf.accessibility_needs ?? [],
+      accessibility_notes: conf.accessibility_notes ?? "",
+    });
     setAdditionalInquiry(conf.additional_inquiry || "");
     setErrors({});
   };
@@ -585,9 +596,18 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
       newErrors.gdeOtherInput = "Please specify your GDE expertise area.";
     }
 
+    const accValidation = validateAccessibilityInput(accessibility);
+    if (!accValidation.success) {
+      newErrors.accessibility = accValidation.error;
+    }
+
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       toast.error("Please resolve the required fields marked in red.");
+      return;
+    }
+
+    if (!accValidation.success) {
       return;
     }
 
@@ -650,6 +670,9 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
         swag_selections: swagSelections,
         dietary_restrictions: combinedDietary.join(", "),
         dietary_restrictions_list: combinedDietary,
+        accessibility_status: accValidation.data.accessibility_status,
+        accessibility_needs: accValidation.data.accessibility_needs,
+        accessibility_notes: accValidation.data.accessibility_notes,
         additional_inquiry: additionalInquiry,
         bevy_person_id: selectedBevyProfile?.id,
       });
@@ -1904,6 +1927,20 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
                   className="text-xs"
                 />
               </div>
+            </div>
+
+            <div className="border-t pt-3">
+              <AccessibilityNeedsField
+                value={accessibility}
+                onChange={(next) => {
+                  setAccessibility(next);
+                  if (errors.accessibility) {
+                    setErrors((prev) => ({ ...prev, accessibility: "" }));
+                  }
+                }}
+                error={errors.accessibility}
+                idPrefix="speaker-confirmation-accessibility"
+              />
             </div>
 
             <div className="space-y-2 border-t pt-2">
