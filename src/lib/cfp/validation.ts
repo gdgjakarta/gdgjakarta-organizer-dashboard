@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { accessibilitySchema, stripAccessibilityFields } from "@/lib/accessibility/schema";
 import { parseTimeLabel } from "@/lib/events/live-agenda";
 import type { EventSpeakerConfirmation, FirestoreEvent, SpeakerTalkType } from "@/lib/firestore/types";
 
@@ -103,7 +104,7 @@ export const cfpSubmitSchema = z.object({
   speaker_portfolio_url: optionalUrlSchema,
   speaker_google_ecosystem: z.string().trim().max(100).nullable().optional(),
   co_speakers: z.array(cfpCoSpeakerSchema).max(2).optional().default([]),
-});
+}).and(accessibilitySchema);
 
 export type CfpSubmitInput = z.input<typeof cfpSubmitSchema>;
 
@@ -221,15 +222,22 @@ export function projectCfpSubmission(
     my_review?: CfpReview | null;
     event_title?: string;
     event_start_date?: string;
+    canViewAccessibility?: boolean;
   },
 ): CfpJoinedSubmission {
   const pseudonym = deriveCfpPseudonym(submission.id);
+  const canViewAccessibility = extra?.canViewAccessibility ?? true;
+  const projectedIdentity = blindActive
+    ? null
+    : identity && !canViewAccessibility
+      ? (stripAccessibilityFields(identity as unknown as Record<string, unknown>) as unknown as CfpSubmissionIdentity)
+      : identity;
   return {
     ...submission,
     speaker_uid: blindActive ? "" : submission.speaker_uid,
     pseudonym,
     blind_active: blindActive,
-    identity: blindActive ? null : identity,
+    identity: projectedIdentity,
     reviews: extra?.reviews,
     my_review: extra?.my_review,
     event_title: extra?.event_title,
@@ -281,6 +289,9 @@ export function buildSpeakerConfirmationFromCfp(params: {
     biography: identity.speaker_bio?.trim() || "",
     presentation_slides_url: submission.slides_url?.trim() || undefined,
     presenter_role: "speakers",
+    ...(identity.accessibility_status ? { accessibility_status: identity.accessibility_status } : {}),
+    ...(identity.accessibility_needs?.length ? { accessibility_needs: identity.accessibility_needs } : {}),
+    ...(identity.accessibility_notes?.trim() ? { accessibility_notes: identity.accessibility_notes.trim() } : {}),
     created_at: now,
     updated_at: now,
   };

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AccessibilityDetailBlock } from "@/components/accessibility-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -238,6 +239,10 @@ export function CfpReviewWorkspace({
           <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Speaker Bio</h4>
           <p className="text-xs leading-relaxed text-muted-foreground">{active.identity.speaker_bio}</p>
         </div>
+      )}
+
+      {!blindActive && isExecutiveOrganizer && active.identity && (
+        <AccessibilityDetailBlock record={active.identity} />
       )}
 
       {/* Scoring & Private Notes */}
