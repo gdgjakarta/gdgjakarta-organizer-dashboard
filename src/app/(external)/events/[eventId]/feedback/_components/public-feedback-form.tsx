@@ -33,6 +33,13 @@ import type { FeedbackClaimPassSummary } from "@/lib/events/feedback-claims";
 import { formatOtherAnswer, isOtherOption, parseOtherAnswer } from "@/lib/events/question-validator";
 import type { CustomQuestion, FeedbackFormSectionConfig } from "@/lib/firestore/types";
 import { cn } from "@/lib/utils";
+import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
+import {
+  ACCESSIBILITY_NOTES_MAX_LENGTH,
+  type AccessibilityFields,
+  validateAccessibilityInput,
+  validateFeedbackAccessibilityInput,
+} from "@/lib/accessibility/schema";
 import { type PublicFeedbackFormPayload, submitFeedbackResponseAction } from "@/server/feedback-actions";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
@@ -135,6 +142,9 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
   // Form answers & errors
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
   const [otherInputs, setOtherInputs] = useState<Record<string, string>>({});
+  const [accessibilityFields, setAccessibilityFields] = useState<AccessibilityFields>({});
+  const [accessibilityRating, setAccessibilityRating] = useState<number | undefined>(undefined);
+  const [accessibilityFeedback, setAccessibilityFeedback] = useState<string>("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
@@ -289,6 +299,23 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
       }
     }
 
+    const accRes = validateAccessibilityInput(accessibilityFields);
+    if (!accRes.success) {
+      errors.accessibility_needs = accRes.error;
+    }
+
+    const fbAccRes = validateFeedbackAccessibilityInput({
+      accessibility_rating: accessibilityRating,
+      accessibility_feedback: accessibilityFeedback,
+    });
+    if (!fbAccRes.success) {
+      if (accessibilityFeedback.trim().length > ACCESSIBILITY_NOTES_MAX_LENGTH) {
+        errors.accessibility_feedback = fbAccRes.error;
+      } else {
+        errors.accessibility_rating = fbAccRes.error;
+      }
+    }
+
     setFieldErrors(errors);
     const firstErrorKey = Object.keys(errors)[0] ?? null;
     return firstErrorKey;
@@ -329,6 +356,11 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
               respondent_email: respondentEmail.trim(),
             }),
         ...(resolvedClaimLookup ? { claim_lookup: resolvedClaimLookup } : {}),
+        accessibility_status: accessibilityFields.accessibility_status,
+        accessibility_needs: accessibilityFields.accessibility_needs,
+        accessibility_notes: accessibilityFields.accessibility_notes,
+        accessibility_rating: accessibilityRating,
+        accessibility_feedback: accessibilityFeedback,
         answers,
         honeypot,
       });
@@ -683,6 +715,94 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
           </CardContent>
         </Card>
       ))}
+
+      {/* Built-in Accessibility & Inclusion Section */}
+      <Card>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg">Accessibility &amp; Inclusion</CardTitle>
+          <CardDescription>
+            Help us understand accessibility needs and barriers at GDG Jakarta events.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div data-error-key="accessibility_needs">
+            <AccessibilityNeedsField
+              value={accessibilityFields}
+              onChange={(next) => {
+                setAccessibilityFields(next);
+                clearFieldError("accessibility_needs");
+              }}
+              error={fieldErrors.accessibility_needs}
+              privacyNote="Anonymous & confidential — used only in aggregate to improve accessibility at future GDG Jakarta events."
+              idPrefix="feedback-accessibility"
+            />
+          </div>
+
+          <div className="space-y-2.5" data-error-key="accessibility_rating">
+            <Label className="text-sm font-medium leading-snug">
+              How accessible and inclusive was this event experience for you?{" "}
+              <span className="text-destructive">*</span>
+            </Label>
+            <div className="flex flex-wrap gap-2">
+              {[1, 2, 3, 4, 5].map((num) => {
+                const selected = accessibilityRating === num;
+                return (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => {
+                      setAccessibilityRating(num);
+                      clearFieldError("accessibility_rating");
+                    }}
+                    className={cn(
+                      "flex h-10 min-w-[2.75rem] flex-1 items-center justify-center rounded-md border text-sm font-medium transition-colors",
+                      selected
+                        ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                        : "border-border bg-background text-foreground hover:bg-muted",
+                    )}
+                    aria-pressed={selected}
+                  >
+                    {num}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>1 = Not accessible</span>
+              <span>5 = Very accessible</span>
+            </div>
+            {fieldErrors.accessibility_rating && (
+              <p className="text-xs text-destructive">{fieldErrors.accessibility_rating}</p>
+            )}
+          </div>
+
+          <div className="space-y-2" data-error-key="accessibility_feedback">
+            <Label htmlFor="feedback-accessibility-barriers" className="text-sm font-medium">
+              Accessibility Feedback / Barriers{" "}
+              <span className="text-xs font-normal text-muted-foreground">(Optional)</span>
+            </Label>
+            <Textarea
+              id="feedback-accessibility-barriers"
+              value={accessibilityFeedback}
+              onChange={(e) => {
+                setAccessibilityFeedback(e.target.value);
+                clearFieldError("accessibility_feedback");
+              }}
+              maxLength={ACCESSIBILITY_NOTES_MAX_LENGTH}
+              rows={3}
+              placeholder="Share any physical, sensory, language, or digital barriers you encountered..."
+            />
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>{fieldErrors.accessibility_feedback ? (
+                <span className="text-destructive">{fieldErrors.accessibility_feedback}</span>
+              ) : (
+                "Optional — helps organizers remove barriers for future events."
+              )}</span>
+              <span>{accessibilityFeedback.length}/{ACCESSIBILITY_NOTES_MAX_LENGTH}</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Form Error Alert */}
       {/* Submit Action */}

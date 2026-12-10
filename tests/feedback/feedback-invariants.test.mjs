@@ -549,3 +549,121 @@ describe("6. Hybrid Feedback Merch Claim Pass (Option 1 + Option 2)", () => {
     assert.equal(Object.hasOwn(out, "respondent_name"), false);
   });
 });
+
+describe("7. Accessibility & Inclusion Feedback Invariants", () => {
+  test("sanitizeFeedbackSubmissionPayload preserves valid accessibility fields with zero-PII", () => {
+    const out = sanitizeFeedbackSubmissionPayload({
+      is_anonymous: true,
+      contact_consent: false,
+      respondent_name: "Secret Name",
+      respondent_email: "secret@example.com",
+      accessibility_status: "yes",
+      accessibility_needs: ["wheelchair_access", "sign_language_interpreter"],
+      accessibility_notes: "  Ramp near stage B  ",
+      accessibility_rating: 4,
+      accessibility_feedback: "  Captions were helpful but small font  ",
+      answers: { overall_satisfaction: 5 },
+    });
+
+    assert.equal(Object.hasOwn(out, "respondent_name"), false);
+    assert.equal(Object.hasOwn(out, "respondent_email"), false);
+    assert.equal(out.accessibility_status, "yes");
+    assert.deepEqual(out.accessibility_needs, ["wheelchair_access", "sign_language_interpreter"]);
+    assert.equal(out.accessibility_notes, "Ramp near stage B");
+    assert.equal(out.accessibility_rating, 4);
+    assert.equal(out.accessibility_feedback, "Captions were helpful but small font");
+  });
+
+  test("computeFeedbackMetrics.accessibility computes counts, ratings, distribution, categories, and barrier comments", () => {
+    const responses = [
+      {
+        id: "r1",
+        event_id: "ev1",
+        audience: "attendee",
+        is_anonymous: true,
+        contact_consent: false,
+        accessibility_status: "yes",
+        accessibility_needs: ["wheelchair_step_free", "captions_sign_language"],
+        accessibility_rating: 2,
+        accessibility_feedback: "Stage ramp was blocked by cables",
+        answers: { overall_satisfaction: 4 },
+        submitted_at: "2026-12-07T10:00:00.000Z",
+        created_at: "2026-12-07T10:00:00.000Z",
+      },
+      {
+        id: "r2",
+        event_id: "ev1",
+        audience: "attendee",
+        is_anonymous: true,
+        contact_consent: false,
+        accessibility_status: "none",
+        accessibility_needs: [],
+        accessibility_rating: 5,
+        answers: { overall_satisfaction: 5 },
+        submitted_at: "2026-12-07T10:05:00.000Z",
+        created_at: "2026-12-07T10:05:00.000Z",
+      },
+      {
+        id: "r3",
+        event_id: "ev1",
+        audience: "attendee",
+        is_anonymous: true,
+        contact_consent: false,
+        accessibility_status: "prefer_not_to_say",
+        accessibility_needs: [],
+        accessibility_rating: 4,
+        answers: { overall_satisfaction: 4 },
+        submitted_at: "2026-12-07T10:10:00.000Z",
+        created_at: "2026-12-07T10:10:00.000Z",
+      },
+    ];
+
+    const metrics = computeFeedbackMetrics(responses, null, { audience: "attendee" });
+    const acc = metrics.accessibility;
+
+    assert.equal(acc.totalResponsesWithAccessibility, 3);
+    assert.equal(acc.needsCount, 1);
+    assert.equal(acc.needsPercent, 33.33);
+    assert.equal(acc.noneCount, 1);
+    assert.equal(acc.preferNotToSayCount, 1);
+    assert.equal(acc.avgAccessibilityRating, 3.67);
+    assert.equal(acc.avgRatingAmongNeedsRespondents, 2);
+    assert.equal(acc.ratingDistribution.find((d) => d.rating === 2)?.count, 1);
+    assert.equal(acc.ratingDistribution.find((d) => d.rating === 5)?.count, 1);
+    assert.equal(acc.categoryCounts.length, 2);
+    assert.deepEqual(acc.barrierComments, ["Stage ramp was blocked by cables"]);
+    assert.ok(metrics.deterministicSuggestions.some((s) => s.includes("accessibility")));
+  });
+
+  test("buildFeedbackAiPrompt includes accessibility metrics and barrierComments with zero-PII", () => {
+    const metrics = computeFeedbackMetrics(
+      [
+        {
+          id: "r1",
+          event_id: "ev1",
+          audience: "speaker",
+          is_anonymous: false,
+          contact_consent: true,
+          respondent_name: "PII_SPEAKER_NAME",
+          respondent_email: "pii.speaker@example.com",
+          accessibility_status: "yes",
+          accessibility_needs: ["quiet_sensory_room"],
+          accessibility_rating: 3,
+          accessibility_feedback: "Quiet room signage was hard to find",
+          answers: { overall_speaker_experience: 5 },
+          submitted_at: "2026-12-07T10:00:00.000Z",
+          created_at: "2026-12-07T10:00:00.000Z",
+        },
+      ],
+      null,
+      { audience: "speaker" },
+    );
+
+    const prompt = buildFeedbackAiPrompt("DevFest Jakarta", "speaker", metrics, metrics.openTextSamples);
+    assert.ok(prompt.includes("Accessibility Metrics:"));
+    assert.ok(prompt.includes("Quiet room signage was hard to find"));
+    assert.ok(prompt.includes("accessibility_takeaway"));
+    assert.equal(prompt.includes("PII_SPEAKER_NAME"), false);
+    assert.equal(prompt.includes("pii.speaker@example.com"), false);
+  });
+});

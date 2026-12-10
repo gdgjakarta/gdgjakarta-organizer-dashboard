@@ -53,6 +53,7 @@ import {
   getFeedbackAnalyticsAction,
 } from "@/server/feedback-actions";
 
+import { FeedbackAccessibilitySection } from "./feedback-accessibility-section";
 import { FeedbackResponseDetailDialog } from "./feedback-response-detail-dialog";
 
 interface FeedbackAnalyticsDashboardProps {
@@ -847,6 +848,12 @@ export function FeedbackAnalyticsDashboard({
           </CardContent>
         </Card>
       </div>
+
+      {/* Accessibility & Inclusion Insights */}
+      <FeedbackAccessibilitySection
+        accessibility={metrics.accessibility}
+        aiTakeaway={activeAiInsights?.accessibility_takeaway}
+      />
 
       {/* Responses Table Card */}
       <Card className="rounded-xl shadow-xs">

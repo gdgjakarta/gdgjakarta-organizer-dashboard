@@ -58,6 +58,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { FeedbackAccessibilitySection } from "@/app/(main)/dashboard/feedback/_components/feedback-accessibility-section";
 import { computeFeedbackMetrics } from "@/lib/events/feedback-metrics";
 import {
   computeScheduledFeedbackEmailAt,
@@ -642,6 +643,12 @@ export function FeedbackTab({ event }: FeedbackTabProps) {
           </p>
         </Card>
       </div>
+
+      {/* Accessibility & Inclusion Insights */}
+      <FeedbackAccessibilitySection
+        accessibility={audienceMetrics.accessibility}
+        aiTakeaway={draftConfig?.ai_insights?.[activeAudience]?.accessibility_takeaway}
+      />
 
       {/* 2-Column Ops Row: Share & QR + Post-Event Email Schedule */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

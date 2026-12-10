@@ -1477,6 +1477,7 @@ export interface FeedbackAiInsights {
   improvements: string[];
   next_event_actions: string[];
   speaker_highlights?: string[];
+  accessibility_takeaway?: string;
   model?: string;
 }
 
@@ -1505,7 +1506,9 @@ export interface EventFeedbackConfig {
   updated_at: string;
 }
 
-export interface FeedbackResponse {
+import type { AccessibilityFields, FeedbackAccessibilityFields } from "@/lib/accessibility/schema";
+
+export interface FeedbackResponse extends AccessibilityFields, FeedbackAccessibilityFields {
   id: string;
   event_id: string;
   event_title?: string;
