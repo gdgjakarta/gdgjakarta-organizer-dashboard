@@ -40,12 +40,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -518,39 +512,16 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
               </Button>
             </div>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-8 text-xs font-medium">
-                  <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                  Manage in Bevy
-                  <ChevronDown className="ml-1.5 h-3 w-3 opacity-60" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuItem asChild>
-                  <a
-                    href="https://gdg.community.dev/dashboard/gdg-jakarta/sponsors/sponsors"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="cursor-pointer text-xs flex items-center justify-between"
-                  >
-                    <span>New Bevy Dashboard</span>
-                    <ExternalLink className="h-3 w-3 text-muted-foreground ml-2" />
-                  </a>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <a
-                    href="https://gdg.community.dev/accounts/dashboard/#/chapter-642/sponsormanagement/sponsors"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="cursor-pointer text-xs flex items-center justify-between"
-                  >
-                    <span>Old Bevy Dashboard</span>
-                    <ExternalLink className="h-3 w-3 text-muted-foreground ml-2" />
-                  </a>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button variant="outline" size="sm" className="h-8 font-medium text-xs" asChild>
+              <a
+                href="https://gdg.community.dev/dashboard/gdg-jakarta/sponsors/sponsors"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                Manage in Bevy
+              </a>
+            </Button>
 
             <Button size="sm" onClick={handleOpenAdd} className="h-8 text-xs font-semibold">
               <Plus className="mr-1.5 h-3.5 w-3.5" />

@@ -17,21 +17,6 @@ export function getBevyManageEventUrl(
 }
 
 /**
- * Resolves the legacy Bevy organizer management URL for a specific event (Old Dashboard).
- * Format: https://gdg.community.dev/accounts/dashboard/#/chapter-{chapterId}/event-{eventId}/manage
- */
-export function getBevyOldManageEventUrl(
-  eventId?: string | number | null,
-  chapterId: string | number = DEFAULT_CHAPTER_ID,
-): string {
-  const id = chapterId || "642";
-  if (!eventId) {
-    return `https://gdg.community.dev/accounts/dashboard/#/chapter-${id}/events`;
-  }
-  return `https://gdg.community.dev/accounts/dashboard/#/chapter-${id}/event-${eventId}/manage`;
-}
-
-/**
  * Resolves the public live Bevy event URL.
  * Format: https://gdg.community.dev/events/details/... or fallback to event URL
  */
