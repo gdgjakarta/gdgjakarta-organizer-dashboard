@@ -16,10 +16,29 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.6",
+    releaseDate: "2026-12-10",
+    title: "Required Accessibility Questions Across All Forms & Feedback Insights",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added a required 2-part accessibility and accommodation question across Event Registration, CFP, Speaker Confirmation, Volunteer Application, and Attendee/Speaker Feedback forms.",
+      },
+      {
+        category: "Added",
+        text: "Added an Accessibility & Inclusion section to Feedback Event Insights with 1-5 rating distribution, accommodation category breakdown, anonymized barrier comments, and zero-PII AI takeaway.",
+      },
+      {
+        category: "Added",
+        text: "Added organizer accessibility filters, indicator badges, detail blocks, QR check-in scanner badge, and CSV export columns with Blind Mode, AI-exclusion, and webhook-stripping safeguards.",
+      },
+    ],
+  },
+  {
     version: "1.1.5",
     releaseDate: "2026-12-10",
     title: "Event Report Media Mention Link Preview",
-    badge: "Latest",
     items: [
       {
         category: "Added",

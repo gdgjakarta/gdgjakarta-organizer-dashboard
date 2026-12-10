@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.6] - 2026-12-10
+
+### Added
+- **Required Accessibility & Accommodation Questions Across All 5 Forms**: Added a canonical 2-part required accessibility question (`No` / `Yes, I have accessibility needs` / `Prefer not to say`, plus conditional accommodation categories and notes) across **Event Registration**, **Call for Speakers (CFP)**, **Speaker Confirmation**, **Volunteer Application**, and **Attendee & Speaker Feedback** forms.
+- **Feedback Event Insights — Accessibility Section (`/dashboard/feedback`, `/dashboard/events/[eventId]#feedback`)**: Added a locked Accessibility & Inclusion section (2-part needs, 1–5 accessibility rating, and barrier comments) to Attendee and Speaker feedback forms, plus an Accessibility Insights card with rating distribution, accommodation breakdown, anonymized barrier comments, and zero-PII AI takeaway.
+- **Organizer Visibility, Exports & Privacy Boundaries**: Added accessibility filters, indicator badges, detail blocks, and CSV columns in Registrants, CFP Submissions, Speakers, and Volunteers dashboards (plus a discreet badge in the QR Check-in Scanner), while isolating CFP Blind Mode / Core Team projections, excluding accessibility data from CFP/Volunteer Gemini AI prompts and content hashes, and stripping it from the n8n Speaker Calendar webhook.
+
+### Security
+- **Firestore Security Rules (`firestore.rules`)**: Added `isValidAccessibilityFields` and `isValidFeedbackAccessibilityFields` validation helpers across all 5 collections and tightened `event_speaker_confirmations` `allow get` from `true` to `hasTeamAccess()`.
+
+---
+
 ## [1.1.5] - 2026-12-10
 
 ### Added
