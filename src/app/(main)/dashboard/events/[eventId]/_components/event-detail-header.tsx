@@ -51,7 +51,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { getBevyLiveEventUrl, getBevyManageEventUrl, getBevyOldManageEventUrl } from "@/config/remote-config-utils";
+import { getBevyLiveEventUrl, getBevyManageEventUrl } from "@/config/remote-config-utils";
 import { isExecutiveOrganizer } from "@/lib/auth-roles";
 import { resolveEventAudience } from "@/lib/bevy/audience";
 import { formatFirestoreDate } from "@/lib/date-utils";
@@ -714,30 +714,13 @@ export function EventDetailHeader({
               </DropdownMenu>
             )}
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" className="gap-1.5">
-                  <ExternalLink className="size-3.5" />
-                  <span className="hidden sm:inline">Manage in Bevy</span>
-                  <span className="sm:hidden">Bevy</span>
-                  <ChevronDown className="size-3 opacity-70" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem asChild>
-                  <a href={getBevyManageEventUrl(event.id)} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="mr-2 size-3.5" />
-                    New Dashboard
-                  </a>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <a href={getBevyOldManageEventUrl(event.id)} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink className="mr-2 size-3.5" />
-                    Old Dashboard
-                  </a>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button size="sm" className="gap-1.5" asChild>
+              <a href={getBevyManageEventUrl(event.id)} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="size-3.5" />
+                <span className="hidden sm:inline">Manage in Bevy</span>
+                <span className="sm:hidden">Bevy</span>
+              </a>
+            </Button>
           </div>
         </div>
 

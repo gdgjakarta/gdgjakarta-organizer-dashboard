@@ -8,7 +8,6 @@ import {
   Building2,
   Check,
   CheckCircle2,
-  ChevronDown,
   ChevronsUpDown,
   Copy,
   ExternalLink,
@@ -41,12 +40,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -471,52 +464,18 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
               </CardDescription>
             </div>
 
-            {/* Direct Bevy Dashboard Dropdown */}
+            {/* Direct Bevy Dashboard Link */}
             <div className="flex flex-wrap items-center gap-2">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="text-xs font-medium">
-                    <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                    Manage in Bevy
-                    <ChevronDown className="ml-1.5 h-3 w-3 opacity-60" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem asChild>
-                    <a
-                      href={`https://gdg.community.dev/dashboard/gdg-jakarta/events/${event.id}/sponsors`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="cursor-pointer text-xs flex items-center justify-between"
-                    >
-                      <span>Bevy Event Sponsors</span>
-                      <ExternalLink className="h-3 w-3 text-muted-foreground ml-2" />
-                    </a>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <a
-                      href="https://gdg.community.dev/dashboard/gdg-jakarta/sponsors/sponsors"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="cursor-pointer text-xs flex items-center justify-between"
-                    >
-                      <span>New Chapter Dashboard</span>
-                      <ExternalLink className="h-3 w-3 text-muted-foreground ml-2" />
-                    </a>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <a
-                      href="https://gdg.community.dev/accounts/dashboard/#/chapter-642/sponsormanagement/sponsors"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="cursor-pointer text-xs flex items-center justify-between"
-                    >
-                      <span>Old Chapter Dashboard</span>
-                      <ExternalLink className="h-3 w-3 text-muted-foreground ml-2" />
-                    </a>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Button variant="outline" size="sm" className="font-medium text-xs" asChild>
+                <a
+                  href={`https://gdg.community.dev/dashboard/gdg-jakarta/events/${event.id}/sponsors`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
+                  Manage in Bevy
+                </a>
+              </Button>
             </div>
           </div>
         </CardHeader>
