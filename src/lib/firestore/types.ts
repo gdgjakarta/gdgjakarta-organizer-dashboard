@@ -1,3 +1,4 @@
+import type { AccessibilityFields } from "@/lib/accessibility/schema";
 import type { BevyAgenda, BevySpeaker } from "@/lib/bevy/types";
 import type { EventCfpConfig } from "@/lib/cfp/types";
 import type { PaymentFeeBearer, PaymentFeeConfig, PaymentFeeType } from "@/lib/events/payment-fee";
@@ -643,7 +644,7 @@ export interface EventSpeakerConfig {
   updated_at?: string;
 }
 
-export interface EventSpeakerConfirmation {
+export interface EventSpeakerConfirmation extends AccessibilityFields {
   id: string; // `${event_id}_${sanitizedEmail}`
   event_id: string;
   event_title?: string;
