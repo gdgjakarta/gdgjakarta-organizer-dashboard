@@ -1141,38 +1141,67 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
               </p>
             ) : (
               <div className="space-y-2">
-                {(report.media_mentions ?? []).map((mentionUrl, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <span className="w-5 text-right text-xs text-muted-foreground tabular-nums">{idx + 1}.</span>
-                    <Input
-                      type="url"
-                      className="bg-background"
-                      placeholder="https://... (press, blog, social post, or video mention)"
-                      value={mentionUrl}
-                      onChange={(e) =>
-                        setReport((prev) => {
-                          const next = [...(prev.media_mentions ?? [])];
-                          next[idx] = e.target.value;
-                          return { ...prev, media_mentions: next };
-                        })
-                      }
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() =>
-                        setReport((prev) => ({
-                          ...prev,
-                          media_mentions: (prev.media_mentions ?? []).filter((_, i) => i !== idx),
-                        }))
-                      }
-                      aria-label={`Remove media mention ${idx + 1}`}
-                    >
-                      <Trash2 className="size-3.5 text-muted-foreground" />
-                    </Button>
-                  </div>
-                ))}
+                {(report.media_mentions ?? []).map((mentionUrl, idx) => {
+                  const trimmedUrl = mentionUrl.trim();
+                  const isValidHttpUrl = /^https?:\/\//i.test(trimmedUrl);
+                  return (
+                    <div key={idx} className="flex items-center gap-2">
+                      <span className="w-5 text-right text-xs text-muted-foreground tabular-nums">{idx + 1}.</span>
+                      <Input
+                        type="url"
+                        className="bg-background"
+                        placeholder="https://... (press, blog, social post, or video mention)"
+                        value={mentionUrl}
+                        onChange={(e) =>
+                          setReport((prev) => {
+                            const next = [...(prev.media_mentions ?? [])];
+                            next[idx] = e.target.value;
+                            return { ...prev, media_mentions: next };
+                          })
+                        }
+                      />
+                      {isValidHttpUrl ? (
+                        <Button
+                          asChild
+                          variant="ghost"
+                          size="icon-sm"
+                          title="Open media mention link"
+                          aria-label={`Open media mention ${idx + 1}`}
+                        >
+                          <a href={trimmedUrl} target="_blank" rel="noopener noreferrer">
+                            <ExternalLink className="size-3.5 text-muted-foreground" />
+                          </a>
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          disabled
+                          title="Enter a valid http(s) URL to open"
+                          aria-label={`Open media mention ${idx + 1}`}
+                        >
+                          <ExternalLink className="size-3.5 text-muted-foreground" />
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() =>
+                          setReport((prev) => ({
+                            ...prev,
+                            media_mentions: (prev.media_mentions ?? []).filter((_, i) => i !== idx),
+                          }))
+                        }
+                        title="Remove media mention"
+                        aria-label={`Remove media mention ${idx + 1}`}
+                      >
+                        <Trash2 className="size-3.5 text-muted-foreground" />
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
