@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.7] - 2026-12-12
+
+### Added
+- **Certificate Preview & Name Confirmation Dialog (Attendee, Speaker & Volunteer)**: Added a wide desktop and mobile-responsive preview modal (`CertificatePreviewConfirmDialog`) before issuing a certificate so attendees, speakers, and volunteers can inspect how their name fits on the PDF and shorten or adjust it via **Name on Certificate** + **Update Preview** before final signed generation.
+
+---
+
 ## [1.1.6] - 2026-12-10
 
 ### Added

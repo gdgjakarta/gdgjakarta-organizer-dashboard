@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.7",
+    releaseDate: "2026-12-12",
+    title: "Certificate Preview & Name Confirmation Dialog",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added a responsive Certificate Preview & Name Confirmation dialog before generating Attendee, Speaker, and Volunteer certificates so long names can be previewed and adjusted before issuing.",
+      },
+    ],
+  },
+  {
     version: "1.1.6",
     releaseDate: "2026-12-10",
     title: "Required Accessibility Questions Across All Forms & Feedback Insights",
-    badge: "Latest",
     items: [
       {
         category: "Added",
