@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { CertificatePreviewConfirmDialog } from "@/components/events/certificate-preview-confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +32,7 @@ import type { EventCertificateRecord, EventSpeakerConfirmation, FirestoreEvent }
 import {
   generateSpeakerCertificateAction,
   getEventCertificatesAction,
+  previewOrganizerCertificateAction,
   sendSpeakerAppreciationEmailAction,
 } from "@/server/certificate-actions";
 
@@ -56,6 +58,10 @@ export function SpeakerAppreciationPanel({ event, confirmations }: SpeakerApprec
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [busySpeakerId, setBusySpeakerId] = useState<string | null>(null);
+  const [previewTarget, setPreviewTarget] = useState<{
+    speaker: EventSpeakerConfirmation;
+    forceRegenerate: boolean;
+  } | null>(null);
 
   // Sequential bulk runner state
   const [bulkRunning, setBulkRunning] = useState(false);
@@ -128,23 +134,45 @@ export function SpeakerAppreciationPanel({ event, confirmations }: SpeakerApprec
     );
   };
 
-  const handleGenerateSingle = async (speaker: EventSpeakerConfirmation, forceRegenerate = false) => {
+  const handleGenerateSingle = async (
+    speaker: EventSpeakerConfirmation,
+    forceRegenerate = false,
+    confirmedName?: string,
+  ): Promise<boolean> => {
     setBusySpeakerId(speaker.id);
     try {
+      const effectiveName = confirmedName ?? nameOverrides[speaker.id];
+      if (confirmedName !== undefined) {
+        setNameOverrides((prev) => ({ ...prev, [speaker.id]: confirmedName }));
+      }
       const res = await generateSpeakerCertificateAction(event.id, speaker.id, {
-        recipientNameOverride: nameOverrides[speaker.id],
+        recipientNameOverride: effectiveName,
         forceRegenerate,
       });
       if (!res.success || !res.certificate) {
         toast.error(res.error || "Failed to generate speaker certificate.");
-        return;
+        return false;
       }
       setCertsBySpeakerId((prev) => ({ ...prev, [speaker.id]: res.certificate! }));
       toast.success(`Certificate ready for ${res.certificate.recipient_name}`);
+      return true;
     } finally {
       setBusySpeakerId(null);
     }
   };
+
+  const handleLoadSpeakerPreview = useCallback(
+    async (name: string) => {
+      if (!previewTarget) return { success: false, error: "No speaker selected." };
+      return await previewOrganizerCertificateAction({
+        eventId: event.id,
+        type: "speaker",
+        targetId: previewTarget.speaker.id,
+        recipientName: name,
+      });
+    },
+    [event.id, previewTarget],
+  );
 
   const handleSendSingle = async (speaker: EventSpeakerConfirmation) => {
     setBusySpeakerId(speaker.id);
@@ -440,9 +468,9 @@ export function SpeakerAppreciationPanel({ event, confirmations }: SpeakerApprec
                               size="icon"
                               variant="ghost"
                               className="size-7"
-                              title={cert ? "Regenerate certificate" : "Generate certificate"}
+                              title={cert ? "Preview & regenerate certificate" : "Preview & generate certificate"}
                               disabled={!speakerCertEnabled || isBusy || bulkRunning}
-                              onClick={() => void handleGenerateSingle(speaker, Boolean(cert))}
+                              onClick={() => setPreviewTarget({ speaker, forceRegenerate: Boolean(cert) })}
                             >
                               {isBusy ? (
                                 <Loader2 className="size-3.5 animate-spin" />
@@ -499,6 +527,34 @@ export function SpeakerAppreciationPanel({ event, confirmations }: SpeakerApprec
           )}
         </CardContent>
       </Card>
+
+      <CertificatePreviewConfirmDialog
+        open={Boolean(previewTarget)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewTarget(null);
+        }}
+        title={
+          previewTarget?.forceRegenerate
+            ? "Preview & Regenerate Speaker Certificate"
+            : "Preview & Generate Speaker Certificate"
+        }
+        description="Verify how the speaker's name fits on the certificate before generating the signed PDF. You can adjust the name below and update the preview."
+        initialName={
+          previewTarget
+            ? (nameOverrides[previewTarget.speaker.id] ??
+              previewTarget.speaker.display_name ??
+              previewTarget.speaker.full_name ??
+              "Speaker")
+            : ""
+        }
+        confirmLabel={previewTarget?.forceRegenerate ? "Confirm & Regenerate" : "Confirm & Generate"}
+        footerHint="Confirming will generate and save the final signed PDF certificate."
+        onLoadPreview={handleLoadSpeakerPreview}
+        onConfirm={async (finalName) => {
+          if (!previewTarget) return false;
+          return await handleGenerateSingle(previewTarget.speaker, previewTarget.forceRegenerate, finalName);
+        }}
+      />
     </div>
   );
 }

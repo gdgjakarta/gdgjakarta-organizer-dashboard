@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { CertificatePreviewConfirmDialog } from "@/components/events/certificate-preview-confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,6 +34,7 @@ import { resolveVolunteerEffectiveRole } from "@/lib/volunteers/validation";
 import {
   generateVolunteerCertificateAction,
   getEventCertificatesAction,
+  previewOrganizerCertificateAction,
   sendVolunteerAppreciationEmailAction,
 } from "@/server/certificate-actions";
 
@@ -49,6 +51,10 @@ export function VolunteerAppreciationPanel({ event, roles, applications }: Volun
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [busyAppId, setBusyAppId] = useState<string | null>(null);
+  const [previewTarget, setPreviewTarget] = useState<{
+    app: VolunteerJoinedApplication;
+    forceRegenerate: boolean;
+  } | null>(null);
 
   const [bulkRunning, setBulkRunning] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number; currentName: string }>({
@@ -115,23 +121,45 @@ export function VolunteerAppreciationPanel({ event, roles, applications }: Volun
     );
   };
 
-  const handleGenerateSingle = async (app: VolunteerJoinedApplication, forceRegenerate = false) => {
+  const handleGenerateSingle = async (
+    app: VolunteerJoinedApplication,
+    forceRegenerate = false,
+    confirmedName?: string,
+  ): Promise<boolean> => {
     setBusyAppId(app.id);
     try {
+      const effectiveName = confirmedName ?? nameOverrides[app.id];
+      if (confirmedName !== undefined) {
+        setNameOverrides((prev) => ({ ...prev, [app.id]: confirmedName }));
+      }
       const res = await generateVolunteerCertificateAction(event.id, app.id, {
-        recipientNameOverride: nameOverrides[app.id],
+        recipientNameOverride: effectiveName,
         forceRegenerate,
       });
       if (!res.success || !res.certificate) {
         toast.error(res.error || "Failed to generate volunteer certificate.");
-        return;
+        return false;
       }
       setCertsByAppId((prev) => ({ ...prev, [app.id]: res.certificate! }));
       toast.success(`Certificate ready for ${res.certificate.recipient_name}`);
+      return true;
     } finally {
       setBusyAppId(null);
     }
   };
+
+  const handleLoadVolunteerPreview = useCallback(
+    async (name: string) => {
+      if (!previewTarget) return { success: false, error: "No volunteer selected." };
+      return await previewOrganizerCertificateAction({
+        eventId: event.id,
+        type: "volunteer",
+        targetId: previewTarget.app.id,
+        recipientName: name,
+      });
+    },
+    [event.id, previewTarget],
+  );
 
   const handleSendSingle = async (app: VolunteerJoinedApplication) => {
     setBusyAppId(app.id);
@@ -434,7 +462,7 @@ export function VolunteerAppreciationPanel({ event, roles, applications }: Volun
                             size="sm"
                             className="h-7 text-xs"
                             disabled={isBusy || bulkRunning || !volunteerCertEnabled}
-                            onClick={() => void handleGenerateSingle(vol, Boolean(cert))}
+                            onClick={() => setPreviewTarget({ app: vol, forceRegenerate: Boolean(cert) })}
                           >
                             {isBusy && <Loader2 className="mr-1 size-3 animate-spin" />}
                             {cert ? "Regenerate" : "Generate"}
@@ -458,6 +486,34 @@ export function VolunteerAppreciationPanel({ event, roles, applications }: Volun
           </div>
         )}
       </CardContent>
+
+      <CertificatePreviewConfirmDialog
+        open={Boolean(previewTarget)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewTarget(null);
+        }}
+        title={
+          previewTarget?.forceRegenerate
+            ? "Preview & Regenerate Volunteer Certificate"
+            : "Preview & Generate Volunteer Certificate"
+        }
+        description="Verify how the volunteer's name fits on the certificate before generating the signed PDF. You can adjust the name below and update the preview."
+        initialName={
+          previewTarget
+            ? (nameOverrides[previewTarget.app.id] ??
+              certsByAppId[previewTarget.app.id]?.recipient_name ??
+              previewTarget.app.applicant_name ??
+              "Volunteer")
+            : ""
+        }
+        confirmLabel={previewTarget?.forceRegenerate ? "Confirm & Regenerate" : "Confirm & Generate"}
+        footerHint="Confirming will generate and save the final signed PDF certificate."
+        onLoadPreview={handleLoadVolunteerPreview}
+        onConfirm={async (finalName) => {
+          if (!previewTarget) return false;
+          return await handleGenerateSingle(previewTarget.app, previewTarget.forceRegenerate, finalName);
+        }}
+      />
     </Card>
   );
 }

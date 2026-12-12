@@ -60,6 +60,15 @@ function sanitizeSlug(input: string, maxLen = 40): string {
   );
 }
 
+function sanitizeRecipientName(input?: string | null): string {
+  if (!input) return "";
+  return input
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
+}
+
 function generateCertificateToken(): string {
   return `cert_${randomBytes(16).toString("hex")}`;
 }
@@ -78,6 +87,7 @@ async function generatePdfBytesForTemplate(params: {
   talkTitle?: string | null;
   certificateCode: string;
   verifyUrl: string;
+  skipSign?: boolean;
 }): Promise<Uint8Array> {
   const { templateCfg, type } = params;
   const fileId = templateCfg.template_file_id || extractGoogleFileId(templateCfg.template_url)?.fileId;
@@ -225,6 +235,10 @@ async function generatePdfBytesForTemplate(params: {
 
     return finalSlidesPdf;
   })();
+
+  if (params.skipSign) {
+    return rawPdfBytes;
+  }
 
   // Cryptographically sign with Cloudflare Worker PKCS#7 X.509 secrets (graceful hash_only fallback if unconfigured)
   const signed = await signRawPdfBytesWithEnvP12(rawPdfBytes, {
@@ -452,6 +466,103 @@ export async function testGenerateCertificatePreviewAction(params: {
     };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to generate preview certificate.") };
+  }
+}
+
+/**
+ * Organizer: Generates an unsigned preview PDF for a specific speaker or volunteer before issuing.
+ */
+export async function previewOrganizerCertificateAction(params: {
+  eventId: string;
+  type: "speaker" | "volunteer";
+  targetId: string;
+  recipientName?: string;
+}): Promise<{
+  success: boolean;
+  pdfBase64?: string;
+  defaultName?: string;
+  resolvedName?: string;
+  error?: string;
+}> {
+  try {
+    if (params.type === "volunteer") {
+      if (!(await isAuthorizedExecutiveOrganizerSession())) {
+        return { success: false, error: "Unauthorized: Organizer access required." };
+      }
+    } else if (!(await isAuthorizedOrganizerSession())) {
+      return { success: false, error: "Unauthorized." };
+    }
+
+    const eventDoc = (await getFirestoreDoc("events", params.eventId)) as unknown as FirestoreEvent | null;
+    if (!eventDoc) {
+      return { success: false, error: "Event not found." };
+    }
+
+    const templateCfg =
+      params.type === "speaker" ? eventDoc.certificate_config?.speaker : eventDoc.certificate_config?.volunteer;
+    if (!templateCfg?.enabled) {
+      return {
+        success: false,
+        error:
+          params.type === "speaker"
+            ? "Speaker Appreciation Certificate is not enabled. Configure it in the Certificates tab first."
+            : "Volunteer Appreciation Certificate is not enabled. Configure it in the Certificates tab first.",
+      };
+    }
+
+    let defaultName = params.type === "speaker" ? "Speaker" : "Volunteer";
+    let roleLabel = params.type === "speaker" ? "Speaker" : "Volunteer";
+    let talkTitle: string | null = null;
+
+    if (params.type === "speaker") {
+      const speaker = (await getFirestoreDoc(
+        "event_speaker_confirmations",
+        params.targetId,
+      )) as unknown as EventSpeakerConfirmation | null;
+      if (!speaker || speaker.event_id !== params.eventId) {
+        return { success: false, error: "Speaker confirmation record not found." };
+      }
+      defaultName = speaker.display_name?.trim() || speaker.full_name?.trim() || "Speaker";
+      roleLabel = formatPresenterRoleLabel(speaker.presenter_role);
+      talkTitle = speaker.talk_title || null;
+    } else {
+      const application = (await getFirestoreDoc(
+        "volunteer_applications",
+        params.targetId,
+      )) as unknown as VolunteerApplication | null;
+      if (!application || application.event_id !== params.eventId) {
+        return { success: false, error: "Volunteer application record not found." };
+      }
+      if (application.status !== "approved") {
+        return { success: false, error: "Certificates can only be issued to approved volunteers." };
+      }
+      defaultName = application.applicant_name?.trim() || "Volunteer";
+      roleLabel = resolveVolunteerEffectiveRole(application, eventDoc.volunteer_config?.roles).roleName || "Volunteer";
+    }
+
+    const resolvedName = sanitizeRecipientName(params.recipientName) || defaultName;
+    const sampleToken = "cert_00000000000000000000000000000000";
+    const pdfBytes = await generatePdfBytesForTemplate({
+      templateCfg,
+      type: params.type,
+      eventTitle: eventDoc.title || "GDG Jakarta Event",
+      eventDate: eventDoc.start_date,
+      recipientName: resolvedName,
+      role: roleLabel,
+      talkTitle,
+      certificateCode: buildCertificateCode(params.eventId, sampleToken),
+      verifyUrl: buildCertificateVerifyUrl(sampleToken),
+      skipSign: true,
+    });
+
+    return {
+      success: true,
+      pdfBase64: Buffer.from(pdfBytes).toString("base64"),
+      defaultName,
+      resolvedName,
+    };
+  } catch (err) {
+    return { success: false, error: extractApiMessage(err, "Failed to preview certificate.") };
   }
 }
 
@@ -1105,6 +1216,183 @@ export async function listMyVolunteerCertificatesAction(): Promise<{
   }
 }
 
+async function resolveAttendeeCertificateContext(params: {
+  eventId: string;
+  registrationId: string;
+  idToken: string;
+}): Promise<
+  | { success: false; error: string }
+  | {
+      success: true;
+      uid: string;
+      verifiedEmail: string;
+      tokenArg: string;
+      eventDoc: FirestoreEvent;
+      regDoc: FirestoreRegistration;
+      templateCfg: EventCertificateTemplateConfig;
+      existing: EventCertificateRecord | null;
+    }
+> {
+  if (!params.idToken?.trim()) {
+    return { success: false, error: "Please sign in to access your certificate." };
+  }
+
+  const verified = await verifyFirebaseIdToken(params.idToken.trim());
+  if (!verified.valid || !verified.uid || !verified.email) {
+    return { success: false, error: "Your session expired. Please refresh and sign in again." };
+  }
+
+  const verifiedEmail = verified.email.toLowerCase().trim();
+  const tokenArg = params.idToken.trim();
+
+  const [eventDoc, regDoc] = await Promise.all([
+    getFirestoreDoc("events", params.eventId, tokenArg) as Promise<FirestoreEvent | null>,
+    getFirestoreDoc("event_registrations", params.registrationId, tokenArg) as Promise<FirestoreRegistration | null>,
+  ]);
+
+  if (!eventDoc) {
+    return { success: false, error: "Event not found." };
+  }
+  if (!regDoc || regDoc.event_id !== params.eventId) {
+    return { success: false, error: "Registration record not found for this event." };
+  }
+
+  const ownsRegistration =
+    regDoc.member_id === verified.uid || (regDoc.member_email || "").toLowerCase().trim() === verifiedEmail;
+  if (!ownsRegistration) {
+    return { success: false, error: "You are not authorized to claim a certificate for this registration." };
+  }
+
+  if (!isRegistrationEligibleForAttendanceCertificate(regDoc)) {
+    return {
+      success: false,
+      error: "Attendance certificates are only available for attendees who checked in at the main event.",
+    };
+  }
+
+  if (!isEventWrappedUpForCertificates(eventDoc)) {
+    return {
+      success: false,
+      error: "Attendance certificates are not yet available for this event.",
+    };
+  }
+
+  const templateCfg = eventDoc.certificate_config?.attendance;
+  if (!templateCfg?.enabled) {
+    return { success: false, error: "Attendance certificates are not enabled for this event." };
+  }
+
+  // Deduplicate: include recipient_email filter to satisfy Firestore allow list rules
+  const existingList =
+    (await queryFirestoreDocs<EventCertificateRecord>(
+      "event_certificates",
+      [
+        {
+          fieldFilter: {
+            field: { fieldPath: "event_id" },
+            op: "EQUAL",
+            value: { stringValue: params.eventId },
+          },
+        },
+        {
+          fieldFilter: {
+            field: { fieldPath: "registration_id" },
+            op: "EQUAL",
+            value: { stringValue: params.registrationId },
+          },
+        },
+        {
+          fieldFilter: {
+            field: { fieldPath: "recipient_email" },
+            op: "EQUAL",
+            value: { stringValue: verifiedEmail },
+          },
+        },
+        {
+          fieldFilter: {
+            field: { fieldPath: "certificate_type" },
+            op: "EQUAL",
+            value: { stringValue: "attendance" },
+          },
+        },
+      ],
+      10,
+      tokenArg,
+    )) || [];
+
+  const existing = existingList.find((c) => c.status === "active") ?? null;
+
+  return {
+    success: true,
+    uid: verified.uid,
+    verifiedEmail,
+    tokenArg,
+    eventDoc,
+    regDoc,
+    templateCfg,
+    existing,
+  };
+}
+
+/**
+ * Attendee Self-Service: Generates an unsigned preview PDF before issuing an Attendance Certificate.
+ * If an active certificate already exists, returns it immediately so the UI can skip confirmation.
+ */
+export async function previewAttendanceCertificateAction(params: {
+  eventId: string;
+  registrationId: string;
+  idToken: string;
+  recipientName?: string;
+}): Promise<{
+  success: boolean;
+  existingCertificate?: EventCertificateRecord;
+  verifyUrl?: string;
+  pdfBase64?: string;
+  defaultName?: string;
+  resolvedName?: string;
+  error?: string;
+}> {
+  try {
+    const ctx = await resolveAttendeeCertificateContext(params);
+    if (!ctx.success) {
+      return { success: false, error: ctx.error };
+    }
+
+    if (ctx.existing) {
+      return {
+        success: true,
+        existingCertificate: ctx.existing,
+        verifyUrl: buildCertificateVerifyUrl(ctx.existing.token),
+      };
+    }
+
+    const defaultName = ctx.regDoc.member_name?.trim() || "Attendee";
+    const resolvedName = sanitizeRecipientName(params.recipientName) || defaultName;
+    const sampleToken = "cert_00000000000000000000000000000000";
+
+    const pdfBytes = await generatePdfBytesForTemplate({
+      templateCfg: ctx.templateCfg,
+      type: "attendance",
+      eventTitle: ctx.eventDoc.title || "GDG Jakarta Event",
+      eventDate: ctx.eventDoc.start_date,
+      recipientName: resolvedName,
+      role: "Attendee",
+      certificateCode: buildCertificateCode(params.eventId, sampleToken),
+      verifyUrl: buildCertificateVerifyUrl(sampleToken),
+      skipSign: true,
+    });
+
+    return {
+      success: true,
+      pdfBase64: Buffer.from(pdfBytes).toString("base64"),
+      defaultName,
+      resolvedName,
+    };
+  } catch (err) {
+    return { success: false, error: extractApiMessage(err, "Failed to preview your attendance certificate.") };
+  }
+}
+
 /**
  * Attendee Self-Service: Lazily generates (or returns cached) Attendance Certificate after wrap-up.
  * Cryptographically verifies the Firebase ID token BEFORE calling n8n or Cloudflare R2.
@@ -1113,108 +1401,28 @@ export async function claimAttendanceCertificateAction(params: {
   eventId: string;
   registrationId: string;
   idToken: string;
+  recipientName?: string;
 }): Promise<{ success: boolean; certificate?: EventCertificateRecord; verifyUrl?: string; error?: string }> {
   try {
-    if (!params.idToken?.trim()) {
-      return { success: false, error: "Please sign in to access your certificate." };
+    const ctx = await resolveAttendeeCertificateContext(params);
+    if (!ctx.success) {
+      return { success: false, error: ctx.error };
     }
 
-    const verified = await verifyFirebaseIdToken(params.idToken.trim());
-    if (!verified.valid || !verified.uid || !verified.email) {
-      return { success: false, error: "Your session expired. Please refresh and sign in again." };
-    }
-
-    const verifiedEmail = verified.email.toLowerCase().trim();
-    const tokenArg = params.idToken.trim();
-
-    const [eventDoc, regDoc] = await Promise.all([
-      getFirestoreDoc("events", params.eventId, tokenArg) as Promise<FirestoreEvent | null>,
-      getFirestoreDoc("event_registrations", params.registrationId, tokenArg) as Promise<FirestoreRegistration | null>,
-    ]);
-
-    if (!eventDoc) {
-      return { success: false, error: "Event not found." };
-    }
-    if (!regDoc || regDoc.event_id !== params.eventId) {
-      return { success: false, error: "Registration record not found for this event." };
-    }
-
-    const ownsRegistration =
-      regDoc.member_id === verified.uid || (regDoc.member_email || "").toLowerCase().trim() === verifiedEmail;
-    if (!ownsRegistration) {
-      return { success: false, error: "You are not authorized to claim a certificate for this registration." };
-    }
-
-    if (!isRegistrationEligibleForAttendanceCertificate(regDoc)) {
-      return {
-        success: false,
-        error: "Attendance certificates are only available for attendees who checked in at the main event.",
-      };
-    }
-
-    if (!isEventWrappedUpForCertificates(eventDoc)) {
-      return {
-        success: false,
-        error: "Attendance certificates are not yet available for this event.",
-      };
-    }
-
-    const templateCfg = eventDoc.certificate_config?.attendance;
-    if (!templateCfg?.enabled) {
-      return { success: false, error: "Attendance certificates are not enabled for this event." };
-    }
-
-    // Deduplicate: include recipient_email filter to satisfy Firestore allow list rules
-    const existingList =
-      (await queryFirestoreDocs<EventCertificateRecord>(
-        "event_certificates",
-        [
-          {
-            fieldFilter: {
-              field: { fieldPath: "event_id" },
-              op: "EQUAL",
-              value: { stringValue: params.eventId },
-            },
-          },
-          {
-            fieldFilter: {
-              field: { fieldPath: "registration_id" },
-              op: "EQUAL",
-              value: { stringValue: params.registrationId },
-            },
-          },
-          {
-            fieldFilter: {
-              field: { fieldPath: "recipient_email" },
-              op: "EQUAL",
-              value: { stringValue: verifiedEmail },
-            },
-          },
-          {
-            fieldFilter: {
-              field: { fieldPath: "certificate_type" },
-              op: "EQUAL",
-              value: { stringValue: "attendance" },
-            },
-          },
-        ],
-        10,
-        tokenArg,
-      )) || [];
-
-    const existing = existingList.find((c) => c.status === "active");
-    if (existing) {
+    if (ctx.existing) {
       return {
         success: true,
-        certificate: existing,
-        verifyUrl: buildCertificateVerifyUrl(existing.token),
+        certificate: ctx.existing,
+        verifyUrl: buildCertificateVerifyUrl(ctx.existing.token),
       };
     }
 
+    const { eventDoc, regDoc, templateCfg, tokenArg, verifiedEmail } = ctx;
+    const verified = { uid: ctx.uid };
     const token = generateCertificateToken();
     const certCode = buildCertificateCode(params.eventId, token);
     const verifyUrl = buildCertificateVerifyUrl(token);
-    const recipientName = regDoc.member_name || "Attendee";
+    const recipientName = sanitizeRecipientName(params.recipientName) || regDoc.member_name?.trim() || "Attendee";
 
     const pdfBytes = await generatePdfBytesForTemplate({
       templateCfg,
