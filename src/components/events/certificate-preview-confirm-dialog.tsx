@@ -134,7 +134,7 @@ export function CertificatePreviewConfirmDialog({
   useEffect(() => {
     if (!open || !pdfBase64) return;
     let cancelled = false;
-    let pdfDoc: { destroy?: () => Promise<void> | void } | null = null;
+    let destroyDoc: (() => void) | null = null;
 
     async function renderPdfToCanvas() {
       setIsRenderingCanvas(true);
@@ -144,7 +144,9 @@ export function CertificatePreviewConfirmDialog({
         pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
         const loadingTask = pdfjs.getDocument({ data: base64ToUint8Array(pdfBase64!) });
         const doc = await loadingTask.promise;
-        pdfDoc = doc;
+        destroyDoc = () => {
+          void doc.destroy();
+        };
         if (cancelled) return;
 
         const page = await doc.getPage(1);
@@ -178,9 +180,7 @@ export function CertificatePreviewConfirmDialog({
     void renderPdfToCanvas();
     return () => {
       cancelled = true;
-      if (pdfDoc && typeof pdfDoc.destroy === "function") {
-        void pdfDoc.destroy();
-      }
+      destroyDoc?.();
     };
   }, [open, pdfBase64]);
 
