@@ -143,10 +143,10 @@ export function CertificatePreviewConfirmDialog({
         const pdfjs = await import("pdfjs-dist");
         pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
         const loadingTask = pdfjs.getDocument({ data: base64ToUint8Array(pdfBase64!) });
-        const doc = await loadingTask.promise;
         destroyDoc = () => {
-          void doc.destroy();
+          void loadingTask.destroy();
         };
+        const doc = await loadingTask.promise;
         if (cancelled) return;
 
         const page = await doc.getPage(1);
