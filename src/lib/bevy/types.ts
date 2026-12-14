@@ -340,7 +340,8 @@ export interface BevyCreateSponsorPayload {
   contact_email?: string;
   contact_phone?: string;
   logo?: string | null;
-  invoice: {
+  sponsor_type?: "sponsor" | "media_partner";
+  invoice?: {
     chapter: number;
     created_date: string;
     net_amount: number;

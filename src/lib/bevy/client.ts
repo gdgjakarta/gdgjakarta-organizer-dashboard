@@ -2147,10 +2147,10 @@ export async function getBevyChapterDetails(
 export async function updateBevyChapterSponsorLists(
   lists: Partial<BevyChapterSponsorLists>,
   chapterId: string | number = BEVY_CONFIG.chapterId,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; data?: BevyChapterSponsorLists; error?: string }> {
   try {
     const chapterSlug = BEVY_CONFIG.chapterSlug || "gdg-jakarta";
-    const res = await bevyFetchWithResponse(
+    const res = await bevyFetchWithResponse<Partial<BevyChapterSponsorLists>>(
       `/chapter/${chapterId}/`,
       {
         method: "PATCH",
@@ -2171,7 +2171,19 @@ export async function updateBevyChapterSponsorLists(
       return { success: false, error: errorMsg };
     }
 
-    return { success: true };
+    const parsedData =
+      res.data && Array.isArray(res.data.sponsors) && Array.isArray(res.data.media_partners)
+        ? {
+            sponsors: res.data.sponsors,
+            sponsors_inactive: Array.isArray(res.data.sponsors_inactive) ? res.data.sponsors_inactive : [],
+            media_partners: res.data.media_partners,
+            media_partners_inactive: Array.isArray(res.data.media_partners_inactive)
+              ? res.data.media_partners_inactive
+              : [],
+          }
+        : undefined;
+
+    return { success: true, data: parsedData };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to connect to Bevy server") };
   }
@@ -3152,7 +3164,7 @@ function toBevySponsorLogoPath(logo?: string | null): string | null {
 }
 
 /**
- * Create a new sponsor on Bevy with draft invoice payload and chapter reference
+ * Create a new sponsor or media partner on Bevy.
  */
 export async function createBevySponsor(
   input: {
@@ -3163,12 +3175,14 @@ export async function createBevySponsor(
     contact_email?: string;
     contact_phone?: string;
     logo?: string | null;
+    placement?: "sponsor" | "partner";
   },
   chapterId: number = Number(BEVY_CONFIG.chapterId) || 642,
 ): Promise<{ success: boolean; data?: BevySponsor | null; error?: string }> {
   try {
     const chapterSlug = process.env.BEVY_CHAPTER_SLUG || BEVY_CONFIG.chapterSlug || "gdg-jakarta";
     const cleanedLogo = toBevySponsorLogoPath(input.logo);
+    const placement = input.placement ?? "partner";
     const payload: BevyCreateSponsorPayload = {
       chapters: [{ id: chapterId }],
       company: input.company,
@@ -3178,16 +3192,21 @@ export async function createBevySponsor(
       contact_email: input.contact_email || "",
       contact_phone: input.contact_phone || "",
       logo: cleanedLogo ?? null,
-      invoice: {
-        chapter: chapterId,
-        created_date: new Date().toISOString(),
-        net_amount: 0,
-        payment_terms: "net_30",
-        status: "draft",
-        tax_amount: 0,
-        total_events: 0,
-        user: 331870,
-      },
+      ...(placement === "partner"
+        ? { sponsor_type: "media_partner" as const }
+        : {
+            sponsor_type: "sponsor" as const,
+            invoice: {
+              chapter: chapterId,
+              created_date: new Date().toISOString(),
+              net_amount: 0,
+              payment_terms: "net_30",
+              status: "draft",
+              tax_amount: 0,
+              total_events: 0,
+              user: 331870,
+            },
+          }),
     };
 
     const response = await bevyFetchWithResponse<BevySponsor>(
@@ -3196,7 +3215,10 @@ export async function createBevySponsor(
         method: "POST",
         headers: {
           Origin: "https://gdg.community.dev",
-          Referer: `https://gdg.community.dev/dashboard/${chapterSlug}/sponsors/sponsors`,
+          Referer:
+            placement === "partner"
+              ? `https://gdg.community.dev/dashboard/${chapterSlug}/sponsors/partners/`
+              : `https://gdg.community.dev/dashboard/${chapterSlug}/sponsors/sponsors`,
           "X-Requested-With": "XMLHttpRequest",
         },
         body: JSON.stringify(payload),

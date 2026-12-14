@@ -348,17 +348,19 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
 
         if (res.success && res.sponsor) {
           const savedSponsor = res.sponsor;
-          setSponsors((prev) => {
-            const exists = prev.some(
+          const upsertSaved = (list: FirestoreSponsor[]) => {
+            const exists = list.some(
               (s) => s.id === savedSponsor.id || (s.bevy_id && s.bevy_id === savedSponsor.bevy_id),
             );
             if (exists) {
-              return prev.map((s) =>
+              return list.map((s) =>
                 s.id === savedSponsor.id || (s.bevy_id && s.bevy_id === savedSponsor.bevy_id) ? savedSponsor : s,
               );
             }
-            return [...prev, savedSponsor];
-          });
+            return [...list, savedSponsor];
+          };
+          setSponsors(upsertSaved);
+          setOriginalSponsors(upsertSaved);
           if (res.bevySynced) {
             toast.success("Sponsor saved and synced with Bevy!");
           } else {
@@ -405,10 +407,14 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
       if (res.success && res.sponsor) {
         const updated = res.sponsor;
         setSponsors((prev) =>
-          prev.map((s) => (s.id === sponsor.id ? { ...s, bevy_placement: updated.bevy_placement } : s)),
+          prev.map((s) =>
+            s.id === sponsor.id ? { ...s, bevy_id: updated.bevy_id, bevy_placement: updated.bevy_placement } : s,
+          ),
         );
         setOriginalSponsors((prev) =>
-          prev.map((s) => (s.id === sponsor.id ? { ...s, bevy_placement: updated.bevy_placement } : s)),
+          prev.map((s) =>
+            s.id === sponsor.id ? { ...s, bevy_id: updated.bevy_id, bevy_placement: updated.bevy_placement } : s,
+          ),
         );
         if (res.bevySynced) {
           toast.success(`Moved ${sponsor.company} to ${targetLabel}.`);
@@ -1991,7 +1997,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
 
       {/* Floating Save Bar for unsaved Reorder / Active Status changes */}
       <FloatingSaveBar
-        isDirty={isDirty}
+        isDirty={!isLoading && isDirty}
         isSaving={isSavingReorder}
         onSave={handleSaveReorder}
         onDiscard={handleDiscardReorder}

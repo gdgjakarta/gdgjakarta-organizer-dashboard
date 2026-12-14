@@ -243,6 +243,118 @@ export async function getChapterSponsorsAction(): Promise<{
   }
 }
 
+async function recordDeletedBevySponsorId(bevyId: number): Promise<void> {
+  const configRes = await getOrInitChapterSponsorConfigAction();
+  if (configRes.success && configRes.config) {
+    const existingDeleted = Array.isArray((configRes.config as { deleted_bevy_ids?: number[] }).deleted_bevy_ids)
+      ? ((configRes.config as { deleted_bevy_ids?: number[] }).deleted_bevy_ids ?? [])
+      : [];
+    if (!existingDeleted.includes(Number(bevyId))) {
+      await patchFirestoreDoc(
+        "system_settings",
+        "chapter_sponsors",
+        { deleted_bevy_ids: [...existingDeleted, Number(bevyId)] },
+        true,
+      );
+    }
+  }
+}
+
+/**
+ * Safely migrate a chapter sponsor/partner between Bevy's Local Sponsors (`sponsors`)
+ * and Partners (`media_partners`) using create-then-swap:
+ * 1. If already in targetPlacement on Bevy, only update active/inactive status.
+ * 2. Otherwise create a new Bevy record with the target sponsor_type, attach and verify it in
+ *    the target Bevy chapter array, and only then remove/deactivate the old Bevy ID.
+ */
+async function migrateChapterSponsorPlacementInBevy(
+  sponsor: {
+    company: string;
+    url?: string;
+    description?: string;
+    contact_name?: string;
+    contact_email?: string;
+    contact_phone?: string;
+    logo?: string;
+    bevy_id?: number | null;
+  },
+  targetPlacement: BevyChapterPlacement,
+  targetIsActive: boolean,
+  chapterId = 642,
+): Promise<{ success: boolean; newBevyId?: number; error?: string }> {
+  const initialChapter = await getBevyChapterDetails(chapterId);
+  if (!initialChapter) {
+    return { success: false, error: "Could not fetch Bevy chapter lists." };
+  }
+
+  const oldBevyId = sponsor.bevy_id != null ? Number(sponsor.bevy_id) : null;
+  if (oldBevyId != null) {
+    const currentState = resolveBevyChapterItemState(oldBevyId, initialChapter);
+    if (currentState.foundInBevy && currentState.placement === targetPlacement) {
+      if (currentState.isActive === targetIsActive) {
+        return { success: true, newBevyId: oldBevyId };
+      }
+      const nextLists = moveSponsorInChapterLists(initialChapter, oldBevyId, targetPlacement, targetIsActive);
+      const patchRes = await updateBevyChapterSponsorLists(nextLists, chapterId);
+      if (!patchRes.success) {
+        return { success: false, error: patchRes.error || "Failed to update Bevy chapter status." };
+      }
+      return { success: true, newBevyId: oldBevyId };
+    }
+  }
+
+  // Cross-section move (or orphaned/missing Bevy record): create target record first
+  const createRes = await createBevySponsor(
+    {
+      company: sponsor.company,
+      url: sponsor.url || "",
+      description: sponsor.description || "",
+      contact_name: sponsor.contact_name || "",
+      contact_email: sponsor.contact_email || "",
+      contact_phone: sponsor.contact_phone || "",
+      logo: sponsor.logo || null,
+      placement: targetPlacement,
+    },
+    chapterId,
+  );
+
+  if (!createRes.success || !createRes.data?.id) {
+    return {
+      success: false,
+      error: createRes.error || "Failed to create target record in Bevy; existing entry left untouched.",
+    };
+  }
+
+  const newBevyId = Number(createRes.data.id);
+  const latestChapter = (await getBevyChapterDetails(chapterId)) ?? initialChapter;
+  const attachLists = moveSponsorInChapterLists(latestChapter, newBevyId, targetPlacement, targetIsActive);
+  const attachRes = await updateBevyChapterSponsorLists(attachLists, chapterId);
+  if (!attachRes.success) {
+    return {
+      success: false,
+      error: attachRes.error || "Created Bevy record, but failed to attach to chapter list.",
+    };
+  }
+
+  if (attachRes.data && resolveBevyChapterItemState(newBevyId, attachRes.data).placement !== targetPlacement) {
+    return {
+      success: false,
+      error: "Bevy accepted the request but did not persist the target chapter placement.",
+    };
+  }
+
+  if (oldBevyId != null && oldBevyId !== newBevyId) {
+    await deleteBevySponsor(oldBevyId, chapterId).catch((err) => {
+      console.warn(`[migrateChapterSponsorPlacementInBevy] Cleanup warning for old Bevy ID ${oldBevyId}:`, err);
+    });
+    await recordDeletedBevySponsorId(oldBevyId).catch((err) => {
+      console.warn(`[migrateChapterSponsorPlacementInBevy] Could not record deleted_bevy_ids ${oldBevyId}:`, err);
+    });
+  }
+
+  return { success: true, newBevyId };
+}
+
 /**
  * Save or update sponsor in Firestore and optionally create in Bevy
  */
@@ -272,11 +384,15 @@ export async function saveChapterSponsorAction(data: Partial<FirestoreSponsor> &
     const existing = rawExisting as unknown as FirestoreSponsor | null;
     const now = new Date().toISOString();
 
+    const targetTier = data.tier || existing?.tier || "community";
+    const targetPlacement = data.bevy_placement ?? existing?.bevy_placement ?? getDefaultBevyPlacement(targetTier);
+    const targetIsActive = data.is_active ?? existing?.is_active ?? true;
+
     let bevyId = data.bevy_id != null ? Number(data.bevy_id) : existing?.bevy_id;
     let bevySynced = false;
     let bevyError: string | undefined;
 
-    // If no bevy_id yet, create in Bevy. If bevy_id exists, update in Bevy.
+    // If no bevy_id yet, create in Bevy with targetPlacement. If bevy_id exists, update in Bevy.
     if (!bevyId) {
       const bevyRes = await createBevySponsor({
         company: data.company,
@@ -286,6 +402,7 @@ export async function saveChapterSponsorAction(data: Partial<FirestoreSponsor> &
         contact_email: data.contact_email || "",
         contact_phone: data.contact_phone || "",
         logo: data.logo || null,
+        placement: targetPlacement,
       });
 
       if (bevyRes.success && bevyRes.data?.id) {
@@ -317,26 +434,29 @@ export async function saveChapterSponsorAction(data: Partial<FirestoreSponsor> &
       }
     }
 
-    const targetTier = data.tier || existing?.tier || "community";
-    const targetPlacement = data.bevy_placement ?? existing?.bevy_placement ?? getDefaultBevyPlacement(targetTier);
-    const targetIsActive = data.is_active ?? existing?.is_active ?? true;
     const isNewBevyRecord = !existing?.bevy_id && bevyId != null;
-    const placementChanged =
-      existing?.bevy_id != null &&
-      resolveBevyPlacement({ bevy_placement: existing.bevy_placement, tier: existing.tier }) !== targetPlacement;
 
-    if (bevyId != null && (isNewBevyRecord || placementChanged)) {
-      const chapterDetails = await getBevyChapterDetails(642);
-      if (chapterDetails) {
-        const nextLists = moveSponsorInChapterLists(chapterDetails, Number(bevyId), targetPlacement, targetIsActive);
-        const listRes = await updateBevyChapterSponsorLists(nextLists, 642);
-        if (!listRes.success) {
-          bevySynced = false;
-          bevyError = listRes.error || "Saved sponsor, but failed to assign Bevy chapter placement.";
-        }
+    if (bevyId != null && (isNewBevyRecord || data.bevy_placement !== undefined)) {
+      const migrateRes = await migrateChapterSponsorPlacementInBevy(
+        {
+          company: data.company,
+          url: data.url ?? existing?.url,
+          description: data.description ?? existing?.description,
+          contact_name: data.contact_name ?? existing?.contact_name,
+          contact_email: data.contact_email ?? existing?.contact_email,
+          contact_phone: data.contact_phone ?? existing?.contact_phone,
+          logo: data.logo ?? existing?.logo,
+          bevy_id: bevyId,
+        },
+        targetPlacement,
+        targetIsActive,
+        642,
+      );
+      if (migrateRes.success && migrateRes.newBevyId != null) {
+        bevyId = migrateRes.newBevyId;
       } else {
         bevySynced = false;
-        bevyError = bevyError || "Saved sponsor, but could not fetch Bevy chapter lists.";
+        bevyError = migrateRes.error || "Saved sponsor, but failed to assign Bevy chapter placement.";
       }
     }
 
@@ -397,20 +517,7 @@ export async function deleteChapterSponsorAction(
 
     if (bevyId) {
       // Record deleted Bevy ID so getChapterSponsorsAction never re-synthesizes it from Bevy's list
-      const configRes = await getOrInitChapterSponsorConfigAction();
-      if (configRes.success && configRes.config) {
-        const existingDeleted = Array.isArray((configRes.config as { deleted_bevy_ids?: number[] }).deleted_bevy_ids)
-          ? ((configRes.config as { deleted_bevy_ids?: number[] }).deleted_bevy_ids ?? [])
-          : [];
-        if (!existingDeleted.includes(Number(bevyId))) {
-          await patchFirestoreDoc(
-            "system_settings",
-            "chapter_sponsors",
-            { deleted_bevy_ids: [...existingDeleted, Number(bevyId)] },
-            true,
-          );
-        }
-      }
+      await recordDeletedBevySponsorId(Number(bevyId));
 
       const bevyRes = await deleteBevySponsor(bevyId);
       if (!bevyRes.success) {
@@ -593,30 +700,23 @@ export async function moveChapterSponsorPlacementAction(
 
     let bevySynced = false;
     let bevyError: string | undefined;
+    let nextBevyId = existing.bevy_id ?? null;
 
     if (existing.bevy_id != null) {
-      const chapterDetails = await getBevyChapterDetails(642);
-      if (!chapterDetails) {
-        return {
-          success: false,
-          bevySynced: false,
-          error: "Could not fetch Bevy chapter lists to move placement.",
-        };
-      }
-      const nextLists = moveSponsorInChapterLists(
-        chapterDetails,
-        Number(existing.bevy_id),
+      const migrateRes = await migrateChapterSponsorPlacementInBevy(
+        existing,
         targetPlacement,
         existing.is_active ?? true,
+        642,
       );
-      const bevyRes = await updateBevyChapterSponsorLists(nextLists, 642);
-      if (!bevyRes.success) {
+      if (!migrateRes.success || migrateRes.newBevyId == null) {
         return {
           success: false,
           bevySynced: false,
-          error: bevyRes.error || "Failed to update Bevy chapter placement.",
+          error: migrateRes.error || "Failed to move Bevy chapter placement.",
         };
       }
+      nextBevyId = migrateRes.newBevyId;
       bevySynced = true;
     } else {
       bevyError = "No Bevy ID linked; placement updated in dashboard only.";
@@ -624,6 +724,7 @@ export async function moveChapterSponsorPlacementAction(
 
     const now = new Date().toISOString();
     const saveOk = await patchFirestoreDoc("chapter_sponsors", sponsorId, {
+      bevy_id: nextBevyId,
       bevy_placement: targetPlacement,
       updated_at: now,
     });
@@ -634,7 +735,7 @@ export async function moveChapterSponsorPlacementAction(
     revalidatePath("/dashboard/partnership");
     return {
       success: true,
-      sponsor: { ...existing, bevy_placement: targetPlacement, updated_at: now },
+      sponsor: { ...existing, bevy_id: nextBevyId, bevy_placement: targetPlacement, updated_at: now },
       bevySynced,
       bevyError,
     };
