@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.9] - 2026-12-14
+
+### Added
+- **Chapter-Level Bevy Local Sponsors & Partners Sync (`/dashboard/partnership`)**: Added full dual-section Bevy sync across all 4 chapter arrays (`sponsors`, `sponsors_inactive`, `media_partners`, `media_partners_inactive`), an independent `bevy_placement` (`Local Sponsor` / `Partner`) field, a placement filter, a one-click **Move** action (`Local Sponsor ↔ Partner`), independent `Local Sponsors` and `Partners` tabs in **Arrange & Order**, and a non-blocking Bevy fallback alert with retry.
+
+### Fixed
+- **Bevy Chapter Sponsor Deletion Cleanup**: Fixed `deleteBevySponsor` to disassociate deleted sponsor IDs from all 4 `number[]` chapter arrays (`sponsors`, `sponsors_inactive`, `media_partners`, `media_partners_inactive`).
+
+---
+
 ## [1.1.8] - 2026-12-14
 
 ### Added

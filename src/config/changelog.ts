@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.9",
+    releaseDate: "2026-12-14",
+    title: "Chapter-Level Bevy Local Sponsors & Partners Sync",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added chapter-level Bevy Local Sponsors and Partners sync in /dashboard/partnership with independent placement, placement filtering, one-click Local Sponsor to Partner moves, independent Arrange & Order tabs, and non-blocking Bevy fallback alerts.",
+      },
+      {
+        category: "Fixed",
+        text: "Fixed Bevy chapter sponsor deletion to disassociate deleted sponsor IDs across all four chapter sponsor and partner arrays.",
+      },
+    ],
+  },
+  {
     version: "1.1.8",
     releaseDate: "2026-12-14",
     title: "Google Workspace Limited Use Policy & Certificate Preview Cleanup",
-    badge: "Latest",
     items: [
       {
         category: "Added",
