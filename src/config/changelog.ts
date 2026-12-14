@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.11",
+    releaseDate: "2026-12-14",
+    title: "Safe Bevy Placement Migration & Loading FAB Fix",
+    badge: "Latest",
+    items: [
+      {
+        category: "Fixed",
+        text: "Fixed chapter-level Local Sponsor and Partner moves on Bevy to create and verify the target record before detaching the old ID, preventing entries from disappearing across Bevy sections.",
+      },
+      {
+        category: "Fixed",
+        text: "Fixed Edit dialog placement sync against live Bevy chapter state and hid the Floating Save Bar while the directory is loading.",
+      },
+    ],
+  },
+  {
     version: "1.1.10",
     releaseDate: "2026-12-14",
     title: "GDG Documentation Guideline CMS, Vendor Live Page & AI Photo Copy",
-    badge: "Latest",
     items: [
       {
         category: "Added",

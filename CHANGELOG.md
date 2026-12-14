@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.11] - 2026-12-14
+
+### Fixed
+- **Create-Then-Swap Bevy Placement Migration (`/dashboard/partnership`)**: Fixed cross-section moves (`Local Sponsor ↔ Partner`) so Bevy creates the target `sponsor_type` (`"media_partner"` or `"sponsor"`) and verifies attachment in the target chapter array before detaching the old ID, preventing sponsors from disappearing when Bevy rejects cross-type ID moves.
+- **Edit Dialog Bevy Placement Sync & Loading FAB**: Updated `saveChapterSponsorAction` to check live Bevy chapter state on Edit save so placement changes persist across refreshes, and suppressed `FloatingSaveBar` while `isLoading` is active.
+
+---
+
 ## [1.1.10] - 2026-12-14
 
 ### Added
