@@ -236,3 +236,114 @@ export interface PaymentPolicyContent {
   updatedAt?: string;
   updatedBy?: string;
 }
+
+// ── Documentation Guideline Types ──────────────────────────────────────────
+
+export type DocumentationPhotoCategory = string;
+
+export interface DocumentationPhotoCategoryOption {
+  value: DocumentationPhotoCategory;
+  label: string;
+}
+
+export interface DocumentationHeader {
+  badge: string;
+  title: string;
+  description: string;
+  lastUpdatedNote?: string;
+}
+
+export interface DocumentationPreEventTip {
+  id: string;
+  title: string;
+  description: string;
+  iconName?: string;
+  isActive?: boolean;
+}
+
+export interface DocumentationPreEventPlanning {
+  title: string;
+  subtitle: string;
+  summary: string;
+  tips: DocumentationPreEventTip[];
+}
+
+export interface DocumentationDrivePolicy {
+  enabled?: boolean;
+  title: string;
+  badge: string;
+  description: string;
+  doItems: string[];
+  dontItems: string[];
+}
+
+export interface DocumentationBestPhotoCriterion {
+  id: string;
+  category: DocumentationPhotoCategory;
+  title: string;
+  description: string;
+  requirements: string[];
+  minCount?: number;
+  iconName?: string;
+  isActive?: boolean;
+}
+
+export interface DocumentationBestPhotosSpec {
+  title: string;
+  badge: string;
+  description: string;
+  targetCount: number;
+  targetFolderName: string;
+  categories?: DocumentationPhotoCategoryOption[];
+  criteria: DocumentationBestPhotoCriterion[];
+}
+
+export interface DocumentationExamplePhoto {
+  id: string;
+  title: string;
+  caption: string;
+  category: DocumentationPhotoCategory;
+  categoryLabel: string;
+  imageUrl: string;
+  storageKey?: string;
+  aspectNote?: string;
+  order?: number;
+  isActive?: boolean;
+}
+
+export interface DocumentationFolderNode {
+  id: string;
+  name: string;
+  note?: string;
+  children?: DocumentationFolderNode[];
+}
+
+export interface DocumentationFolderStructure {
+  title: string;
+  description: string;
+  rootName: string;
+  notes: string[];
+  tree: DocumentationFolderNode[];
+}
+
+export interface DocumentationContact {
+  title: string;
+  description: string;
+  picName?: string;
+  email: string;
+  whatsappOrPhone?: string;
+  instagram: string;
+}
+
+export interface DocumentationGuidelineContent {
+  header: DocumentationHeader;
+  preEventPlanning: DocumentationPreEventPlanning;
+  drivePolicy: DocumentationDrivePolicy;
+  bestPhotosSpec: DocumentationBestPhotosSpec;
+  examplePhotos: DocumentationExamplePhoto[];
+  exampleAlbumUrl: string;
+  folderStructure: DocumentationFolderStructure;
+  contact: DocumentationContact;
+  updatedAt?: string;
+  updatedBy?: string;
+}

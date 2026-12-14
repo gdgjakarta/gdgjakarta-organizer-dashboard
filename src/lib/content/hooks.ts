@@ -7,17 +7,24 @@ import { toast } from "sonner";
 import { revalidateDashboardPath } from "@/server/server-actions";
 
 import {
+  DEFAULT_DOCUMENTATION_GUIDELINE_CONTENT,
   DEFAULT_FAQ_CONTENT,
   DEFAULT_FEATURED_EVENT_CONTENT,
   DEFAULT_PARTNERSHIP_CONTENT,
   DEFAULT_PAYMENT_POLICY_CONTENT,
 } from "./defaults";
-import type { FaqContent, FeaturedEventContent, PartnershipContent, PaymentPolicyContent } from "./types";
+import type {
+  DocumentationGuidelineContent,
+  FaqContent,
+  FeaturedEventContent,
+  PartnershipContent,
+  PaymentPolicyContent,
+} from "./types";
 
 // NOTE: `@/lib/firestore/client` is always loaded via dynamic `import()` so that
 // `firebase/firestore` never ends up in the server / Cloudflare Worker bundle (see dev-note.md).
 
-type ContentKind = "faq" | "partnership" | "featuredEvent" | "paymentPolicy";
+type ContentKind = "faq" | "partnership" | "featuredEvent" | "paymentPolicy" | "documentationGuideline";
 
 interface ContentConfig<T> {
   cacheKey: string;
@@ -34,6 +41,7 @@ const CONFIGS: {
   partnership: ContentConfig<PartnershipContent>;
   featuredEvent: ContentConfig<FeaturedEventContent>;
   paymentPolicy: ContentConfig<PaymentPolicyContent>;
+  documentationGuideline: ContentConfig<DocumentationGuidelineContent>;
 } = {
   faq: {
     cacheKey: "gdg_faq_content_cache",
@@ -70,6 +78,16 @@ const CONFIGS: {
     load: async () => (await import("@/lib/firestore/client")).getPaymentPolicyContentDoc(),
     save: async (content) => (await import("@/lib/firestore/client")).savePaymentPolicyContentDoc(content),
     subscribe: async (onUpdate) => (await import("@/lib/firestore/client")).subscribePaymentPolicyContentDoc(onUpdate),
+  },
+  documentationGuideline: {
+    cacheKey: "gdg_documentation_guideline_content_cache",
+    defaults: DEFAULT_DOCUMENTATION_GUIDELINE_CONTENT,
+    revalidatePaths: ["/documentation-guideline", "/dashboard/documentation-guideline"],
+    label: "Documentation Guideline",
+    load: async () => (await import("@/lib/firestore/client")).getDocumentationGuidelineContentDoc(),
+    save: async (content) => (await import("@/lib/firestore/client")).saveDocumentationGuidelineContentDoc(content),
+    subscribe: async (onUpdate) =>
+      (await import("@/lib/firestore/client")).subscribeDocumentationGuidelineContentDoc(onUpdate),
   },
 };
 
@@ -214,6 +232,10 @@ export function useFeaturedEventContent() {
 
 export function usePaymentPolicyContent() {
   return useContent(CONFIGS.paymentPolicy);
+}
+
+export function useDocumentationGuidelineContent() {
+  return useContent(CONFIGS.documentationGuideline);
 }
 
 export type { ContentKind };

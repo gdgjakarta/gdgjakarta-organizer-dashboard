@@ -395,7 +395,7 @@ service cloud.firestore {
     //   - synced_by: string|null (optional, <= 128 chars) - UID of organizer who ran sync
     //
     // Collection: content_settings
-    // Document ID: faq, partnership, payment_policy, featured_event
+    // Document ID: faq, partnership, payment_policy, featured_event, documentation_guideline
     // Fields (faq, partnership):
     //   - header: map|null (optional, <= 20 keys)
     //   - notice: map|null (optional, <= 20 keys)
@@ -441,6 +441,17 @@ service cloud.firestore {
     //   - muted: bool|null (optional)
     //   - loop: bool|null (optional)
     //   - showControls: bool|null (optional)
+    //   - updatedAt: string|null (optional, <= 50 chars)
+    //   - updatedBy: string|null (optional, <= 150 chars)
+    // Fields (documentation_guideline):
+    //   - header: map|null (optional, <= 20 keys)
+    //   - preEventPlanning: map|null (optional, <= 20 keys)
+    //   - drivePolicy: map|null (optional, <= 20 keys)
+    //   - bestPhotosSpec: map|null (optional, <= 20 keys)
+    //   - examplePhotos: list|null (optional, <= 50 items)
+    //   - exampleAlbumUrl: string|null (optional, <= 500 chars)
+    //   - folderStructure: map|null (optional, <= 20 keys)
+    //   - contact: map|null (optional, <= 20 keys)
     //   - updatedAt: string|null (optional, <= 50 chars)
     //   - updatedBy: string|null (optional, <= 150 chars)
     //
@@ -1595,7 +1606,23 @@ service cloud.firestore {
           (!('contact' in data) || data.contact == null || (data.contact is map && data.contact.size() <= 20)) &&
           (!('updatedAt' in data) || data.updatedAt == null || (data.updatedAt is string && data.updatedAt.size() <= 50)) &&
           (!('updatedBy' in data) || data.updatedBy == null || (data.updatedBy is string && data.updatedBy.size() <= 150))) ||
-        (docId == 'featured_event' && isValidFeaturedEventSettings(data))
+        (docId == 'featured_event' && isValidFeaturedEventSettings(data)) ||
+        (docId == 'documentation_guideline' &&
+          hasOnlyAllowedFields(data, [
+            'header', 'preEventPlanning', 'drivePolicy', 'bestPhotosSpec',
+            'examplePhotos', 'exampleAlbumUrl', 'folderStructure', 'contact',
+            'updatedAt', 'updatedBy'
+          ]) &&
+          (!('header' in data) || data.header == null || (data.header is map && data.header.size() <= 20)) &&
+          (!('preEventPlanning' in data) || data.preEventPlanning == null || (data.preEventPlanning is map && data.preEventPlanning.size() <= 20)) &&
+          (!('drivePolicy' in data) || data.drivePolicy == null || (data.drivePolicy is map && data.drivePolicy.size() <= 20)) &&
+          (!('bestPhotosSpec' in data) || data.bestPhotosSpec == null || (data.bestPhotosSpec is map && data.bestPhotosSpec.size() <= 20)) &&
+          (!('examplePhotos' in data) || data.examplePhotos == null || (data.examplePhotos is list && data.examplePhotos.size() <= 50)) &&
+          (!('exampleAlbumUrl' in data) || data.exampleAlbumUrl == null || (data.exampleAlbumUrl is string && data.exampleAlbumUrl.size() <= 500)) &&
+          (!('folderStructure' in data) || data.folderStructure == null || (data.folderStructure is map && data.folderStructure.size() <= 20)) &&
+          (!('contact' in data) || data.contact == null || (data.contact is map && data.contact.size() <= 20)) &&
+          (!('updatedAt' in data) || data.updatedAt == null || (data.updatedAt is string && data.updatedAt.size() <= 50)) &&
+          (!('updatedBy' in data) || data.updatedBy == null || (data.updatedBy is string && data.updatedBy.size() <= 150)))
       );
     }
 

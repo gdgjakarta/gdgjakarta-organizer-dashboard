@@ -1,7 +1,5 @@
 "use client";
 
-import type { AccessibilityFields } from "@/lib/accessibility/schema";
-
 import {
   addDoc,
   collection,
@@ -24,10 +22,18 @@ import {
   writeBatch,
 } from "firebase/firestore";
 
+import type { AccessibilityFields } from "@/lib/accessibility/schema";
+
 export { deleteField };
 
 import { app, auth } from "@/config/firebase";
-import type { FaqContent, FeaturedEventContent, PartnershipContent, PaymentPolicyContent } from "@/lib/content/types";
+import type {
+  DocumentationGuidelineContent,
+  FaqContent,
+  FeaturedEventContent,
+  PartnershipContent,
+  PaymentPolicyContent,
+} from "@/lib/content/types";
 import { normalizeRelatedLink } from "@/lib/events/agenda-unification";
 
 import type { SelectedMerchandiseOrder, SessionRelatedLink } from "./types";
@@ -5453,6 +5459,55 @@ export function subscribePaymentPolicyContentDoc(
     },
     (err) => {
       console.warn("[Firestore] subscribePaymentPolicyContentDoc error:", err);
+      onError?.(err);
+    },
+  );
+}
+
+// ── Documentation Guideline Content Settings ────────────────────────────────
+
+export async function getDocumentationGuidelineContentDoc(): Promise<DocumentationGuidelineContent | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const docRef = doc(db, "content_settings", "documentation_guideline");
+    const snap = await getDoc(docRef);
+    if (!snap.exists()) return null;
+    return snap.data() as DocumentationGuidelineContent;
+  } catch (error) {
+    console.error("[Firestore] getDocumentationGuidelineContentDoc error:", error);
+    return null;
+  }
+}
+
+export async function saveDocumentationGuidelineContentDoc(content: DocumentationGuidelineContent): Promise<void> {
+  if (typeof window === "undefined") return;
+  const docRef = doc(db, "content_settings", "documentation_guideline");
+  const sanitized = sanitizeFirestoreData({
+    ...content,
+    updatedAt: new Date().toISOString(),
+  });
+  await setDoc(docRef, sanitized, { merge: true });
+}
+
+export function subscribeDocumentationGuidelineContentDoc(
+  onUpdate: (content: DocumentationGuidelineContent) => void,
+  onError?: (error: Error) => void,
+): () => void {
+  if (typeof window === "undefined") {
+    return () => {
+      // noop in server or non-window environment
+    };
+  }
+  const docRef = doc(db, "content_settings", "documentation_guideline");
+  return onSnapshot(
+    docRef,
+    (snap) => {
+      if (snap.exists()) {
+        onUpdate(snap.data() as DocumentationGuidelineContent);
+      }
+    },
+    (err) => {
+      console.warn("[Firestore] subscribeDocumentationGuidelineContentDoc error:", err);
       onError?.(err);
     },
   );
