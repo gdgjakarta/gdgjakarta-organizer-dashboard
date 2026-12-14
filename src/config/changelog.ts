@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.10",
+    releaseDate: "2026-12-14",
+    title: "GDG Documentation Guideline CMS, Vendor Live Page & AI Photo Copy",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added GDG Documentation Guideline under Content Management (/dashboard/documentation-guideline) with a 5-tab editor, Cloudflare R2 example photo uploads, live visual folder tree preview, and a public vendor brief at /documentation-guideline with Print/Save PDF, 18 R2-hosted reference photos, Lightbox, and copyable folder structure.",
+      },
+      {
+        category: "Added",
+        text: "Added Gemini AI Title & Caption and Caption Only generation with a photo context dialog for Documentation Guideline example photos.",
+      },
+    ],
+  },
+  {
     version: "1.1.9",
     releaseDate: "2026-12-14",
     title: "Chapter-Level Bevy Local Sponsors & Partners Sync",
-    badge: "Latest",
     items: [
       {
         category: "Added",

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.10] - 2026-12-14
+
+### Added
+- **GDG Documentation Guideline CMS & Live Vendor Page (`/dashboard/documentation-guideline`, `/documentation-guideline`)**: Added an Executive-Organizer-only 5-tab Content Management editor (`Overview & Pre-Event`, `Best Photos Criteria`, `Example Photos` with Cloudflare R2 uploads, `Folder Structure` with a live `├──`/`└──`/`│` `FolderTreeGraph` preview, and `Contact`) wired to `content_settings/documentation_guideline`, `FloatingSaveBar`, and a public vendor-shareable brief with Print/Save PDF, organizer Drive policy, 10 Best Photos ASAP criteria, 18 R2-hosted reference photos with a keyboard-navigable Lightbox, and copyable folder tree.
+- **AI Photo Title & Caption Generator**: Added Gemini (`gemini-3.5-flash-lite`) multimodal AI generation (`generateDocumentationPhotoCopyAction`) with a context dialog (`PhotoAiDialog`) supporting both **Title & Caption** and **Caption Only** modes for Documentation Guideline example photos.
+
+---
+
 ## [1.1.9] - 2026-12-14
 
 ### Added
