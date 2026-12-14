@@ -48,7 +48,7 @@ export default function PrivacyPolicyPage() {
         </div>
         <h1 className="font-extrabold text-3xl tracking-tight sm:text-4xl lg:text-5xl">Privacy Policy</h1>
         <p className="mt-3 text-muted-foreground text-sm sm:text-base">
-          Last updated: October 2, 2026 • Effective Date: January 1, 2026
+          Last updated: December 14, 2026 • Effective Date: January 1, 2026
         </p>
       </div>
 
@@ -183,6 +183,11 @@ export default function PrivacyPolicyPage() {
             <li>Sending critical event updates, venue changes, or schedule announcements.</li>
             <li>Enabling organizer administrative tools for managing chapter rosters and community merchandise.</li>
             <li>We do not sell, rent, or monetize your personal information to third parties or advertisers.</li>
+            <li>
+              Google user data obtained through Google Sign-In or Google Workspace APIs is used strictly to provide and
+              improve the user-requested functionality of this dashboard and is never used for advertising, profiling,
+              or unrelated third-party sharing.
+            </li>
           </ul>
         </section>
 
@@ -191,6 +196,48 @@ export default function PrivacyPolicyPage() {
           <h2 className="flex items-center gap-2.5 font-bold text-foreground text-xl">
             <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
               5
+            </span>
+            Google Workspace APIs &amp; Limited Use
+          </h2>
+          <p>
+            Authorized GDG Jakarta organizers may optionally connect their Google account to use Google Drive and Google
+            Docs features inside the organizer dashboard:
+          </p>
+          <ul className="list-disc space-y-1.5 pl-6">
+            <li>
+              <strong>Google Drive API (</strong>
+              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground text-xs">.../auth/drive</code>
+              <strong>):</strong> Used exclusively on-demand when an organizer browses destination folders in My Drive
+              or Shared Drives, moves a generated Event Report Google Doc into the selected folder, or manages sharing
+              permissions on organizer-owned venue ticket folders.
+            </li>
+            <li>
+              <strong>Google Docs API (</strong>
+              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground text-xs">
+                .../auth/documents
+              </code>
+              <strong>):</strong> Used exclusively on-demand when an organizer clicks &ldquo;Generate Google Doc&rdquo;
+              to create and format an Event Report document.
+            </li>
+            <li>
+              <strong>No AI/ML Training or Third-Party AI Transfer:</strong> Raw or derived Google Workspace (Drive and
+              Docs) user data is never transferred to third-party AI services and is never used to create, train, or
+              improve generalized AI or machine learning models. Our organizer AI features (powered by Google Gemini)
+              only process internal event and community database records and have no access to Google Drive or Google
+              Docs user data.
+            </li>
+          </ul>
+          <p className="rounded-xl border bg-muted/30 p-4 font-medium text-foreground text-sm">
+            The use of raw or derived user data received from Workspace APIs will adhere to the Google User Data Policy,
+            including the Limited Use requirements.
+          </p>
+        </section>
+
+        {/* Section 6 */}
+        <section className="space-y-3">
+          <h2 className="flex items-center gap-2.5 font-bold text-foreground text-xl">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
+              6
             </span>
             Third-Party Platforms
           </h2>
@@ -209,11 +256,11 @@ export default function PrivacyPolicyPage() {
           </ul>
         </section>
 
-        {/* Section 6 */}
+        {/* Section 7 */}
         <section className="space-y-3">
           <h2 className="flex items-center gap-2.5 font-bold text-foreground text-xl">
             <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
-              6
+              7
             </span>
             Your Rights & Contact
           </h2>
