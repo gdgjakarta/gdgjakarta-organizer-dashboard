@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import {
+  AlertCircle,
+  ArrowLeftRight,
   Building2,
   CheckCircle2,
   ChevronDown,
@@ -29,6 +31,7 @@ import { toast } from "sonner";
 import { FloatingSaveBar } from "@/app/(main)/dashboard/_components/floating-save-bar";
 import { type SponsorDocumentsContext, SponsorDocumentsDialog } from "@/components/sponsor-documents-dialog";
 import { SponsorLogoCropperDialog } from "@/components/sponsor-logo-cropper-dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -46,18 +49,27 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { getDefaultBevyPlacement, resolveBevyPlacement } from "@/lib/sponsor-placement";
 import {
   deleteChapterSponsorAction,
   getChapterSponsorsAction,
   getOrInitChapterSponsorConfigAction,
+  moveChapterSponsorPlacementAction,
   regenerateChapterSponsorShareTokenAction,
   reorderChapterSponsorsAction,
   saveChapterSponsorAction,
   sendSponsorProposalEmailAction,
   updateChapterSponsorConfigAction,
 } from "@/server/sponsor-actions";
-import type { ChapterSponsorConfig, FirestoreSponsor, SponsorCategory, SponsorProposalStatus } from "@/types/sponsor";
+import type {
+  BevyChapterPlacement,
+  ChapterSponsorConfig,
+  FirestoreSponsor,
+  SponsorCategory,
+  SponsorProposalStatus,
+} from "@/types/sponsor";
 
 const TIER_COLORS: Record<SponsorCategory, { badge: string; label: string }> = {
   platinum: { badge: "bg-purple-500/10 text-purple-600 border-purple-500/20", label: "Platinum" },
@@ -67,6 +79,17 @@ const TIER_COLORS: Record<SponsorCategory, { badge: string; label: string }> = {
   community: { badge: "bg-blue-500/10 text-blue-600 border-blue-500/20", label: "Community" },
   partner: { badge: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20", label: "Partner" },
   media_partner: { badge: "bg-pink-500/10 text-pink-600 border-pink-500/20", label: "Media Partner" },
+};
+
+const PLACEMENT_META: Record<BevyChapterPlacement, { badge: string; label: string }> = {
+  sponsor: {
+    badge: "bg-blue-500/10 text-blue-600 border-blue-500/20 dark:text-blue-400",
+    label: "Local Sponsor",
+  },
+  partner: {
+    badge: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400",
+    label: "Partner",
+  },
 };
 
 function WhatsAppIcon({ className = "size-3" }: { className?: string }) {
@@ -87,11 +110,15 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [tierFilter, setTierFilter] = useState<string>("all");
+  const [placementFilter, setPlacementFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   // View Mode: "table" vs "reorder" (Bevy style 4-column logo grid)
   const [viewMode, setViewMode] = useState<"table" | "reorder">("table");
+  const [reorderPlacementTab, setReorderPlacementTab] = useState<BevyChapterPlacement>("sponsor");
   const [isSavingReorder, startReorderTransition] = useTransition();
+  const [movingId, setMovingId] = useState<string | null>(null);
+  const [bevySyncWarning, setBevySyncWarning] = useState<string | null>(null);
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
 
@@ -108,6 +135,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
   // Add / Edit Sponsor Dialog
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editingSponsor, setEditingSponsor] = useState<Partial<FirestoreSponsor> | null>(null);
+  const [placementManuallySet, setPlacementManuallySet] = useState(false);
   const [isSavingSponsor, startSavingTransition] = useTransition();
 
   // 16:9 Logo Cropper
@@ -132,6 +160,13 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
       if (res.success && res.sponsors) {
         setSponsors(res.sponsors);
         setOriginalSponsors(res.sponsors);
+        setBevySyncWarning(
+          res.bevySynced === false
+            ? res.bevyError || "Bevy sync unavailable; showing cached Firestore directory."
+            : null,
+        );
+      } else if (!res.success) {
+        toast.error(res.error || "Failed to load chapter sponsors.");
       }
       if (cfgRes.success && cfgRes.config) {
         setChapterConfig(cfgRes.config);
@@ -226,11 +261,13 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
     }
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: initial load on mount
   useEffect(() => {
-    loadSponsors();
+    void loadSponsors();
   }, []);
 
   const handleOpenAdd = () => {
+    setPlacementManuallySet(false);
     setEditingSponsor({
       company: "",
       company_legal_name: "",
@@ -239,6 +276,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
       description: "",
       logo: "",
       tier: "community",
+      bevy_placement: "partner",
       status: "confirmed",
       contact_name: "",
       contact_title: "",
@@ -249,7 +287,8 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
   };
 
   const handleOpenEdit = (sponsor: FirestoreSponsor) => {
-    setEditingSponsor({ ...sponsor });
+    setPlacementManuallySet(true);
+    setEditingSponsor({ ...sponsor, bevy_placement: resolveBevyPlacement(sponsor) });
     setIsEditOpen(true);
   };
 
@@ -328,7 +367,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
             );
           }
           setIsEditOpen(false);
-          loadSponsors();
+          await loadSponsors();
         } else {
           toast.error(res.error || "Failed to save sponsor.");
         }
@@ -345,7 +384,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
       const res = await deleteChapterSponsorAction(sponsor.id, sponsor.bevy_id ?? undefined);
       if (res.success) {
         toast.success(`Removed ${sponsor.company}.`);
-        loadSponsors();
+        await loadSponsors();
       } else {
         toast.error(res.error || "Failed to delete sponsor.");
       }
@@ -354,13 +393,50 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
     }
   };
 
-  // Check if sponsors order or active state has changed compared to original
+  const handleMovePlacement = async (sponsor: FirestoreSponsor, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const currentPlacement = resolveBevyPlacement(sponsor);
+    const targetPlacement: BevyChapterPlacement = currentPlacement === "sponsor" ? "partner" : "sponsor";
+    const targetLabel = PLACEMENT_META[targetPlacement].label;
+
+    setMovingId(sponsor.id);
+    try {
+      const res = await moveChapterSponsorPlacementAction(sponsor.id, targetPlacement);
+      if (res.success && res.sponsor) {
+        const updated = res.sponsor;
+        setSponsors((prev) =>
+          prev.map((s) => (s.id === sponsor.id ? { ...s, bevy_placement: updated.bevy_placement } : s)),
+        );
+        setOriginalSponsors((prev) =>
+          prev.map((s) => (s.id === sponsor.id ? { ...s, bevy_placement: updated.bevy_placement } : s)),
+        );
+        if (res.bevySynced) {
+          toast.success(`Moved ${sponsor.company} to ${targetLabel}.`);
+        } else {
+          toast.warning(res.bevyError || `Moved ${sponsor.company} to ${targetLabel} locally (Bevy sync skipped).`);
+        }
+      } else {
+        toast.error(res.error || `Failed to move ${sponsor.company} to ${targetLabel}.`);
+      }
+    } catch {
+      toast.error(`Error moving ${sponsor.company}.`);
+    } finally {
+      setMovingId(null);
+    }
+  };
+
+  // Check if sponsors order, active state, or placement has changed compared to original
   const isDirty = useMemo(() => {
     if (sponsors.length !== originalSponsors.length) return true;
     for (let i = 0; i < sponsors.length; i++) {
       const cur = sponsors[i];
       const orig = originalSponsors[i];
-      if (!orig || cur.id !== orig.id || (cur.is_active ?? true) !== (orig.is_active ?? true)) {
+      if (
+        !orig ||
+        cur.id !== orig.id ||
+        (cur.is_active ?? true) !== (orig.is_active ?? true) ||
+        resolveBevyPlacement(cur) !== resolveBevyPlacement(orig)
+      ) {
         return true;
       }
     }
@@ -377,15 +453,26 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
   const handleSaveReorder = () => {
     startReorderTransition(async () => {
       try {
-        const payload = sponsors.map((s, idx) => ({
-          id: s.id,
-          bevy_id: s.bevy_id,
-          is_active: s.is_active ?? true,
-          display_order: idx,
-        }));
+        const sectionCounters: Record<BevyChapterPlacement, number> = { sponsor: 0, partner: 0 };
+        const payload = sponsors.map((s) => {
+          const placement = resolveBevyPlacement(s);
+          const displayOrder = sectionCounters[placement]++;
+          return {
+            id: s.id,
+            bevy_id: s.bevy_id,
+            bevy_placement: placement,
+            tier: s.tier,
+            is_active: s.is_active ?? true,
+            display_order: displayOrder,
+          };
+        });
         const res = await reorderChapterSponsorsAction(payload);
         if (res.success) {
-          toast.success("Sponsor arrangement and active status synced to Bevy!");
+          if (res.bevySynced) {
+            toast.success("Sponsor arrangement and active status synced to Bevy!");
+          } else {
+            toast.warning(`Saved locally, but Bevy sync failed: ${res.bevyError || "Please try saving again."}`);
+          }
           setOriginalSponsors([...sponsors]);
         } else {
           toast.error(res.error || "Failed to save arrangement.");
@@ -449,14 +536,20 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
     setDragOverId(null);
   };
 
-  // Separate active & inactive lists for reorder view
+  const localSponsorsCount = useMemo(
+    () => sponsors.filter((s) => resolveBevyPlacement(s) === "sponsor").length,
+    [sponsors],
+  );
+  const partnersCount = useMemo(() => sponsors.filter((s) => resolveBevyPlacement(s) === "partner").length, [sponsors]);
+
+  // Separate active & inactive lists for reorder view scoped to active placement tab
   const activeSponsors = useMemo(() => {
-    return sponsors.filter((s) => (s.is_active ?? true) === true);
-  }, [sponsors]);
+    return sponsors.filter((s) => resolveBevyPlacement(s) === reorderPlacementTab && (s.is_active ?? true) === true);
+  }, [sponsors, reorderPlacementTab]);
 
   const inactiveSponsors = useMemo(() => {
-    return sponsors.filter((s) => (s.is_active ?? true) === false);
-  }, [sponsors]);
+    return sponsors.filter((s) => resolveBevyPlacement(s) === reorderPlacementTab && (s.is_active ?? true) === false);
+  }, [sponsors, reorderPlacementTab]);
 
   const filteredSponsors = useMemo(() => {
     return sponsors.filter((s) => {
@@ -466,15 +559,16 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
         s.contact_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
         s.contact_email?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchTier = tierFilter === "all" || s.tier === tierFilter;
+      const matchPlacement = placementFilter === "all" || resolveBevyPlacement(s) === placementFilter;
       const matchStatus = statusFilter === "all" || s.status === statusFilter;
-      return matchSearch && matchTier && matchStatus;
+      return matchSearch && matchTier && matchPlacement && matchStatus;
     });
-  }, [sponsors, searchQuery, tierFilter, statusFilter]);
+  }, [sponsors, searchQuery, tierFilter, placementFilter, statusFilter]);
 
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader className="flex flex-row items-start justify-between gap-4">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
             <CardTitle className="text-lg">
               Partners &amp; Sponsors Directory ({isLoading ? "..." : filteredSponsors.length}
@@ -489,7 +583,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
           </div>
 
           {/* Top Action Buttons - Aligned to top right */}
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap shrink-0 items-center gap-2">
             {/* View Mode Toggle: Table vs Arrange/Reorder Grid */}
             <div className="flex items-center rounded-lg border border-border p-0.5 bg-muted/40">
               <Button
@@ -698,6 +792,19 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
             </div>
           </div>
 
+          {bevySyncWarning && (
+            <Alert className="border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200">
+              <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              <AlertTitle className="text-xs font-semibold">Bevy Sync Unavailable</AlertTitle>
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span>{bevySyncWarning}</span>
+                <Button type="button" variant="outline" size="sm" onClick={loadSponsors} className="h-7 text-xs">
+                  Retry
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             {/* Search */}
             <Input
@@ -722,6 +829,17 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                   <SelectItem value="community">Community</SelectItem>
                   <SelectItem value="partner">Partner</SelectItem>
                   <SelectItem value="media_partner">Media Partner</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select value={placementFilter} onValueChange={setPlacementFilter}>
+                <SelectTrigger className="w-40 h-9 text-xs" aria-label="Filter by Bevy placement">
+                  <SelectValue placeholder="All Placements" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Placements</SelectItem>
+                  <SelectItem value="sponsor">Local Sponsors</SelectItem>
+                  <SelectItem value="partner">Partners</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -750,13 +868,14 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                     <TableHead className="w-16">Logo</TableHead>
                     <TableHead>Company</TableHead>
                     <TableHead>Tier</TableHead>
+                    <TableHead>Placement</TableHead>
                     <TableHead>Pipeline Status</TableHead>
                     <TableHead>Contact</TableHead>
                     <TableHead>Bevy ID</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody aria-busy={isLoading}>
                   {isLoading ? (
                     [...Array(5)].map((_, idx) => (
                       <TableRow key={`skeleton-chapter-sponsor-${idx}`}>
@@ -771,6 +890,9 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                         </TableCell>
                         <TableCell>
                           <Skeleton className="h-5 w-20 rounded-full" />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className="h-5 w-24 rounded-full" />
                         </TableCell>
                         <TableCell>
                           <Skeleton className="h-5 w-24 rounded-full" />
@@ -793,7 +915,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                     ))
                   ) : filteredSponsors.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="h-32 text-center text-muted-foreground">
+                      <TableCell colSpan={8} className="h-32 text-center text-muted-foreground">
                         <div className="flex flex-col items-center justify-center py-6">
                           <Building2 className="h-8 w-8 stroke-[1.25] text-muted-foreground/60 mb-2" />
                           <p className="text-sm font-medium">No sponsors found</p>
@@ -806,10 +928,16 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                   ) : (
                     filteredSponsors.map((s) => {
                       const tierMeta = TIER_COLORS[s.tier] || TIER_COLORS.community;
+                      const placement = resolveBevyPlacement(s);
+                      const placementMeta = PLACEMENT_META[placement];
+                      const moveTargetLabel = placement === "sponsor" ? "Partners" : "Local Sponsors";
+                      const isMoving = movingId === s.id;
                       return (
                         <TableRow
                           key={s.id}
-                          className="cursor-pointer transition-colors hover:bg-muted/50"
+                          className={`cursor-pointer transition-colors hover:bg-muted/50 ${
+                            s.is_active === false ? "opacity-70" : ""
+                          }`}
                           onClick={() => setViewingSponsor(s)}
                         >
                           {/* Logo */}
@@ -827,6 +955,14 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                           <TableCell className="max-w-[280px]">
                             <div className="font-semibold text-sm text-foreground flex items-center gap-1.5">
                               <span className="truncate">{s.company}</span>
+                              {s.is_active === false && (
+                                <Badge
+                                  variant="outline"
+                                  className="text-[10px] px-1.5 py-0 text-muted-foreground shrink-0"
+                                >
+                                  Inactive
+                                </Badge>
+                              )}
                               {s.url && (
                                 <a
                                   href={s.url}
@@ -850,6 +986,13 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                           <TableCell>
                             <Badge variant="outline" className={`text-xs ${tierMeta.badge}`}>
                               {tierMeta.label}
+                            </Badge>
+                          </TableCell>
+
+                          {/* Placement */}
+                          <TableCell>
+                            <Badge variant="outline" className={`text-xs ${placementMeta.badge}`}>
+                              {placementMeta.label}
                             </Badge>
                           </TableCell>
 
@@ -880,7 +1023,12 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
 
                               {/* WhatsApp Badge */}
                               {s.contact_phone ? (
-                                <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                                // biome-ignore lint/a11y/noStaticElementInteractions: stop row click propagation
+                                <div
+                                  className="flex items-center gap-1"
+                                  onClick={(e) => e.stopPropagation()}
+                                  onKeyDown={(e) => e.stopPropagation()}
+                                >
                                   <a
                                     href={`https://wa.me/${s.contact_phone.replace(/\D/g, "").replace(/^0/, "62")}`}
                                     target="_blank"
@@ -909,7 +1057,12 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
 
                               {/* Email Badge */}
                               {s.contact_email ? (
-                                <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                                // biome-ignore lint/a11y/noStaticElementInteractions: stop row click propagation
+                                <div
+                                  className="flex items-center gap-1"
+                                  onClick={(e) => e.stopPropagation()}
+                                  onKeyDown={(e) => e.stopPropagation()}
+                                >
                                   <a
                                     href={`mailto:${s.contact_email}`}
                                     className="inline-flex items-center gap-1 rounded-md border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 font-medium text-sky-700 text-[11px] transition-colors hover:bg-sky-500/20 dark:text-sky-400 max-w-[200px]"
@@ -951,9 +1104,11 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
 
                           {/* Actions */}
                           <TableCell className="text-right">
+                            {/* biome-ignore lint/a11y/noStaticElementInteractions: stop row click propagation */}
                             <div
                               className="inline-flex items-center justify-end gap-1 rounded-lg border border-border/60 bg-muted/20 p-1"
                               onClick={(e) => e.stopPropagation()}
+                              onKeyDown={(e) => e.stopPropagation()}
                             >
                               <Button
                                 type="button"
@@ -999,7 +1154,24 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                                 variant="ghost"
                                 size="icon"
                                 className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-background hover:shadow-2xs"
+                                title={`Move ${s.company} to ${moveTargetLabel}`}
+                                aria-label={`Move ${s.company} to ${moveTargetLabel}`}
+                                disabled={isMoving}
+                                onClick={(e) => handleMovePlacement(s, e)}
+                              >
+                                {isMoving ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <ArrowLeftRight className="h-3.5 w-3.5" />
+                                )}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-background hover:shadow-2xs"
                                 title="View Details"
+                                aria-label={`View details for ${s.company}`}
                                 onClick={() => setViewingSponsor(s)}
                               >
                                 <Eye className="h-3.5 w-3.5" />
@@ -1010,6 +1182,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                                 size="icon"
                                 className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-background hover:shadow-2xs"
                                 title="Edit Sponsor"
+                                aria-label={`Edit ${s.company}`}
                                 onClick={() => handleOpenEdit(s)}
                               >
                                 <Pencil className="h-3.5 w-3.5" />
@@ -1020,6 +1193,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                                 size="icon"
                                 className="h-7 w-7 text-destructive/80 hover:text-destructive hover:bg-destructive/10"
                                 title="Delete Sponsor"
+                                aria-label={`Delete ${s.company}`}
                                 onClick={() => handleDeleteSponsor(s)}
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -1035,255 +1209,322 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
             </div>
           ) : (
             /* Arrange & Reorder Grid View (1:1 with Bevy 4-column logo cards) */
-            <div className="space-y-6">
-              {/* Active Section */}
-              <div className="space-y-3">
-                <div
-                  className="flex items-center justify-between cursor-pointer select-none"
-                  onClick={() => setIsActiveSectionOpen(!isActiveSectionOpen)}
-                >
-                  <div>
-                    <h3 className="text-sm font-semibold flex items-center gap-2">
-                      <ChevronDown
-                        className={`h-4 w-4 text-muted-foreground transition-transform ${
-                          isActiveSectionOpen ? "" : "-rotate-90"
-                        }`}
-                      />
-                      Active ({activeSponsors.length})
-                    </h3>
-                    <p className="text-xs text-muted-foreground ml-6">
-                      Featured on chapter page and all completed event pages.
-                    </p>
-                  </div>
+            <div className="space-y-5" aria-busy={isLoading}>
+              <Tabs
+                value={reorderPlacementTab}
+                onValueChange={(v) => setReorderPlacementTab(v as BevyChapterPlacement)}
+              >
+                <TabsList>
+                  <TabsTrigger value="sponsor">Local Sponsors ({localSponsorsCount})</TabsTrigger>
+                  <TabsTrigger value="partner">Partners ({partnersCount})</TabsTrigger>
+                </TabsList>
+              </Tabs>
+
+              {isLoading ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
+                  {[...Array(4)].map((_, idx) => (
+                    <Skeleton key={`reorder-skeleton-${idx}`} className="h-36 w-full rounded-lg" />
+                  ))}
                 </div>
+              ) : (
+                <div className="space-y-6">
+                  {/* Active Section */}
+                  <div className="space-y-3">
+                    <button
+                      type="button"
+                      aria-expanded={isActiveSectionOpen}
+                      className="flex w-full items-center justify-between text-left cursor-pointer select-none"
+                      onClick={() => setIsActiveSectionOpen(!isActiveSectionOpen)}
+                    >
+                      <div>
+                        <h3 className="text-sm font-semibold flex items-center gap-2">
+                          <ChevronDown
+                            className={`h-4 w-4 text-muted-foreground transition-transform ${
+                              isActiveSectionOpen ? "" : "-rotate-90"
+                            }`}
+                          />
+                          Active ({activeSponsors.length})
+                        </h3>
+                        <p className="text-xs text-muted-foreground ml-6">
+                          Featured on chapter page and all completed event pages.
+                        </p>
+                      </div>
+                    </button>
 
-                {isActiveSectionOpen && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
-                    {activeSponsors.map((s) => {
-                      const isBeingDragged = draggedId === s.id;
-                      const isHoverTarget = dragOverId === s.id;
-                      return (
-                        <div
-                          key={s.id}
-                          draggable
-                          onDragStart={() => handleDragStart(s.id)}
-                          onDragOver={(e) => handleDragOver(e, s.id)}
-                          onDragEnd={handleDragEnd}
-                          className={`group relative flex flex-col justify-between rounded-lg border bg-card transition-all duration-150 overflow-hidden shadow-xs select-none ${
-                            isBeingDragged
-                              ? "opacity-35 scale-95 border-dashed border-primary"
-                              : isHoverTarget
-                                ? "border-primary ring-2 ring-primary/20 scale-[1.02]"
-                                : "border-border hover:border-border/80 hover:shadow-sm"
-                          }`}
-                        >
-                          {/* 16:9 Logo Presentation Box */}
-                          <div className="relative h-28 w-full bg-white flex items-center justify-center p-3 border-b border-border">
-                            {/* Drag handle icon on top left matching Bevy */}
+                    {isActiveSectionOpen && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
+                        {activeSponsors.map((s) => {
+                          const isBeingDragged = draggedId === s.id;
+                          const isHoverTarget = dragOverId === s.id;
+                          return (
+                            // biome-ignore lint/a11y/noStaticElementInteractions: HTML5 draggable reorder card
                             <div
-                              className="absolute top-2 left-2 p-1 text-muted-foreground/40 group-hover:text-muted-foreground/80 cursor-grab active:cursor-grabbing transition-colors"
-                              title="Drag to reposition"
+                              key={s.id}
+                              draggable
+                              onDragStart={() => handleDragStart(s.id)}
+                              onDragOver={(e) => handleDragOver(e, s.id)}
+                              onDragEnd={handleDragEnd}
+                              className={`group relative flex flex-col justify-between rounded-lg border bg-card transition-all duration-150 overflow-hidden shadow-xs select-none ${
+                                isBeingDragged
+                                  ? "opacity-35 scale-95 border-dashed border-primary"
+                                  : isHoverTarget
+                                    ? "border-primary ring-2 ring-primary/20 scale-[1.02]"
+                                    : "border-border hover:border-border/80 hover:shadow-sm"
+                              }`}
                             >
-                              <GripVertical className="h-4 w-4" />
-                            </div>
+                              {/* 16:9 Logo Presentation Box */}
+                              <div className="relative h-28 w-full bg-white flex items-center justify-center p-3 border-b border-border">
+                                {/* Drag handle icon on top left matching Bevy */}
+                                <div
+                                  className="absolute top-2 left-2 p-1 text-muted-foreground/40 group-hover:text-muted-foreground/80 cursor-grab active:cursor-grabbing transition-colors"
+                                  title="Drag to reposition"
+                                >
+                                  <GripVertical className="h-4 w-4" />
+                                </div>
 
-                            {/* Active badge top right */}
-                            <div className="absolute top-2 right-2 flex items-center gap-1.5" title="Active on Bevy">
-                              <span className="text-[10px] font-medium text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                                Active
-                              </span>
-                            </div>
+                                {/* Active badge top right */}
+                                <div
+                                  className="absolute top-2 right-2 flex items-center gap-1.5"
+                                  title="Active on Bevy"
+                                >
+                                  <span className="text-[10px] font-medium text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                                    Active
+                                  </span>
+                                </div>
 
-                            {s.logo ? (
-                              <img src={s.logo} alt={s.company} className="max-h-full max-w-full object-contain" />
-                            ) : (
-                              <div className="flex flex-col items-center justify-center text-muted-foreground">
-                                <Building2 className="h-6 w-6 stroke-1 mb-1" />
-                                <span className="text-[11px] font-medium truncate max-w-[140px]">{s.company}</span>
+                                {s.logo ? (
+                                  <img src={s.logo} alt={s.company} className="max-h-full max-w-full object-contain" />
+                                ) : (
+                                  <div className="flex flex-col items-center justify-center text-muted-foreground">
+                                    <Building2 className="h-6 w-6 stroke-1 mb-1" />
+                                    <span className="text-[11px] font-medium truncate max-w-[140px]">{s.company}</span>
+                                  </div>
+                                )}
                               </div>
-                            )}
-                          </div>
 
-                          {/* Card bottom actions bar matching Bevy screenshot */}
-                          <div className="px-3 py-2 bg-muted/20 flex items-center justify-between gap-1 text-xs">
-                            <span className="font-medium text-foreground truncate max-w-[130px]" title={s.company}>
-                              {s.company}
-                            </span>
+                              {/* Card bottom actions bar matching Bevy screenshot */}
+                              <div className="px-3 py-2 bg-muted/20 flex items-center justify-between gap-1 text-xs">
+                                <span className="font-medium text-foreground truncate max-w-[130px]" title={s.company}>
+                                  {s.company}
+                                </span>
 
-                            <div className="flex items-center gap-1 shrink-0">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setDocumentsSponsorContext({
-                                    sponsorId: s.id,
-                                    companyName: s.company,
-                                    companyLegalName: s.company_legal_name,
-                                    companyAddress: s.company_address,
-                                    contactName: s.contact_name,
-                                    contactTitle: s.contact_title,
-                                    contactEmail: s.contact_email,
-                                    sponsorTier: s.tier || "partner",
-                                  });
-                                }}
-                                className="text-[11px] font-medium text-muted-foreground hover:text-foreground underline-offset-2 hover:underline flex items-center gap-0.5 cursor-pointer"
-                                title="Quotation, LOA & Invoice Documents"
-                              >
-                                <FileText className="h-3 w-3 text-primary" />
-                                Docs
-                              </button>
-                              {onSignPartnerPdf && (
-                                <>
-                                  <span className="text-muted-foreground/40">•</span>
+                                <div className="flex items-center gap-1 shrink-0">
                                   <button
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      onSignPartnerPdf(s);
+                                      setDocumentsSponsorContext({
+                                        sponsorId: s.id,
+                                        companyName: s.company,
+                                        companyLegalName: s.company_legal_name,
+                                        companyAddress: s.company_address,
+                                        contactName: s.contact_name,
+                                        contactTitle: s.contact_title,
+                                        contactEmail: s.contact_email,
+                                        sponsorTier: s.tier || "partner",
+                                      });
                                     }}
                                     className="text-[11px] font-medium text-muted-foreground hover:text-foreground underline-offset-2 hover:underline flex items-center gap-0.5 cursor-pointer"
-                                    title="Sign Partner PDF with E-Certificate"
+                                    title="Quotation, LOA & Invoice Documents"
                                   >
-                                    <PenTool className="h-3 w-3 text-emerald-600" />
-                                    Sign
+                                    <FileText className="h-3 w-3 text-primary" />
+                                    Docs
                                   </button>
-                                </>
-                              )}
-                              <span className="text-muted-foreground/40">•</span>
-                              <button
-                                type="button"
-                                onClick={(e) => handleToggleActive(s.id, e)}
-                                className="text-[11px] font-medium text-muted-foreground hover:text-destructive underline-offset-2 hover:underline cursor-pointer"
-                                title="Move to Inactive"
-                              >
-                                Deactivate
-                              </button>
-                              <span className="text-muted-foreground/40">•</span>
-                              <button
-                                type="button"
-                                onClick={() => handleOpenEdit(s)}
-                                className="text-[11px] font-medium text-primary hover:underline flex items-center gap-0.5 cursor-pointer"
-                              >
-                                <Pencil className="h-3 w-3" />
-                                Edit
-                              </button>
+                                  {onSignPartnerPdf && (
+                                    <>
+                                      <span className="text-muted-foreground/40">•</span>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          onSignPartnerPdf(s);
+                                        }}
+                                        className="text-[11px] font-medium text-muted-foreground hover:text-foreground underline-offset-2 hover:underline flex items-center gap-0.5 cursor-pointer"
+                                        title="Sign Partner PDF with E-Certificate"
+                                      >
+                                        <PenTool className="h-3 w-3 text-emerald-600" />
+                                        Sign
+                                      </button>
+                                    </>
+                                  )}
+                                  <span className="text-muted-foreground/40">•</span>
+                                  <button
+                                    type="button"
+                                    disabled={movingId === s.id}
+                                    onClick={(e) => handleMovePlacement(s, e)}
+                                    className="text-[11px] font-medium text-muted-foreground hover:text-foreground underline-offset-2 hover:underline flex items-center gap-0.5 cursor-pointer disabled:opacity-50"
+                                    title={
+                                      reorderPlacementTab === "sponsor"
+                                        ? `Move ${s.company} to Partners`
+                                        : `Move ${s.company} to Local Sponsors`
+                                    }
+                                  >
+                                    {movingId === s.id ? (
+                                      <Loader2 className="h-3 w-3 animate-spin" />
+                                    ) : (
+                                      <ArrowLeftRight className="h-3 w-3" />
+                                    )}
+                                    {reorderPlacementTab === "sponsor" ? "To Partner" : "To Sponsor"}
+                                  </button>
+                                  <span className="text-muted-foreground/40">•</span>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleToggleActive(s.id, e)}
+                                    className="text-[11px] font-medium text-muted-foreground hover:text-destructive underline-offset-2 hover:underline cursor-pointer"
+                                    title="Move to Inactive"
+                                  >
+                                    Deactivate
+                                  </button>
+                                  <span className="text-muted-foreground/40">•</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenEdit(s)}
+                                    className="text-[11px] font-medium text-primary hover:underline flex items-center gap-0.5 cursor-pointer"
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                    Edit
+                                  </button>
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        </div>
-                      );
-                    })}
+                          );
+                        })}
 
-                    {activeSponsors.length === 0 && (
-                      <div className="col-span-full rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
-                        No active partners. Drag inactive partners here or click activate.
+                        {activeSponsors.length === 0 && (
+                          <div className="col-span-full rounded-lg border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
+                            No active partners. Drag inactive partners here or click activate.
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
-                )}
-              </div>
 
-              {/* Inactive Section */}
-              <div className="space-y-3 pt-3 border-t border-border">
-                <div
-                  className="flex items-center justify-between cursor-pointer select-none"
-                  onClick={() => setIsInactiveSectionOpen(!isInactiveSectionOpen)}
-                >
-                  <div>
-                    <h3 className="text-sm font-semibold flex items-center gap-2 text-muted-foreground">
-                      <ChevronDown
-                        className={`h-4 w-4 transition-transform ${isInactiveSectionOpen ? "" : "-rotate-90"}`}
-                      />
-                      Inactive ({inactiveSponsors.length})
-                    </h3>
-                    <p className="text-xs text-muted-foreground ml-6">
-                      Won&apos;t be shown on any pages. If you want to make a partner active, click activate.
-                    </p>
+                  {/* Inactive Section */}
+                  <div className="space-y-3 pt-3 border-t border-border">
+                    <button
+                      type="button"
+                      aria-expanded={isInactiveSectionOpen}
+                      className="flex w-full items-center justify-between text-left cursor-pointer select-none"
+                      onClick={() => setIsInactiveSectionOpen(!isInactiveSectionOpen)}
+                    >
+                      <div>
+                        <h3 className="text-sm font-semibold flex items-center gap-2 text-muted-foreground">
+                          <ChevronDown
+                            className={`h-4 w-4 transition-transform ${isInactiveSectionOpen ? "" : "-rotate-90"}`}
+                          />
+                          Inactive ({inactiveSponsors.length})
+                        </h3>
+                        <p className="text-xs text-muted-foreground ml-6">
+                          Won&apos;t be shown on any pages. If you want to make a partner active, click activate.
+                        </p>
+                      </div>
+                    </button>
+
+                    {isInactiveSectionOpen && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
+                        {inactiveSponsors.map((s) => {
+                          const isBeingDragged = draggedId === s.id;
+                          const isHoverTarget = dragOverId === s.id;
+                          return (
+                            // biome-ignore lint/a11y/noStaticElementInteractions: HTML5 draggable reorder card
+                            <div
+                              key={s.id}
+                              draggable
+                              onDragStart={() => handleDragStart(s.id)}
+                              onDragOver={(e) => handleDragOver(e, s.id)}
+                              onDragEnd={handleDragEnd}
+                              className={`group relative flex flex-col justify-between rounded-lg border bg-card/60 opacity-80 hover:opacity-100 transition-all duration-150 overflow-hidden shadow-xs select-none ${
+                                isBeingDragged
+                                  ? "opacity-35 scale-95 border-dashed border-primary"
+                                  : isHoverTarget
+                                    ? "border-primary ring-2 ring-primary/20 scale-[1.02]"
+                                    : "border-border hover:border-border/80"
+                              }`}
+                            >
+                              {/* 16:9 Logo Box */}
+                              <div className="relative h-28 w-full bg-white/70 flex items-center justify-center p-3 border-b border-border grayscale hover:grayscale-0 transition-all">
+                                <div
+                                  className="absolute top-2 left-2 p-1 text-muted-foreground/40 group-hover:text-muted-foreground/80 cursor-grab active:cursor-grabbing"
+                                  title="Drag to reposition"
+                                >
+                                  <GripVertical className="h-4 w-4" />
+                                </div>
+
+                                <div className="absolute top-2 right-2">
+                                  <span className="text-[10px] font-medium text-zinc-500 bg-zinc-100 px-1.5 py-0.5 rounded border border-zinc-200">
+                                    Inactive
+                                  </span>
+                                </div>
+
+                                {s.logo ? (
+                                  <img src={s.logo} alt={s.company} className="max-h-full max-w-full object-contain" />
+                                ) : (
+                                  <div className="flex flex-col items-center justify-center text-muted-foreground">
+                                    <Building2 className="h-6 w-6 stroke-1 mb-1" />
+                                    <span className="text-[11px] font-medium truncate max-w-[140px]">{s.company}</span>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Card bottom actions bar */}
+                              <div className="px-3 py-2 bg-muted/20 flex items-center justify-between gap-1 text-xs">
+                                <span className="font-medium text-foreground truncate max-w-[130px]" title={s.company}>
+                                  {s.company}
+                                </span>
+
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    disabled={movingId === s.id}
+                                    onClick={(e) => handleMovePlacement(s, e)}
+                                    className="text-[11px] font-medium text-muted-foreground hover:text-foreground underline-offset-2 hover:underline flex items-center gap-0.5 cursor-pointer disabled:opacity-50"
+                                    title={
+                                      reorderPlacementTab === "sponsor"
+                                        ? `Move ${s.company} to Partners`
+                                        : `Move ${s.company} to Local Sponsors`
+                                    }
+                                  >
+                                    {movingId === s.id ? (
+                                      <Loader2 className="h-3 w-3 animate-spin" />
+                                    ) : (
+                                      <ArrowLeftRight className="h-3 w-3" />
+                                    )}
+                                    {reorderPlacementTab === "sponsor" ? "To Partner" : "To Sponsor"}
+                                  </button>
+                                  <span className="text-muted-foreground/40">•</span>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleToggleActive(s.id, e)}
+                                    className="text-[11px] font-medium text-emerald-600 hover:underline cursor-pointer"
+                                    title="Make Active"
+                                  >
+                                    Activate
+                                  </button>
+                                  <span className="text-muted-foreground/40">•</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenEdit(s)}
+                                    className="text-[11px] font-medium text-primary hover:underline flex items-center gap-0.5 cursor-pointer"
+                                  >
+                                    <Pencil className="h-3 w-3" />
+                                    Edit
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+
+                        {inactiveSponsors.length === 0 && (
+                          <div className="col-span-full rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                            No inactive partners.
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
-
-                {isInactiveSectionOpen && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
-                    {inactiveSponsors.map((s) => {
-                      const isBeingDragged = draggedId === s.id;
-                      const isHoverTarget = dragOverId === s.id;
-                      return (
-                        <div
-                          key={s.id}
-                          draggable
-                          onDragStart={() => handleDragStart(s.id)}
-                          onDragOver={(e) => handleDragOver(e, s.id)}
-                          onDragEnd={handleDragEnd}
-                          className={`group relative flex flex-col justify-between rounded-lg border bg-card/60 opacity-80 hover:opacity-100 transition-all duration-150 overflow-hidden shadow-xs select-none ${
-                            isBeingDragged
-                              ? "opacity-35 scale-95 border-dashed border-primary"
-                              : isHoverTarget
-                                ? "border-primary ring-2 ring-primary/20 scale-[1.02]"
-                                : "border-border hover:border-border/80"
-                          }`}
-                        >
-                          {/* 16:9 Logo Box */}
-                          <div className="relative h-28 w-full bg-white/70 flex items-center justify-center p-3 border-b border-border grayscale hover:grayscale-0 transition-all">
-                            <div
-                              className="absolute top-2 left-2 p-1 text-muted-foreground/40 group-hover:text-muted-foreground/80 cursor-grab active:cursor-grabbing"
-                              title="Drag to reposition"
-                            >
-                              <GripVertical className="h-4 w-4" />
-                            </div>
-
-                            <div className="absolute top-2 right-2">
-                              <span className="text-[10px] font-medium text-zinc-500 bg-zinc-100 px-1.5 py-0.5 rounded border border-zinc-200">
-                                Inactive
-                              </span>
-                            </div>
-
-                            {s.logo ? (
-                              <img src={s.logo} alt={s.company} className="max-h-full max-w-full object-contain" />
-                            ) : (
-                              <div className="flex flex-col items-center justify-center text-muted-foreground">
-                                <Building2 className="h-6 w-6 stroke-1 mb-1" />
-                                <span className="text-[11px] font-medium truncate max-w-[140px]">{s.company}</span>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Card bottom actions bar */}
-                          <div className="px-3 py-2 bg-muted/20 flex items-center justify-between gap-1 text-xs">
-                            <span className="font-medium text-foreground truncate max-w-[130px]" title={s.company}>
-                              {s.company}
-                            </span>
-
-                            <div className="flex items-center gap-1 shrink-0">
-                              <button
-                                type="button"
-                                onClick={(e) => handleToggleActive(s.id, e)}
-                                className="text-[11px] font-medium text-emerald-600 hover:underline cursor-pointer"
-                                title="Make Active"
-                              >
-                                Activate
-                              </button>
-                              <span className="text-muted-foreground/40">•</span>
-                              <button
-                                type="button"
-                                onClick={() => handleOpenEdit(s)}
-                                className="text-[11px] font-medium text-primary hover:underline flex items-center gap-0.5 cursor-pointer"
-                              >
-                                <Pencil className="h-3 w-3" />
-                                Edit
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-
-                    {inactiveSponsors.length === 0 && (
-                      <div className="col-span-full rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
-                        No inactive partners.
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+              )}
             </div>
           )}
         </CardContent>
@@ -1335,12 +1576,21 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium">Tier</Label>
                   <Select
                     value={editingSponsor.tier || "community"}
-                    onValueChange={(val) => setEditingSponsor({ ...editingSponsor, tier: val as SponsorCategory })}
+                    onValueChange={(val) => {
+                      const nextTier = val as SponsorCategory;
+                      setEditingSponsor({
+                        ...editingSponsor,
+                        tier: nextTier,
+                        bevy_placement: placementManuallySet
+                          ? editingSponsor.bevy_placement
+                          : getDefaultBevyPlacement(nextTier),
+                      });
+                    }}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -1353,6 +1603,25 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                       <SelectItem value="community">Community</SelectItem>
                       <SelectItem value="partner">Partner</SelectItem>
                       <SelectItem value="media_partner">Media Partner</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium">Bevy Placement</Label>
+                  <Select
+                    value={editingSponsor.bevy_placement || getDefaultBevyPlacement(editingSponsor.tier)}
+                    onValueChange={(val) => {
+                      setPlacementManuallySet(true);
+                      setEditingSponsor({ ...editingSponsor, bevy_placement: val as BevyChapterPlacement });
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="sponsor">Local Sponsor</SelectItem>
+                      <SelectItem value="partner">Partner</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1423,13 +1692,14 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                     </Button>
                   </div>
                 ) : (
-                  <div
+                  <button
+                    type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border p-4 text-center hover:border-primary/50 cursor-pointer transition-colors"
+                    className="flex w-full flex-col items-center justify-center rounded-lg border-2 border-dashed border-border p-4 text-center hover:border-primary/50 cursor-pointer transition-colors"
                   >
                     <UploadCloud className="h-6 w-6 text-muted-foreground mb-1" />
                     <p className="text-xs font-medium">Upload & crop logo (16:9)</p>
-                  </div>
+                  </button>
                 )}
                 <input
                   ref={fileInputRef}
@@ -1539,6 +1809,17 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                       className={`text-xs ${(TIER_COLORS[viewingSponsor.tier] || TIER_COLORS.community).badge}`}
                     >
                       {(TIER_COLORS[viewingSponsor.tier] || TIER_COLORS.community).label}
+                    </Badge>
+                  </div>
+                </div>
+                <div>
+                  <span className="font-medium text-muted-foreground">Bevy Placement:</span>
+                  <div className="mt-0.5">
+                    <Badge
+                      variant="outline"
+                      className={`text-xs ${PLACEMENT_META[resolveBevyPlacement(viewingSponsor)].badge}`}
+                    >
+                      {PLACEMENT_META[resolveBevyPlacement(viewingSponsor)].label}
                     </Badge>
                   </div>
                 </div>

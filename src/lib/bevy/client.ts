@@ -31,6 +31,7 @@ import {
   type BevyChapterMember,
   type BevyChapterMemberDetail,
   type BevyChapterSlim,
+  type BevyChapterSponsorLists,
   type BevyChapterTeamMember,
   type BevyChapterTeamRole,
   type BevyCreateEventInput,
@@ -2080,7 +2081,7 @@ export async function getBevySponsorsList(options?: {
   const chapterId = options?.chapterId || BEVY_CONFIG.chapterId || 642;
   const isGlobal = options?.global ?? false;
   const pageSize = options?.pageSize || 500;
-  const sponsorType = options?.sponsorType || "media_partner";
+  const sponsorType = options?.sponsorType ?? "";
 
   const chapterSlug = process.env.BEVY_CHAPTER_SLUG || BEVY_CONFIG.chapterSlug || "gdg-jakarta";
   const endpoint = `/sponsor/?chapter=${chapterId}&global=${isGlobal}&page_size=${pageSize}${sponsorType ? `&sponsor_type=${sponsorType}` : ""}`;
@@ -2107,17 +2108,13 @@ export async function getBevySponsorsList(options?: {
 }
 
 /**
- * Fetch chapter details including media_partners and media_partners_inactive lists
+ * Fetch chapter details including sponsors, sponsors_inactive, media_partners, and media_partners_inactive lists
  */
-export async function getBevyChapterDetails(chapterId: string | number = BEVY_CONFIG.chapterId): Promise<{
-  media_partners: number[];
-  media_partners_inactive: number[];
-} | null> {
+export async function getBevyChapterDetails(
+  chapterId: string | number = BEVY_CONFIG.chapterId,
+): Promise<BevyChapterSponsorLists | null> {
   const chapterSlug = BEVY_CONFIG.chapterSlug || "gdg-jakarta";
-  const res = await bevyFetchWithResponse<{
-    media_partners?: number[];
-    media_partners_inactive?: number[];
-  }>(
+  const res = await bevyFetchWithResponse<Partial<BevyChapterSponsorLists>>(
     `/chapter/${chapterId}/`,
     {
       method: "GET",
@@ -2133,6 +2130,8 @@ export async function getBevyChapterDetails(chapterId: string | number = BEVY_CO
 
   if (res.ok && res.data) {
     return {
+      sponsors: Array.isArray(res.data.sponsors) ? res.data.sponsors : [],
+      sponsors_inactive: Array.isArray(res.data.sponsors_inactive) ? res.data.sponsors_inactive : [],
       media_partners: Array.isArray(res.data.media_partners) ? res.data.media_partners : [],
       media_partners_inactive: Array.isArray(res.data.media_partners_inactive) ? res.data.media_partners_inactive : [],
     };
@@ -2142,12 +2141,11 @@ export async function getBevyChapterDetails(chapterId: string | number = BEVY_CO
 }
 
 /**
- * Update chapter media partners ordering and active/inactive lists in Bevy.
+ * Update chapter sponsors and/or media partners ordering and active/inactive lists in Bevy.
  * Endpoint: PATCH /chapter/{chapterId}/
  */
-export async function updateBevyChapterMediaPartners(
-  activeIds: number[],
-  inactiveIds: number[],
+export async function updateBevyChapterSponsorLists(
+  lists: Partial<BevyChapterSponsorLists>,
   chapterId: string | number = BEVY_CONFIG.chapterId,
 ): Promise<{ success: boolean; error?: string }> {
   try {
@@ -2162,17 +2160,14 @@ export async function updateBevyChapterMediaPartners(
           "X-Requested-With": "XMLHttpRequest",
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          media_partners: activeIds,
-          media_partners_inactive: inactiveIds,
-        }),
+        body: JSON.stringify(lists),
         requireAuth: true,
       },
       chapterId,
     );
 
     if (!res.ok) {
-      const errorMsg = extractApiMessage(res.data, `Failed to update chapter partners (HTTP ${res.status})`);
+      const errorMsg = extractApiMessage(res.data, `Failed to update chapter sponsors (HTTP ${res.status})`);
       return { success: false, error: errorMsg };
     }
 
@@ -2180,6 +2175,18 @@ export async function updateBevyChapterMediaPartners(
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to connect to Bevy server") };
   }
+}
+
+/**
+ * Update chapter media partners ordering and active/inactive lists in Bevy.
+ * Endpoint: PATCH /chapter/{chapterId}/
+ */
+export async function updateBevyChapterMediaPartners(
+  activeIds: number[],
+  inactiveIds: number[],
+  chapterId: string | number = BEVY_CONFIG.chapterId,
+): Promise<{ success: boolean; error?: string }> {
+  return updateBevyChapterSponsorLists({ media_partners: activeIds, media_partners_inactive: inactiveIds }, chapterId);
 }
 
 /**
@@ -3335,37 +3342,28 @@ export async function deleteBevySponsor(
       console.warn(`[Bevy API] Warning deactivating sponsor ${sponsorId}: HTTP ${deactRes.status}`);
     }
 
-    // 2. Refresh chapter sponsors list
-    const chapterRes = await bevyFetchWithResponse<{ sponsors?: Array<{ id: number }> }>(
-      `/chapter/${chapterId}/`,
-      {
-        method: "GET",
-        headers: {
-          Origin: "https://gdg.community.dev",
-          Referer: `https://gdg.community.dev/dashboard/${chapterSlug}/sponsors/sponsors`,
-          "X-Requested-With": "XMLHttpRequest",
-        },
-        requireAuth: true,
-      },
-      chapterId,
-    );
-
-    if (chapterRes.ok && chapterRes.data && Array.isArray(chapterRes.data.sponsors)) {
-      const updatedSponsors = chapterRes.data.sponsors.filter((s) => s.id !== sponsorId).map((s) => s.id);
-      await bevyFetchWithResponse<unknown>(
-        `/chapter/${chapterId}/`,
-        {
-          method: "PATCH",
-          headers: {
-            Origin: "https://gdg.community.dev",
-            Referer: `https://gdg.community.dev/dashboard/${chapterSlug}/sponsors/sponsors`,
-            "X-Requested-With": "XMLHttpRequest",
+    // 2. Refresh chapter sponsor & partner lists and remove sponsorId from all 4 arrays
+    const chapterDetails = await getBevyChapterDetails(chapterId);
+    if (chapterDetails) {
+      const hasMatch =
+        chapterDetails.sponsors.includes(sponsorId) ||
+        chapterDetails.sponsors_inactive.includes(sponsorId) ||
+        chapterDetails.media_partners.includes(sponsorId) ||
+        chapterDetails.media_partners_inactive.includes(sponsorId);
+      if (hasMatch) {
+        const patchRes = await updateBevyChapterSponsorLists(
+          {
+            sponsors: chapterDetails.sponsors.filter((id) => id !== sponsorId),
+            sponsors_inactive: chapterDetails.sponsors_inactive.filter((id) => id !== sponsorId),
+            media_partners: chapterDetails.media_partners.filter((id) => id !== sponsorId),
+            media_partners_inactive: chapterDetails.media_partners_inactive.filter((id) => id !== sponsorId),
           },
-          body: JSON.stringify({ sponsors: updatedSponsors }),
-          requireAuth: true,
-        },
-        chapterId,
-      );
+          chapterId,
+        );
+        if (!patchRes.success) {
+          return patchRes;
+        }
+      }
     }
 
     return { success: true };

@@ -8,7 +8,7 @@ import {
   getBevyChapterDetails,
   getBevySponsorsList,
   patchBevyEventSponsors,
-  updateBevyChapterMediaPartners,
+  updateBevyChapterSponsorLists,
   updateBevySponsor,
 } from "@/lib/bevy/client";
 import type { BevyEventSponsorMappingPayload, BevySponsor } from "@/lib/bevy/types";
@@ -21,8 +21,16 @@ import {
   interpolateTemplateSubject,
   type TemplateSimulatedData,
 } from "@/lib/events/email-templates";
+import {
+  buildBevyChapterListsPayload,
+  getDefaultBevyPlacement,
+  moveSponsorInChapterLists,
+  resolveBevyChapterItemState,
+  resolveBevyPlacement,
+} from "@/lib/sponsor-placement";
 import { extractApiMessage } from "@/lib/utils";
 import type {
+  BevyChapterPlacement,
   ChapterSponsorConfig,
   FirestoreSponsor,
   SponsorCategory,
@@ -49,6 +57,8 @@ const generateToken = (prefix: string, bytes = 12) => `${prefix}_${randomBytes(b
 export async function getChapterSponsorsAction(): Promise<{
   success: boolean;
   sponsors?: FirestoreSponsor[];
+  bevySynced?: boolean;
+  bevyError?: string;
   error?: string;
 }> {
   try {
@@ -60,6 +70,8 @@ export async function getChapterSponsorsAction(): Promise<{
     // 1. Fetch live chapter partners & sponsors directly from Bevy API
     let bevySponsors: Awaited<ReturnType<typeof getBevySponsorsList>> = [];
     let chapterDetails: Awaited<ReturnType<typeof getBevyChapterDetails>> = null;
+    let bevySynced = true;
+    let bevyError: string | undefined;
 
     try {
       const [sponsorsRes, chapterRes] = await Promise.allSettled([
@@ -67,22 +79,26 @@ export async function getChapterSponsorsAction(): Promise<{
           chapterId: 642,
           global: false,
           pageSize: 500,
-          sponsorType: "media_partner",
         }),
         getBevyChapterDetails(642),
       ]);
       if (sponsorsRes.status === "fulfilled") {
         bevySponsors = sponsorsRes.value;
+      } else {
+        bevySynced = false;
+        bevyError = extractApiMessage(sponsorsRes.reason, "Failed to fetch sponsors from Bevy.");
       }
-      if (chapterRes.status === "fulfilled") {
+      if (chapterRes.status === "fulfilled" && chapterRes.value) {
         chapterDetails = chapterRes.value;
+      } else {
+        bevySynced = false;
+        bevyError = bevyError || "Failed to fetch Bevy chapter sponsor lists.";
       }
     } catch (bevyErr) {
+      bevySynced = false;
+      bevyError = extractApiMessage(bevyErr, "Failed to fetch sponsors/chapter from Bevy.");
       console.warn("[getChapterSponsorsAction] Failed to fetch sponsors/chapter from Bevy:", bevyErr);
     }
-
-    const activeBevyIds = new Set<number>(chapterDetails?.media_partners || []);
-    const inactiveBevyIds = new Set<number>(chapterDetails?.media_partners_inactive || []);
 
     // 2. Fetch locally persisted sponsors from Firestore & deleted Bevy IDs
     const [docsRaw, chapterConfigRaw] = await Promise.all([
@@ -99,6 +115,9 @@ export async function getChapterSponsorsAction(): Promise<{
     const docMapByCompany = new Map<string, FirestoreSponsor>();
 
     for (const doc of docs) {
+      if (!doc.bevy_placement) {
+        doc.bevy_placement = getDefaultBevyPlacement(doc.tier);
+      }
       if (doc.bevy_id != null) {
         docMapByBevyId.set(Number(doc.bevy_id), doc);
       }
@@ -127,11 +146,10 @@ export async function getChapterSponsorsAction(): Promise<{
               : "";
 
         const numBevyId = Number(bSponsor.id);
-        const isActiveInBevy = activeBevyIds.size > 0 ? activeBevyIds.has(numBevyId) : !inactiveBevyIds.has(numBevyId);
-        const bevyOrderIndex = chapterDetails?.media_partners?.indexOf(numBevyId) ?? -1;
+        const bevyState = resolveBevyChapterItemState(numBevyId, chapterDetails, existing?.tier);
 
         if (existing) {
-          // Update missing bevy_id or fields on existing doc if needed without overriding tier/status
+          // Update missing bevy_id or placement/order/active state from Bevy without overriding tier/status
           let changed = false;
           if (!existing.bevy_id) {
             existing.bevy_id = bSponsor.id;
@@ -141,15 +159,23 @@ export async function getChapterSponsorsAction(): Promise<{
             existing.logo = logoUrl;
             changed = true;
           }
-          if (existing.is_active === undefined || (chapterDetails && existing.is_active !== isActiveInBevy)) {
-            existing.is_active = isActiveInBevy;
+          if (bevyState.foundInBevy && existing.bevy_placement !== bevyState.placement) {
+            existing.bevy_placement = bevyState.placement;
             changed = true;
           }
           if (
-            bevyOrderIndex >= 0 &&
-            (existing.display_order === undefined || existing.display_order !== bevyOrderIndex)
+            existing.is_active === undefined ||
+            (bevyState.foundInBevy && existing.is_active !== bevyState.isActive)
           ) {
-            existing.display_order = bevyOrderIndex;
+            existing.is_active = bevyState.isActive;
+            changed = true;
+          }
+          if (
+            bevyState.foundInBevy &&
+            bevyState.displayOrder >= 0 &&
+            (existing.display_order === undefined || existing.display_order !== bevyState.displayOrder)
+          ) {
+            existing.display_order = bevyState.displayOrder;
             changed = true;
           }
           if (changed) {
@@ -161,6 +187,7 @@ export async function getChapterSponsorsAction(): Promise<{
           const newSponsor: FirestoreSponsor = {
             id: docId,
             bevy_id: bSponsor.id,
+            bevy_placement: bevyState.placement,
             company: bSponsor.company?.trim() || `Sponsor #${bSponsor.id}`,
             url: bSponsor.url || "",
             description: bSponsor.description || "",
@@ -171,8 +198,8 @@ export async function getChapterSponsorsAction(): Promise<{
             contact_email: bSponsor.contact_email || "",
             contact_phone: bSponsor.contact_phone || "",
             notes: "",
-            is_active: isActiveInBevy,
-            display_order: bevyOrderIndex >= 0 ? bevyOrderIndex : 9999,
+            is_active: bevyState.isActive,
+            display_order: bevyState.displayOrder,
             created_at: now,
             updated_at: now,
           };
@@ -210,7 +237,7 @@ export async function getChapterSponsorsAction(): Promise<{
       return (a.company || "").localeCompare(b.company || "");
     });
 
-    return { success: true, sponsors: mergedList };
+    return { success: true, sponsors: mergedList, bevySynced, bevyError };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to load sponsors.") };
   }
@@ -290,6 +317,29 @@ export async function saveChapterSponsorAction(data: Partial<FirestoreSponsor> &
       }
     }
 
+    const targetTier = data.tier || existing?.tier || "community";
+    const targetPlacement = data.bevy_placement ?? existing?.bevy_placement ?? getDefaultBevyPlacement(targetTier);
+    const targetIsActive = data.is_active ?? existing?.is_active ?? true;
+    const isNewBevyRecord = !existing?.bevy_id && bevyId != null;
+    const placementChanged =
+      existing?.bevy_id != null &&
+      resolveBevyPlacement({ bevy_placement: existing.bevy_placement, tier: existing.tier }) !== targetPlacement;
+
+    if (bevyId != null && (isNewBevyRecord || placementChanged)) {
+      const chapterDetails = await getBevyChapterDetails(642);
+      if (chapterDetails) {
+        const nextLists = moveSponsorInChapterLists(chapterDetails, Number(bevyId), targetPlacement, targetIsActive);
+        const listRes = await updateBevyChapterSponsorLists(nextLists, 642);
+        if (!listRes.success) {
+          bevySynced = false;
+          bevyError = listRes.error || "Saved sponsor, but failed to assign Bevy chapter placement.";
+        }
+      } else {
+        bevySynced = false;
+        bevyError = bevyError || "Saved sponsor, but could not fetch Bevy chapter lists.";
+      }
+    }
+
     const sponsorData: FirestoreSponsor = {
       id: docId,
       company: data.company.trim(),
@@ -298,7 +348,7 @@ export async function saveChapterSponsorAction(data: Partial<FirestoreSponsor> &
       url: data.url || "",
       description: data.description || "",
       logo: data.logo || "",
-      tier: data.tier || "community",
+      tier: targetTier,
       status: data.status || "confirmed",
       contact_name: data.contact_name || "",
       contact_title: data.contact_title?.trim() ?? existing?.contact_title ?? "",
@@ -306,7 +356,8 @@ export async function saveChapterSponsorAction(data: Partial<FirestoreSponsor> &
       contact_phone: data.contact_phone || "",
       notes: data.notes || "",
       bevy_id: bevyId,
-      is_active: data.is_active ?? existing?.is_active ?? true,
+      bevy_placement: targetPlacement,
+      is_active: targetIsActive,
       display_order: data.display_order ?? existing?.display_order ?? 999,
       created_at: existing?.created_at || now,
       updated_at: now,
@@ -516,11 +567,95 @@ export async function sendSponsorProposalEmailAction(input: {
 }
 
 /**
- * Reorder chapter sponsors and update active/inactive state, syncing to Bevy and Firestore
+ * Move a chapter sponsor between Bevy Local Sponsors and Partners atomically
+ */
+export async function moveChapterSponsorPlacementAction(
+  sponsorId: string,
+  targetPlacement: BevyChapterPlacement,
+): Promise<{
+  success: boolean;
+  sponsor?: FirestoreSponsor;
+  bevySynced?: boolean;
+  bevyError?: string;
+  error?: string;
+}> {
+  try {
+    const isAuth = await isAuthorizedOrganizerSession();
+    if (!isAuth) {
+      return { success: false, error: "Unauthorized." };
+    }
+
+    const rawExisting = await getFirestoreDoc("chapter_sponsors", sponsorId);
+    const existing = rawExisting as unknown as FirestoreSponsor | null;
+    if (!existing) {
+      return { success: false, error: "Sponsor not found." };
+    }
+
+    let bevySynced = false;
+    let bevyError: string | undefined;
+
+    if (existing.bevy_id != null) {
+      const chapterDetails = await getBevyChapterDetails(642);
+      if (!chapterDetails) {
+        return {
+          success: false,
+          bevySynced: false,
+          error: "Could not fetch Bevy chapter lists to move placement.",
+        };
+      }
+      const nextLists = moveSponsorInChapterLists(
+        chapterDetails,
+        Number(existing.bevy_id),
+        targetPlacement,
+        existing.is_active ?? true,
+      );
+      const bevyRes = await updateBevyChapterSponsorLists(nextLists, 642);
+      if (!bevyRes.success) {
+        return {
+          success: false,
+          bevySynced: false,
+          error: bevyRes.error || "Failed to update Bevy chapter placement.",
+        };
+      }
+      bevySynced = true;
+    } else {
+      bevyError = "No Bevy ID linked; placement updated in dashboard only.";
+    }
+
+    const now = new Date().toISOString();
+    const saveOk = await patchFirestoreDoc("chapter_sponsors", sponsorId, {
+      bevy_placement: targetPlacement,
+      updated_at: now,
+    });
+    if (!saveOk) {
+      return { success: false, error: "Failed to save placement to database." };
+    }
+
+    revalidatePath("/dashboard/partnership");
+    return {
+      success: true,
+      sponsor: { ...existing, bevy_placement: targetPlacement, updated_at: now },
+      bevySynced,
+      bevyError,
+    };
+  } catch (err) {
+    return { success: false, error: extractApiMessage(err, "Failed to move sponsor placement.") };
+  }
+}
+
+/**
+ * Reorder chapter sponsors and update active/inactive state across both Bevy sections
  */
 export async function reorderChapterSponsorsAction(
-  items: Array<{ id: string; bevy_id?: number | null; is_active: boolean; display_order: number }>,
-): Promise<{ success: boolean; error?: string }> {
+  items: Array<{
+    id: string;
+    bevy_id?: number | null;
+    bevy_placement?: BevyChapterPlacement;
+    tier?: SponsorCategory;
+    is_active: boolean;
+    display_order: number;
+  }>,
+): Promise<{ success: boolean; bevySynced?: boolean; bevyError?: string; error?: string }> {
   try {
     const isAuth = await isAuthorizedOrganizerSession();
     if (!isAuth) {
@@ -528,48 +663,36 @@ export async function reorderChapterSponsorsAction(
     }
 
     if (!Array.isArray(items) || items.length === 0) {
-      return { success: true };
+      return { success: true, bevySynced: true };
     }
 
     const now = new Date().toISOString();
+    const lists = buildBevyChapterListsPayload(items);
 
-    // 1. Separate into active and inactive bevy IDs in order
-    const activeBevyIds: number[] = [];
-    const inactiveBevyIds: number[] = [];
-
-    const activeItems = items.filter((i) => i.is_active).sort((a, b) => a.display_order - b.display_order);
-    const inactiveItems = items.filter((i) => !i.is_active).sort((a, b) => a.display_order - b.display_order);
-
-    for (const item of activeItems) {
-      if (item.bevy_id != null) {
-        activeBevyIds.push(Number(item.bevy_id));
-      }
-    }
-    for (const item of inactiveItems) {
-      if (item.bevy_id != null) {
-        inactiveBevyIds.push(Number(item.bevy_id));
-      }
-    }
-
-    // 2. Sync to Bevy chapter media_partners & media_partners_inactive
-    const bevyRes = await updateBevyChapterMediaPartners(activeBevyIds, inactiveBevyIds);
+    // 1. Sync both sponsors & media_partners (active + inactive) to Bevy chapter endpoint
+    const bevyRes = await updateBevyChapterSponsorLists(lists, 642);
     if (!bevyRes.success) {
       console.warn("[reorderChapterSponsorsAction] Could not sync with Bevy chapter endpoint:", bevyRes.error);
     }
 
-    // 3. Persist order and active status to Firestore
+    // 2. Persist order, placement, and active status to Firestore
     await Promise.allSettled(
       items.map((item) =>
         patchFirestoreDoc("chapter_sponsors", item.id, {
           is_active: item.is_active,
           display_order: item.display_order,
+          bevy_placement: resolveBevyPlacement(item),
           updated_at: now,
         }),
       ),
     );
 
     revalidatePath("/dashboard/partnership");
-    return { success: true };
+    return {
+      success: true,
+      bevySynced: bevyRes.success,
+      bevyError: bevyRes.success ? undefined : bevyRes.error,
+    };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to update sponsor positions.") };
   }

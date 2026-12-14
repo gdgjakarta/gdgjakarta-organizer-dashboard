@@ -8,6 +8,8 @@ export type SponsorProposalStatus =
 
 export type SponsorCategory = "platinum" | "gold" | "silver" | "bronze" | "community" | "partner" | "media_partner";
 
+export type BevyChapterPlacement = "sponsor" | "partner";
+
 export interface EventSponsorConfig {
   enabled: boolean;
   share_token: string;
@@ -48,6 +50,7 @@ export interface FirestoreSponsor {
   contact_phone?: string;
   notes?: string;
   bevy_id?: number | null;
+  bevy_placement?: BevyChapterPlacement;
   is_active?: boolean; // Controls whether featured on chapter and event pages
   display_order?: number; // Sorting position index
   created_at: string;

@@ -352,6 +352,13 @@ export interface BevyCreateSponsorPayload {
   };
 }
 
+export interface BevyChapterSponsorLists {
+  sponsors: number[];
+  sponsors_inactive: number[];
+  media_partners: number[];
+  media_partners_inactive: number[];
+}
+
 export interface BevyEventSponsorMappingPayload {
   "sponsors_platinum-4"?: number[];
   "sponsors_gold-5"?: number[];
