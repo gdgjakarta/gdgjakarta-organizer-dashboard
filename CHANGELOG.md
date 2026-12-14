@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.8] - 2026-12-14
+
+### Added
+- **Google Workspace APIs & Limited Use Disclosure (`/privacy`)**: Added a dedicated Google Workspace APIs (Drive & Docs) and Limited Use compliance section to the Privacy Policy, clarifying on-demand organizer usage, zero AI/ML training or third-party AI transfer of Workspace data, and adherence to Google's User Data Policy.
+
+### Fixed
+- **Certificate Preview PDF Cleanup**: Fixed `PDFDocumentProxy` cleanup typing and switched to `loadingTask.destroy()` in the certificate preview dialog.
+
+---
+
 ## [1.1.7] - 2026-12-12
 
 ### Added

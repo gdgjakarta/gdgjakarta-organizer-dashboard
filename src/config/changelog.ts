@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.8",
+    releaseDate: "2026-12-14",
+    title: "Google Workspace Limited Use Policy & Certificate Preview Cleanup",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added Google Workspace APIs (Drive and Docs) and Limited Use compliance disclosures to the Privacy Policy, including zero AI/ML training and third-party AI isolation guarantees.",
+      },
+      {
+        category: "Fixed",
+        text: "Fixed PDF preview cleanup typing and switched to loadingTask.destroy() in the Certificate Preview dialog.",
+      },
+    ],
+  },
+  {
     version: "1.1.7",
     releaseDate: "2026-12-12",
     title: "Certificate Preview & Name Confirmation Dialog",
-    badge: "Latest",
     items: [
       {
         category: "Added",
