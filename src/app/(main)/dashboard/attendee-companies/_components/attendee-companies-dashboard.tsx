@@ -82,14 +82,16 @@ export function AttendeeCompaniesDashboard() {
   const [newCompanyWebsite, setNewCompanyWebsite] = useState("");
 
   const {
-    showUnsavedPrompt,
-    setShowUnsavedPrompt,
-    isSavingAndLeaving,
+    showPrompt: showUnsavedPrompt,
+    setShowPrompt: setShowUnsavedPrompt,
+    isSaving: isSavingAndLeaving,
     confirmSaveAndLeave,
     confirmDiscardAndLeave,
     cancelNavigation,
-  } = useUnsavedChanges(hasChanges, async () => {
-    await saveContent(content);
+  } = useUnsavedChanges({
+    hasChanges,
+    onSave: async () => saveContent(content),
+    onDiscard: discardChanges,
   });
 
   const activeLogoCompany = useMemo(
@@ -110,12 +112,10 @@ export function AttendeeCompaniesDashboard() {
     return content.companies.filter((c) => {
       if (filterMode === "visible" && !c.visible) return false;
       if (filterMode === "hidden" && c.visible) return false;
-      if (filterMode === "missing_logo" && Boolean(c.logoUrl)) return false;
+      if (filterMode === "missing_logo" && c.logoUrl) return false;
       if (!q) return true;
       return (
-        c.name.toLowerCase().includes(q) ||
-        (c.category ?? "").toLowerCase().includes(q) ||
-        c.normalizedKey.includes(q)
+        c.name.toLowerCase().includes(q) || (c.category ?? "").toLowerCase().includes(q) || c.normalizedKey.includes(q)
       );
     });
   }, [content.companies, filterMode, searchQuery]);
@@ -364,9 +364,9 @@ export function AttendeeCompaniesDashboard() {
             <Skeleton className="h-8 w-60" />
             <Skeleton className="h-4 w-96 max-w-full" />
           </div>
-          <div className="flex gap-2">
-            <Skeleton className="h-9 w-48" />
-            <Skeleton className="h-9 w-36" />
+          <div className="flex shrink-0 items-center gap-2">
+            <Skeleton className="h-8 w-44 rounded-lg" />
+            <Skeleton className="h-8 w-36 rounded-lg" />
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -387,53 +387,66 @@ export function AttendeeCompaniesDashboard() {
     <div className="space-y-6 pb-28">
       {/* Header */}
       <div className="flex flex-col gap-4 border-b pb-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-bold text-2xl tracking-tight">Attendee Companies</h1>
             <Badge variant={content.enabled ? "default" : "secondary"}>
-              {content.enabled ? "Live on /partnership" : "Hidden on Live Page"}
+              {content.enabled ? "Live on /partnership" : "Hidden"}
             </Badge>
           </div>
-          <p className="text-muted-foreground text-sm">
-            Aggregate all-time attendee companies, curate top-tier brands with AI, manage logos from Figma / AI / R2,
-            and control visibility on the Partnership page.
+          <p className="max-w-xl text-muted-foreground text-sm">
+            Curate top-tier attendee brands with AI, manage logos from Figma or R2, and control visibility on the
+            Partnership page.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-1.5">
-            <Label htmlFor="attendee-companies-enabled" className="cursor-pointer font-medium text-xs">
-              Show on Live Page
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="inline-flex h-8 items-center divide-x divide-border rounded-lg border border-border bg-background">
+            <Label
+              htmlFor="attendee-companies-enabled"
+              className="flex h-full cursor-pointer items-center gap-2 px-2.5 font-medium text-xs select-none"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-1.5 rounded-full transition-colors",
+                  content.enabled ? "bg-emerald-500" : "bg-muted-foreground/40",
+                )}
+              />
+              <span>Show live</span>
+              <Switch
+                id="attendee-companies-enabled"
+                size="sm"
+                checked={content.enabled}
+                onCheckedChange={(checked) => setContent((prev) => ({ ...prev, enabled: checked }))}
+              />
             </Label>
-            <Switch
-              id="attendee-companies-enabled"
-              checked={content.enabled}
-              onCheckedChange={(checked) => setContent((prev) => ({ ...prev, enabled: checked }))}
-            />
-          </div>
 
-          <Button asChild variant="outline" size="sm">
-            <Link href="/partnership#attendee-companies" target="_blank">
-              <ExternalLink className="mr-1.5 size-3.5" />
-              View Live
+            <Link
+              href="/partnership#attendee-companies"
+              target="_blank"
+              className="inline-flex h-full items-center gap-1.5 rounded-r-[7px] px-2.5 font-medium text-muted-foreground text-xs transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            >
+              <ExternalLink className="size-3.5" />
+              <span>View</span>
             </Link>
-          </Button>
+          </div>
 
           <Button
             type="button"
-            size="sm"
             onClick={() => void handleFetchAndCurateWithAi()}
             disabled={curating || batchFindingLogos}
+            title="Fetch all-time attendee companies and curate top-tier brands with AI"
           >
             {curating ? (
               <>
-                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                <Loader2 className="size-3.5 animate-spin" />
                 Curating...
               </>
             ) : (
               <>
-                <Sparkles className="mr-1.5 size-3.5" />
-                Fetch & Curate Top-Tier with AI
+                <Sparkles className="size-3.5" />
+                Curate with AI
               </>
             )}
           </Button>
@@ -460,18 +473,14 @@ export function AttendeeCompaniesDashboard() {
           <CardContent className="p-4">
             <p className="text-muted-foreground text-xs">Visible on /partnership</p>
             <p className="mt-1 font-bold text-2xl">{stats.visibleCount}</p>
-            <p className="text-[11px] text-muted-foreground">
-              {stats.total - stats.visibleCount} hidden
-            </p>
+            <p className="text-[11px] text-muted-foreground">{stats.total - stats.visibleCount} hidden</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
             <p className="text-muted-foreground text-xs">Logos Ready</p>
             <p className="mt-1 font-bold text-2xl">{stats.withLogo}</p>
-            <p className="text-[11px] text-muted-foreground">
-              {stats.missingLogo} missing logo
-            </p>
+            <p className="text-[11px] text-muted-foreground">{stats.missingLogo} missing logo</p>
           </CardContent>
         </Card>
         <Card>
@@ -493,9 +502,7 @@ export function AttendeeCompaniesDashboard() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Section Header Copy</CardTitle>
-          <CardDescription>
-            Displayed above the company logo grid on the public Partnership page.
-          </CardDescription>
+          <CardDescription>Displayed above the company logo grid on the public Partnership page.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -609,14 +616,14 @@ export function AttendeeCompaniesDashboard() {
               </p>
               <p className="max-w-md text-muted-foreground text-xs">
                 {content.companies.length === 0
-                  ? "Click Fetch & Curate Top-Tier with AI to scan all-time event registrations and pull top-tier company logos from Figma."
+                  ? "Click Curate with AI to scan all-time event registrations and pull top-tier company logos from Figma."
                   : "Clear your search or switch filter tabs to view other companies."}
               </p>
             </div>
             {content.companies.length === 0 && (
-              <Button type="button" size="sm" onClick={() => void handleFetchAndCurateWithAi()} disabled={curating}>
-                <Sparkles className="mr-1.5 size-3.5" />
-                Fetch & Curate Top-Tier with AI
+              <Button type="button" onClick={() => void handleFetchAndCurateWithAi()} disabled={curating}>
+                <Sparkles className="size-3.5" />
+                Curate with AI
               </Button>
             )}
           </CardContent>
@@ -629,10 +636,7 @@ export function AttendeeCompaniesDashboard() {
             return (
               <Card
                 key={company.id}
-                className={cn(
-                  "flex flex-col justify-between transition-opacity",
-                  !company.visible && "opacity-65",
-                )}
+                className={cn("flex flex-col justify-between transition-opacity", !company.visible && "opacity-65")}
               >
                 <CardContent className="space-y-3 p-4">
                   {/* Top row: Logo preview + source badge + visibility toggle */}
@@ -677,28 +681,47 @@ export function AttendeeCompaniesDashboard() {
                   </div>
 
                   {/* Clickable logo stage */}
-                  <button
-                    type="button"
-                    onClick={() => setLogoModalCompanyId(company.id)}
-                    className="group relative flex h-24 w-full items-center justify-center rounded-lg border border-border/70 bg-muted/30 p-3 transition-colors hover:border-primary/60 hover:bg-muted/50"
-                  >
-                    {company.logoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={company.logoUrl}
-                        alt={company.name}
-                        className="max-h-16 max-w-full object-contain"
-                      />
-                    ) : (
-                      <div className="flex flex-col items-center gap-1 text-muted-foreground">
-                        <ImageIcon className="size-6 opacity-50" />
-                        <span className="text-[11px]">Click to set logo</span>
-                      </div>
+                  <div className="group relative flex h-24 w-full items-center justify-center rounded-lg border border-border/70 bg-muted/30 transition-colors hover:border-primary/60 hover:bg-muted/50">
+                    <button
+                      type="button"
+                      onClick={() => setLogoModalCompanyId(company.id)}
+                      className="flex h-full w-full items-center justify-center rounded-lg p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                    >
+                      {company.logoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={company.logoUrl} alt={company.name} className="max-h-16 max-w-full object-contain" />
+                      ) : (
+                        <div className="flex flex-col items-center gap-1 text-muted-foreground">
+                          <ImageIcon className="size-6 opacity-50" />
+                          <span className="text-[11px]">Click to set logo</span>
+                        </div>
+                      )}
+                    </button>
+                    {company.logoUrl && (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon-xs"
+                        className="absolute top-1.5 right-1.5 opacity-0 shadow-xs transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                        onClick={() => {
+                          handleUpdateCompanyField(company.id, {
+                            logoUrl: undefined,
+                            logoSource: undefined,
+                            storageKey: undefined,
+                            figmaNodeId: undefined,
+                          });
+                          toast.success(`Removed logo for ${company.name}`);
+                        }}
+                        title="Remove logo"
+                        aria-label={`Remove logo for ${company.name}`}
+                      >
+                        <Trash2 className="size-3" />
+                      </Button>
                     )}
                     <span className="pointer-events-none absolute right-2 bottom-1.5 rounded bg-background/90 px-1.5 py-0.5 font-medium text-[10px] text-foreground opacity-0 shadow-xs transition-opacity group-hover:opacity-100">
                       Manage Logo
                     </span>
-                  </button>
+                  </div>
 
                   {/* Editable metadata */}
                   <div className="space-y-2">
@@ -818,6 +841,15 @@ export function AttendeeCompaniesDashboard() {
             websiteUrl: update.websiteUrl ?? activeLogoCompany.websiteUrl,
           });
         }}
+        onRemoveLogo={() => {
+          if (!activeLogoCompany) return;
+          handleUpdateCompanyField(activeLogoCompany.id, {
+            logoUrl: undefined,
+            logoSource: undefined,
+            storageKey: undefined,
+            figmaNodeId: undefined,
+          });
+        }}
       />
 
       {/* Manual Add Company Dialog */}
@@ -876,17 +908,19 @@ export function AttendeeCompaniesDashboard() {
       </Dialog>
 
       <FloatingSaveBar
-        visible={hasChanges}
-        saving={saving}
-        onSave={() => void saveContent(content)}
+        isDirty={hasChanges}
+        isSaving={saving}
+        onSave={() => {
+          void saveContent(content);
+        }}
         onDiscard={discardChanges}
-        label="You have unsaved Attendee Companies changes"
+        helperText="You have unsaved Attendee Companies changes"
       />
 
       <UnsavedChangesDialog
         open={showUnsavedPrompt}
         onOpenChange={setShowUnsavedPrompt}
-        isSaving={isSavingAndLeaving}
+        saving={isSavingAndLeaving}
         onSave={confirmSaveAndLeave}
         onDiscard={confirmDiscardAndLeave}
         onCancel={cancelNavigation}

@@ -11,6 +11,7 @@ import {
   Loader2,
   Search,
   Sparkles,
+  Trash2,
   UploadCloud,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -52,9 +53,10 @@ interface LogoManagerDialogProps {
     figmaNodeId?: string;
     websiteUrl?: string;
   }) => void;
+  onRemoveLogo?: () => void;
 }
 
-export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo }: LogoManagerDialogProps) {
+export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo, onRemoveLogo }: LogoManagerDialogProps) {
   const [activeTab, setActiveTab] = useState("figma");
   const [figmaQuery, setFigmaQuery] = useState("");
   const [exportingNodeId, setExportingNodeId] = useState<string | null>(null);
@@ -464,7 +466,8 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo }: 
                 e.target.value = "";
               }}
             />
-            <div
+            <section
+              aria-label="Logo upload dropzone"
               onDragOver={(e) => {
                 e.preventDefault();
                 setIsDragging(true);
@@ -504,7 +507,7 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo }: 
                   </Button>
                 </>
               )}
-            </div>
+            </section>
           </TabsContent>
 
           {/* 4. Direct Image URL Tab */}
@@ -556,7 +559,23 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo }: 
           </TabsContent>
         </Tabs>
 
-        <DialogFooter>
+        <DialogFooter className="flex-row items-center justify-between gap-2 sm:justify-between">
+          {company.logoUrl && onRemoveLogo ? (
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                onRemoveLogo();
+                toast.success(`Removed logo for ${company.name}`);
+                onOpenChange(false);
+              }}
+            >
+              <Trash2 className="mr-1.5 size-3.5" />
+              Remove Logo
+            </Button>
+          ) : (
+            <span />
+          )}
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>

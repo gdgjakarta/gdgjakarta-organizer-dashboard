@@ -75,14 +75,16 @@ export function CapturedMomentsDashboard() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const {
-    showUnsavedPrompt,
-    setShowUnsavedPrompt,
-    isSavingAndLeaving,
+    showPrompt: showUnsavedPrompt,
+    setShowPrompt: setShowUnsavedPrompt,
+    isSaving: isSavingAndLeaving,
     confirmSaveAndLeave,
     confirmDiscardAndLeave,
     cancelNavigation,
-  } = useUnsavedChanges(hasChanges, async () => {
-    await saveContent(content);
+  } = useUnsavedChanges({
+    hasChanges,
+    onSave: async () => saveContent(content),
+    onDiscard: discardChanges,
   });
 
   const handleUploadFiles = useCallback(
@@ -255,7 +257,7 @@ export function CapturedMomentsDashboard() {
           id: makeId("moment"),
           title: p.title || "Community Moment",
           caption: p.caption || "",
-          eventName: p.eventName || "",
+          eventName: "",
           imageUrl: p.imageUrl,
           storageKey: p.storageKey,
           order: prev.photos.length + idx,
@@ -684,7 +686,9 @@ export function CapturedMomentsDashboard() {
                   </div>
                   <div className="p-2.5">
                     <p className="truncate font-medium text-xs">{photo.title || "Untitled photo"}</p>
-                    {photo.eventName && <p className="truncate text-[11px] text-muted-foreground">{photo.eventName}</p>}
+                    {photo.categoryLabel && (
+                      <p className="truncate text-[11px] text-muted-foreground">{photo.categoryLabel}</p>
+                    )}
                   </div>
                 </button>
               );

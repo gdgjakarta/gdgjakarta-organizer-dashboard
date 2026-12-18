@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export function useHashTab<T extends string = string>(
   defaultTab: T,
   validTabs?: readonly T[],
-): [T, (nextTab: T) => void] {
+): [T, (nextTab: string) => void] {
   const [activeTab, setActiveTab] = useState<T>(defaultTab);
   const validTabsRef = useRef(validTabs);
   validTabsRef.current = validTabs;
@@ -35,7 +35,7 @@ export function useHashTab<T extends string = string>(
   }, [isAllowed]);
 
   const setHashTab = useCallback(
-    (nextTab: T) => {
+    (nextTab: string) => {
       if (!isAllowed(nextTab)) return;
       setActiveTab(nextTab);
       if (typeof window !== "undefined") {
