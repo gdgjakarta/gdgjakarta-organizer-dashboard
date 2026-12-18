@@ -18,7 +18,8 @@ import type {
   PartnershipBrandVisibilityGroup,
   PartnershipBrandVisibilityPhoto,
 } from "@/lib/content/types";
-import { pickDriveImageFiles, requestDriveAccessToken } from "@/lib/google-drive/picker";
+import { pickDriveImageFiles } from "@/lib/google-drive/picker";
+import { requestDriveAccessToken } from "@/lib/google-drive/venue-tickets";
 import type { MediaItem } from "@/lib/r2/types";
 
 const R2_BRAND_VISIBILITY_PREFIX = "community-dashboard/partnership/brand-visibility";
@@ -110,7 +111,6 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
       const picked = await pickDriveImageFiles({
         accessToken: token,
         title: "Select Showcase Photo from Google Drive",
-        multiSelect: false,
       });
       if (!picked || picked.length === 0) {
         setUploadingPhotoId(null);
@@ -343,7 +343,6 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
                   const picked = await pickDriveImageFiles({
                     accessToken: token,
                     title: "Select Showcase Photo from Google Drive",
-                    multiSelect: false,
                   });
                   if (!picked || picked.length === 0) {
                     setUploadingPhotoId(null);
