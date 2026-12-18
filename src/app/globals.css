@@ -788,3 +788,22 @@ div[class*="supports-backdrop-filter"][class*="fixed"][class*="inset-0"] {
     backdrop-filter: none !important;
   }
 }
+
+/* Google Picker API: keep dialog centered in viewport and interactive above Radix dialogs */
+.picker-dialog-bg {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9998 !important;
+  pointer-events: auto !important;
+}
+
+.picker-dialog {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  z-index: 9999 !important;
+  pointer-events: auto !important;
+  max-width: calc(100vw - 32px) !important;
+  max-height: calc(100vh - 32px) !important;
+}

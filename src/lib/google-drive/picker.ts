@@ -23,11 +23,13 @@ interface GoogleDocsView {
 
 interface GooglePickerInstance {
   setVisible(visible: boolean): void;
+  dispose?: () => void;
 }
 
 interface GooglePickerBuilder {
   setOAuthToken(token: string): GooglePickerBuilder;
   setDeveloperKey(key: string): GooglePickerBuilder;
+  setAppId(appId: string): GooglePickerBuilder;
   setOrigin(origin: string): GooglePickerBuilder;
   setTitle(title: string): GooglePickerBuilder;
   addView(view: GoogleDocsView): GooglePickerBuilder;
@@ -40,6 +42,8 @@ interface GooglePickerNamespace {
   Action: {
     PICKED: string;
     CANCEL: string;
+    LOADED?: string;
+    ERROR?: string;
   };
   Feature: {
     SUPPORT_DRIVES: string;
@@ -169,6 +173,13 @@ async function loadGooglePicker(): Promise<GooglePickerNamespace> {
   return pickerLoadPromise;
 }
 
+function cleanupPickerDom() {
+  if (typeof document === "undefined") return;
+  for (const el of document.querySelectorAll(".picker-dialog, .picker-dialog-bg")) {
+    el.remove();
+  }
+}
+
 async function openGooglePicker(options: {
   accessToken: string;
   title?: string;
@@ -176,22 +187,90 @@ async function openGooglePicker(options: {
   buildView: (picker: GooglePickerNamespace) => GoogleDocsView;
 }): Promise<GooglePickerDocument[] | null> {
   const apiKey = getPickerApiKey();
+  const appId = (process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "").trim();
   const picker = await loadGooglePicker();
 
-  return new Promise<GooglePickerDocument[] | null>((resolve) => {
+  // Clear any stale overlay left behind by an interrupted picker session
+  cleanupPickerDom();
+
+  return new Promise<GooglePickerDocument[] | null>((resolve, reject) => {
+    let settled = false;
+    let loaded = false;
+    let instance: GooglePickerInstance | null = null;
+
+    const finish = (outcome: { ok: true; docs: GooglePickerDocument[] | null } | { ok: false; error: Error }) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(loadTimer);
+      window.removeEventListener("keydown", onKeyDown, true);
+      document.removeEventListener("click", onBackdropClick, true);
+      try {
+        instance?.setVisible(false);
+        instance?.dispose?.();
+      } catch {
+        // ignore dispose errors
+      }
+      cleanupPickerDom();
+      if (outcome.ok) {
+        resolve(outcome.docs);
+      } else {
+        reject(outcome.error);
+      }
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        finish({ ok: true, docs: null });
+      }
+    };
+
+    const onBackdropClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.classList?.contains("picker-dialog-bg")) {
+        finish({ ok: true, docs: null });
+      }
+    };
+
+    const loadTimer = window.setTimeout(() => {
+      if (!loaded) {
+        finish({
+          ok: false,
+          error: new Error(
+            "Google Picker failed to load. Check that Google Picker API is enabled and allowed for this API key and domain.",
+          ),
+        });
+      }
+    }, 15_000);
+
+    window.addEventListener("keydown", onKeyDown, true);
+    document.addEventListener("click", onBackdropClick, true);
+
     const builder = new picker.PickerBuilder()
       .setOAuthToken(options.accessToken)
       .setDeveloperKey(apiKey)
       .enableFeature(picker.Feature.SUPPORT_DRIVES)
       .addView(options.buildView(picker))
       .setCallback((data) => {
+        if (data.action === (picker.Action.LOADED ?? "loaded")) {
+          loaded = true;
+          window.clearTimeout(loadTimer);
+          return;
+        }
         if (data.action === picker.Action.PICKED) {
-          resolve(data.docs ?? []);
+          finish({ ok: true, docs: data.docs ?? [] });
         } else if (data.action === picker.Action.CANCEL) {
-          resolve(null);
+          finish({ ok: true, docs: null });
+        } else if (data.action === (picker.Action.ERROR ?? "error")) {
+          finish({
+            ok: false,
+            error: new Error("Google Picker encountered an error. Please try again."),
+          });
         }
       });
 
+    if (appId) {
+      builder.setAppId(appId);
+    }
     if (window.location?.origin) {
       builder.setOrigin(window.location.origin);
     }
@@ -202,7 +281,8 @@ async function openGooglePicker(options: {
       builder.enableFeature(picker.Feature.MULTISELECT_ENABLED);
     }
 
-    builder.build().setVisible(true);
+    instance = builder.build();
+    instance.setVisible(true);
   });
 }
 
