@@ -4,6 +4,7 @@ import { APP_CONFIG } from "@/config/app-config";
 import { BEVY_CONFIG } from "@/config/bevy-config";
 import { getGoogleThemeByKey, getRandomGoogleTheme } from "@/config/homepage-themes";
 import { getBevyChapterEvents, getBevyChapterSlim, getBevyChapterTeams, getBevyEventById } from "@/lib/bevy/client";
+import { loadAllTimeParticipantDemographics } from "@/server/participant-demographics-loader";
 import { getLivePublicChapterSponsorsAction } from "@/server/sponsor-actions";
 
 import { HomepageThemeContainer } from "../_components/homepage-theme-container";
@@ -53,12 +54,13 @@ export default async function PartnershipPage(props: PartnershipPageProps) {
   const requestedColor = themeParam ?? colorParam;
   const initialTheme = requestedColor ? getGoogleThemeByKey(requestedColor) : getRandomGoogleTheme();
 
-  // Fetch chapter sponsors, live members count, and total events in parallel
-  const [sponsors, chapterSlim, eventsData, teams] = await Promise.all([
+  // Fetch chapter sponsors, live members count, total events, and all-time participant demographics in parallel
+  const [sponsors, chapterSlim, eventsData, teams, demographics] = await Promise.all([
     getLivePublicChapterSponsorsAction(),
     getBevyChapterSlim(BEVY_CONFIG.chapterSlug || BEVY_CONFIG.chapterId).catch(() => null),
     getBevyChapterEvents(BEVY_CONFIG.chapterId, 1, 1, false, "Published").catch(() => null),
     getBevyChapterTeams(BEVY_CONFIG.chapterId).catch(() => []),
+    loadAllTimeParticipantDemographics().catch(() => null),
   ]);
 
   const liveStats = {
@@ -76,7 +78,7 @@ export default async function PartnershipPage(props: PartnershipPageProps) {
       <PartnershipWhyUs />
 
       {/* 3. Featured Event Spotlight */}
-      <PartnershipDevfest />
+      <PartnershipDevfest demographics={demographics} />
 
       {/* 4. What Can We Do Together (Formats) */}
       <PartnershipFormats />

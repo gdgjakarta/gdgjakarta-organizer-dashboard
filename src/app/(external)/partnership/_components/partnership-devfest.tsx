@@ -6,9 +6,24 @@ import { Bot, Cpu, Sparkles, Users } from "lucide-react";
 
 import { usePartnershipContent } from "@/lib/content/hooks";
 import { type EventTokenContext, resolveEventTokens } from "@/lib/content/token-resolver";
+import type { AllTimeParticipantDemographics, DemographicSubItem } from "@/lib/partnership/participant-demographics";
 import { fetchBevyEventDetailForSpotlightAction } from "@/server/bevy-actions";
 
-export function PartnershipDevfest() {
+interface PartnershipDevfestProps {
+  demographics?: AllTimeParticipantDemographics | null;
+}
+
+function formatSubcategories(items: DemographicSubItem[], fallback: string): string {
+  const visible = items.filter((item) => item.pct > 0);
+  if (visible.length === 0) return fallback;
+  return visible.map((item) => `${item.label} (${item.pct % 1 === 0 ? item.pct.toFixed(0) : item.pct.toFixed(1)}%)`).join(", ");
+}
+
+function formatPct(pct: number): string {
+  return `${pct.toFixed(1)}%`;
+}
+
+export function PartnershipDevfest({ demographics }: PartnershipDevfestProps) {
   const { content } = usePartnershipContent();
   const { devfest } = content;
   const [eventContext, setEventContext] = useState<EventTokenContext | undefined>(undefined);
@@ -44,6 +59,37 @@ export function PartnershipDevfest() {
   if (devfest.visible === false) {
     return null;
   }
+
+  const hasLiveDemographics = Boolean(demographics && demographics.classifiedParticipants > 0);
+  const engPct = hasLiveDemographics ? demographics!.engineering.pct : 53.6;
+  const crossPct = hasLiveDemographics ? demographics!.crossDisciplinary.pct : 33.1;
+  const studentPct = hasLiveDemographics ? demographics!.student.pct : 13.3;
+
+  const engSubtitle = hasLiveDemographics
+    ? formatSubcategories(
+        demographics!.engineering.topSubcategories,
+        "Software engineers, fullstack, backend, frontend, mobile, AI/data, and cloud builders",
+      )
+    : "Web (10.8%), Fullstack (7.5%), SE (7.4%), AI & Data (6.7%), Mobile (6.7%), Backend (6.3%), Frontend (5%)";
+
+  const crossSubtitle = hasLiveDemographics
+    ? formatSubcategories(
+        demographics!.crossDisciplinary.topSubcategories,
+        "Product Managers, Founders, QA Engineers, UI/UX Designers, and Tech Leaders",
+      )
+    : "Product Managers, Founders, QA Engineers, and UI/UX Designers (3.2%)";
+
+  const studentSubtitle = hasLiveDemographics
+    ? formatSubcategories(
+        demographics!.student.topSubcategories,
+        "Aspiring builders paired with experienced mentors to fast-track production skills",
+      )
+    : "Aspiring builders paired with experienced mentors to fast-track production skills";
+
+  const showExperiencedSummary =
+    hasLiveDemographics &&
+    demographics!.experiencedPractitionerPct !== null &&
+    demographics!.experienceRespondedCount >= 20;
 
   return (
     <section id="featured-event" className="container mx-auto px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
@@ -121,69 +167,90 @@ export function PartnershipDevfest() {
             </div>
           </div>
 
-          {/* Right Column: Audience Breakdown Card */}
+          {/* Right Column: All-Time Audience Breakdown Card */}
           <div className="lg:col-span-5">
             <div className="rounded-2xl border bg-background p-6 sm:p-8 shadow-md space-y-6">
-              <div className="flex items-center justify-between border-b pb-4">
+              <div className="flex items-center justify-between gap-2 border-b pb-4">
                 <div className="flex items-center gap-2">
                   <Users className="size-5 text-[var(--theme-primary)]" />
                   <h3 className="font-bold text-foreground text-base">Participant Demographics</h3>
                 </div>
-                <span className="text-muted-foreground text-xs">Official Breakdown</span>
+                <span className="text-muted-foreground text-xs shrink-0">
+                  {hasLiveDemographics ? "All-Time Actuals" : "All-Time Breakdown"}
+                </span>
               </div>
 
               {/* Progress bars for demographics */}
               <div className="space-y-4">
                 <div>
                   <div className="flex justify-between text-xs font-medium mb-1">
-                    <span className="text-foreground">Engineering Density (&gt;2 YOE Focus)</span>
-                    <span className="font-bold text-[var(--theme-primary)]">53.6%</span>
+                    <span className="text-foreground">Engineering Density</span>
+                    <span className="font-bold text-[var(--theme-primary)]">{formatPct(engPct)}</span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                    <div className="h-full rounded-full bg-[var(--theme-primary)]" style={{ width: "53.6%" }} />
+                    <div
+                      className="h-full rounded-full bg-[var(--theme-primary)]"
+                      style={{ width: `${Math.min(100, Math.max(0, engPct))}%` }}
+                    />
                   </div>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    Web (10.8%), Fullstack (7.5%), SE (7.4%), AI & Data (6.7%), Mobile (6.7%), Backend (6.3%), Frontend
-                    (5%)
-                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">{engSubtitle}</p>
                 </div>
 
                 <div>
                   <div className="flex justify-between text-xs font-medium mb-1">
                     <span className="text-foreground">Cross-Disciplinary Blend</span>
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400">33.1%</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatPct(crossPct)}</span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                     <div
                       className="h-full rounded-full bg-emerald-600 dark:bg-emerald-400"
-                      style={{ width: "33.1%" }}
+                      style={{ width: `${Math.min(100, Math.max(0, crossPct))}%` }}
                     />
                   </div>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    Product Managers, Founders, QA Engineers, and UI/UX Designers (3.2%)
-                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">{crossSubtitle}</p>
                 </div>
 
                 <div>
                   <div className="flex justify-between text-xs font-medium mb-1">
                     <span className="text-foreground">Student Potential & Mentorship</span>
-                    <span className="font-bold text-amber-500">13.3%</span>
+                    <span className="font-bold text-amber-500">{formatPct(studentPct)}</span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                    <div className="h-full rounded-full bg-amber-500" style={{ width: "13.3%" }} />
+                    <div
+                      className="h-full rounded-full bg-amber-500"
+                      style={{ width: `${Math.min(100, Math.max(0, studentPct))}%` }}
+                    />
                   </div>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    Aspiring builders paired with experienced mentors to fast-track production skills
-                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">{studentSubtitle}</p>
                 </div>
               </div>
 
               <div className="rounded-xl border border-dashed p-4 text-center">
-                <span className="font-semibold text-xs text-foreground block">&gt;2 YOE Practitioner Core Focus</span>
-                <span className="text-muted-foreground text-[11px] mt-0.5 block">
-                  Skipping rudimentary tutorial syntax to solve production, security, and scalability challenges in the
-                  AI era.
-                </span>
+                {hasLiveDemographics ? (
+                  <>
+                    <span className="font-semibold text-xs text-foreground block">
+                      {showExperiencedSummary
+                        ? `${formatPct(demographics!.experiencedPractitionerPct!)} Experienced Practitioners (1+ YOE)`
+                        : "All-Time Participant Profile"}
+                    </span>
+                    <span className="text-muted-foreground text-[11px] mt-0.5 block">
+                      Aggregated from {demographics!.uniqueParticipants.toLocaleString()} unique participants across{" "}
+                      {demographics!.eventsCount > 0
+                        ? `${demographics!.eventsCount.toLocaleString()} GDG Jakarta events`
+                        : "all GDG Jakarta events"}{" "}
+                      (all time).
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="font-semibold text-xs text-foreground block">
+                      Practitioner-Led Developer Community
+                    </span>
+                    <span className="text-muted-foreground text-[11px] mt-0.5 block">
+                      Aggregated across all GDG Jakarta events — from hands-on workshops to annual conferences.
+                    </span>
+                  </>
+                )}
               </div>
             </div>
           </div>
