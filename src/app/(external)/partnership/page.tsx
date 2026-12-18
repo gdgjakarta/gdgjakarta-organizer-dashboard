@@ -12,8 +12,10 @@ import { PartnershipBenefits } from "./_components/partnership-benefits";
 import { PartnershipBrandVisibility } from "./_components/partnership-brand-visibility";
 import { PartnershipCta } from "./_components/partnership-cta";
 import { PartnershipDevfest } from "./_components/partnership-devfest";
+import { PartnershipExperience } from "./_components/partnership-experience";
 import { PartnershipFormats } from "./_components/partnership-formats";
 import { PartnershipHero } from "./_components/partnership-hero";
+import { PartnershipInKind } from "./_components/partnership-in-kind";
 import { PartnershipSponsors } from "./_components/partnership-sponsors";
 import { PartnershipTiers } from "./_components/partnership-tiers";
 import { PartnershipWhyUs } from "./_components/partnership-why-us";
@@ -80,22 +82,28 @@ export default async function PartnershipPage(props: PartnershipPageProps) {
       {/* 3. Featured Event Spotlight */}
       <PartnershipDevfest demographics={demographics} />
 
-      {/* 4. What Can We Do Together (Formats) */}
+      {/* 4. The Experience — Event Formats & DevFest Activities */}
+      <PartnershipExperience />
+
+      {/* 5. What Can We Do Together (Formats) */}
       <PartnershipFormats />
 
-      {/* 5. What Brands Get (Deliverables & Value) */}
+      {/* 6. What Brands Get (Deliverables & Value) */}
       <PartnershipBenefits />
 
-      {/* 6. Where Your Brand Appears (Visual Showcase) */}
+      {/* 7. Where Your Brand Appears (Visual Showcase) */}
       <PartnershipBrandVisibility />
 
-      {/* 7. Sponsorship Tiers & Packages */}
+      {/* 8. Sponsorship Tiers & Packages */}
       <PartnershipTiers />
 
-      {/* 7. Existing Chapter Sponsors & Brand Trust */}
+      {/* 9. Flexible Support — In-Kind Partnerships */}
+      <PartnershipInKind />
+
+      {/* 10. Existing Chapter Sponsors & Brand Trust */}
       <PartnershipSponsors sponsors={sponsors} />
 
-      {/* 8. Call to Action, Quick Email Launcher, & FAQ */}
+      {/* 11. Call to Action, Quick Email Launcher, & FAQ */}
       <PartnershipCta />
     </HomepageThemeContainer>
   );
