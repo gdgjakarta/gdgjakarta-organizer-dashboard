@@ -154,6 +154,14 @@ These serve as the fallback; there is no separate default.css file. */
   html {
     @apply font-sans;
     font-family: var(--font-google-sans-flex), system-ui, sans-serif;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 
   body {

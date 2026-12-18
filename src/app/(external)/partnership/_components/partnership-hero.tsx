@@ -1,11 +1,6 @@
 "use client";
 
-import { useState } from "react";
-
-import Link from "next/link";
-
-import { Check, Copy, Download, Mail, Sparkles, Trophy } from "lucide-react";
-import { toast } from "sonner";
+import { Sparkles, Trophy } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { usePartnershipContent } from "@/lib/content/hooks";
@@ -23,10 +18,6 @@ interface PartnershipHeroProps {
 
 export function PartnershipHero({ liveStats }: PartnershipHeroProps = {}) {
   const { content } = usePartnershipContent();
-  const [copied, setCopied] = useState(false);
-
-  const officialEmail = content.hero.contactEmail || "hello@gdgjakarta.org";
-  const featuredEventTitle = content.devfest.title || "Featured Event";
 
   const formatMembers = (num: number) => {
     if (num >= 1000) {
@@ -52,21 +43,6 @@ export function PartnershipHero({ liveStats }: PartnershipHeroProps = {}) {
     }
     return stat;
   });
-
-  const handleCopyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(officialEmail);
-      setCopied(true);
-      toast.success("Email copied to clipboard!", {
-        description: `${officialEmail} is ready to paste into your mail app.`,
-      });
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      toast.error("Could not copy automatically", {
-        description: `Please email us directly at ${officialEmail}`,
-      });
-    }
-  };
 
   return (
     <section className="relative overflow-hidden pt-12 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24">
@@ -112,82 +88,22 @@ export function PartnershipHero({ liveStats }: PartnershipHeroProps = {}) {
             Let’s build something impactful together!
           </p>
 
-          {/* Action CTAs: Modern Segmented Island / Floating Dock */}
+          {/* Primary Hero CTA */}
           <div className="mt-8 flex justify-center">
-            <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-[var(--theme-border)] bg-background/90 p-1.5 shadow-md backdrop-blur-md transition-all sm:gap-2">
-              <Button
-                asChild
-                size="lg"
-                className="h-11 rounded-full px-6 font-medium text-[14px] shadow-sm transition-all duration-200 hover:scale-[1.02] active:scale-95"
-                style={{
-                  backgroundColor: "var(--theme-primary)",
-                  color: "var(--theme-primary-foreground)",
-                }}
-              >
-                <a
-                  href={`mailto:${officialEmail}?subject=%5BPartnership%20Inquiry%5D%20Collaboration%20with%20GDG%20Jakarta&body=Hi%20GDG%20Jakarta%20Team%2C%0A%0AWe%20are%20interested%20in%20partnering%20with%20GDG%20Jakarta%20for%20${encodeURIComponent(
-                    featuredEventTitle,
-                  )}%20%2F%20community%20initiatives.%0A%0ACompany%20Name%3A%0AContact%20Person%3A%0ACollaboration%20Interest%3A%0A%0ALooking%20forward%20to%20hearing%20from%20you!`}
-                  className="inline-flex items-center gap-2"
-                >
-                  <Mail className="size-4" />
-                  <span>Drop an Email</span>
-                </a>
-              </Button>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="lg"
-                onClick={handleCopyEmail}
-                className="h-11 rounded-full px-4 font-medium text-[14px] text-foreground transition-all duration-200 hover:bg-muted/80 active:scale-95"
-              >
-                {copied ? (
-                  <>
-                    <Check className="size-4 text-emerald-600 dark:text-emerald-400" />
-                    <span className="text-emerald-600 dark:text-emerald-400">Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="size-4 text-muted-foreground" />
-                    <span>Copy {officialEmail}</span>
-                  </>
-                )}
-              </Button>
-
-              <div className="hidden h-5 w-px bg-border/80 sm:block" />
-
-              {content.hero.proposalDeckUrl && (
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="lg"
-                  className="h-11 rounded-full px-4 font-medium text-[14px] text-foreground transition-all duration-200 hover:bg-muted/80 active:scale-95"
-                >
-                  <a
-                    href={content.hero.proposalDeckUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5"
-                  >
-                    <Download className="size-4 text-muted-foreground" />
-                    <span>Deck</span>
-                  </a>
-                </Button>
-              )}
-
-              <Button
-                asChild
-                variant="ghost"
-                size="lg"
-                className="h-11 rounded-full px-4 font-medium text-[14px] text-muted-foreground transition-all duration-200 hover:bg-muted/80 hover:text-foreground active:scale-95"
-              >
-                <Link href="#tiers" className="inline-flex items-center gap-1.5">
-                  <Trophy className="size-4 text-amber-500" />
-                  <span>Explore Packages</span>
-                </Link>
-              </Button>
-            </div>
+            <Button
+              asChild
+              size="lg"
+              className="h-12 rounded-full px-7 font-medium text-[14px] shadow-md transition-all duration-200 hover:scale-[1.02] active:scale-95"
+              style={{
+                backgroundColor: "var(--theme-primary)",
+                color: "var(--theme-primary-foreground)",
+              }}
+            >
+              <a href="#tiers" className="inline-flex items-center gap-2">
+                <Trophy className="size-4" />
+                <span>Explore Packages</span>
+              </a>
+            </Button>
           </div>
         </div>
 
