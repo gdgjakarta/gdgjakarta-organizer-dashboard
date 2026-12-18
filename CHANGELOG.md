@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.12] - 2026-12-18
+
+### Changed
+- **Google Drive & Docs OAuth Narrowed to `drive.file` + Google Picker API**: Replaced restricted `https://www.googleapis.com/auth/drive` and `https://www.googleapis.com/auth/documents` OAuth scopes with the non-sensitive `https://www.googleapis.com/auth/drive.file` scope across Event Report Docs, Drive Folder Picker, Highlights & Media, Email Manager Sheet Picker, and Venue Ticket PDF sharing (`src/lib/google-drive/picker.ts`).
+- **Google Workspace API Key Standardization**: Renamed `GOOGLE_SHEETS_API_KEY` to `NEXT_PUBLIC_GOOGLE_WORKSPACE_API_KEY` (with server fallback) across `.env.example`, Email Manager Sheets actions, and Google Picker initialization so both Google Sheets and Google Picker share one configured key.
+
+---
+
 ## [1.1.11] - 2026-12-14
 
 ### Fixed

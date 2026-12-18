@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.12",
+    releaseDate: "2026-12-18",
+    title: "Google Drive & Docs OAuth Narrowed to drive.file + Google Picker",
+    badge: "Latest",
+    items: [
+      {
+        category: "Changed",
+        text: "Migrated Event Report Docs, Drive Folder Picker, Sheet Pickers, and Venue Ticket PDF selection from restricted Drive/Docs scopes to the non-sensitive drive.file scope powered by Google Picker API.",
+      },
+      {
+        category: "Changed",
+        text: "Standardized GOOGLE_SHEETS_API_KEY to NEXT_PUBLIC_GOOGLE_WORKSPACE_API_KEY for both Google Sheets and Google Picker API calls.",
+      },
+    ],
+  },
+  {
     version: "1.1.11",
     releaseDate: "2026-12-14",
     title: "Safe Bevy Placement Migration & Loading FAB Fix",
-    badge: "Latest",
     items: [
       {
         category: "Fixed",
