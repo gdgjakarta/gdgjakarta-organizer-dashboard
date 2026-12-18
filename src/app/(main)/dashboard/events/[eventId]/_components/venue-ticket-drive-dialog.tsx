@@ -7,8 +7,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  FileText,
   Filter,
-  FolderSync,
   Loader2,
   Mail,
   RefreshCw,
@@ -42,16 +42,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatFirestoreDate } from "@/lib/date-utils";
 import { exceedsSingleSendLimit } from "@/lib/email-rate-limit";
 import type { FirestoreEvent, FirestoreRegistration } from "@/lib/firestore/types";
+import { type PickedDrivePdfFile, pickDrivePdfFiles } from "@/lib/google-drive/picker";
 import {
   checkDriveReaderPermission,
+  clearCachedDriveAccessToken,
   computeSequencePdfAssignments,
+  type DriveVenueTicketFile,
   type EventVenueTicketConfig,
   extractDriveFolderId,
   findOrphanedVenueTicketShares,
   getCachedDriveAccessToken,
   getEventVenueTicketConfig,
   grantDriveReaderPermission,
-  listDriveFolderPdfs,
   recordVenueTicketGrantedShare,
   requestDriveAccessToken,
   revokeVenueTicketAccessForItems,
@@ -230,26 +232,64 @@ export function VenueTicketDriveDialog({
       });
   }, [eligibleRegistrants, deliveryFilter, parsedSeqRange]);
 
-  const handleSyncAndMap = async () => {
-    const folderId = extractDriveFolderId(folderUrl);
-    if (!folderId) {
-      toast.error("Please enter a valid Google Drive folder URL or folder ID.");
-      return;
-    }
+  const isDriveAuthError = (err: unknown): boolean => {
+    if (!getCachedDriveAccessToken(user?.email)) return true;
+    if (!(err instanceof Error)) return false;
+    const msg = err.message.toLowerCase();
+    return (
+      msg.includes("401") ||
+      msg.includes("403") ||
+      msg.includes("unauthenticated") ||
+      msg.includes("unauthorized") ||
+      msg.includes("credentials") ||
+      msg.includes("insufficient") ||
+      msg.includes("permission")
+    );
+  };
 
+  const handleSelectAndMapPdfs = async () => {
     setIsSyncing(true);
     try {
       let token = getCachedDriveAccessToken(user?.email) || (await requestDriveAccessToken(user?.email));
-      const files = await listDriveFolderPdfs(folderId, token).catch(async (_err) => {
-        // Retry once with forced consent if token expired or lacks scope
-        token = await requestDriveAccessToken(user?.email, true);
-        return listDriveFolderPdfs(folderId, token);
-      });
-
-      if (files.length === 0) {
-        toast.warning("No venue ticket files found in the selected Google Drive folder.");
+      let picked: PickedDrivePdfFile[] | null = null;
+      try {
+        picked = await pickDrivePdfFiles({
+          accessToken: token,
+          title: "Select Venue Ticket PDFs",
+        });
+      } catch (err) {
+        if (isDriveAuthError(err)) {
+          clearCachedDriveAccessToken();
+          token = await requestDriveAccessToken(user?.email, true);
+          picked = await pickDrivePdfFiles({
+            accessToken: token,
+            title: "Select Venue Ticket PDFs",
+          });
+        } else {
+          throw err;
+        }
       }
 
+      if (!picked) {
+        return;
+      }
+
+      if (picked.length === 0) {
+        toast.warning("No PDF files were selected from Google Drive.");
+        return;
+      }
+
+      const sorted = [...picked].sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }),
+      );
+      const files: DriveVenueTicketFile[] = sorted.map((file, idx) => ({
+        id: file.id,
+        name: file.name,
+        webViewLink: file.webViewLink || `https://drive.google.com/file/d/${file.id}/view`,
+        sequence: idx + 1,
+      }));
+
+      const folderId = extractDriveFolderId(folderUrl) ?? "";
       const assignmentResult = computeSequencePdfAssignments(registrations, files);
       const itemsToRevoke = [
         ...assignmentResult.staleRegistrants.map((r) => ({
@@ -291,10 +331,10 @@ export function VenueTicketDriveDialog({
       }
 
       toast.success(
-        `Synced ${files.length} ticket file(s) and mapped ${assignmentResult.assignments.length} of ${assignmentResult.eligibleRegistrants.length} confirmed registrant(s).`,
+        `Selected ${files.length} ticket PDF(s) and mapped ${assignmentResult.assignments.length} of ${assignmentResult.eligibleRegistrants.length} confirmed registrant(s).`,
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to sync Google Drive folder.";
+      const msg = err instanceof Error ? err.message : "Failed to select venue ticket PDFs from Google Drive.";
       toast.error(msg);
     } finally {
       setIsSyncing(false);
@@ -303,11 +343,7 @@ export function VenueTicketDriveDialog({
 
   const handleRemapRegistrants = async () => {
     if (syncedFiles.length === 0) {
-      if (folderUrl.trim()) {
-        await handleSyncAndMap();
-      } else {
-        toast.error("Sync a Google Drive folder first before remapping registrants.");
-      }
+      toast.error("Select venue ticket PDFs from Google Drive first before remapping registrants.");
       return;
     }
 
@@ -599,7 +635,8 @@ export function VenueTicketDriveDialog({
         try {
           hasAccess = await checkDriveReaderPermission(fileId, reg.member_email, token);
         } catch (err) {
-          if (err instanceof Error && err.message.includes("401")) {
+          if (isDriveAuthError(err)) {
+            clearCachedDriveAccessToken();
             token = await requestDriveAccessToken(user?.email, true);
             hasAccess = await checkDriveReaderPermission(fileId, reg.member_email, token);
           } else {
@@ -656,7 +693,8 @@ export function VenueTicketDriveDialog({
       try {
         await grantDriveReaderPermission(fileId, reg.member_email, token);
       } catch (err) {
-        if (err instanceof Error && err.message.includes("401")) {
+        if (isDriveAuthError(err)) {
+          clearCachedDriveAccessToken();
           token = await requestDriveAccessToken(user?.email, true);
           await grantDriveReaderPermission(fileId, reg.member_email, token);
         } else {
@@ -710,43 +748,75 @@ export function VenueTicketDriveDialog({
             <div>
               <DialogTitle className="font-bold text-base">Google Drive Venue Ticket Distribution</DialogTitle>
               <DialogDescription className="text-xs">
-                Sync a private Google Drive folder of venue tickets, map 1-to-1 by registration timestamp, and grant
-                view-only access before sending.
+                Select venue ticket PDFs from Google Drive, map 1-to-1 by registration timestamp, and grant view-only
+                access before sending.
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-6">
-          {/* Drive Folder Input & Sync Action */}
-          <div className="space-y-2 rounded-lg border bg-muted/15 p-4">
-            <Label htmlFor="venue-ticket-folder-url" className="font-semibold text-xs">
-              Google Drive Folder Link
-            </Label>
-            <div className="flex flex-col gap-2 sm:flex-row">
+          {/* Drive PDF Picker & Mapping Action */}
+          <div className="space-y-3 rounded-lg border bg-muted/15 p-4">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-0.5">
+                <div className="font-semibold text-xs">Venue Ticket PDFs (Google Drive)</div>
+                <p className="text-[11px] text-muted-foreground">
+                  Select PDFs via Google Picker so only chosen files are accessed. Sorted naturally by filename and
+                  mapped 1-to-1 by registration time; already assigned tickets stay locked.
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleSelectAndMapPdfs}
+                disabled={isSyncing || isBulkSending}
+                className="shrink-0 gap-1.5 text-xs"
+              >
+                {isSyncing ? <Loader2 className="size-3.5 animate-spin" /> : <FileText className="size-3.5" />}
+                <span>{isSyncing ? "Selecting & Mapping..." : "Select PDFs from Google Drive"}</span>
+              </Button>
+            </div>
+
+            {syncedFiles.length > 0 && (
+              <div className="space-y-1.5 rounded-md border bg-background/70 p-2.5">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-medium text-foreground">
+                    Selected PDFs ({syncedFiles.length}) — sorted by filename
+                  </span>
+                  <span className="text-muted-foreground">Sequence #1 to #{syncedFiles.length}</span>
+                </div>
+                <div className="flex max-h-20 flex-wrap gap-1.5 overflow-y-auto">
+                  {syncedFiles.map((file) => (
+                    <a
+                      key={file.id}
+                      href={file.webViewLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded border bg-muted/40 px-2 py-0.5 text-[11px] text-foreground transition-colors hover:bg-muted"
+                    >
+                      <span className="font-mono text-muted-foreground">#{file.sequence}</span>
+                      <span className="max-w-[160px] truncate">{file.name}</span>
+                      <ExternalLink className="size-2.5 shrink-0 text-muted-foreground" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-1 pt-1">
+              <Label htmlFor="venue-ticket-folder-url" className="font-medium text-[11px] text-muted-foreground">
+                Reference Drive Folder Link (Optional)
+              </Label>
               <Input
                 id="venue-ticket-folder-url"
                 value={folderUrl}
                 onChange={(e) => setFolderUrl(e.target.value)}
                 placeholder="https://drive.google.com/drive/folders/1a2b3c4d5e..."
                 disabled={isSyncing || isBulkSending}
-                className="flex-1 text-xs"
+                className="h-8 text-xs"
               />
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleSyncAndMap}
-                disabled={isSyncing || isBulkSending || !folderUrl.trim()}
-                className="gap-1.5 text-xs shrink-0"
-              >
-                {isSyncing ? <Loader2 className="size-3.5 animate-spin" /> : <FolderSync className="size-3.5" />}
-                <span>{isSyncing ? "Syncing & Mapping..." : "Sync & Auto-Map by Registration Time"}</span>
-              </Button>
             </div>
-            <p className="text-[11px] text-muted-foreground">
-              Uses your signed-in Google account so the folder can remain private. Already assigned tickets remain
-              locked to their registrants, and only unassigned registrants take the remaining available tickets.
-            </p>
             <div className="space-y-1 pt-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="vehicle-ticket-url" className="font-medium text-[11px]">
@@ -879,13 +949,7 @@ export function VenueTicketDriveDialog({
                   size="xs"
                   variant="outline"
                   onClick={handleRemapRegistrants}
-                  disabled={
-                    isRemapping ||
-                    isCheckingAccess ||
-                    isSyncing ||
-                    isBulkSending ||
-                    (syncedFiles.length === 0 && !folderUrl.trim())
-                  }
+                  disabled={isRemapping || isCheckingAccess || isSyncing || isBulkSending || syncedFiles.length === 0}
                   className="h-7 gap-1.5 px-2.5 text-xs"
                 >
                   <RefreshCw className={cn("size-3", isRemapping && "animate-spin")} />

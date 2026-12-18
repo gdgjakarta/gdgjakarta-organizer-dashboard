@@ -15,7 +15,6 @@ import {
   Loader2,
   Plus,
   RefreshCw,
-  Search,
   Sparkles,
   Trash2,
   X,
@@ -68,7 +67,7 @@ import {
   GoogleDocsApiError,
   requestDocsAndDriveAccessToken,
 } from "@/lib/google-drive/event-report-docs";
-import { type DriveSpreadsheetItem, listDriveSpreadsheets } from "@/lib/google-drive/venue-tickets";
+import { pickDriveSpreadsheet } from "@/lib/google-drive/picker";
 import {
   generateEventReportInsightsAction,
   getEventOnlineViewersAction,
@@ -107,11 +106,10 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
   const [datePickerOpen, setDatePickerOpen] = useState(false);
 
   // Google Sheets Picker state
-  const [sheetPickerOpen, setSheetPickerOpen] = useState(false);
-  const [sheetSearch, setSheetSearch] = useState("");
-  const [driveSheets, setDriveSheets] = useState<DriveSpreadsheetItem[]>([]);
-  const [isLoadingSheets, setIsLoadingSheets] = useState(false);
+  const [isPickingSheet, setIsPickingSheet] = useState(false);
   const [sheetError, setSheetError] = useState<string | null>(null);
+  const [showManualSheetInput, setShowManualSheetInput] = useState(false);
+  const [manualSheetUrl, setManualSheetUrl] = useState("");
 
   // 10 Best Photos short link state
   const [photosShortLink, setPhotosShortLink] = useState<string | null>(null);
@@ -210,46 +208,52 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
   const currentSerialized = useMemo(() => JSON.stringify(sanitizeEventReportPayload(report)), [report]);
   const isDirty = !isLoading && currentSerialized !== savedSnapshotRef.current;
 
-  const loadDriveSheets = useCallback(
-    async (query: string, forceConsent = false) => {
-      setIsLoadingSheets(true);
+  const handlePickSurveySheet = useCallback(
+    async (forceConsent = false) => {
+      setIsPickingSheet(true);
       setSheetError(null);
       try {
         if (forceConsent) clearCachedDocsAccessToken();
         let token = await requestDocsAndDriveAccessToken(user?.email, forceConsent);
         try {
-          const sheets = await listDriveSpreadsheets(token, query);
-          setDriveSheets(sheets);
+          const picked = await pickDriveSpreadsheet({ accessToken: token, title: "Select Event Survey Sheet" });
+          if (picked) {
+            setReport((prev) => ({
+              ...prev,
+              survey_sheet_url: picked.url,
+              survey_sheet_name: picked.name,
+            }));
+            setShowManualSheetInput(false);
+          }
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           const isAuthErr =
-            (err instanceof GoogleDocsApiError && err.status === 401) ||
-            /unauthenticated|invalid credentials|401/i.test(msg);
+            (err instanceof GoogleDocsApiError && (err.status === 401 || err.status === 403)) ||
+            /unauthenticated|invalid credentials|unauthorized|forbidden|401|403/i.test(msg);
           if (!forceConsent && isAuthErr) {
             clearCachedDocsAccessToken();
             token = await requestDocsAndDriveAccessToken(user?.email, true);
-            const sheets = await listDriveSpreadsheets(token, query);
-            setDriveSheets(sheets);
+            const picked = await pickDriveSpreadsheet({ accessToken: token, title: "Select Event Survey Sheet" });
+            if (picked) {
+              setReport((prev) => ({
+                ...prev,
+                survey_sheet_url: picked.url,
+                survey_sheet_name: picked.name,
+              }));
+              setShowManualSheetInput(false);
+            }
           } else {
             throw err;
           }
         }
       } catch (err) {
-        setSheetError(err instanceof Error ? err.message : "Failed to load Google Sheets.");
+        setSheetError(err instanceof Error ? err.message : "Failed to open Google Sheets Picker.");
       } finally {
-        setIsLoadingSheets(false);
+        setIsPickingSheet(false);
       }
     },
     [user?.email],
   );
-
-  useEffect(() => {
-    if (!sheetPickerOpen) return;
-    const timer = setTimeout(() => {
-      void loadDriveSheets(sheetSearch);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [sheetPickerOpen, sheetSearch, loadDriveSheets]);
 
   useEffect(() => {
     const folderUrl = report.best_photos_folder_url?.trim();
@@ -989,124 +993,133 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
                   <FileSpreadsheet className="size-3.5 text-muted-foreground" />
                   Event Survey Sheet link
                 </FieldLabel>
-                <div className="flex items-center gap-1.5">
-                  <Popover open={sheetPickerOpen} onOpenChange={setSheetPickerOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        role="combobox"
-                        aria-expanded={sheetPickerOpen}
-                        className="h-9 flex-1 justify-between px-3 font-normal text-xs"
-                      >
-                        <span className="flex min-w-0 items-center gap-2 truncate">
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isPickingSheet}
+                      onClick={() => void handlePickSurveySheet(false)}
+                      className="h-9 flex-1 justify-between px-3 font-normal text-xs"
+                    >
+                      <span className="flex min-w-0 items-center gap-2 truncate">
+                        {isPickingSheet ? (
+                          <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
+                        ) : (
                           <FileSpreadsheet className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                          <span className="truncate">
-                            {report.survey_sheet_name ||
-                              (report.survey_sheet_url ? (
-                                "Selected Google Sheet"
-                              ) : (
-                                <span className="text-muted-foreground">Select Event Survey Sheet...</span>
-                              ))}
-                          </span>
+                        )}
+                        <span className="truncate">
+                          {report.survey_sheet_name ||
+                            (report.survey_sheet_url ? (
+                              report.survey_sheet_url
+                            ) : (
+                              <span className="text-muted-foreground">Select Event Survey Sheet...</span>
+                            ))}
                         </span>
-                        <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent align="start" className="w-[360px] p-2">
-                      <div className="space-y-2">
-                        <div className="relative">
-                          <Search className="pointer-events-none absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
-                          <Input
-                            placeholder="Search Google Sheets..."
-                            value={sheetSearch}
-                            onChange={(e) => setSheetSearch(e.target.value)}
-                            className="h-8 pl-8 text-xs"
-                          />
-                        </div>
+                      </span>
+                      <span className="ml-2 shrink-0 text-[11px] text-muted-foreground">
+                        {isPickingSheet ? "Opening..." : "Browse"}
+                      </span>
+                    </Button>
 
-                        <div className="max-h-60 space-y-1 overflow-y-auto pr-0.5">
-                          {isLoadingSheets ? (
-                            <div
-                              className="space-y-1.5 py-1"
-                              role="status"
-                              aria-busy="true"
-                              aria-label="Loading Google Sheets"
-                            >
-                              <Shimmer className="h-9 w-full" />
-                              <Shimmer className="h-9 w-full" />
-                              <Shimmer className="h-9 w-full" />
-                              <Shimmer className="h-9 w-full" />
-                            </div>
-                          ) : sheetError ? (
-                            <div className="space-y-2 rounded-md border border-destructive/30 bg-destructive/5 p-2.5 text-xs">
-                              <p className="text-destructive">{sheetError}</p>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                className="h-7 w-full text-xs"
-                                onClick={() => void loadDriveSheets(sheetSearch, true)}
-                              >
-                                Reconnect Google Drive
-                              </Button>
-                            </div>
-                          ) : driveSheets.length === 0 ? (
-                            <p className="py-4 text-center text-xs text-muted-foreground">No Google Sheets found.</p>
-                          ) : (
-                            driveSheets.map((sheet) => {
-                              const isSelected = report.survey_sheet_url?.includes(sheet.id) ?? false;
-                              return (
-                                <button
-                                  key={sheet.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setReport((prev) => ({
-                                      ...prev,
-                                      survey_sheet_url: sheet.webViewLink,
-                                      survey_sheet_name: sheet.name,
-                                    }));
-                                    setSheetPickerOpen(false);
-                                  }}
-                                  className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-accent"
-                                >
-                                  <div className="min-w-0 flex-1">
-                                    <p className="truncate font-medium">{sheet.name}</p>
-                                    {sheet.modifiedTime && (
-                                      <p className="truncate text-[10px] text-muted-foreground">
-                                        Modified {new Date(sheet.modifiedTime).toLocaleDateString()}
-                                      </p>
-                                    )}
-                                  </div>
-                                  {isSelected && <Check className="size-3.5 shrink-0 text-primary" />}
-                                </button>
-                              );
-                            })
-                          )}
-                        </div>
-                      </div>
-                    </PopoverContent>
-                  </Popover>
+                    <Button
+                      type="button"
+                      variant={showManualSheetInput ? "secondary" : "ghost"}
+                      size="icon-sm"
+                      onClick={() => {
+                        setShowManualSheetInput((prev) => {
+                          const next = !prev;
+                          if (next) setManualSheetUrl(report.survey_sheet_url || "");
+                          return next;
+                        });
+                      }}
+                      title="Paste Google Sheet URL"
+                      aria-label="Paste Google Sheet URL"
+                    >
+                      <Link2 className="size-3.5 text-muted-foreground" />
+                    </Button>
 
-                  {report.survey_sheet_url ? (
-                    <>
-                      <Button asChild type="button" variant="ghost" size="icon-sm" title="Open Google Sheet">
-                        <a href={report.survey_sheet_url} target="_blank" rel="noopener noreferrer">
-                          <ExternalLink className="size-3.5 text-muted-foreground" />
-                        </a>
-                      </Button>
+                    {report.survey_sheet_url ? (
+                      <>
+                        <Button asChild type="button" variant="ghost" size="icon-sm" title="Open Google Sheet">
+                          <a href={report.survey_sheet_url} target="_blank" rel="noopener noreferrer">
+                            <ExternalLink className="size-3.5 text-muted-foreground" />
+                          </a>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => {
+                            setReport((prev) => ({ ...prev, survey_sheet_url: "", survey_sheet_name: "" }));
+                            setSheetError(null);
+                          }}
+                          title="Clear selected Google Sheet"
+                          aria-label="Clear selected Google Sheet"
+                        >
+                          <X className="size-3.5 text-muted-foreground" />
+                        </Button>
+                      </>
+                    ) : null}
+                  </div>
+
+                  {showManualSheetInput && (
+                    <div className="flex items-center gap-1.5">
+                      <Input
+                        type="url"
+                        value={manualSheetUrl}
+                        onChange={(e) => setManualSheetUrl(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            const trimmed = manualSheetUrl.trim();
+                            setReport((prev) => ({
+                              ...prev,
+                              survey_sheet_url: trimmed,
+                              survey_sheet_name: trimmed ? prev.survey_sheet_name || "Linked Google Sheet" : "",
+                            }));
+                            setShowManualSheetInput(false);
+                            setSheetError(null);
+                          }
+                        }}
+                        placeholder="https://docs.google.com/spreadsheets/d/..."
+                        className="h-8 flex-1 text-xs"
+                      />
                       <Button
                         type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => setReport((prev) => ({ ...prev, survey_sheet_url: "", survey_sheet_name: "" }))}
-                        title="Clear selected Google Sheet"
-                        aria-label="Clear selected Google Sheet"
+                        size="sm"
+                        variant="secondary"
+                        className="h-8 px-2.5 text-xs"
+                        onClick={() => {
+                          const trimmed = manualSheetUrl.trim();
+                          setReport((prev) => ({
+                            ...prev,
+                            survey_sheet_url: trimmed,
+                            survey_sheet_name: trimmed ? prev.survey_sheet_name || "Linked Google Sheet" : "",
+                          }));
+                          setShowManualSheetInput(false);
+                          setSheetError(null);
+                        }}
                       >
-                        <X className="size-3.5 text-muted-foreground" />
+                        Apply
                       </Button>
-                    </>
-                  ) : null}
+                    </div>
+                  )}
+
+                  {sheetError && (
+                    <div className="flex items-center justify-between gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-2.5 py-1.5 text-xs">
+                      <p className="min-w-0 truncate text-destructive">{sheetError}</p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-6 shrink-0 px-2 text-[11px]"
+                        onClick={() => void handlePickSurveySheet(true)}
+                      >
+                        Reconnect Drive
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </Field>
             </div>

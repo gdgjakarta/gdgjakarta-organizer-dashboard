@@ -6,7 +6,7 @@ import { auth } from "@/config/firebase";
 import { type EventReportData, formatReportPct, GOOGLE_REPORT_PRODUCT_COLUMNS } from "@/lib/events/event-report";
 import { extractDriveFolderId } from "@/lib/google-drive/venue-tickets";
 
-const DOCS_TOKEN_STORAGE_KEY = "gdg_docs_drive_access_token_v1";
+const DOCS_TOKEN_STORAGE_KEY = "gdg_docs_drive_access_token_v2";
 const DOCS_TOKEN_TTL_MS = 50 * 60 * 1000;
 
 interface StoredDocsToken {
@@ -51,8 +51,7 @@ export async function requestDocsAndDriveAccessToken(userEmail?: string | null, 
   }
 
   const provider = new GoogleAuthProvider();
-  provider.addScope("https://www.googleapis.com/auth/drive");
-  provider.addScope("https://www.googleapis.com/auth/documents");
+  provider.addScope("https://www.googleapis.com/auth/drive.file");
 
   const hintEmail = userEmail || auth.currentUser?.email || undefined;
   const customParams: Record<string, string> = {};

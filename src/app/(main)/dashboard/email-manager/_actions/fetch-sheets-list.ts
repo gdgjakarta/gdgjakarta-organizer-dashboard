@@ -44,7 +44,7 @@ export async function fetchSheetsList(spreadsheetUrl: string, accessToken?: stri
       }
     }
 
-    const apiKey = process.env.GOOGLE_SHEETS_API_KEY;
+    const apiKey = process.env.NEXT_PUBLIC_GOOGLE_WORKSPACE_API_KEY || process.env.GOOGLE_SHEETS_API_KEY;
 
     // If an API key is provided, try the official Google Sheets API first
     if (apiKey) {

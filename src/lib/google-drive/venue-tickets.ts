@@ -7,7 +7,7 @@ import { auth } from "@/config/firebase";
 import { db, sanitizeFirestoreData } from "@/lib/firestore/client";
 import type { FirestoreRegistration } from "@/lib/firestore/types";
 
-const DRIVE_TOKEN_STORAGE_KEY = "gdg_drive_access_token_v1";
+const DRIVE_TOKEN_STORAGE_KEY = "gdg_drive_access_token_v2";
 const DRIVE_TOKEN_TTL_MS = 50 * 60 * 1000; // 50 minutes
 
 export interface DriveVenueTicketFile {
@@ -101,7 +101,7 @@ export async function requestDriveAccessToken(userEmail?: string | null, forceCo
   }
 
   const provider = new GoogleAuthProvider();
-  provider.addScope("https://www.googleapis.com/auth/drive");
+  provider.addScope("https://www.googleapis.com/auth/drive.file");
   const hintEmail = userEmail || auth.currentUser?.email || undefined;
   const customParams: Record<string, string> = {};
   if (hintEmail) {

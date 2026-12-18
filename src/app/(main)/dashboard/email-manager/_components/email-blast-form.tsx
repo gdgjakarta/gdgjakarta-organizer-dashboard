@@ -9,10 +9,8 @@ import {
   BookmarkPlus,
   Check,
   ChevronDown,
-  ChevronsUpDown,
   ChevronUp,
   FileSpreadsheet,
-  FolderOpen,
   Loader2,
   Mail,
   Plus,
@@ -32,7 +30,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,15 +40,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { pickDriveSpreadsheet } from "@/lib/google-drive/picker";
 import {
   clearCachedDriveAccessToken,
-  type DriveSpreadsheetItem,
   getCachedDriveAccessToken,
-  listDriveSpreadsheets,
   requestDriveAccessToken,
 } from "@/lib/google-drive/venue-tickets";
 import { isChapterMemberAudience } from "@/lib/unsubscribe/types";
@@ -301,10 +296,8 @@ export function EmailBlastForm({
   const [sheetSampleRow, setSheetSampleRow] = useState<Record<string, string>>({});
   const [isLoadingSheets, setIsLoadingSheets] = useState(false);
   const [isLoadingTags, setIsLoadingTags] = useState(false);
-  const [driveSpreadsheets, setDriveSpreadsheets] = useState<DriveSpreadsheetItem[]>([]);
-  const [isLoadingDriveSpreadsheets, setIsLoadingDriveSpreadsheets] = useState(false);
-  const [isDrivePickerOpen, setIsDrivePickerOpen] = useState(false);
-  const [driveSearchQuery, setDriveSearchQuery] = useState("");
+  const [selectedSpreadsheetName, setSelectedSpreadsheetName] = useState<string | null>(null);
+  const [isPickingDriveSpreadsheet, setIsPickingDriveSpreadsheet] = useState(false);
 
   const [, startTransition] = useTransition();
 
@@ -860,64 +853,49 @@ export function EmailBlastForm({
     [setValue],
   );
 
-  const handleLoadDriveSpreadsheets = useCallback(async (searchQuery = "", promptIfMissing = false) => {
-    let token = getCachedDriveAccessToken();
-    if (!token && promptIfMissing) {
+  const handlePickDriveSpreadsheet = useCallback(
+    async (forceConsent = false) => {
+      setIsPickingDriveSpreadsheet(true);
       try {
-        token = await requestDriveAccessToken();
-      } catch (err) {
-        toast.error("Google Drive Authorization Failed", { description: extractApiMessage(err) });
-        return;
-      }
-    }
-    if (!token) return;
-
-    setIsLoadingDriveSpreadsheets(true);
-    try {
-      const sheets = await listDriveSpreadsheets(token, searchQuery);
-      setDriveSpreadsheets(sheets);
-    } catch (err) {
-      const msg = extractApiMessage(err);
-      if (msg.includes("401") || msg.includes("403") || msg.toLowerCase().includes("expired")) {
-        clearCachedDriveAccessToken();
-        if (promptIfMissing) {
-          try {
-            const freshToken = await requestDriveAccessToken();
-            const retrySheets = await listDriveSpreadsheets(freshToken, searchQuery);
-            setDriveSpreadsheets(retrySheets);
-            return;
-          } catch (retryErr) {
-            toast.error("Failed to load Google Spreadsheets", { description: extractApiMessage(retryErr) });
+        if (forceConsent) clearCachedDriveAccessToken();
+        let token = getCachedDriveAccessToken();
+        if (!token || forceConsent) {
+          token = await requestDriveAccessToken(undefined, forceConsent);
+        }
+        try {
+          const picked = await pickDriveSpreadsheet({ accessToken: token, title: "Select Recipient Spreadsheet" });
+          if (picked) {
+            setValue("spreadsheetUrl", picked.url, { shouldValidate: true });
+            setSelectedSpreadsheetName(picked.name);
+          }
+        } catch (err) {
+          const msg = extractApiMessage(err);
+          if (
+            !forceConsent &&
+            /unauthenticated|invalid credentials|unauthorized|forbidden|401|403|expired/i.test(msg)
+          ) {
+            clearCachedDriveAccessToken();
+            const freshToken = await requestDriveAccessToken(undefined, true);
+            const picked = await pickDriveSpreadsheet({
+              accessToken: freshToken,
+              title: "Select Recipient Spreadsheet",
+            });
+            if (picked) {
+              setValue("spreadsheetUrl", picked.url, { shouldValidate: true });
+              setSelectedSpreadsheetName(picked.name);
+            }
+          } else {
+            throw err;
           }
         }
-      } else if (promptIfMissing) {
-        toast.error("Failed to load Google Spreadsheets", { description: msg });
+      } catch (err) {
+        toast.error("Failed to pick Google Spreadsheet", { description: extractApiMessage(err) });
+      } finally {
+        setIsPickingDriveSpreadsheet(false);
       }
-    } finally {
-      setIsLoadingDriveSpreadsheets(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (recipientSource === "spreadsheet" && getCachedDriveAccessToken() && driveSpreadsheets.length === 0) {
-      void handleLoadDriveSpreadsheets("", false);
-    }
-  }, [recipientSource, driveSpreadsheets.length, handleLoadDriveSpreadsheets]);
-
-  useEffect(() => {
-    if (!isDrivePickerOpen || !getCachedDriveAccessToken()) return;
-    const timer = setTimeout(() => {
-      void handleLoadDriveSpreadsheets(driveSearchQuery, false);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [driveSearchQuery, isDrivePickerOpen, handleLoadDriveSpreadsheets]);
-
-  const selectedDriveSpreadsheet = useMemo(() => {
-    if (!spreadsheetUrl) return null;
-    const match = spreadsheetUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
-    const id = match?.[1];
-    return driveSpreadsheets.find((s) => s.id === id || s.webViewLink === spreadsheetUrl) ?? null;
-  }, [spreadsheetUrl, driveSpreadsheets]);
+    },
+    [setValue],
+  );
 
   const handleLoadSheets = useCallback(async () => {
     if (!spreadsheetUrl) return;
@@ -1741,138 +1719,32 @@ export function EmailBlastForm({
                 <TabsContent value="spreadsheet" className="space-y-4 pt-1">
                   <div className="space-y-3 rounded-lg border p-3.5">
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <FieldLabel className="text-xs">Select from Google Drive (Recent &amp; Searchable)</FieldLabel>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 gap-1 px-2 text-[11px] text-muted-foreground hover:text-foreground"
-                          onClick={() => void handleLoadDriveSpreadsheets(driveSearchQuery, true)}
-                          disabled={isLoadingDriveSpreadsheets || isSubmitting}
-                        >
-                          {isLoadingDriveSpreadsheets ? (
-                            <Loader2 className="size-3 animate-spin" />
-                          ) : (
-                            <FolderOpen className="size-3 text-emerald-600 dark:text-emerald-400" />
-                          )}
-                          <span>{driveSpreadsheets.length > 0 ? "Refresh Drive List" : "Connect Google Drive"}</span>
-                        </Button>
-                      </div>
-
-                      <Popover
-                        open={isDrivePickerOpen}
-                        onOpenChange={(open) => {
-                          setIsDrivePickerOpen(open);
-                          if (open && driveSpreadsheets.length === 0) {
-                            void handleLoadDriveSpreadsheets(driveSearchQuery, true);
-                          }
-                        }}
+                      <FieldLabel className="text-xs">Select from Google Drive</FieldLabel>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isPickingDriveSpreadsheet || isSubmitting}
+                        onClick={() => void handlePickDriveSpreadsheet(false)}
+                        className="h-9 w-full justify-between px-3 font-normal text-xs"
                       >
-                        <PopoverTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            role="combobox"
-                            aria-expanded={isDrivePickerOpen}
-                            disabled={isSubmitting}
-                            className="h-9 w-full justify-between px-3 font-normal text-xs"
-                          >
-                            <span className="flex items-center gap-2 truncate">
-                              <FileSpreadsheet className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                              {selectedDriveSpreadsheet ? (
-                                <span className="truncate font-medium text-foreground">
-                                  {selectedDriveSpreadsheet.name}
-                                </span>
-                              ) : (
-                                <span className="truncate text-muted-foreground">
-                                  Search or pick a recent spreadsheet from your Google Drive...
-                                </span>
-                              )}
+                        <span className="flex min-w-0 items-center gap-2 truncate">
+                          {isPickingDriveSpreadsheet ? (
+                            <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
+                          ) : (
+                            <FileSpreadsheet className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          )}
+                          {selectedSpreadsheetName ? (
+                            <span className="truncate font-medium text-foreground">{selectedSpreadsheetName}</span>
+                          ) : (
+                            <span className="truncate text-muted-foreground">
+                              Browse &amp; select a spreadsheet from Google Drive...
                             </span>
-                            <ChevronsUpDown className="ml-2 size-3.5 shrink-0 opacity-50" />
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
-                          <Command shouldFilter={false}>
-                            <CommandInput
-                              placeholder="Search your Google Spreadsheets by name..."
-                              value={driveSearchQuery}
-                              onValueChange={setDriveSearchQuery}
-                              className="text-xs"
-                            />
-                            <CommandList>
-                              {isLoadingDriveSpreadsheets ? (
-                                <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-xs">
-                                  <Loader2 className="size-3.5 animate-spin text-primary" />
-                                  <span>Loading spreadsheets from Google Drive...</span>
-                                </div>
-                              ) : driveSpreadsheets.length === 0 ? (
-                                <CommandEmpty className="py-4 text-center text-xs">
-                                  <div className="space-y-2 px-3">
-                                    <p className="text-muted-foreground">
-                                      No spreadsheets loaded yet or no matching files found.
-                                    </p>
-                                    <Button
-                                      type="button"
-                                      variant="secondary"
-                                      size="sm"
-                                      className="h-7 gap-1.5 text-xs"
-                                      onClick={() => void handleLoadDriveSpreadsheets(driveSearchQuery, true)}
-                                    >
-                                      <FolderOpen className="size-3.5" />
-                                      Authorize &amp; Load Recent Spreadsheets
-                                    </Button>
-                                  </div>
-                                </CommandEmpty>
-                              ) : (
-                                <CommandGroup
-                                  heading={driveSearchQuery.trim() ? "Matching Spreadsheets" : "Recent Spreadsheets"}
-                                >
-                                  {driveSpreadsheets.map((sheet) => {
-                                    const isSelected = selectedDriveSpreadsheet?.id === sheet.id;
-                                    const lastDate = sheet.viewedByMeTime || sheet.modifiedTime;
-                                    return (
-                                      <CommandItem
-                                        key={sheet.id}
-                                        value={sheet.id}
-                                        onSelect={() => {
-                                          setValue("spreadsheetUrl", sheet.webViewLink, { shouldValidate: true });
-                                          setIsDrivePickerOpen(false);
-                                        }}
-                                        className="flex cursor-pointer items-center justify-between gap-2 py-2 text-xs"
-                                      >
-                                        <div className="flex min-w-0 items-center gap-2">
-                                          <Check
-                                            className={cn(
-                                              "size-3.5 shrink-0 text-primary",
-                                              isSelected ? "opacity-100" : "opacity-0",
-                                            )}
-                                          />
-                                          <FileSpreadsheet className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                                          <div className="flex min-w-0 flex-col">
-                                            <span className="truncate font-medium">{sheet.name}</span>
-                                            {sheet.ownerEmail && (
-                                              <span className="truncate text-[10px] text-muted-foreground">
-                                                Owner: {sheet.ownerEmail}
-                                              </span>
-                                            )}
-                                          </div>
-                                        </div>
-                                        {lastDate && (
-                                          <span className="shrink-0 text-[10px] text-muted-foreground">
-                                            {new Date(lastDate).toLocaleDateString()}
-                                          </span>
-                                        )}
-                                      </CommandItem>
-                                    );
-                                  })}
-                                </CommandGroup>
-                              )}
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
+                          )}
+                        </span>
+                        <span className="ml-2 shrink-0 text-[11px] text-muted-foreground">
+                          {isPickingDriveSpreadsheet ? "Opening..." : "Browse Drive"}
+                        </span>
+                      </Button>
                     </div>
 
                     <div className="space-y-1">

@@ -1,0 +1,270 @@
+"use client";
+
+const GOOGLE_API_SCRIPT_URL = "https://apis.google.com/js/api.js";
+
+interface GooglePickerDocument {
+  id: string;
+  name: string;
+  url?: string;
+  mimeType?: string;
+}
+
+interface GooglePickerResponse {
+  action: string;
+  docs?: GooglePickerDocument[];
+}
+
+interface GoogleDocsView {
+  setSelectFolderEnabled(enabled: boolean): GoogleDocsView;
+  setIncludeFolders(enabled: boolean): GoogleDocsView;
+  setEnableDrives(enabled: boolean): GoogleDocsView;
+  setMimeTypes(mimeTypes: string): GoogleDocsView;
+}
+
+interface GooglePickerInstance {
+  setVisible(visible: boolean): void;
+}
+
+interface GooglePickerBuilder {
+  setOAuthToken(token: string): GooglePickerBuilder;
+  setDeveloperKey(key: string): GooglePickerBuilder;
+  setOrigin(origin: string): GooglePickerBuilder;
+  setTitle(title: string): GooglePickerBuilder;
+  addView(view: GoogleDocsView): GooglePickerBuilder;
+  enableFeature(feature: string): GooglePickerBuilder;
+  setCallback(callback: (data: GooglePickerResponse) => void): GooglePickerBuilder;
+  build(): GooglePickerInstance;
+}
+
+interface GooglePickerNamespace {
+  Action: {
+    PICKED: string;
+    CANCEL: string;
+  };
+  Feature: {
+    SUPPORT_DRIVES: string;
+    MULTISELECT_ENABLED: string;
+  };
+  ViewId: {
+    FOLDERS: string;
+    SPREADSHEETS: string;
+    DOCS: string;
+  };
+  DocsView: new (viewId?: string) => GoogleDocsView;
+  PickerBuilder: new () => GooglePickerBuilder;
+}
+
+interface GoogleWindow {
+  gapi?: {
+    load(
+      libraries: string,
+      options: {
+        callback: () => void;
+        onerror?: () => void;
+      },
+    ): void;
+  };
+  google?: {
+    picker?: GooglePickerNamespace;
+  };
+}
+
+export interface PickDriveOptions {
+  accessToken: string;
+  title?: string;
+}
+
+export interface PickedDriveItem {
+  id: string;
+  name: string;
+  url: string;
+}
+
+export interface PickedDrivePdfFile {
+  id: string;
+  name: string;
+  webViewLink: string;
+}
+
+let pickerLoadPromise: Promise<GooglePickerNamespace> | null = null;
+
+function getPickerApiKey(): string {
+  const apiKey = (
+    process.env.NEXT_PUBLIC_GOOGLE_WORKSPACE_API_KEY ||
+    process.env.NEXT_PUBLIC_FIREBASE_API_KEY ||
+    ""
+  ).trim();
+  if (!apiKey) {
+    throw new Error(
+      "Missing Google Workspace API key (NEXT_PUBLIC_GOOGLE_WORKSPACE_API_KEY or NEXT_PUBLIC_FIREBASE_API_KEY).",
+    );
+  }
+  return apiKey;
+}
+
+function loadGoogleApiScript(): Promise<void> {
+  const win = window as unknown as GoogleWindow;
+  if (win.gapi) {
+    return Promise.resolve();
+  }
+
+  return new Promise<void>((resolve, reject) => {
+    const existingScript = document.querySelector<HTMLScriptElement>(`script[src="${GOOGLE_API_SCRIPT_URL}"]`);
+    if (existingScript) {
+      if (win.gapi) {
+        resolve();
+        return;
+      }
+      existingScript.addEventListener("load", () => resolve(), { once: true });
+      existingScript.addEventListener("error", () => reject(new Error("Failed to load Google API script.")), {
+        once: true,
+      });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = GOOGLE_API_SCRIPT_URL;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Failed to load Google API script."));
+    document.head.appendChild(script);
+  });
+}
+
+async function loadGooglePicker(): Promise<GooglePickerNamespace> {
+  if (typeof window === "undefined") {
+    throw new Error("Google Picker can only be used in the browser.");
+  }
+
+  const win = window as unknown as GoogleWindow;
+  if (win.google?.picker) {
+    return win.google.picker;
+  }
+
+  if (!pickerLoadPromise) {
+    pickerLoadPromise = (async () => {
+      await loadGoogleApiScript();
+      if (!win.gapi) {
+        throw new Error("Google API client (gapi) did not initialize.");
+      }
+
+      await new Promise<void>((resolve, reject) => {
+        win.gapi?.load("picker", {
+          callback: () => resolve(),
+          onerror: () => reject(new Error("Failed to load Google Picker library.")),
+        });
+      });
+
+      if (!win.google?.picker) {
+        throw new Error("Google Picker namespace did not initialize.");
+      }
+      return win.google.picker;
+    })().catch((err) => {
+      pickerLoadPromise = null;
+      throw err;
+    });
+  }
+
+  return pickerLoadPromise;
+}
+
+async function openGooglePicker(options: {
+  accessToken: string;
+  title?: string;
+  multiselect?: boolean;
+  buildView: (picker: GooglePickerNamespace) => GoogleDocsView;
+}): Promise<GooglePickerDocument[] | null> {
+  const apiKey = getPickerApiKey();
+  const picker = await loadGooglePicker();
+
+  return new Promise<GooglePickerDocument[] | null>((resolve) => {
+    const builder = new picker.PickerBuilder()
+      .setOAuthToken(options.accessToken)
+      .setDeveloperKey(apiKey)
+      .enableFeature(picker.Feature.SUPPORT_DRIVES)
+      .addView(options.buildView(picker))
+      .setCallback((data) => {
+        if (data.action === picker.Action.PICKED) {
+          resolve(data.docs ?? []);
+        } else if (data.action === picker.Action.CANCEL) {
+          resolve(null);
+        }
+      });
+
+    if (window.location?.origin) {
+      builder.setOrigin(window.location.origin);
+    }
+    if (options.title) {
+      builder.setTitle(options.title);
+    }
+    if (options.multiselect) {
+      builder.enableFeature(picker.Feature.MULTISELECT_ENABLED);
+    }
+
+    builder.build().setVisible(true);
+  });
+}
+
+export async function pickDriveFolder({ accessToken, title }: PickDriveOptions): Promise<PickedDriveItem | null> {
+  const docs = await openGooglePicker({
+    accessToken,
+    title: title ?? "Select Google Drive Folder",
+    buildView: (picker) =>
+      new picker.DocsView(picker.ViewId.FOLDERS)
+        .setSelectFolderEnabled(true)
+        .setIncludeFolders(true)
+        .setEnableDrives(true),
+  });
+
+  const folder = docs?.[0];
+  if (!folder) return null;
+
+  return {
+    id: folder.id,
+    name: folder.name,
+    url: folder.url || `https://drive.google.com/drive/folders/${folder.id}`,
+  };
+}
+
+export async function pickDriveSpreadsheet({ accessToken, title }: PickDriveOptions): Promise<PickedDriveItem | null> {
+  const docs = await openGooglePicker({
+    accessToken,
+    title: title ?? "Select Google Spreadsheet",
+    buildView: (picker) =>
+      new picker.DocsView(picker.ViewId.SPREADSHEETS).setIncludeFolders(true).setEnableDrives(true),
+  });
+
+  const sheet = docs?.[0];
+  if (!sheet) return null;
+
+  return {
+    id: sheet.id,
+    name: sheet.name,
+    url: sheet.url || `https://docs.google.com/spreadsheets/d/${sheet.id}/edit`,
+  };
+}
+
+export async function pickDrivePdfFiles({
+  accessToken,
+  title,
+}: PickDriveOptions): Promise<PickedDrivePdfFile[] | null> {
+  const docs = await openGooglePicker({
+    accessToken,
+    title: title ?? "Select PDF Files from Google Drive",
+    multiselect: true,
+    buildView: (picker) =>
+      new picker.DocsView(picker.ViewId.DOCS)
+        .setMimeTypes("application/pdf")
+        .setIncludeFolders(true)
+        .setEnableDrives(true),
+  });
+
+  if (!docs || docs.length === 0) return null;
+
+  return docs.map((doc) => ({
+    id: doc.id,
+    name: doc.name,
+    webViewLink: doc.url || `https://drive.google.com/file/d/${doc.id}/view`,
+  }));
+}
