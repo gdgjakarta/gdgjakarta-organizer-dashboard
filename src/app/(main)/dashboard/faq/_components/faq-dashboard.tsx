@@ -28,6 +28,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useFaqContent } from "@/lib/content/hooks";
 import type { FaqCategory, FaqItem } from "@/lib/content/types";
@@ -51,7 +52,7 @@ export function FaqDashboard() {
     onDiscard: discardChanges,
   });
 
-  const [activeTab, setActiveTab] = useState("questions");
+  const [activeTab, setActiveTab] = useHashTab("questions");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
 

@@ -55,6 +55,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { enqueuePrintJobAction, fetchEventRegistrationsAction, savePrinterConfigAction } from "@/lib/firestore/actions";
 import { cancelQueuedPrintJob, clearPendingPrintQueue, retryPrintJob } from "@/lib/firestore/client";
 import type { FirestoreRegistration } from "@/lib/firestore/types";
@@ -181,6 +182,7 @@ interface PrintersDashboardProps {
 
 export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
   const user = useAuthStore((s) => s.user);
+  const [activeTab, setActiveTab] = useHashTab("editor", ["editor", "shipping", "queue", "instructions"]);
   const normalizeConfig = React.useCallback(
     (raw: PrinterConfig): PrinterConfig => ({
       ...raw,
@@ -1189,7 +1191,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
       <PrintStationsCard stations={stations} ownStationId={stationId} jobs={recentJobs} isLoading={isLoadingStations} />
 
       {/* Main Content Tabs */}
-      <Tabs defaultValue="editor" className="flex flex-col gap-5">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col gap-5">
         <div className="flex items-center justify-between">
           <TabsList>
             <TabsTrigger value="editor" className="gap-1.5">

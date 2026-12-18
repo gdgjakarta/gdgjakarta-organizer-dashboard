@@ -57,14 +57,28 @@ export default async function PartnershipPage(props: PartnershipPageProps) {
   const requestedColor = themeParam ?? colorParam;
   const initialTheme = requestedColor ? getGoogleThemeByKey(requestedColor) : getRandomGoogleTheme();
 
-  // Fetch chapter sponsors, live members count, total events, and all-time participant demographics in parallel
+  // Fetch chapter sponsors, live members count, all-time published events (for count & top tracks), and demographics
   const [sponsors, chapterSlim, eventsData, teams, demographics] = await Promise.all([
     getLivePublicChapterSponsorsAction(),
     getBevyChapterSlim(BEVY_CONFIG.chapterSlug || BEVY_CONFIG.chapterId).catch(() => null),
-    getBevyChapterEvents(BEVY_CONFIG.chapterId, 1, 1, false, "Published").catch(() => null),
+    getBevyChapterEvents(BEVY_CONFIG.chapterId, 50, 1, false, "Published").catch(() => null),
     getBevyChapterTeams(BEVY_CONFIG.chapterId).catch(() => []),
     loadAllTimeParticipantDemographics().catch(() => null),
   ]);
+
+  const tagCounts = new Map<string, number>();
+  for (const ev of eventsData?.results ?? []) {
+    if (ev.is_hidden || ev.is_test) continue;
+    for (const rawTag of ev.tags ?? []) {
+      const tag = String(rawTag).trim();
+      if (!tag) continue;
+      tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+    }
+  }
+  const allTimeTracks = [...tagCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([tag]) => tag);
 
   const liveStats = {
     membersCount: chapterSlim?.members_count ?? 17878,
@@ -80,8 +94,8 @@ export default async function PartnershipPage(props: PartnershipPageProps) {
       {/* 2. How Collaboration Looks Like / Why Us */}
       <PartnershipWhyUs />
 
-      {/* 3. Featured Event Spotlight */}
-      <PartnershipDevfest demographics={demographics} />
+      {/* 3. Featured Event Spotlight (falls back to all-time events impact when empty) */}
+      <PartnershipDevfest demographics={demographics} liveStats={liveStats} allTimeTracks={allTimeTracks} />
 
       {/* 3b. Curated Attendee Companies Logo Wall */}
       <PartnershipAttendeeCompanies />

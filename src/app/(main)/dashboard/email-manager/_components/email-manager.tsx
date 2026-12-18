@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getBevyDashboardUrl } from "@/config/remote-config-utils";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { extractApiMessage } from "@/lib/utils";
 
 import { fetchBevyEventDetailAction, fetchPublishedEventsAction } from "../_actions/fetch-published-events";
@@ -64,7 +65,7 @@ function writeClientEventsCache(events: PublishedEventOption[]) {
 }
 
 export function EmailManager() {
-  const [activeTab, setActiveTab] = useState("composer");
+  const [activeTab, setActiveTab] = useHashTab("composer");
 
   // Shared event & dynamic placeholder state between Composer & Placeholders tabs
   const [publishedEvents, setPublishedEvents] = useState<PublishedEventOption[]>([]);

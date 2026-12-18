@@ -17,6 +17,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import type { FirestoreMember } from "@/lib/firestore/types";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
@@ -36,7 +37,7 @@ export function AccountView() {
 
   // Default tab or from query parameter
   const initialTab = searchParams.get("tab") ?? "profile";
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const [activeTab, setActiveTab] = useHashTab(initialTab);
 
   useEffect(() => {
     let isMounted = true;

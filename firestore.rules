@@ -411,6 +411,7 @@ service cloud.firestore {
     //   - tiers: list|null (optional, <= 50 items)
     //   - partnerTiers: list|null (optional, <= 50 items)
     //   - sponsors: list|null (optional, <= 50 items)
+    //   - brandVisibility: map|null (optional, <= 20 keys)
     //   - updatedAt: string|null (optional, <= 50 chars)
     //   - updatedBy: string|null (optional, <= 150 chars)
     // Fields (payment_policy):
@@ -1629,7 +1630,7 @@ service cloud.firestore {
           hasOnlyAllowedFields(data, [
             'header', 'notice', 'categories', 'items', 'contact', 'faqs',
             'hero', 'whyUs', 'devfest', 'formats', 'benefits', 'tiers',
-            'partnerTiers', 'sponsors', 'updatedAt', 'updatedBy'
+            'partnerTiers', 'sponsors', 'brandVisibility', 'updatedAt', 'updatedBy'
           ]) &&
           (!('updatedAt' in data) || data.updatedAt == null || (data.updatedAt is string && data.updatedAt.size() <= 50)) &&
           (!('updatedBy' in data) || data.updatedBy == null || (data.updatedBy is string && data.updatedBy.size() <= 150)) &&
@@ -1638,6 +1639,7 @@ service cloud.firestore {
           (!('contact' in data) || data.contact == null || (data.contact is map && data.contact.size() <= 20)) &&
           (!('hero' in data) || data.hero == null || (data.hero is map && data.hero.size() <= 20)) &&
           (!('devfest' in data) || data.devfest == null || (data.devfest is map && data.devfest.size() <= 20)) &&
+          (!('brandVisibility' in data) || data.brandVisibility == null || (data.brandVisibility is map && data.brandVisibility.size() <= 20)) &&
           (!('categories' in data) || data.categories == null || (data.categories is list && data.categories.size() <= 50)) &&
           (!('items' in data) || data.items == null || (data.items is list && data.items.size() <= 100)) &&
           (!('faqs' in data) || data.faqs == null || (data.faqs is list && data.faqs.size() <= 100)) &&

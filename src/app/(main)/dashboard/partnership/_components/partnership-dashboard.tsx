@@ -4,7 +4,18 @@ import { useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 
-import { ExternalLink, Eye, EyeOff, GripVertical, Pencil, Plus, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import {
+  Check,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  GripVertical,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { FloatingSaveBar } from "@/app/(main)/dashboard/_components/floating-save-bar";
@@ -34,6 +45,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { usePartnershipContent } from "@/lib/content/hooks";
 import { type EventTokenContext, resolveEventTokens, resolveStatTokens } from "@/lib/content/token-resolver";
@@ -75,7 +87,7 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
     onDiscard: discardChanges,
   });
 
-  const [activeTab, setActiveTab] = useState("sponsors");
+  const [activeTab, setActiveTab] = useHashTab("sponsors");
   const [partnerForSigning, setPartnerForSigning] = useState<FirestoreSponsor | null>(null);
   const heroDescRef = useRef<HTMLTextAreaElement>(null);
 
@@ -121,11 +133,15 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
         ...content,
         devfest: {
           ...content.devfest,
-          eventId: undefined,
+          // Use empty string instead of undefined so Firestore setDoc(..., { merge: true }) actually clears the saved eventId.
+          eventId: "",
+          title: "",
+          description: "",
+          tracks: [],
         },
       });
       toast.info("Cleared linked event", {
-        description: "Featured event spotlight is now in custom manual mode.",
+        description: "Save changes to switch the spotlight to all-time GDG Jakarta events data.",
       });
       return;
     }
@@ -220,7 +236,9 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
           });
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        // Ignore transient event fetch errors on initial load
+      });
     return () => {
       isCancelled = true;
     };
@@ -1095,10 +1113,9 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
                   <div>
                     <Label className="font-semibold text-xs">Featured Event Highlight Cards</Label>
                     <p className="text-[11px] text-muted-foreground">
-                      Quota: 2 to 6 cards. Drag or type tokens like{" "}
-                      <code className="rounded bg-muted px-1 font-mono text-[10px]">{"{{event:date}}"}</code> or{" "}
-                      <code className="rounded bg-muted px-1 font-mono text-[10px]">{"{{event:hours}}"}</code> to stay
-                      up-to-date with event data.
+                      Up to 6 cards (optional, no minimum). Click an event token below to apply it as a highlight card,
+                      or type tokens like{" "}
+                      <code className="rounded bg-muted px-1 font-mono text-[10px]">{"{{event:date}}"}</code> manually.
                     </p>
                   </div>
                   <Button
@@ -1128,110 +1145,143 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
                   </Button>
                 </div>
 
-                {/* Draggable Event Data Tokens Panel */}
+                {/* Clickable Event Data Tokens Panel */}
                 <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[var(--theme-border)] bg-muted/40 p-2">
-                  <span className="mr-1 font-medium text-[11px] text-muted-foreground">Event Tokens:</span>
+                  <span className="mr-1 font-medium text-[11px] text-muted-foreground">Click to apply:</span>
                   {[
                     {
                       tag: "{{event:date}}",
-                      label: "Date",
+                      label: "Event Date",
                       preview: spotlightEventContext?.formattedDate || "Sun, 1 Nov 2026",
                     },
                     {
                       tag: "{{event:hours}}",
-                      label: "Hours",
+                      label: "Event Hours",
                       preview: spotlightEventContext?.formattedHours || "09:00 - 18:00 WIB",
                     },
                     {
                       tag: "{{event:capacity}}",
-                      label: "Capacity",
+                      label: "Expected Attendees",
                       preview: spotlightEventContext?.totalCapacity
                         ? `${spotlightEventContext.totalCapacity}+`
                         : "1,500+",
                     },
                     {
                       tag: "{{event:venue}}",
-                      label: "Venue",
+                      label: "Event Venue",
                       preview: spotlightEventContext?.venueName || "Jakarta, Indonesia",
                     },
-                  ].map((tok, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      draggable
-                      onDragStart={(e) => {
-                        e.dataTransfer.setData("text/plain", tok.tag);
-                        e.dataTransfer.effectAllowed = "copy";
-                      }}
-                      title={`Drag token ${tok.tag} into any card input. Resolves to: ${tok.preview}`}
-                      className="inline-flex cursor-grab items-center gap-1 rounded-md border border-[var(--theme-border)] bg-background px-2 py-0.5 font-mono text-[11px] text-foreground shadow-xs transition-all hover:border-[var(--theme-primary)] hover:bg-muted active:cursor-grabbing active:scale-95"
-                    >
-                      <GripVertical className="size-3 text-muted-foreground" />
-                      <span className="font-semibold text-[var(--theme-primary)]">{tok.tag}</span>
-                      <span className="text-muted-foreground">({tok.preview})</span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {content.devfest.highlights.map((h, idx) => {
-                    const resolvedValue = resolveEventTokens(h.value, spotlightEventContext);
-                    const isTokenized = h.value.includes("{{");
-
+                  ].map((tok) => {
+                    const alreadyApplied = content.devfest.highlights.some((h) => h.value.trim() === tok.tag);
                     return (
-                      <div key={h.id || idx} className="relative space-y-1 rounded-lg border p-2.5 bg-card/60">
-                        <div className="flex items-center justify-between pb-0.5">
-                          <span className="text-[10px] font-mono text-muted-foreground">Card #{idx + 1}</span>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => {
-                              if (content.devfest.highlights.length <= 1) {
-                                toast.warning("At least 1 highlight card must remain.");
-                                return;
-                              }
-                              const updated = content.devfest.highlights.filter((_, i) => i !== idx);
-                              setContent({ ...content, devfest: { ...content.devfest, highlights: updated } });
-                            }}
-                            className="size-6 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                            title="Remove highlight card"
-                          >
-                            <Trash2 className="size-3" />
-                          </Button>
-                        </div>
-
-                        <Input
-                          value={h.value}
-                          onChange={(e) => {
-                            const updated = [...content.devfest.highlights];
-                            updated[idx] = { ...h, value: e.target.value };
-                            setContent({ ...content, devfest: { ...content.devfest, highlights: updated } });
-                          }}
-                          className="h-7 font-bold text-xs"
-                          placeholder="e.g. {{event:date}} or 1,500+ Hybrid"
-                        />
-                        <Input
-                          value={h.label}
-                          onChange={(e) => {
-                            const updated = [...content.devfest.highlights];
-                            updated[idx] = { ...h, label: e.target.value };
-                            setContent({ ...content, devfest: { ...content.devfest, highlights: updated } });
-                          }}
-                          className="h-6 text-[11px] text-muted-foreground"
-                          placeholder="e.g. Conference Date"
-                        />
-
-                        {isTokenized && (
-                          <div className="pt-1 text-[10px] text-muted-foreground">
-                            <span>Preview: </span>
-                            <span className="font-semibold text-foreground">{resolvedValue}</span>
-                          </div>
+                      <button
+                        key={tok.tag}
+                        type="button"
+                        onClick={() => {
+                          if (alreadyApplied) {
+                            toast.info(`${tok.label} is already applied in highlight cards.`);
+                            return;
+                          }
+                          if (content.devfest.highlights.length >= 6) {
+                            toast.warning("Maximum 6 highlight cards reached.");
+                            return;
+                          }
+                          const updated = [
+                            ...content.devfest.highlights,
+                            {
+                              id: `h-${Date.now()}-${tok.tag.replace(/[^a-z]/g, "")}`,
+                              label: tok.label,
+                              value: tok.tag,
+                            },
+                          ];
+                          setContent({ ...content, devfest: { ...content.devfest, highlights: updated } });
+                        }}
+                        title={
+                          alreadyApplied
+                            ? `${tok.label} is already applied (${tok.preview})`
+                            : `Click to add ${tok.label} (${tok.preview}) as a highlight card`
+                        }
+                        className={cn(
+                          "inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] text-foreground shadow-xs transition-all active:scale-95",
+                          alreadyApplied
+                            ? "border-primary/40 bg-primary/10"
+                            : "border-[var(--theme-border)] bg-background hover:border-[var(--theme-primary)] hover:bg-muted",
                         )}
-                      </div>
+                      >
+                        {alreadyApplied ? (
+                          <Check className="size-3 text-primary" />
+                        ) : (
+                          <Plus className="size-3 text-muted-foreground" />
+                        )}
+                        <span className="font-semibold text-[var(--theme-primary)]">{tok.tag}</span>
+                        <span className="text-muted-foreground">({tok.preview})</span>
+                      </button>
                     );
                   })}
                 </div>
+
+                {content.devfest.highlights.length === 0 ? (
+                  <p className="rounded-lg border border-dashed py-4 text-center text-muted-foreground text-xs">
+                    No highlight cards added. When Featured Event is also left empty, the live page automatically shows
+                    actual all-time GDG Jakarta event metrics.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {content.devfest.highlights.map((h, idx) => {
+                      const resolvedValue = resolveEventTokens(h.value, spotlightEventContext);
+                      const isTokenized = h.value.includes("{{");
+
+                      return (
+                        <div key={h.id || idx} className="relative space-y-1 rounded-lg border p-2.5 bg-card/60">
+                          <div className="flex items-center justify-between pb-0.5">
+                            <span className="text-[10px] font-mono text-muted-foreground">Card #{idx + 1}</span>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => {
+                                const updated = content.devfest.highlights.filter((_, i) => i !== idx);
+                                setContent({ ...content, devfest: { ...content.devfest, highlights: updated } });
+                              }}
+                              className="size-6 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                              title="Remove highlight card"
+                            >
+                              <Trash2 className="size-3" />
+                            </Button>
+                          </div>
+
+                          <Input
+                            value={h.value}
+                            onChange={(e) => {
+                              const updated = [...content.devfest.highlights];
+                              updated[idx] = { ...h, value: e.target.value };
+                              setContent({ ...content, devfest: { ...content.devfest, highlights: updated } });
+                            }}
+                            className="h-7 font-bold text-xs"
+                            placeholder="e.g. {{event:date}} or 1,500+ Hybrid"
+                          />
+                          <Input
+                            value={h.label}
+                            onChange={(e) => {
+                              const updated = [...content.devfest.highlights];
+                              updated[idx] = { ...h, label: e.target.value };
+                              setContent({ ...content, devfest: { ...content.devfest, highlights: updated } });
+                            }}
+                            className="h-6 text-[11px] text-muted-foreground"
+                            placeholder="e.g. Conference Date"
+                          />
+
+                          {isTokenized && (
+                            <div className="pt-1 text-[10px] text-muted-foreground">
+                              <span>Preview: </span>
+                              <span className="font-semibold text-foreground">{resolvedValue}</span>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>

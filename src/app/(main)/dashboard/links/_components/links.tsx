@@ -30,6 +30,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Kbd } from "@/components/ui/kbd";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { dataTableFeatures } from "@/lib/data-table-features";
 import type { ShortDomain, ShortFolder, ShortLinkItem, ShortlinkProviderName } from "@/lib/shortio/types";
 import { fetchShortLinksAction } from "@/server/shortio-actions";
@@ -84,7 +85,7 @@ export function Links({
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
   const [isBulkArchiving, setIsBulkArchiving] = React.useState(false);
 
-  const [tab, setTab] = React.useState("links");
+  const [tab, setTab] = useHashTab("links");
   const [isImportOpen, setIsImportOpen] = React.useState(false);
   const [analyticsLink, setAnalyticsLink] = React.useState<ShortLinkItem | null>(null);
   const [activeFolderFilter, setActiveFolderFilter] = React.useState<string>("all");

@@ -4,57 +4,107 @@ import { useEffect, useState } from "react";
 
 import { Bot, Cpu, Sparkles, Users } from "lucide-react";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { usePartnershipContent } from "@/lib/content/hooks";
-import { type EventTokenContext, resolveEventTokens } from "@/lib/content/token-resolver";
+import { type EventTokenContext, hasEventTokens, resolveEventTokens } from "@/lib/content/token-resolver";
 import type { AllTimeParticipantDemographics, DemographicSubItem } from "@/lib/partnership/participant-demographics";
 import { fetchBevyEventDetailForSpotlightAction } from "@/server/bevy-actions";
 
 interface PartnershipDevfestProps {
   demographics?: AllTimeParticipantDemographics | null;
+  liveStats?: {
+    membersCount: number;
+    eventsCount: number;
+    teamCount: number;
+  };
+  allTimeTracks?: string[];
+}
+
+function formatCompactCount(num: number): string {
+  if (num >= 1000) {
+    const k = (num / 1000).toFixed(1).replace(/\.0$/, "");
+    return `${k}K+`;
+  }
+  return `${num.toLocaleString()}+`;
 }
 
 function formatSubcategories(items: DemographicSubItem[], fallback: string): string {
   const visible = items.filter((item) => item.pct > 0);
   if (visible.length === 0) return fallback;
-  return visible.map((item) => `${item.label} (${item.pct % 1 === 0 ? item.pct.toFixed(0) : item.pct.toFixed(1)}%)`).join(", ");
+  return visible
+    .map((item) => `${item.label} (${item.pct % 1 === 0 ? item.pct.toFixed(0) : item.pct.toFixed(1)}%)`)
+    .join(", ");
 }
 
 function formatPct(pct: number): string {
   return `${pct.toFixed(1)}%`;
 }
 
-export function PartnershipDevfest({ demographics }: PartnershipDevfestProps) {
-  const { content } = usePartnershipContent();
+export function PartnershipDevfest({ demographics, liveStats, allTimeTracks = [] }: PartnershipDevfestProps) {
+  const { content, loading: contentLoading } = usePartnershipContent();
   const { devfest } = content;
   const [eventContext, setEventContext] = useState<EventTokenContext | undefined>(undefined);
+  const [eventLoading, setEventLoading] = useState(true);
 
   useEffect(() => {
+    if (contentLoading) return;
     if (!devfest.eventId) {
-      setEventContext(undefined);
+      setEventContext({
+        title: devfest.title || "Featured Event",
+        formattedDate: "Coming Soon",
+        formattedHours: "Full Day",
+        venueName: "Jakarta, Indonesia",
+        totalCapacity: "TBA",
+      });
+      setEventLoading(false);
       return;
     }
     let isCancelled = false;
+    setEventLoading(true);
     fetchBevyEventDetailForSpotlightAction(devfest.eventId)
       .then((res) => {
-        if (!isCancelled && res.success && res.data) {
+        if (isCancelled) return;
+        if (res.success && res.data) {
           setEventContext({
-            title: res.data.title,
-            formattedDate: res.data.formattedDate,
-            formattedHours: res.data.formattedHours,
-            venueName: res.data.venueName,
-            venueAddress: res.data.venueAddress,
-            totalCapacity: res.data.totalCapacity,
-            totalAttendees: res.data.totalAttendees,
+            title: res.data.title || devfest.title || "Featured Event",
+            formattedDate: res.data.formattedDate || "Coming Soon",
+            formattedHours: res.data.formattedHours || "Full Day",
+            venueName: res.data.venueName || "Jakarta, Indonesia",
+            venueAddress: res.data.venueAddress || res.data.venueName || "Jakarta, Indonesia",
+            totalCapacity: res.data.totalCapacity || "TBA",
+            totalAttendees: res.data.totalAttendees || "TBA",
+          });
+        } else {
+          setEventContext({
+            title: devfest.title || "Featured Event",
+            formattedDate: "Coming Soon",
+            formattedHours: "Full Day",
+            venueName: "Jakarta, Indonesia",
+            totalCapacity: "TBA",
           });
         }
       })
       .catch((err) => {
         console.warn("[PartnershipDevfest] Failed to fetch spotlight event details:", err);
+        if (!isCancelled) {
+          setEventContext({
+            title: devfest.title || "Featured Event",
+            formattedDate: "Coming Soon",
+            formattedHours: "Full Day",
+            venueName: "Jakarta, Indonesia",
+            totalCapacity: "TBA",
+          });
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) setEventLoading(false);
       });
     return () => {
       isCancelled = true;
     };
-  }, [devfest.eventId]);
+  }, [contentLoading, devfest.eventId, devfest.title]);
+
+  const isResolvingTokens = contentLoading || eventLoading;
 
   if (devfest.visible === false) {
     return null;
@@ -91,6 +141,50 @@ export function PartnershipDevfest({ demographics }: PartnershipDevfestProps) {
     demographics!.experiencedPractitionerPct !== null &&
     demographics!.experienceRespondedCount >= 20;
 
+  const isFeaturedEventEmpty = !devfest.eventId && !devfest.title?.trim() && !devfest.description?.trim();
+  const eventsCount = liveStats?.eventsCount ?? 121;
+  const membersCount = liveStats?.membersCount ?? 17878;
+
+  const allTimeHighlights = [
+    { id: "alltime-events", value: `${eventsCount.toLocaleString()}+`, label: "All-Time Events Hosted" },
+    { id: "alltime-members", value: formatCompactCount(membersCount), label: "GDG Jakarta Members" },
+    ...(hasLiveDemographics && demographics!.uniqueParticipants > 0
+      ? [
+          {
+            id: "alltime-participants",
+            value: demographics!.uniqueParticipants.toLocaleString(),
+            label: `Unique Participants (${demographics!.eventsCount} Analyzed Events)`,
+          },
+        ]
+      : []),
+    ...(showExperiencedSummary
+      ? [
+          {
+            id: "alltime-experienced",
+            value: `${demographics!.experiencedPractitionerPct!.toFixed(1)}%`,
+            label: "Experienced Practitioners (1+ YOE)",
+          },
+        ]
+      : []),
+  ];
+
+  const displayBadge =
+    devfest.badge?.trim() || (isFeaturedEventEmpty ? "All-Time Community Track Record" : "Featured Event");
+  const displayTitle =
+    devfest.title?.trim() || (isFeaturedEventEmpty ? "GDG Jakarta All-Time Events" : "Featured Event");
+  const displayDescription =
+    devfest.description?.trim() ||
+    (isFeaturedEventEmpty
+      ? `Across ${eventsCount.toLocaleString()}+ published community events and ${formatCompactCount(membersCount)} chapter members, Google Developer Group (GDG) Jakarta connects software engineers, tech leads, and builders across Indonesia through meetups, hands-on workshops, and annual flagship conferences.`
+      : "Our marquee annual developer conference organized by Google Developer Group (GDG) Jakarta.");
+
+  const customHighlights = (devfest.highlights ?? []).filter((h) => h.value?.trim() || h.label?.trim());
+  const effectiveHighlights =
+    customHighlights.length > 0 ? customHighlights : isFeaturedEventEmpty ? allTimeHighlights : [];
+
+  const customTracks = (devfest.tracks ?? []).map((t) => t.trim()).filter(Boolean);
+  const effectiveTracks = customTracks.length > 0 ? customTracks : isFeaturedEventEmpty ? allTimeTracks : [];
+
   return (
     <section id="featured-event" className="container mx-auto px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
       <div
@@ -121,50 +215,69 @@ export function PartnershipDevfest({ demographics }: PartnershipDevfestProps) {
               }}
             >
               <Sparkles className="size-3.5" style={{ color: "var(--theme-primary)" }} />
-              <span>{devfest.badge || "Featured Event"}</span>
+              <span>{displayBadge}</span>
             </div>
 
             <h2 className="font-extrabold text-3xl tracking-tight sm:text-4xl lg:text-5xl leading-tight">
-              {devfest.title || "Featured Event"}
+              {displayTitle}
             </h2>
 
-            <p className="text-foreground/80 text-sm sm:text-base leading-relaxed">
-              {devfest.description ||
-                "Our marquee annual developer conference organized by Google Developer Group (GDG) Jakarta."}
-            </p>
+            <p className="text-foreground/80 text-sm sm:text-base leading-relaxed">{displayDescription}</p>
 
-            {/* Dynamic Highlights */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              {devfest.highlights?.map((h, i) => (
-                <div key={h.id || i} className="rounded-xl border bg-background/80 p-4 backdrop-blur-xs">
-                  <div className="flex items-center gap-2.5 font-bold text-foreground text-sm">
-                    <Cpu className="size-4 text-[var(--theme-primary)]" />
-                    <span>{resolveEventTokens(h.value, eventContext)}</span>
-                  </div>
-                  <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
-                    {resolveEventTokens(h.label, eventContext)}
-                  </p>
-                </div>
-              ))}
-            </div>
+            {/* Dynamic Highlights (hidden when empty on configured event; shows all-time actuals when featured event is empty) */}
+            {effectiveHighlights.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                {effectiveHighlights.map((h, i) => {
+                  const valuePending = isResolvingTokens && hasEventTokens(h.value);
+                  const labelPending = isResolvingTokens && hasEventTokens(h.label);
+                  return (
+                    <div
+                      key={h.id || i}
+                      className="rounded-xl border bg-background/80 p-4 backdrop-blur-xs"
+                      aria-busy={valuePending || labelPending || undefined}
+                    >
+                      <div className="flex items-center gap-2.5 font-bold text-foreground text-sm">
+                        <Cpu className="size-4 shrink-0 text-[var(--theme-primary)]" />
+                        {valuePending ? (
+                          <Skeleton className="h-4 w-32" />
+                        ) : (
+                          <span>{resolveEventTokens(h.value, eventContext)}</span>
+                        )}
+                      </div>
+                      {labelPending ? (
+                        <Skeleton className="mt-1.5 h-3.5 w-24" />
+                      ) : (
+                        <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
+                          {resolveEventTokens(h.label, eventContext)}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Focus Tracks Pill Grid */}
-            <div className="pt-2">
-              <span className="font-semibold text-foreground text-xs uppercase tracking-wider block mb-3">
-                {devfest.title ? `${devfest.title} Technology Tracks:` : "Core Technology Tracks:"}
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {devfest.tracks?.map((track, idx) => (
-                  <span
-                    key={idx}
-                    className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium"
-                  >
-                    <Bot className="size-3.5 text-blue-600 dark:text-blue-400" />
-                    {track}
-                  </span>
-                ))}
+            {effectiveTracks.length > 0 && (
+              <div className="pt-2">
+                <span className="font-semibold text-foreground text-xs uppercase tracking-wider block mb-3">
+                  {devfest.title?.trim()
+                    ? `${devfest.title.trim()} Technology Tracks:`
+                    : "GDG Jakarta All-Time Technology Tracks:"}
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {effectiveTracks.map((track, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium"
+                    >
+                      <Bot className="size-3.5 text-blue-600 dark:text-blue-400" />
+                      {track}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Right Column: All-Time Audience Breakdown Card */}

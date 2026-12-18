@@ -19,6 +19,7 @@ interface GoogleDocsView {
   setIncludeFolders(enabled: boolean): GoogleDocsView;
   setEnableDrives(enabled: boolean): GoogleDocsView;
   setMimeTypes(mimeTypes: string): GoogleDocsView;
+  setParent?(parentId: string): GoogleDocsView;
 }
 
 interface GooglePickerInstance {
@@ -87,6 +88,13 @@ export interface PickedDriveItem {
 export interface PickedDrivePdfFile {
   id: string;
   name: string;
+  webViewLink: string;
+}
+
+export interface PickedDriveImageFile {
+  id: string;
+  name: string;
+  mimeType: string;
   webViewLink: string;
 }
 
@@ -347,4 +355,37 @@ export async function pickDrivePdfFiles({
     name: doc.name,
     webViewLink: doc.url || `https://drive.google.com/file/d/${doc.id}/view`,
   }));
+}
+
+export async function pickDriveImageFiles({
+  accessToken,
+  title,
+  parentFolderId,
+}: PickDriveOptions & { parentFolderId?: string }): Promise<PickedDriveImageFile[] | null> {
+  const docs = await openGooglePicker({
+    accessToken,
+    title: title ?? "Select Activity Photos from Google Drive",
+    multiselect: true,
+    buildView: (picker) => {
+      const view = new picker.DocsView(picker.ViewId.DOCS)
+        .setMimeTypes("image/jpeg,image/png,image/webp")
+        .setIncludeFolders(true)
+        .setEnableDrives(true);
+      if (parentFolderId && typeof view.setParent === "function") {
+        view.setParent(parentFolderId);
+      }
+      return view;
+    },
+  });
+
+  if (!docs || docs.length === 0) return null;
+
+  return docs
+    .filter((doc) => !doc.mimeType || doc.mimeType.startsWith("image/"))
+    .map((doc) => ({
+      id: doc.id,
+      name: doc.name,
+      mimeType: doc.mimeType || "image/jpeg",
+      webViewLink: doc.url || `https://drive.google.com/file/d/${doc.id}/view`,
+    }));
 }

@@ -15,6 +15,7 @@ import {
   ImagePlus,
   Loader2,
   Plus,
+  Sparkles,
   Trash2,
   UploadCloud,
 } from "lucide-react";
@@ -44,6 +45,8 @@ import type { CapturedMomentPhoto } from "@/lib/content/types";
 import type { MediaItem } from "@/lib/r2/types";
 import { cn } from "@/lib/utils";
 
+import { DriveAutoCurateDialog } from "./drive-auto-curate-dialog";
+
 const R2_PREFIX = "community-dashboard/captured-moments";
 const MAX_PHOTOS = 40;
 
@@ -67,6 +70,7 @@ export function CapturedMomentsDashboard() {
   const [isDragging, setIsDragging] = useState(false);
   const [urlInput, setUrlInput] = useState("");
   const [importOpen, setImportOpen] = useState(false);
+  const [driveCurateOpen, setDriveCurateOpen] = useState(false);
   const [selectedImportIds, setSelectedImportIds] = useState<Set<string>>(new Set());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -308,6 +312,16 @@ export function CapturedMomentsDashboard() {
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
+            variant="default"
+            size="sm"
+            onClick={() => setDriveCurateOpen(true)}
+            disabled={content.photos.length >= MAX_PHOTOS}
+          >
+            <Sparkles className="mr-2 size-4" />
+            Auto-Curate from Drive
+          </Button>
+          <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={() => {
@@ -444,16 +458,28 @@ export function CapturedMomentsDashboard() {
                 JPG, PNG, or WebP recommended (4:3 landscape works best). Uploaded to <code>{R2_PREFIX}</code>.
               </p>
             </div>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={uploading || content.photos.length >= MAX_PHOTOS}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <ImagePlus className="mr-2 size-4" />
-              Select Images
-            </Button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={uploading || content.photos.length >= MAX_PHOTOS}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <ImagePlus className="mr-2 size-4" />
+                Select Images
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={uploading || content.photos.length >= MAX_PHOTOS}
+                onClick={() => setDriveCurateOpen(true)}
+              >
+                <Sparkles className="mr-2 size-4" />
+                Auto-Curate from Drive
+              </Button>
+            </div>
           </section>
 
           {/* Add by URL */}
@@ -591,6 +617,22 @@ export function CapturedMomentsDashboard() {
           )}
         </CardContent>
       </Card>
+
+      {/* Auto-Curate from Google Drive Dialog */}
+      <DriveAutoCurateDialog
+        open={driveCurateOpen}
+        onOpenChange={setDriveCurateOpen}
+        remainingSlots={Math.max(0, MAX_PHOTOS - content.photos.length)}
+        onImportPhotos={(imported) => {
+          setContent((prev) => ({
+            ...prev,
+            photos: [...prev.photos, ...imported.map((p, idx) => ({ ...p, order: prev.photos.length + idx }))].slice(
+              0,
+              MAX_PHOTOS,
+            ),
+          }));
+        }}
+      />
 
       {/* Import from Documentation Guideline Dialog */}
       <Dialog open={importOpen} onOpenChange={setImportOpen}>

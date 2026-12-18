@@ -83,7 +83,7 @@ export function BevyEventSelector({
             aria-expanded={open}
             disabled={disabled ? true : isLoading}
             className={cn(
-              "h-auto min-h-12 w-full justify-between px-3 py-2 text-left font-normal transition-colors",
+              "h-auto min-h-12 min-w-0 flex-1 justify-between px-3 py-2 text-left font-normal transition-colors",
               !selectedEvent && "text-muted-foreground",
             )}
           >

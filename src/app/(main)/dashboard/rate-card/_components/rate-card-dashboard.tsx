@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { DEFAULT_RATE_CARD_CONTENT } from "@/lib/rate-card/defaults";
 import type {
@@ -70,7 +71,7 @@ export function RateCardDashboard({ initialData }: RateCardDashboardProps) {
       reelsSampleSize: 0,
     },
   );
-  const [activeTab, setActiveTab] = useState("hero");
+  const [activeTab, setActiveTab] = useHashTab("hero");
   const [isSaving, setIsSaving] = useState(false);
   const [isReloading, setIsReloading] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);

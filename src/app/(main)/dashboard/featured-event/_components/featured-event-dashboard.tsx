@@ -131,7 +131,8 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
   // Handle auto-populating fields from selected Bevy event
   const handleSelectEvent = (selected: PublishedEventOption | null) => {
     if (!selected) {
-      setContent({ ...content, eventId: undefined });
+      // Use empty string instead of undefined so Firestore setDoc(..., { merge: true }) actually clears the saved eventId.
+      setContent({ ...content, eventId: "" });
       toast.info("Cleared linked Bevy event", {
         description: "Switched to custom featured event details.",
       });

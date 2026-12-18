@@ -30,6 +30,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { extractEventPartners, groupPartnersByTier, sanitizeBevyLogoUrl } from "@/lib/bevy/partners";
 import {
   extractEventSpeakerGroups,
@@ -152,14 +153,14 @@ export function PublicEventTabs({
   const hasHighlights =
     Boolean(parsedVideo) || Boolean(parsedAlbum) || Boolean(recapDescription) || isEventPast || hasAnySlides;
 
-  const [internalActiveTab, setInternalActiveTab] = useState<string>("about");
+  const [internalActiveTab, setInternalActiveTab] = useHashTab<string>("about");
   const activeTab = controlledActiveTab ?? internalActiveTab;
   const setActiveTab = useCallback(
     (tab: string) => {
       setInternalActiveTab(tab);
       onActiveTabChange?.(tab);
     },
-    [onActiveTabChange],
+    [onActiveTabChange, setInternalActiveTab],
   );
   const venueMapUrl = firestoreEvent?.venue_map_url?.trim() || event.venue_map_url?.trim() || "";
 

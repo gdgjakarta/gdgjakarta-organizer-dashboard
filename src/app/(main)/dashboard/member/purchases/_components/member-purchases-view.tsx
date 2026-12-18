@@ -29,6 +29,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { subscribeMemberMerchandiseOrders } from "@/lib/firestore/merchandise-orders";
 import type { EventMerchandiseOrder, FirestoreRegistration } from "@/lib/firestore/types";
 import { useAuthStore } from "@/stores/auth/auth-provider";
@@ -42,7 +43,7 @@ export function MemberPurchasesView({ initialRegistrations = [] }: MemberPurchas
   const [registrations, setRegistrations] = useState<FirestoreRegistration[]>(initialRegistrations);
   const [otsOrders, setOtsOrders] = useState<EventMerchandiseOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"all" | "ots" | "ticket">("all");
+  const [activeTab, setActiveTab] = useHashTab<"all" | "ots" | "ticket">("all", ["all", "ots", "ticket"]);
 
   // Selected order for viewing QRIS
   const [selectedPaymentOrder, setSelectedPaymentOrder] = useState<EventMerchandiseOrder | null>(null);

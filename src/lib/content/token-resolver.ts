@@ -66,6 +66,11 @@ export interface EventTokenContext {
   totalAttendees?: number | string;
 }
 
+export function hasEventTokens(text?: string): boolean {
+  if (!text) return false;
+  return /\{\{[^}]+\}\}/.test(text);
+}
+
 /**
  * Resolves event parameter tokens inside text (e.g. for highlight cards or descriptions).
  * Supported token formats:
@@ -109,10 +114,14 @@ export function resolveEventTokens(text: string, context?: EventTokenContext): s
       return context.venueAddress || context.venueName || match;
     }
     if (key === "event:attendees" || key === "event:attendee" || key === "attendees") {
-      return context.totalAttendees ? `${context.totalAttendees}+` : match;
+      if (!context.totalAttendees) return match;
+      const val = String(context.totalAttendees).trim();
+      return /^[\d,.]+$/.test(val) ? `${val}+` : val;
     }
     if (key === "event:capacity" || key === "capacity") {
-      return context.totalCapacity ? `${context.totalCapacity}+` : match;
+      if (!context.totalCapacity) return match;
+      const val = String(context.totalCapacity).trim();
+      return /^[\d,.]+$/.test(val) ? `${val}+` : val;
     }
 
     return match;

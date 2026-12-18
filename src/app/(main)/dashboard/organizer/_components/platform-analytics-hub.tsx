@@ -12,6 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { auth } from "@/config/firebase";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import {
   ANALYTICS_DOMAINS,
   type AnalyticsDomain,
@@ -70,7 +71,7 @@ interface StoredPrefs {
 
 export function PlatformAnalyticsHub({ capabilities }: { capabilities: AnalyticsCapabilities }) {
   const isExpanded = true;
-  const [activeTab, setActiveTab] = useState<AnalyticsDomain>(capabilities.defaultTab);
+  const [activeTab, setActiveTab] = useHashTab<AnalyticsDomain>(capabilities.defaultTab);
   const [filter, setFilter] = useState<AnalyticsFilterState>(getDefaultFilterState);
   const [prefsHydrated, setPrefsHydrated] = useState(false);
 
@@ -99,7 +100,7 @@ export function PlatformAnalyticsHub({ capabilities }: { capabilities: Analytics
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as StoredPrefs;
-        if (parsed.tab && ANALYTICS_DOMAINS.includes(parsed.tab)) {
+        if (!window.location.hash && parsed.tab && ANALYTICS_DOMAINS.includes(parsed.tab)) {
           setActiveTab(parsed.tab);
         }
         if (parsed.filter) {
@@ -123,7 +124,7 @@ export function PlatformAnalyticsHub({ capabilities }: { capabilities: Analytics
     } finally {
       setPrefsHydrated(true);
     }
-  }, []);
+  }, [setActiveTab]);
 
   // Persist tab & filter changes
   useEffect(() => {

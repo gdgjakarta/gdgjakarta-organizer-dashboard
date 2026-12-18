@@ -45,6 +45,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { DEFAULT_DOCUMENTATION_PHOTO_CATEGORIES } from "@/lib/content/defaults";
 import { useDocumentationGuidelineContent } from "@/lib/content/hooks";
@@ -367,7 +368,7 @@ export function DocumentationGuidelineDashboard() {
     onDiscard: discardChanges,
   });
 
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useHashTab("overview");
   const [copiedLiveLink, setCopiedLiveLink] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [photoToDelete, setPhotoToDelete] = useState<DocumentationExamplePhoto | null>(null);

@@ -5,7 +5,18 @@ import * as React from "react";
 import Link from "next/link";
 
 import { signInWithPopup, signOut } from "firebase/auth";
-import { AlertTriangle, CheckCircle2, ShieldAlert } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  BadgeCheck,
+  CheckCircle2,
+  ExternalLink,
+  MailX,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  UserMinus,
+} from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +25,6 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { auth, googleProvider } from "@/config/firebase";
@@ -24,12 +34,52 @@ import {
   type SubmitUnsubscribeResult,
   type UnsubscribeVerificationResult,
 } from "@/lib/unsubscribe/types";
+import { cn } from "@/lib/utils";
 import {
   submitChapterUnsubscribeAction,
   verifySignedInMemberForUnsubscribeAction,
 } from "@/server/chapter-unsubscribe-actions";
 
 const MAX_DETAILS_LENGTH = 500;
+
+const LEAVE_CONSEQUENCES = [
+  {
+    icon: UserMinus,
+    title: "Bevy Chapter Membership",
+    description: "Removes your membership from the GDG Jakarta chapter on Bevy.",
+  },
+  {
+    icon: Trash2,
+    title: "Dashboard Profile & Account",
+    description: "Permanently deletes your GDG Jakarta dashboard profile and sign-in account.",
+  },
+  {
+    icon: MailX,
+    title: "Chapter Member Emails",
+    description: "Unsubscribes you from future GDG Jakarta chapter member broadcasts.",
+  },
+] as const;
+
+function GdgAccentBar() {
+  return (
+    <div className="grid h-1 w-full grid-cols-4" aria-hidden="true">
+      <div className="bg-blue-600" />
+      <div className="bg-red-600" />
+      <div className="bg-amber-500" />
+      <div className="bg-emerald-600" />
+    </div>
+  );
+}
+
+function VerifiedAccountChip({ maskedEmail }: { maskedEmail: string }) {
+  return (
+    <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm shadow-2xs">
+      <BadgeCheck className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+      <span className="text-muted-foreground text-xs">Verified</span>
+      <span className="truncate font-medium text-foreground text-xs sm:text-sm">{maskedEmail}</span>
+    </div>
+  );
+}
 
 interface UnsubscribeClientProps {
   initialVerification: UnsubscribeVerificationResult;
@@ -134,79 +184,99 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
   // State: Success (or idempotent already left)
   if (submitResult?.success) {
     return (
-      <Card>
-        <CardHeader className="space-y-3">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="size-6 text-emerald-600 dark:text-emerald-400" />
-            <Badge variant="outline">Completed</Badge>
-          </div>
-          <CardTitle>
-            <h1 className="font-semibold text-xl tracking-tight">You&apos;ve Left GDG Jakarta</h1>
-          </CardTitle>
-          <CardDescription>
-            {submitResult.alreadyLeft
-              ? "Your account has already been removed from Google Developer Group Jakarta (GDG Jakarta)."
-              : "Your GDG Jakarta chapter membership on Bevy, dashboard account, and chapter email subscription have been removed."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="text-muted-foreground text-sm leading-relaxed">
-          Thank you for sharing your feedback. If you ever want to rejoin our community in the future, you are always
-          welcome back at{" "}
-          <a
-            href="https://gdg.community.dev/gdg-jakarta/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-primary underline underline-offset-4"
-          >
-            gdg.community.dev/gdg-jakarta
-          </a>
-          .
-        </CardContent>
-        <CardFooter>
-          <Button variant="outline" asChild className="w-full sm:w-auto">
-            <Link href="/">Return to Home</Link>
-          </Button>
-        </CardFooter>
-      </Card>
+      <div className="mx-auto w-full max-w-lg">
+        <Card className="overflow-hidden shadow-sm">
+          <GdgAccentBar />
+          <CardHeader className="items-center space-y-3 pt-8 text-center">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/20 dark:text-emerald-400">
+              <CheckCircle2 className="size-6" />
+            </div>
+            <Badge variant="outline" className="w-fit">
+              Completed
+            </Badge>
+            <CardTitle>
+              <h1 className="font-semibold text-2xl tracking-tight">You&apos;ve Left GDG Jakarta</h1>
+            </CardTitle>
+            <CardDescription className="max-w-md text-balance leading-relaxed">
+              {submitResult.alreadyLeft
+                ? "Your account has already been removed from Google Developer Group Jakarta (GDG Jakarta)."
+                : "Your GDG Jakarta chapter membership on Bevy, dashboard account, and chapter email subscription have been removed."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="rounded-xl border border-border/70 bg-muted/40 p-4 text-center text-muted-foreground text-sm leading-relaxed">
+              Thank you for sharing your feedback. If you ever want to rejoin our community in the future, you are
+              always welcome back at{" "}
+              <a
+                href="https://gdg.community.dev/gdg-jakarta/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 hover:text-primary"
+              >
+                gdg.community.dev/gdg-jakarta
+                <ExternalLink className="size-3" aria-hidden="true" />
+              </a>
+              .
+            </div>
+          </CardContent>
+          <CardFooter className="justify-center pb-8">
+            <Button variant="outline" asChild className="w-full sm:w-auto">
+              <Link href="/">
+                <ArrowLeft className="size-4" />
+                Return to Home
+              </Link>
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
     );
   }
 
   // State: Organizer / Core Team Guard
   if (verification.status === "team_member") {
     return (
-      <Card>
-        <CardHeader className="space-y-3">
-          <Badge variant="outline" className="w-fit">
-            Chapter Team Guard
-          </Badge>
-          <CardTitle>
-            <h1 className="font-semibold text-xl tracking-tight">Unsubscribe &amp; Leave GDG Jakarta</h1>
-          </CardTitle>
-          {verification.maskedEmail && (
-            <CardDescription>
-              Account: <span className="font-medium text-foreground">{verification.maskedEmail}</span>
-            </CardDescription>
-          )}
-        </CardHeader>
-        <CardContent>
-          <Alert className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400">
-            <ShieldAlert className="size-4" />
-            <AlertTitle>Chapter Team Accounts Cannot Self-Remove Here</AlertTitle>
-            <AlertDescription className="text-amber-700/90 dark:text-amber-300/90">
-              Active GDG Organizers, Core Team, and Check-in Staff members cannot leave via this unsubscribe page to
-              prevent accidental lockout. Please coordinate a role handoff with a GDG Organizer first.
-            </AlertDescription>
-          </Alert>
-        </CardContent>
-        <CardFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-          <Button variant="outline" asChild>
-            <Link href="/">Back to GDG Jakarta</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/dashboard">Go to Dashboard</Link>
-          </Button>
-        </CardFooter>
-      </Card>
+      <div className="mx-auto w-full max-w-lg">
+        <Card className="overflow-hidden shadow-sm">
+          <GdgAccentBar />
+          <CardHeader className="space-y-3 pt-7">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex size-11 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 ring-1 ring-amber-500/20 dark:text-amber-400">
+                <ShieldAlert className="size-5" />
+              </div>
+              <Badge variant="outline">Chapter Team Guard</Badge>
+            </div>
+            <CardTitle>
+              <h1 className="font-semibold text-2xl tracking-tight">Unsubscribe &amp; Leave GDG Jakarta</h1>
+            </CardTitle>
+            {verification.maskedEmail && (
+              <div className="pt-1">
+                <VerifiedAccountChip maskedEmail={verification.maskedEmail} />
+              </div>
+            )}
+          </CardHeader>
+          <CardContent>
+            <Alert className="border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300">
+              <ShieldAlert className="size-4" />
+              <AlertTitle>Chapter Team Accounts Cannot Self-Remove Here</AlertTitle>
+              <AlertDescription className="text-amber-800/90 dark:text-amber-300/90">
+                Active GDG Organizers, Core Team, and Check-in Staff members cannot leave via this unsubscribe page to
+                prevent accidental lockout. Please coordinate a role handoff with a GDG Organizer first.
+              </AlertDescription>
+            </Alert>
+          </CardContent>
+          <CardFooter className="flex flex-col-reverse gap-2.5 border-t bg-muted/20 py-4 sm:flex-row sm:justify-between">
+            <Button variant="outline" asChild className="w-full sm:w-auto">
+              <Link href="/">
+                <ArrowLeft className="size-4" />
+                Back to GDG Jakarta
+              </Link>
+            </Button>
+            <Button asChild className="w-full sm:w-auto">
+              <Link href="/dashboard">Go to Dashboard</Link>
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
     );
   }
 
@@ -220,216 +290,290 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
     }
 
     return (
-      <Card>
-        <CardHeader className="space-y-3">
-          <Badge variant="outline" className="w-fit">
-            Chapter Membership
-          </Badge>
-          <CardTitle>
-            <h1 className="font-semibold text-xl tracking-tight">{title}</h1>
-          </CardTitle>
-          <CardDescription>
-            To protect your account, please verify your identity before leaving Google Developer Group Jakarta (GDG
-            Jakarta).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {(verification.status === "expired" || verification.status === "invalid") && (
-            <Alert variant="destructive">
-              <ShieldAlert className="size-4" />
-              <AlertTitle>{verification.status === "expired" ? "Link Expired" : "Link Invalid"}</AlertTitle>
-              <AlertDescription>
-                {verification.error ??
-                  "This unsubscribe link is invalid or has expired. Sign in with Google below to verify your email address."}
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {signInError && (
-            <Alert variant="destructive">
-              <AlertTriangle className="size-4" />
-              <AlertTitle>Verification Failed</AlertTitle>
-              <AlertDescription>{signInError}</AlertDescription>
-            </Alert>
-          )}
-
-          <Button type="button" onClick={handleGoogleSignIn} disabled={isSigningIn} className="w-full">
-            {isSigningIn ? (
-              <>
-                <Spinner className="size-4" />
-                Verifying with Google...
-              </>
-            ) : (
-              "Sign in with Google to Continue"
+      <div className="mx-auto w-full max-w-lg">
+        <Card className="overflow-hidden shadow-sm">
+          <GdgAccentBar />
+          <CardHeader className="space-y-3 pt-7">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+                <ShieldCheck className="size-5" />
+              </div>
+              <Badge variant="outline">Chapter Membership</Badge>
+            </div>
+            <CardTitle>
+              <h1 className="font-semibold text-2xl tracking-tight">{title}</h1>
+            </CardTitle>
+            <CardDescription className="leading-relaxed">
+              To protect your account, please verify your identity before leaving Google Developer Group Jakarta (GDG
+              Jakarta).
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {(verification.status === "expired" || verification.status === "invalid") && (
+              <Alert variant="destructive">
+                <ShieldAlert className="size-4" />
+                <AlertTitle>{verification.status === "expired" ? "Link Expired" : "Link Invalid"}</AlertTitle>
+                <AlertDescription>
+                  {verification.error ??
+                    "This unsubscribe link is invalid or has expired. Sign in with Google below to verify your email address."}
+                </AlertDescription>
+              </Alert>
             )}
-          </Button>
 
-          <p className="text-center text-muted-foreground text-xs">
-            Need help? Contact us at{" "}
-            <a href="mailto:hello@gdgjakarta.org" className="font-medium text-foreground underline underline-offset-4">
-              hello@gdgjakarta.org
-            </a>
-            .
-          </p>
-        </CardContent>
-        <CardFooter>
-          <Button variant="outline" asChild className="w-full sm:w-auto">
-            <Link href="/">Back to GDG Jakarta</Link>
-          </Button>
-        </CardFooter>
-      </Card>
+            {signInError && (
+              <Alert variant="destructive">
+                <AlertTriangle className="size-4" />
+                <AlertTitle>Verification Failed</AlertTitle>
+                <AlertDescription>{signInError}</AlertDescription>
+              </Alert>
+            )}
+
+            <Button type="button" onClick={handleGoogleSignIn} disabled={isSigningIn} size="lg" className="w-full">
+              {isSigningIn ? (
+                <>
+                  <Spinner className="size-4" />
+                  Verifying with Google...
+                </>
+              ) : (
+                "Sign in with Google to Continue"
+              )}
+            </Button>
+
+            <p className="text-center text-muted-foreground text-xs">
+              Need help? Contact us at{" "}
+              <a
+                href="mailto:hello@gdgjakarta.org"
+                className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+              >
+                hello@gdgjakarta.org
+              </a>
+              .
+            </p>
+          </CardContent>
+          <CardFooter className="border-t bg-muted/20 py-4">
+            <Button variant="outline" asChild className="w-full sm:w-auto">
+              <Link href="/">
+                <ArrowLeft className="size-4" />
+                Back to GDG Jakarta
+              </Link>
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
     );
   }
 
   const submitButtonLabel = submitResult && !submitResult.success ? "Try Again" : "Unsubscribe & Leave Chapter";
 
-  // State: Verified Active Form
+  // State: Verified Active Form — Two-column split on desktop, clean vertical stack on mobile
   return (
-    <Card>
-      <form onSubmit={handleSubmit} noValidate>
-        <CardHeader className="space-y-2.5">
-          <Badge variant="outline" className="w-fit">
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="ghost" size="sm" asChild className="-ml-2.5 h-7 px-2.5 text-muted-foreground text-xs">
+            <Link href="/">
+              <ArrowLeft className="size-3.5" />
+              GDG Jakarta
+            </Link>
+          </Button>
+          <span className="text-border" aria-hidden="true">
+            /
+          </span>
+          <Badge variant="outline" className="bg-card font-normal text-xs">
             Chapter Membership
           </Badge>
-          <CardTitle>
-            <h1 className="font-semibold text-xl tracking-tight">Unsubscribe &amp; Leave GDG Jakarta</h1>
-          </CardTitle>
-          <CardDescription>
-            Verified account: <span className="font-medium text-foreground">{verification.maskedEmail}</span>
-          </CardDescription>
-        </CardHeader>
+        </div>
 
-        <CardContent className="space-y-5 pt-4">
-          <Alert variant="destructive">
-            <AlertTriangle className="size-4" />
-            <AlertTitle>This action is permanent</AlertTitle>
-            <AlertDescription className="space-y-1.5">
-              <p>Leaving Google Developer Group Jakarta (GDG Jakarta) will:</p>
-              <ul className="list-disc space-y-1 pl-4">
-                <li>Remove your membership from the GDG Jakarta chapter on Bevy.</li>
-                <li>Delete your GDG Jakarta dashboard profile and sign-in account.</li>
-                <li>Unsubscribe you from future GDG Jakarta chapter member emails.</li>
-              </ul>
-              <p className="pt-1 text-xs opacity-90">
-                You can always rejoin the community anytime at gdg.community.dev/gdg-jakarta.
-              </p>
-            </AlertDescription>
-          </Alert>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-1">
+            <h1 className="font-semibold text-2xl tracking-tight sm:text-3xl">Unsubscribe &amp; Leave GDG Jakarta</h1>
+            <p className="text-muted-foreground text-sm">
+              Review what will be removed and tell us why you&apos;re leaving.
+            </p>
+          </div>
+          {verification.maskedEmail && <VerifiedAccountChip maskedEmail={verification.maskedEmail} />}
+        </div>
+      </div>
 
-          {submitResult && !submitResult.success && (
-            <Alert variant="destructive">
-              <AlertTriangle className="size-4" />
-              <AlertTitle>Could Not Complete Request</AlertTitle>
-              <AlertDescription className="space-y-1">
-                <p>{submitResult.error}</p>
-                <p className="text-xs opacity-90">
-                  If the issue persists, please email{" "}
-                  <a href="mailto:hello@gdgjakarta.org" className="underline underline-offset-2">
-                    hello@gdgjakarta.org
-                  </a>
-                  .
-                </p>
-              </AlertDescription>
-            </Alert>
-          )}
+      {/* Main Split Content */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+        {/* Left Column: Impact Summary */}
+        <Card className="overflow-hidden shadow-xs lg:sticky lg:top-24 lg:col-span-5">
+          <GdgAccentBar />
+          <div className="flex items-center gap-2 border-b border-destructive/15 bg-destructive/5 px-6 py-3 text-destructive">
+            <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+            <span className="font-medium text-xs uppercase tracking-wider">Permanent Action</span>
+          </div>
 
-          <fieldset className="space-y-3" disabled={isSubmitting}>
-            <Label asChild className="font-medium text-sm">
-              <legend>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">What happens when you leave</CardTitle>
+            <CardDescription className="text-xs leading-relaxed">
+              Leaving Google Developer Group Jakarta (GDG Jakarta) immediately updates these connected services:
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="space-y-4">
+            <ul className="space-y-3.5">
+              {LEAVE_CONSEQUENCES.map(({ icon: Icon, title, description }) => (
+                <li key={title} className="flex items-start gap-3">
+                  <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
+                    <Icon className="size-4" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <p className="font-medium text-foreground text-sm leading-snug">{title}</p>
+                    <p className="text-muted-foreground text-xs leading-relaxed">{description}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            <div className="rounded-xl border border-border/70 bg-muted/40 p-3.5 text-muted-foreground text-xs leading-relaxed">
+              Changed your mind later? You can always rejoin the community anytime at{" "}
+              <a
+                href="https://gdg.community.dev/gdg-jakarta/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 hover:text-primary"
+              >
+                gdg.community.dev/gdg-jakarta
+                <ExternalLink className="size-3" aria-hidden="true" />
+              </a>
+              .
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Right Column: Feedback & Confirmation Form */}
+        <Card className="overflow-hidden shadow-xs lg:col-span-7">
+          <form onSubmit={handleSubmit} noValidate>
+            <CardHeader className="border-b bg-muted/20 pb-4">
+              <CardTitle className="text-base">
                 Why are you leaving GDG Jakarta? <span className="text-destructive">*</span>
-              </legend>
-            </Label>
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Your honest feedback helps GDG Jakarta organizers improve future events and emails.
+              </CardDescription>
+            </CardHeader>
 
-            <RadioGroup
-              value={reason}
-              onValueChange={(value) => {
-                setReason(value as LeaveReasonCode);
-                setValidationError(null);
-              }}
-              className="gap-2.5"
-            >
-              {LEAVE_REASON_OPTIONS.map((option) => {
-                const optionId = `leave-reason-${option.code}`;
-                return (
-                  <Label
-                    key={option.code}
-                    htmlFor={optionId}
-                    className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 font-normal transition-colors hover:bg-accent/50 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent/40"
-                  >
-                    <RadioGroupItem id={optionId} value={option.code} className="mt-0.5" />
-                    <span className="text-sm leading-snug">{option.label}</span>
-                  </Label>
-                );
-              })}
-            </RadioGroup>
+            <CardContent className="space-y-5 pt-5">
+              {submitResult && !submitResult.success && (
+                <Alert variant="destructive">
+                  <AlertTriangle className="size-4" />
+                  <AlertTitle>Could Not Complete Request</AlertTitle>
+                  <AlertDescription className="space-y-1">
+                    <p>{submitResult.error}</p>
+                    <p className="text-xs opacity-90">
+                      If the issue persists, please email{" "}
+                      <a href="mailto:hello@gdgjakarta.org" className="underline underline-offset-2">
+                        hello@gdgjakarta.org
+                      </a>
+                      .
+                    </p>
+                  </AlertDescription>
+                </Alert>
+              )}
 
-            {reason === "other" && (
-              <div className="space-y-1.5 pt-1">
-                <Label htmlFor="leave-reason-details" className="text-xs">
-                  Please tell us more <span className="text-destructive">*</span>
-                </Label>
-                <Textarea
-                  id="leave-reason-details"
-                  value={reasonDetails}
-                  onChange={(e) => {
-                    setReasonDetails(e.target.value);
+              <fieldset className="space-y-3" disabled={isSubmitting}>
+                <legend className="sr-only">Why are you leaving GDG Jakarta?</legend>
+
+                <RadioGroup
+                  value={reason}
+                  onValueChange={(value) => {
+                    setReason(value as LeaveReasonCode);
                     setValidationError(null);
                   }}
-                  placeholder="Share a brief reason so we can improve GDG Jakarta..."
-                  maxLength={MAX_DETAILS_LENGTH}
-                  required
-                  rows={3}
-                  aria-invalid={Boolean(validationError && reason === "other" && !reasonDetails.trim())}
+                  className="gap-2.5"
+                >
+                  {LEAVE_REASON_OPTIONS.map((option) => {
+                    const optionId = `leave-reason-${option.code}`;
+                    return (
+                      <Label
+                        key={option.code}
+                        htmlFor={optionId}
+                        className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3.5 py-3 font-normal transition-all hover:border-foreground/25 hover:bg-accent/40 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5 has-[[data-state=checked]]:shadow-2xs"
+                      >
+                        <RadioGroupItem id={optionId} value={option.code} />
+                        <span className="text-sm leading-snug">{option.label}</span>
+                      </Label>
+                    );
+                  })}
+                </RadioGroup>
+
+                {reason === "other" && (
+                  <div className="space-y-1.5 pt-1">
+                    <Label htmlFor="leave-reason-details" className="font-medium text-xs">
+                      Please tell us more <span className="text-destructive">*</span>
+                    </Label>
+                    <Textarea
+                      id="leave-reason-details"
+                      value={reasonDetails}
+                      onChange={(e) => {
+                        setReasonDetails(e.target.value);
+                        setValidationError(null);
+                      }}
+                      placeholder="Share a brief reason so we can improve GDG Jakarta..."
+                      maxLength={MAX_DETAILS_LENGTH}
+                      required
+                      rows={3}
+                      aria-invalid={Boolean(validationError && reason === "other" && !reasonDetails.trim())}
+                    />
+                    <div className="text-right text-muted-foreground text-xs tabular-nums">
+                      {reasonDetails.length}/{MAX_DETAILS_LENGTH}
+                    </div>
+                  </div>
+                )}
+
+                {validationError && (
+                  <p role="alert" className="font-medium text-destructive text-xs">
+                    {validationError}
+                  </p>
+                )}
+              </fieldset>
+
+              {/* Permanent Confirmation Box */}
+              <Label
+                htmlFor="leave-confirm"
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 font-normal transition-colors",
+                  confirmed ? "border-destructive/40 bg-destructive/5" : "border-border bg-muted/30 hover:bg-muted/50",
+                )}
+              >
+                <Checkbox
+                  id="leave-confirm"
+                  checked={confirmed}
+                  onCheckedChange={(checked) => {
+                    setConfirmed(checked === true);
+                    setValidationError(null);
+                  }}
+                  disabled={isSubmitting}
+                  className="mt-0.5"
                 />
-                <div className="text-right text-muted-foreground text-xs tabular-nums">
-                  {reasonDetails.length}/{MAX_DETAILS_LENGTH}
-                </div>
-              </div>
-            )}
+                <span className="text-sm leading-snug">
+                  I understand this action is <span className="font-medium text-foreground">permanent</span> and will
+                  remove my GDG Jakarta chapter membership and dashboard account.
+                </span>
+              </Label>
+            </CardContent>
 
-            {validationError && (
-              <p role="alert" className="text-destructive text-xs">
-                {validationError}
-              </p>
-            )}
-          </fieldset>
-
-          <Separator />
-
-          <div className="flex items-start gap-3">
-            <Checkbox
-              id="leave-confirm"
-              checked={confirmed}
-              onCheckedChange={(checked) => {
-                setConfirmed(checked === true);
-                setValidationError(null);
-              }}
-              disabled={isSubmitting}
-              className="mt-0.5"
-            />
-            <Label htmlFor="leave-confirm" className="cursor-pointer font-normal text-sm leading-snug">
-              I understand this action is permanent and will remove my GDG Jakarta chapter membership and dashboard
-              account.
-            </Label>
-          </div>
-        </CardContent>
-
-        <CardFooter className="flex flex-col-reverse gap-2 pt-4 sm:flex-row sm:justify-between">
-          <Button variant="outline" asChild disabled={isSubmitting} className="w-full sm:w-auto">
-            <Link href="/">Keep My Membership</Link>
-          </Button>
-          <Button type="submit" variant="destructive" disabled={!canSubmit} className="w-full sm:w-auto">
-            {isSubmitting ? (
-              <>
-                <Spinner className="size-4" />
-                Processing...
-              </>
-            ) : (
-              submitButtonLabel
-            )}
-          </Button>
-        </CardFooter>
-      </form>
-    </Card>
+            <CardFooter className="flex flex-col-reverse gap-2.5 border-t bg-muted/20 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <Button variant="outline" asChild disabled={isSubmitting} className="w-full sm:w-auto">
+                <Link href="/">Keep My Membership</Link>
+              </Button>
+              <Button type="submit" variant="destructive" disabled={!canSubmit} className="w-full sm:w-auto">
+                {isSubmitting ? (
+                  <>
+                    <Spinner className="size-4" />
+                    Processing...
+                  </>
+                ) : (
+                  submitButtonLabel
+                )}
+              </Button>
+            </CardFooter>
+          </form>
+        </Card>
+      </div>
+    </div>
   );
 }

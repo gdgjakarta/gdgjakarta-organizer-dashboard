@@ -30,6 +30,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Kbd } from "@/components/ui/kbd";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { isExecutiveOrganizer } from "@/lib/auth-roles";
 import type { FolderItem, MediaItem, R2DirectoryContent } from "@/lib/r2/types";
 import { formatFileSize } from "@/lib/r2/utils";
@@ -67,7 +68,7 @@ export function MediaView({ initialContent }: MediaViewProps) {
 
   // Filters & display
   const [searchQuery, setSearchQuery] = React.useState("");
-  const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
+  const [categoryFilter, setCategoryFilter] = useHashTab<string>("all");
   const [viewMode, setViewMode] = React.useState<"grid" | "list">("grid");
 
   // Selection
@@ -351,7 +352,12 @@ export function MediaView({ initialContent }: MediaViewProps) {
       {(() => {
         if (isLoading) {
           return (
-            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4" role="status" aria-busy="true" aria-label="Loading files">
+            <div
+              className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+              role="status"
+              aria-busy="true"
+              aria-label="Loading files"
+            >
               <Shimmer className="h-44 rounded-xl" />
               <Shimmer className="h-44 rounded-xl" />
               <Shimmer className="h-44 rounded-xl" />

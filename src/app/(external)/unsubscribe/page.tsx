@@ -33,8 +33,10 @@ export default async function UnsubscribePage({ searchParams }: UnsubscribePageP
   const initialVerification = await verifyChapterUnsubscribeTokenAction(rawToken);
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-10 sm:py-16">
-      <UnsubscribeClient initialVerification={initialVerification} initialToken={rawToken || undefined} />
+    <div className="min-h-[calc(100vh-4rem)] bg-muted/30 px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
+      <div className="mx-auto w-full max-w-4xl">
+        <UnsubscribeClient initialVerification={initialVerification} initialToken={rawToken || undefined} />
+      </div>
     </div>
   );
 }

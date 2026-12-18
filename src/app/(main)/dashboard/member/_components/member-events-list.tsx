@@ -7,6 +7,7 @@ import { Calendar } from "lucide-react";
 import { EventCardItem } from "@/components/events/event-card-item";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { fetchMemberRegistrationsAction } from "@/lib/firestore/actions";
 import type { FirestoreEvent, FirestoreRegistration } from "@/lib/firestore/types";
 import { useAuthStore } from "@/stores/auth/auth-provider";
@@ -197,6 +198,7 @@ export function MemberEventsList({ events, myRegistrations = [] }: MemberEventsL
   };
 
   const defaultTab = upcomingEvents.length > 0 ? "upcoming" : "all";
+  const [activeTab, setActiveTab] = useHashTab(defaultTab, ["all", "upcoming", "past"]);
 
   return (
     <div className="space-y-6">
@@ -219,7 +221,7 @@ export function MemberEventsList({ events, myRegistrations = [] }: MemberEventsL
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue={defaultTab} className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid w-full grid-cols-3 sm:w-[420px]">
           <TabsTrigger value="all" className="gap-1.5 text-xs sm:text-sm">
             All Events ({publishedEvents.length})

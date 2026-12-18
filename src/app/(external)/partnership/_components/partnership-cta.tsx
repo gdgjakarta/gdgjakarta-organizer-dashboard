@@ -9,9 +9,10 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { usePartnershipContent } from "@/lib/content/hooks";
-import { type EventTokenContext, resolveEventTokens } from "@/lib/content/token-resolver";
+import { type EventTokenContext, hasEventTokens, resolveEventTokens } from "@/lib/content/token-resolver";
 import { fetchBevyEventDetailForSpotlightAction } from "@/server/bevy-actions";
 
 function InstagramIcon({ className = "size-4" }: { className?: string }) {
@@ -34,7 +35,7 @@ function InstagramIcon({ className = "size-4" }: { className?: string }) {
 }
 
 export function PartnershipCta() {
-  const { content } = usePartnershipContent();
+  const { content, loading: contentLoading } = usePartnershipContent();
   const contact = content.contact;
   const officialEmail = contact.contactEmail || "hello@gdgjakarta.org";
   const instagramUrl = contact.instagramUrl || "https://instagram.com/gdgjakarta";
@@ -47,8 +48,10 @@ export function PartnershipCta() {
     venueName: "Jakarta, Indonesia",
     totalCapacity: "1,500+",
   });
+  const [eventLoading, setEventLoading] = useState(true);
 
   useEffect(() => {
+    if (contentLoading) return;
     if (!content.devfest.eventId) {
       setEventContext({
         title: content.devfest.title || "DevFest Jakarta 2026",
@@ -57,9 +60,11 @@ export function PartnershipCta() {
         venueName: "Jakarta, Indonesia",
         totalCapacity: "1,500+",
       });
+      setEventLoading(false);
       return;
     }
     let isCancelled = false;
+    setEventLoading(true);
     fetchBevyEventDetailForSpotlightAction(content.devfest.eventId)
       .then((res) => {
         if (!isCancelled && res.success && res.data) {
@@ -76,11 +81,16 @@ export function PartnershipCta() {
       })
       .catch((err) => {
         console.warn("[PartnershipCta] Failed to fetch event details for FAQ tokenization:", err);
+      })
+      .finally(() => {
+        if (!isCancelled) setEventLoading(false);
       });
     return () => {
       isCancelled = true;
     };
-  }, [content.devfest.eventId, content.devfest.title]);
+  }, [contentLoading, content.devfest.eventId, content.devfest.title]);
+
+  const isResolvingTokens = contentLoading || eventLoading;
 
   const [copied, setCopied] = useState(false);
   const [companyName, setCompanyName] = useState("");
@@ -356,6 +366,8 @@ export function PartnershipCta() {
 
             <Accordion type="single" collapsible className="w-full rounded-2xl border bg-background/80 p-2 shadow-xs">
               {content.faqs.map((faq, i) => {
+                const questionPending = isResolvingTokens && hasEventTokens(faq.question);
+                const answerPending = isResolvingTokens && hasEventTokens(faq.answer);
                 const resolvedQuestion = resolveEventTokens(faq.question, eventContext);
                 const resolvedAnswer = resolveEventTokens(faq.answer, eventContext);
 
@@ -366,10 +378,17 @@ export function PartnershipCta() {
                     className="border-b px-4 last:border-b-0"
                   >
                     <AccordionTrigger className="text-left font-semibold text-xs hover:no-underline sm:text-sm">
-                      {resolvedQuestion}
+                      {questionPending ? <Skeleton className="h-4 w-64 max-w-full" /> : resolvedQuestion}
                     </AccordionTrigger>
                     <AccordionContent className="text-muted-foreground text-xs leading-relaxed whitespace-pre-line">
-                      {resolvedAnswer}
+                      {answerPending ? (
+                        <div className="space-y-1.5" aria-busy="true">
+                          <Skeleton className="h-3.5 w-full" />
+                          <Skeleton className="h-3.5 w-4/5" />
+                        </div>
+                      ) : (
+                        resolvedAnswer
+                      )}
                     </AccordionContent>
                   </AccordionItem>
                 );

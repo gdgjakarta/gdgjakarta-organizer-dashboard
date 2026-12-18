@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { dataTableFeatures } from "@/lib/data-table-features";
 
 import { rolesColumns } from "./roles-table/columns";
@@ -40,6 +41,7 @@ function getRoleGroupFilterValue(typeFilter: string) {
 }
 
 export function Roles({ roles }: { roles: Role[] }) {
+  const [activeTab, setActiveTab] = useHashTab("roles", ["roles", "permission-sets", "access-reviews"]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
@@ -87,7 +89,7 @@ export function Roles({ roles }: { roles: Role[] }) {
         </div>
       </div>
 
-      <Tabs className="h-full gap-4" defaultValue="roles">
+      <Tabs className="h-full gap-4" value={activeTab} onValueChange={setActiveTab}>
         <TabsList
           variant="line"
           className="w-full justify-start gap-2 border-b ps-0 *:data-[slot=tabs-trigger]:flex-none"

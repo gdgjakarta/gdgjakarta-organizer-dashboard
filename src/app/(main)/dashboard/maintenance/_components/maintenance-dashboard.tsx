@@ -38,6 +38,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { DEFAULT_MAINTENANCE_CONFIG, type MaintenanceConfig } from "@/config/maintenance-config";
+import { useHashTab } from "@/hooks/use-hash-tab";
 import { saveMaintenanceConfigAction } from "@/server/maintenance-actions";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
@@ -50,7 +51,7 @@ export function MaintenanceDashboard({ initialConfig }: MaintenanceDashboardProp
   const [savedConfig, setSavedConfig] = useState<MaintenanceConfig>(initialConfig);
   const [isSaving, setIsSaving] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
-  const [activeTab, setActiveTab] = useState<string>("settings");
+  const [activeTab, setActiveTab] = useHashTab<string>("settings");
 
   // Confirmation dialog state for master toggle
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
