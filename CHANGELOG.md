@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.13] - 2026-12-18
+
+### Added
+- **Attendee Companies Logo Wall & AI Curation CMS (`/partnership`, `/dashboard/attendee-companies`)**: Added all-time attendee company aggregation, Gemini AI top-tier curation, a Figma-first logo library picker (`LogoManagerDialog`), AI internet logo search, R2 upload/paste, and a monochrome-to-color public logo grid.
+- **Captured Moments Homepage Gallery & Drive Auto-Curate (`/`, `/dashboard/captured-moments`)**: Added a horizontal snap-scrolling `4:3` photo strip with Lightbox modal on the homepage, Executive-Organizer CMS with R2 uploads, Documentation Guideline import, and Google Drive Auto-Curate via Google Picker + Gemini.
+- **Partnership Experience, Brand Visibility & In-Kind Sections (`/partnership`, `/dashboard/partnership`)**: Added Experience, Brand Visibility, and In-Kind partnership sections with dedicated CMS editors, all-time participant demographics, and smooth section scrolling.
+- **Members Leave Feedback Tab (`/dashboard/members`)**: Added a Strict-Organizer Leave Feedback view tracking anonymized chapter unsubscribe reasons and Firestore/Auth/Bevy cleanup status.
+- **Automatic Gemini Model Fallback**: Added resilient fallback across Gemini models for `429`/rate-limit, `5xx`/high-demand, and network/timeout errors across all dashboard AI actions.
+
+### Improved
+- **Hash-Based Tab Sync & Layout Shimmers**: Added URL hash-based tab persistence (`useHashTab`) across dashboard and public pages, plus shimmer `<Skeleton />` loading states on the homepage hero featured event spotlight.
+- **Unsubscribe & Leave Chapter Page**: Redesigned the `/unsubscribe` and leave-chapter experience.
+
+### Fixed
+- **Google Picker Dialog Centering & Cleanup**: Centered the Google Picker dialog, added `setAppId`, and cleaned up overlays on dismiss or timeout.
+
+---
+
 ## [1.1.12] - 2026-12-18
 
 ### Changed

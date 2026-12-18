@@ -16,10 +16,45 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.13",
+    releaseDate: "2026-12-18",
+    title: "Partnership CMS, Captured Moments, Leave Feedback & AI Fallback",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added Attendee Companies logo wall and AI curation CMS with Figma-first logo picker, AI search, and R2 upload.",
+      },
+      {
+        category: "Added",
+        text: "Added Captured Moments homepage gallery with Lightbox, R2 CMS, and Google Drive Auto-Curate.",
+      },
+      {
+        category: "Added",
+        text: "Added Partnership Experience, Brand Visibility, and In-Kind sections with CMS editors and all-time participant demographics.",
+      },
+      {
+        category: "Added",
+        text: "Added Members Leave Feedback tab for chapter unsubscribe reasons and cleanup tracking.",
+      },
+      {
+        category: "Added",
+        text: "Added automatic Gemini model fallback for 429, 5xx, and network/timeout errors across dashboard AI actions.",
+      },
+      {
+        category: "Improved",
+        text: "Added URL hash-based tab persistence, homepage hero shimmer loading, and redesigned unsubscribe/leave-chapter page.",
+      },
+      {
+        category: "Fixed",
+        text: "Centered Google Picker dialog, added setAppId, and cleaned up overlay on dismiss or timeout.",
+      },
+    ],
+  },
+  {
     version: "1.1.12",
     releaseDate: "2026-12-18",
     title: "Google Drive & Docs OAuth Narrowed to drive.file + Google Picker",
-    badge: "Latest",
     items: [
       {
         category: "Changed",
