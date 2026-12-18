@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.14",
+    releaseDate: "2026-12-18",
+    title: "Brand Visibility Drive Photo Picker & Partnership Defaults",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added a Drive button to Brand Visibility Showcase Photo cards to browse and import photos from Google Drive into R2.",
+      },
+      {
+        category: "Changed",
+        text: "Updated default live-numbers card label to Community Members and synced Experience on-site activity photo defaults.",
+      },
+    ],
+  },
+  {
     version: "1.1.13",
     releaseDate: "2026-12-18",
     title: "Partnership CMS, Captured Moments, Leave Feedback & AI Fallback",
-    badge: "Latest",
     items: [
       {
         category: "Added",

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.14] - 2026-12-18
+
+### Added
+- **Google Drive Photo Picker in Brand Visibility (`/dashboard/partnership`)**: Added a **Drive** button next to **Upload Photo** in each Showcase Photo card to browse and import photos directly from Google Drive into Cloudflare R2.
+
+### Changed
+- **Partnership Default Stat & Activity Photos**: Updated the default live-numbers card label from `Dev Community Members` to `Community Members` and synced default Experience on-site activity photos with live Firestore.
+
+---
+
 ## [1.1.13] - 2026-12-18
 
 ### Added
