@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { revalidateDashboardPath } from "@/server/server-actions";
 
 import {
+  DEFAULT_ATTENDEE_COMPANIES_CONTENT,
   DEFAULT_CAPTURED_MOMENTS_CONTENT,
   DEFAULT_DOCUMENTATION_GUIDELINE_CONTENT,
   DEFAULT_FAQ_CONTENT,
@@ -15,6 +16,7 @@ import {
   DEFAULT_PAYMENT_POLICY_CONTENT,
 } from "./defaults";
 import type {
+  AttendeeCompaniesContent,
   CapturedMomentsContent,
   DocumentationGuidelineContent,
   FaqContent,
@@ -32,7 +34,8 @@ type ContentKind =
   | "featuredEvent"
   | "paymentPolicy"
   | "documentationGuideline"
-  | "capturedMoments";
+  | "capturedMoments"
+  | "attendeeCompanies";
 
 interface ContentConfig<T> {
   cacheKey: string;
@@ -51,6 +54,7 @@ const CONFIGS: {
   paymentPolicy: ContentConfig<PaymentPolicyContent>;
   documentationGuideline: ContentConfig<DocumentationGuidelineContent>;
   capturedMoments: ContentConfig<CapturedMomentsContent>;
+  attendeeCompanies: ContentConfig<AttendeeCompaniesContent>;
 } = {
   faq: {
     cacheKey: "gdg_faq_content_cache",
@@ -107,6 +111,16 @@ const CONFIGS: {
     save: async (content) => (await import("@/lib/firestore/client")).saveCapturedMomentsContentDoc(content),
     subscribe: async (onUpdate) =>
       (await import("@/lib/firestore/client")).subscribeCapturedMomentsContentDoc(onUpdate),
+  },
+  attendeeCompanies: {
+    cacheKey: "gdg_attendee_companies_content_cache",
+    defaults: DEFAULT_ATTENDEE_COMPANIES_CONTENT,
+    revalidatePaths: ["/partnership", "/dashboard/attendee-companies"],
+    label: "Attendee Companies",
+    load: async () => (await import("@/lib/firestore/client")).getAttendeeCompaniesContentDoc(),
+    save: async (content) => (await import("@/lib/firestore/client")).saveAttendeeCompaniesContentDoc(content),
+    subscribe: async (onUpdate) =>
+      (await import("@/lib/firestore/client")).subscribeAttendeeCompaniesContentDoc(onUpdate),
   },
 };
 
@@ -259,6 +273,10 @@ export function useDocumentationGuidelineContent() {
 
 export function useCapturedMomentsContent() {
   return useContent(CONFIGS.capturedMoments);
+}
+
+export function useAttendeeCompaniesContent() {
+  return useContent(CONFIGS.attendeeCompanies);
 }
 
 export type { ContentKind };

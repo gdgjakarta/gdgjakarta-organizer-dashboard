@@ -1,6 +1,7 @@
 import {
   Activity,
   BadgeDollarSign,
+  Building2,
   Calendar,
   CalendarCheck,
   Camera,
@@ -138,6 +139,12 @@ export const organizerSidebarItems: NavGroup[] = [
         title: "Partnership & Sponsorship",
         url: "/dashboard/partnership",
         icon: Handshake,
+      },
+      {
+        id: "attendee-companies",
+        title: "Attendee Companies",
+        url: "/dashboard/attendee-companies",
+        icon: Building2,
       },
       {
         id: "faq",

@@ -395,7 +395,7 @@ service cloud.firestore {
     //   - synced_by: string|null (optional, <= 128 chars) - UID of organizer who ran sync
     //
     // Collection: content_settings
-    // Document ID: faq, partnership, payment_policy, featured_event, documentation_guideline, captured_moments
+    // Document ID: faq, partnership, payment_policy, featured_event, documentation_guideline, captured_moments, attendee_companies
     // Fields (faq, partnership):
     //   - header: map|null (optional, <= 20 keys)
     //   - notice: map|null (optional, <= 20 keys)
@@ -460,6 +460,17 @@ service cloud.firestore {
     //   - title: string (required, <= 200 chars)
     //   - description: string (required, <= 1000 chars)
     //   - photos: list (required, <= 40 items) - array of photo maps { id, title, caption?, eventName?, imageUrl, storageKey?, order? }
+    //   - updatedAt: string|null (optional, <= 100 chars)
+    //   - updatedBy: string|null (optional, <= 200 chars)
+    // Fields (attendee_companies):
+    //   - enabled: bool (required)
+    //   - badge: string (required, <= 100 chars)
+    //   - title: string (required, <= 200 chars)
+    //   - description: string (required, <= 600 chars)
+    //   - companies: list (required, <= 100 items) - array of company maps { id, name, normalizedKey, attendeeCount, logoUrl?, logoSource?, storageKey?, figmaNodeId?, websiteUrl?, category?, visible, order? }
+    //   - lastSyncedAt: string|null (optional, <= 100 chars)
+    //   - lastCuratedAt: string|null (optional, <= 100 chars)
+    //   - totalUniqueAttendeesScanned: int|float|null (optional, >= 0)
     //   - updatedAt: string|null (optional, <= 100 chars)
     //   - updatedBy: string|null (optional, <= 200 chars)
     //
@@ -1592,6 +1603,25 @@ service cloud.firestore {
         (!('updatedBy' in data) || data.updatedBy == null || (data.updatedBy is string && data.updatedBy.size() <= 200));
     }
 
+    function isValidAttendeeCompaniesSettings(data) {
+      return hasRequiredFields(data, ['enabled', 'badge', 'title', 'description', 'companies']) &&
+        hasOnlyAllowedFields(data, [
+          'enabled', 'badge', 'title', 'description', 'companies',
+          'lastSyncedAt', 'lastCuratedAt', 'totalUniqueAttendeesScanned',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        data.enabled is bool &&
+        data.badge is string && data.badge.size() <= 100 &&
+        data.title is string && data.title.size() <= 200 &&
+        data.description is string && data.description.size() <= 600 &&
+        data.companies is list && data.companies.size() <= 100 &&
+        (!('lastSyncedAt' in data) || data.lastSyncedAt == null || (data.lastSyncedAt is string && data.lastSyncedAt.size() <= 100)) &&
+        (!('lastCuratedAt' in data) || data.lastCuratedAt == null || (data.lastCuratedAt is string && data.lastCuratedAt.size() <= 100)) &&
+        (!('totalUniqueAttendeesScanned' in data) || data.totalUniqueAttendeesScanned == null || ((data.totalUniqueAttendeesScanned is int || data.totalUniqueAttendeesScanned is float) && data.totalUniqueAttendeesScanned >= 0)) &&
+        (!('updatedAt' in data) || data.updatedAt == null || (data.updatedAt is string && data.updatedAt.size() <= 100)) &&
+        (!('updatedBy' in data) || data.updatedBy == null || (data.updatedBy is string && data.updatedBy.size() <= 200));
+    }
+
     // Validates content_settings document structure
     function isValidContentSettings(data, docId) {
       return (
@@ -1645,7 +1675,8 @@ service cloud.firestore {
           (!('contact' in data) || data.contact == null || (data.contact is map && data.contact.size() <= 20)) &&
           (!('updatedAt' in data) || data.updatedAt == null || (data.updatedAt is string && data.updatedAt.size() <= 50)) &&
           (!('updatedBy' in data) || data.updatedBy == null || (data.updatedBy is string && data.updatedBy.size() <= 150))) ||
-        (docId == 'captured_moments' && isValidCapturedMomentsSettings(data))
+        (docId == 'captured_moments' && isValidCapturedMomentsSettings(data)) ||
+        (docId == 'attendee_companies' && isValidAttendeeCompaniesSettings(data))
       );
     }
 
@@ -2734,10 +2765,10 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------------------------
-    // Content Settings Collection (FAQ, Partnership, Payment Policy, Featured Event, Documentation Guideline, Captured Moments)
+    // Content Settings Collection (FAQ, Partnership, Payment Policy, Featured Event, Documentation Guideline, Captured Moments, Attendee Companies)
     // ---------------------------------------------------------------------------------
     match /content_settings/{docId} {
-      // Read: Public read for public website FAQ, partnership, payment policy, featured event, documentation guideline, and captured moments content.
+      // Read: Public read for public website FAQ, partnership, payment policy, featured event, documentation guideline, captured moments, and attendee companies content.
       allow read: if true;
 
       // Write: Team access (Organizers & Staff / Core Team), validating schema and limits.

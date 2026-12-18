@@ -8,6 +8,7 @@ import { loadAllTimeParticipantDemographics } from "@/server/participant-demogra
 import { getLivePublicChapterSponsorsAction } from "@/server/sponsor-actions";
 
 import { HomepageThemeContainer } from "../_components/homepage-theme-container";
+import { PartnershipAttendeeCompanies } from "./_components/partnership-attendee-companies";
 import { PartnershipBenefits } from "./_components/partnership-benefits";
 import { PartnershipBrandVisibility } from "./_components/partnership-brand-visibility";
 import { PartnershipCta } from "./_components/partnership-cta";
@@ -81,6 +82,9 @@ export default async function PartnershipPage(props: PartnershipPageProps) {
 
       {/* 3. Featured Event Spotlight */}
       <PartnershipDevfest demographics={demographics} />
+
+      {/* 3b. Curated Attendee Companies Logo Wall */}
+      <PartnershipAttendeeCompanies />
 
       {/* 4. The Experience — Event Formats & DevFest Activities */}
       <PartnershipExperience />

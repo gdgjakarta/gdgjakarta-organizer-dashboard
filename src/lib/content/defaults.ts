@@ -1,4 +1,5 @@
 import type {
+  AttendeeCompaniesContent,
   CapturedMomentsContent,
   DocumentationGuidelineContent,
   DocumentationPhotoCategoryOption,
@@ -1155,3 +1156,13 @@ export const DEFAULT_CAPTURED_MOMENTS_CONTENT: CapturedMomentsContent = {
   description: "Highlights from our meetups, hands-on workshops, study jams, and DevFest gatherings across Jakarta.",
   photos: [],
 };
+
+export const DEFAULT_ATTENDEE_COMPANIES_CONTENT: AttendeeCompaniesContent = {
+  enabled: true,
+  badge: "Community Reach",
+  title: "Where Our Attendees Work",
+  description:
+    "Engineers, product builders, and tech leaders from leading Indonesian and global companies join GDG Jakarta events.",
+  companies: [],
+};
+

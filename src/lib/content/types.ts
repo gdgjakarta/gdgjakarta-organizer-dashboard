@@ -395,3 +395,36 @@ export interface CapturedMomentsContent {
   updatedAt?: string;
   updatedBy?: string;
 }
+
+// ── Attendee Companies Types ───────────────────────────────────────────────
+
+export type AttendeeCompanyLogoSource = "figma" | "ai_web" | "upload" | "url";
+
+export interface AttendeeCompanyItem {
+  id: string;
+  name: string;
+  normalizedKey: string;
+  attendeeCount: number;
+  logoUrl?: string;
+  logoSource?: AttendeeCompanyLogoSource;
+  storageKey?: string;
+  figmaNodeId?: string;
+  websiteUrl?: string;
+  category?: string;
+  visible: boolean;
+  order?: number;
+}
+
+export interface AttendeeCompaniesContent {
+  enabled: boolean;
+  badge: string;
+  title: string;
+  description: string;
+  companies: AttendeeCompanyItem[];
+  lastSyncedAt?: string;
+  lastCuratedAt?: string;
+  totalUniqueAttendeesScanned?: number;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
