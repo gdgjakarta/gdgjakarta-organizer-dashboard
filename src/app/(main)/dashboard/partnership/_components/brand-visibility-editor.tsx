@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { ImageIcon, Loader2, Plus, Trash2, Upload } from "lucide-react";
+import { FolderOpen, ImageIcon, Loader2, Plus, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import type {
   PartnershipBrandVisibilityGroup,
   PartnershipBrandVisibilityPhoto,
 } from "@/lib/content/types";
+import { pickDriveImageFiles, requestDriveAccessToken } from "@/lib/google-drive/picker";
 import type { MediaItem } from "@/lib/r2/types";
 
 const R2_BRAND_VISIBILITY_PREFIX = "community-dashboard/partnership/brand-visibility";
@@ -98,6 +99,41 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to upload photo");
     } finally {
+      setUploadingPhotoId(null);
+    }
+  };
+
+  const handlePickFromDrive = async (photoIdx: number, photoId: string) => {
+    setUploadingPhotoId(photoId);
+    try {
+      const token = await requestDriveAccessToken();
+      const picked = await pickDriveImageFiles({
+        accessToken: token,
+        title: "Select Showcase Photo from Google Drive",
+        multiSelect: false,
+      });
+      if (!picked || picked.length === 0) {
+        setUploadingPhotoId(null);
+        return;
+      }
+
+      const selected = picked[0];
+      const res = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(selected.id)}?alt=media`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+      if (!res.ok) {
+        throw new Error(`Failed to download from Google Drive (${res.status})`);
+      }
+      const blob = await res.blob();
+      const file = new File([blob], selected.name || "drive-photo.jpg", {
+        type: selected.mimeType || blob.type || "image/jpeg",
+      });
+      await handleUploadPhoto(photoIdx, photoId, file);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to import photo from Google Drive");
       setUploadingPhotoId(null);
     }
   };
@@ -300,6 +336,41 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {config.photos.map((photo, idx) => {
               const isUploading = uploadingPhotoId === photo.id;
+              const handlePickFromDrive = async (photoIdx: number, photoId: string) => {
+                setUploadingPhotoId(photoId);
+                try {
+                  const token = await requestDriveAccessToken();
+                  const picked = await pickDriveImageFiles({
+                    accessToken: token,
+                    title: "Select Showcase Photo from Google Drive",
+                    multiSelect: false,
+                  });
+                  if (!picked || picked.length === 0) {
+                    setUploadingPhotoId(null);
+                    return;
+                  }
+
+                  const selected = picked[0];
+                  const res = await fetch(
+                    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(selected.id)}?alt=media`,
+                    {
+                      headers: { Authorization: `Bearer ${token}` },
+                    },
+                  );
+                  if (!res.ok) {
+                    throw new Error(`Failed to download from Google Drive (${res.status})`);
+                  }
+                  const blob = await res.blob();
+                  const file = new File([blob], selected.name || "drive-photo.jpg", {
+                    type: selected.mimeType || blob.type || "image/jpeg",
+                  });
+                  await handleUploadPhoto(photoIdx, photoId, file);
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : "Failed to import photo from Google Drive");
+                  setUploadingPhotoId(null);
+                }
+              };
+
               return (
                 <div key={photo.id || idx} className="space-y-3 rounded-lg border bg-muted/20 p-3">
                   <div className="relative aspect-[16/10] overflow-hidden rounded-lg border bg-muted/40">
@@ -379,6 +450,18 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
                           e.target.value = "";
                         }}
                       />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isUploading}
+                        onClick={() => void handlePickFromDrive(idx, photo.id)}
+                        className="h-7 px-2.5 text-xs"
+                        title="Browse photo from Google Drive"
+                      >
+                        <FolderOpen className="mr-1 size-3.5" />
+                        Drive
+                      </Button>
                       {photo.imageUrl && (
                         <Button
                           type="button"

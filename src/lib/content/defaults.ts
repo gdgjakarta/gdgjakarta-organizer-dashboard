@@ -193,7 +193,7 @@ export const DEFAULT_PARTNERSHIP_CONTENT: PartnershipContent = {
     contactEmail: "hello@gdgjakarta.org",
     proposalDeckUrl: "https://drive.google.com/file/d/16ckV0DMGfGw21bqiHCcA9rwkrhmd1hAt/view?usp=sharing",
     stats: [
-      { id: "stat-1", label: "Dev Community Members", value: "15.6K+", autoSyncMetric: "members" },
+      { id: "stat-1", label: "Community Members", value: "15.6K+", autoSyncMetric: "members" },
       { id: "stat-3", label: "Community Activities", value: "133+", autoSyncMetric: "events" },
       { id: "stat-5", label: "Organizers & Core Team", value: "11+", autoSyncMetric: "team" },
       { id: "stat-4", label: "Speakers & Mentors", value: "80+", autoSyncMetric: "none" },
