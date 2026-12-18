@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.16] - 2026-12-18
+
+### Improved
+- **Transparent & Horizontal Lockup Preference in AI Logo Search (`/dashboard/attendee-companies`)**: Updated `findCompanyLogoWithAiAction` to explicitly prefer transparent backgrounds and horizontal logo lockups that include the company name (wordmark or icon + text) over icon-only marks.
+
+---
+
 ## [1.1.15] - 2026-12-18
 
 ### Improved

@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.16",
+    releaseDate: "2026-12-18",
+    title: "Transparent & Horizontal Wordmark Preference in AI Logo Search",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Updated AI logo search to explicitly prefer transparent backgrounds and horizontal lockups with the company name included.",
+      },
+    ],
+  },
+  {
     version: "1.1.15",
     releaseDate: "2026-12-18",
     title: "Official Brand Logo Priority in AI Search",
-    badge: "Latest",
     items: [
       {
         category: "Improved",
