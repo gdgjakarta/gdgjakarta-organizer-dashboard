@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Camera, Check, ImageIcon, Megaphone, MonitorPlay, Presentation, Shirt, Sparkles, Store } from "lucide-react";
 
@@ -27,14 +27,23 @@ function VisibilityPhotoCard({
   photo: PartnershipBrandVisibilityPhoto;
   index: number;
 }) {
+  const imgRef = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const hasImage = Boolean(photo.imageUrl?.trim()) && !failed;
   const FallbackIcon = PHOTO_FALLBACK_ICONS[index % PHOTO_FALLBACK_ICONS.length];
 
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img?.complete) {
+      if (img.naturalWidth > 0) setLoaded(true);
+      else setFailed(true);
+    }
+  }, []);
+
   return (
     <div
-      className="group relative aspect-[16/10] overflow-hidden rounded-2xl border bg-muted/40 shadow-xs transition-all duration-300 hover:shadow-md"
+      className="group relative aspect-[16/10] overflow-hidden rounded-2xl border bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--theme-primary)] hover:shadow-md"
       style={{ borderColor: "var(--theme-border)" }}
       aria-busy={hasImage && !loaded}
     >
@@ -42,6 +51,7 @@ function VisibilityPhotoCard({
         <>
           {!loaded && <Skeleton className="absolute inset-0 size-full rounded-none" />}
           <img
+            ref={imgRef}
             src={photo.imageUrl}
             alt={photo.alt || photo.label}
             loading="lazy"
@@ -61,12 +71,11 @@ function VisibilityPhotoCard({
         <div
           className="relative flex size-full flex-col items-center justify-center gap-2.5 p-6 text-center"
           style={{
-            background:
-              "radial-gradient(circle at 75% 20%, var(--theme-bg-subtle) 0%, transparent 65%)",
+            background: "radial-gradient(circle at 75% 20%, var(--theme-bg-subtle) 0%, transparent 65%)",
           }}
         >
           <div
-            className="flex size-12 items-center justify-center rounded-2xl border bg-background/80 shadow-xs"
+            className="flex size-12 items-center justify-center rounded-2xl border bg-background/85 shadow-xs"
             style={{
               borderColor: "var(--theme-border)",
               color: "var(--theme-primary)",
@@ -74,14 +83,15 @@ function VisibilityPhotoCard({
           >
             <FallbackIcon className="size-5" />
           </div>
-          <span className="max-w-[200px] text-muted-foreground text-xs leading-relaxed">
+          <span className="max-w-[220px] text-muted-foreground text-xs leading-relaxed">
             {photo.alt || "Event showcase photo coming soon"}
           </span>
         </div>
       )}
 
       {photo.label && (
-        <span className="absolute bottom-3.5 left-3.5 inline-flex items-center rounded-full bg-background/95 px-3.5 py-1.5 font-semibold text-foreground text-xs shadow-sm ring-1 ring-border/60 backdrop-blur-xs">
+        <span className="absolute bottom-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-background/95 px-3.5 py-1.5 font-semibold text-foreground text-xs shadow-sm ring-1 ring-border/60 backdrop-blur-xs">
+          <span className="size-1.5 rounded-full" style={{ backgroundColor: "var(--theme-primary)" }} />
           {photo.label}
         </span>
       )}
@@ -101,75 +111,89 @@ export function PartnershipBrandVisibility() {
   const photos = visibility.photos?.length ? visibility.photos : [];
 
   return (
-    <section id="brand-visibility" className="border-t border-border/50">
-      <div className="container mx-auto px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-        <div className="max-w-2xl">
-          {visibility.eyebrow && (
-            <p className="font-semibold text-muted-foreground text-xs uppercase tracking-[0.14em]">
-              {visibility.eyebrow}
-            </p>
-          )}
-
-          <h2 className="mt-3 text-3xl text-foreground tracking-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12]">
-            <span className="font-normal">{visibility.heading}</span>
-            {visibility.headingAccent && (
-              <>
-                {" "}
-                <strong className="font-bold">{visibility.headingAccent}</strong>
-              </>
-            )}
-          </h2>
-
-          {visibility.description && (
-            <p className="mt-4 max-w-xl text-muted-foreground text-sm leading-relaxed sm:text-base">
-              {visibility.description}
-            </p>
-          )}
-        </div>
-
-        {groups.length > 0 && (
-          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2">
-            {groups.map((group, idx) => {
-              const Icon = GROUP_ICON_MAP[group.iconName] || Megaphone;
-              return (
-                <div
-                  key={group.id || group.title || idx}
-                  className="rounded-2xl border bg-card p-6 shadow-xs transition-all duration-300 hover:border-[var(--theme-primary)] sm:p-8"
-                  style={{ borderColor: "var(--theme-border)" }}
-                >
-                  <Icon className="size-5 text-foreground/80" />
-                  <h3 className="mt-4 font-semibold text-foreground text-base sm:text-lg">{group.title}</h3>
-
-                  {group.items?.some((item) => item.trim()) && (
-                    <ul className="mt-4 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
-                      {group.items
-                        .map((item) => item.trim())
-                        .filter(Boolean)
-                        .map((item, itemIdx) => (
-                          <li
-                            key={`${group.id}-${itemIdx}`}
-                            className="flex items-start gap-2.5 text-muted-foreground text-sm"
-                          >
-                            <Check className="mt-0.5 size-4 shrink-0 text-muted-foreground/80" />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                    </ul>
-                  )}
-                </div>
-              );
-            })}
+    <section id="brand-visibility" className="container mx-auto px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      <div className="mx-auto max-w-3xl text-center">
+        {visibility.eyebrow && (
+          <div
+            className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1 font-medium text-xs"
+            style={{
+              borderColor: "var(--theme-border)",
+              backgroundColor: "var(--theme-bg-subtle)",
+              color: "var(--theme-text)",
+            }}
+          >
+            <Sparkles className="size-3.5" style={{ color: "var(--theme-primary)" }} />
+            <span>{visibility.eyebrow}</span>
           </div>
         )}
 
-        {photos.length > 0 && (
-          <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {photos.map((photo, idx) => (
-              <VisibilityPhotoCard key={photo.id || photo.label || idx} photo={photo} index={idx} />
-            ))}
-          </div>
+        <h2 className="mt-4 font-bold text-2xl text-foreground tracking-tight sm:text-4xl">
+          {visibility.heading}
+          {visibility.headingAccent && (
+            <>
+              {" "}
+              <span style={{ color: "var(--theme-primary)" }}>{visibility.headingAccent}</span>
+            </>
+          )}
+        </h2>
+
+        {visibility.description && (
+          <p className="mt-3 text-muted-foreground text-sm leading-relaxed sm:text-base">{visibility.description}</p>
         )}
       </div>
+
+      {groups.length > 0 && (
+        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+          {groups.map((group, idx) => {
+            const Icon = GROUP_ICON_MAP[group.iconName] || Megaphone;
+            return (
+              <div
+                key={group.id || group.title || idx}
+                className="rounded-2xl border bg-card p-6 shadow-xs transition-all duration-300 hover:border-[var(--theme-primary)] hover:shadow-md sm:p-8"
+                style={{ borderColor: "var(--theme-border)" }}
+              >
+                <div className="flex items-center gap-3.5">
+                  <div
+                    className="flex size-11 shrink-0 items-center justify-center rounded-xl"
+                    style={{
+                      backgroundColor: "var(--theme-bg-subtle)",
+                      color: "var(--theme-primary)",
+                    }}
+                  >
+                    <Icon className="size-5" />
+                  </div>
+                  <h3 className="font-bold text-foreground text-lg sm:text-xl">{group.title}</h3>
+                </div>
+
+                {group.items?.some((item) => item.trim()) && (
+                  <ul className="mt-5 grid grid-cols-1 gap-x-6 gap-y-2.5 border-t border-dashed pt-5 sm:grid-cols-2">
+                    {group.items
+                      .map((item) => item.trim())
+                      .filter(Boolean)
+                      .map((item, itemIdx) => (
+                        <li
+                          key={`${group.id}-${itemIdx}`}
+                          className="flex items-start gap-2.5 text-foreground/80 text-sm"
+                        >
+                          <Check className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {photos.length > 0 && (
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {photos.map((photo, idx) => (
+            <VisibilityPhotoCard key={photo.id || photo.label || idx} photo={photo} index={idx} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

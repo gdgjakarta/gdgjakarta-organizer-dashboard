@@ -2,22 +2,48 @@
 
 import type { ComponentType } from "react";
 
-import { Coffee, FileText, Gift, HeartPulse, Shirt, TrainFront } from "lucide-react";
+import { ArrowUpRight, Coffee, FileText, Gift, Handshake, HeartPulse, Shirt, TrainFront } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { usePartnershipContent } from "@/lib/content/hooks";
 
 interface InKindCategory {
   title: string;
+  subtitle: string;
   icon: ComponentType<{ className?: string }>;
 }
 
 const IN_KIND_CATEGORIES: InKindCategory[] = [
-  { title: "Health & Medic Partner", icon: HeartPulse },
-  { title: "Coffee Partner", icon: Coffee },
-  { title: "Apparel Partner", icon: Shirt },
-  { title: "Documentation Partner", icon: FileText },
-  { title: "Merch Partner", icon: Gift },
-  { title: "Transportation Partner", icon: TrainFront },
+  {
+    title: "Health & Medic",
+    subtitle: "On-site first aid & attendee wellness",
+    icon: HeartPulse,
+  },
+  {
+    title: "Coffee & Refreshments",
+    subtitle: "Barista bar & all-day developer fuel",
+    icon: Coffee,
+  },
+  {
+    title: "Official Apparel",
+    subtitle: "Crew, volunteer & speaker tees",
+    icon: Shirt,
+  },
+  {
+    title: "Event Documentation",
+    subtitle: "Photo, recap video & social reels",
+    icon: FileText,
+  },
+  {
+    title: "Community Merch",
+    subtitle: "Swag kits, stickers & giveaways",
+    icon: Gift,
+  },
+  {
+    title: "Transportation",
+    subtitle: "Speaker shuttles & event logistics",
+    icon: TrainFront,
+  },
 ];
 
 export function PartnershipInKind() {
@@ -25,92 +51,104 @@ export function PartnershipInKind() {
   const contactEmail = content.contact?.contactEmail || content.hero?.contactEmail || "hello@gdgjakarta.org";
 
   return (
-    <section
-      id="in-kind"
-      aria-labelledby="in-kind-heading"
-      className="relative overflow-hidden py-16 lg:py-24"
-      style={{
-        backgroundColor: "var(--theme-primary)",
-        color: "var(--theme-primary-foreground)",
-      }}
-    >
-      {/* Subtle geometric facets matching the active Google theme */}
+    <section id="in-kind" aria-labelledby="in-kind-heading" className="container mx-auto px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -left-16 h-44 w-2/3 -rotate-3 opacity-35"
-        style={{ backgroundColor: "var(--theme-primary-hover)" }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-16 -right-12 h-56 w-1/2 rotate-6 opacity-45"
-        style={{ backgroundColor: "var(--theme-primary-hover)" }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-20 mix-blend-soft-light"
+        className="relative overflow-hidden rounded-[2.5rem] border p-8 shadow-xl sm:p-12 lg:p-14"
         style={{
-          backgroundImage:
-            "radial-gradient(currentColor 1px, transparent 1px), radial-gradient(currentColor 1px, transparent 1px)",
-          backgroundSize: "12px 12px",
-          backgroundPosition: "0 0, 6px 6px",
+          backgroundColor: "var(--theme-bg-subtle)",
+          borderColor: "var(--theme-border)",
         }}
-      />
+      >
+        {/* Ambient theme glow matching PartnershipDevfest & PartnershipCta */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-28 -right-24 size-96 rounded-full opacity-25 blur-3xl"
+          style={{
+            background: "radial-gradient(circle, var(--theme-primary) 0%, transparent 70%)",
+          }}
+        />
 
-      <div className="container relative mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl">
-          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-            {/* Left column: copy */}
-            <div className="space-y-4 lg:col-span-5">
-              <p className="font-semibold text-xs uppercase tracking-[0.2em] opacity-85">Flexible Support</p>
-
-              <h2
-                id="in-kind-heading"
-                className="text-3xl leading-tight tracking-tight sm:text-4xl lg:text-[2.625rem]"
-              >
-                <span className="font-normal">In-kind </span>
-                <span className="font-extrabold">partnerships.</span>
-              </h2>
-
-              <p className="max-w-md text-sm leading-relaxed opacity-90 sm:text-base">
-                Bring products or services for attendees and partners. The team will match your contribution to a
-                tailored sponsorship package.
-              </p>
+        <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Left column: narrative + CTA */}
+          <div className="space-y-5 lg:col-span-5">
+            <div
+              className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1 font-medium text-xs shadow-xs"
+              style={{
+                borderColor: "var(--theme-border)",
+                backgroundColor: "var(--background)",
+                color: "var(--theme-text)",
+              }}
+            >
+              <Handshake className="size-3.5" style={{ color: "var(--theme-primary)" }} />
+              <span>Flexible Support</span>
             </div>
 
-            {/* Right column: 3x2 partner category cards */}
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:col-span-7">
-              {IN_KIND_CATEGORIES.map(({ title, icon: Icon }) => {
-                const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
-                  `[In-Kind Partnership] ${title}`,
-                )}&body=${encodeURIComponent(
-                  `Hi GDG Jakarta Team,\n\nWe would like to discuss contributing as a ${title} for upcoming GDG Jakarta events.\n\nCompany / Brand:\nName:\nPhone / WhatsApp:\nProposed Products or Services:\n\nThank you!`,
-                )}`;
+            <h2
+              id="in-kind-heading"
+              className="font-extrabold text-2xl text-foreground leading-tight tracking-tight sm:text-3xl lg:text-4xl"
+            >
+              In-Kind Partnerships &amp; Contributions
+            </h2>
 
-                return (
-                  <a
-                    key={title}
-                    href={mailtoHref}
-                    className="group flex min-h-28 flex-col justify-between rounded-xl bg-background p-5 text-foreground shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    <Icon className="size-5 text-muted-foreground transition-colors group-hover:text-[var(--theme-primary)]" />
-                    <span className="mt-4 font-semibold text-sm leading-snug tracking-tight">{title}</span>
-                  </a>
-                );
-              })}
+            <p className="text-foreground/80 text-sm leading-relaxed sm:text-base">
+              Prefer supporting with products or services instead of cash sponsorship? Bring what your brand does best
+              and we will match your contribution to a tailored sponsor package.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button
+                asChild
+                size="lg"
+                className="rounded-full px-6 font-semibold shadow-[var(--theme-shadow)]"
+                style={{
+                  backgroundColor: "var(--theme-primary)",
+                  color: "var(--theme-primary-foreground)",
+                }}
+              >
+                <a href="#inquiry">Propose an In-Kind Idea</a>
+              </Button>
             </div>
           </div>
 
-          {/* Bottom note */}
-          <p className="mt-10 font-semibold text-xs opacity-95 sm:text-sm">
-            Have another idea?{" "}
-            <a
-              href="#inquiry"
-              className="underline decoration-current/60 underline-offset-4 transition-opacity hover:opacity-80"
-            >
-              Contact the partnership team
-            </a>{" "}
-            to discuss a creative contribution.
-          </p>
+          {/* Right column: 3x2 partner category cards */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 lg:col-span-7">
+            {IN_KIND_CATEGORIES.map(({ title, subtitle, icon: Icon }) => {
+              const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
+                `[In-Kind Partnership] ${title} Partner`,
+              )}&body=${encodeURIComponent(
+                `Hi GDG Jakarta Team,\n\nWe would like to discuss contributing as a ${title} Partner for upcoming GDG Jakarta events.\n\nCompany / Brand:\nName:\nPhone / WhatsApp:\nProposed Products or Services:\n\nThank you!`,
+              )}`;
+
+              return (
+                <a
+                  key={title}
+                  href={mailtoHref}
+                  className="group flex flex-col justify-between rounded-2xl border bg-background/95 p-5 shadow-xs backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:border-[var(--theme-primary)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  style={{ borderColor: "var(--theme-border)" }}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div
+                      className="flex size-10 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105"
+                      style={{
+                        backgroundColor: "var(--theme-bg-subtle)",
+                        color: "var(--theme-primary)",
+                      }}
+                    >
+                      <Icon className="size-5" />
+                    </div>
+                    <ArrowUpRight className="size-4 text-muted-foreground/60 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--theme-primary)]" />
+                  </div>
+
+                  <div className="mt-4">
+                    <h3 className="font-semibold text-foreground text-sm tracking-tight transition-colors group-hover:text-[var(--theme-primary)]">
+                      {title}
+                    </h3>
+                    <p className="mt-1 text-muted-foreground text-xs leading-relaxed">{subtitle}</p>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>
