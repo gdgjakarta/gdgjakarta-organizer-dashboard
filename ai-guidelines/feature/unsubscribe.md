@@ -28,7 +28,13 @@ This document specifies the **GDG Jakarta** chapter member unsubscribe and chapt
 6. **Firebase Auth Deletion**: Cloudflare-Workers-compatible Identity Toolkit REST API (`src/server/firebase-auth-admin.ts`: `lookupFirebaseUserByEmail` + `deleteFirebaseUserByUid` using `getServiceAccountAccessToken("https://www.googleapis.com/auth/identitytoolkit")`).
 7. **Session Cleanup & Anonymized Audit Log**: Clears active browser auth cookies if matching, and records anonymized feedback (`reason_code`, `reason_details`, `email_hash`, `masked_email`, `left_at`, `source`, `deletion_status`) in `chapter_leave_logs` (strict organizer read, server-only write).
 
-## 4. Verification
+## 4. Organizer Dashboard Surface (`/dashboard/members#leave-feedback`)
+
+- **Access Control**: Executive-Organizer-only (`/dashboard/members` middleware gate + `isAuthorizedExecutiveOrganizerSession()` inside `fetchChapterLeaveLogsAction` in `src/server/chapter-unsubscribe-actions.ts`).
+- **Component**: `src/app/(main)/dashboard/members/_components/chapter-leave-feedback-tab.tsx` mounted lazily as the **Leave Feedback** tab in `src/app/(main)/dashboard/members/_components/members.tsx` (URL hash `#leave-feedback` / legacy `?tab=leave-feedback`).
+- **Capabilities**: Reads anonymized records from `chapter_leave_logs` (filtering out transient `type: "lock"` docs), displays KPI summary cards (total unsubscribes + 30-day count, top reason, removal health), interactive clickable reason breakdown bars, search + reason/source filters, CSV export (with formula-injection neutralization), and per-step cleanup status badges (`Bevy`, `DB`, `Auth`).
+
+## 5. Verification
 
 ```bash
 node --test tests/unsubscribe/unsubscribe-invariants.test.mjs

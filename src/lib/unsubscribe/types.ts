@@ -83,3 +83,23 @@ export interface SubmitUnsubscribeResult {
     firebaseAuth: DeletionStepOutcome;
   };
 }
+
+export interface ChapterLeaveLogEntry {
+  id: string;
+  reasonCode: LeaveReasonCode | string;
+  reasonDetails: string | null;
+  maskedEmail: string;
+  leftAt: string;
+  source: "email_token" | "google_signin" | string;
+  deletionStatus: {
+    bevy: DeletionStepOutcome | string;
+    firestore: DeletionStepOutcome | string;
+    firebaseAuth: DeletionStepOutcome | string;
+  };
+}
+
+export interface FetchChapterLeaveLogsResult {
+  success: boolean;
+  logs?: ChapterLeaveLogEntry[];
+  error?: string;
+}

@@ -12,14 +12,16 @@ import { getServiceAccountAccessToken, isServiceAccountConfigured } from "@/lib/
 import { maskEmail } from "@/lib/security/pii-mask";
 import { sha256Hex, verifyUnsubscribeToken } from "@/lib/unsubscribe/token";
 import {
+  type ChapterLeaveLogEntry,
   type DeletionStepOutcome,
+  type FetchChapterLeaveLogsResult,
   type SubmitUnsubscribeInput,
   type SubmitUnsubscribeResult,
   submitUnsubscribeSchema,
   type UnsubscribeVerificationResult,
 } from "@/lib/unsubscribe/types";
 import { clearAuthSessionCookie, verifyFirebaseIdToken } from "@/server/auth-actions";
-import { getAuthenticatedSessionEmail } from "@/server/auth-guard";
+import { getAuthenticatedSessionEmail, isAuthorizedExecutiveOrganizerSession } from "@/server/auth-guard";
 import { deleteFirebaseUserByUid, lookupFirebaseUserByEmail } from "@/server/firebase-auth-admin";
 import {
   createFirestoreDocAsService,
@@ -492,5 +494,62 @@ export async function submitChapterUnsubscribeAction(input: SubmitUnsubscribeInp
         console.warn("[Chapter Unsubscribe] Failed releasing CAS lock:", unlockErr);
       });
     }
+  }
+}
+
+/**
+ * Fetches anonymized chapter leave feedback logs from `chapter_leave_logs`.
+ * Strictly restricted to Executive Organizers.
+ */
+export async function fetchChapterLeaveLogsAction(): Promise<FetchChapterLeaveLogsResult> {
+  try {
+    const authorized = await isAuthorizedExecutiveOrganizerSession();
+    if (!authorized) {
+      return { success: false, error: "Unauthorized: Executive Organizer access is required." };
+    }
+
+    if (!isServiceAccountConfigured()) {
+      return { success: false, error: "Server configuration error: Firestore service account is not configured." };
+    }
+
+    const datastoreToken = await getServiceAccountAccessToken(DATASTORE_SCOPE);
+    // shortcut: capped at 500 logs without pagination; add cursor pagination if churn volume exceeds this.
+    const rawDocs = await queryFirestoreDocsAsService(LEAVE_LOGS_COLLECTION, [], 500, datastoreToken);
+
+    const logs: ChapterLeaveLogEntry[] = [];
+    for (const doc of rawDocs) {
+      if (doc.type === "lock") continue;
+      const leftAt = typeof doc.left_at === "string" ? doc.left_at : "";
+      if (!leftAt) continue;
+
+      const deletion =
+        doc.deletion_status && typeof doc.deletion_status === "object"
+          ? (doc.deletion_status as Record<string, unknown>)
+          : {};
+
+      logs.push({
+        id: typeof doc.id === "string" ? doc.id : `leave_${leftAt}`,
+        reasonCode: typeof doc.reason_code === "string" ? doc.reason_code : "other",
+        reasonDetails: typeof doc.reason_details === "string" && doc.reason_details.trim() ? doc.reason_details : null,
+        maskedEmail: typeof doc.masked_email === "string" ? doc.masked_email : "—",
+        leftAt,
+        source: typeof doc.source === "string" ? doc.source : "unknown",
+        deletionStatus: {
+          bevy: typeof deletion.bevy === "string" ? deletion.bevy : "unknown",
+          firestore: typeof deletion.firestore === "string" ? deletion.firestore : "unknown",
+          firebaseAuth: typeof deletion.firebase_auth === "string" ? deletion.firebase_auth : "unknown",
+        },
+      });
+    }
+
+    logs.sort((a, b) => Date.parse(b.leftAt) - Date.parse(a.leftAt));
+
+    return { success: true, logs };
+  } catch (err) {
+    console.error("[Chapter Unsubscribe] Failed to fetch leave logs:", err);
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to load chapter leave feedback logs.",
+    };
   }
 }

@@ -21,6 +21,7 @@ import {
   Loader2,
   Search,
   Shield,
+  UserMinus,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -47,6 +48,7 @@ import { toTimezoneDate } from "@/lib/date-utils";
 import { splitFullName } from "@/lib/utils";
 
 import { BulkMergeDialog } from "./bulk-merge-dialog";
+import { ChapterLeaveFeedbackTab } from "./chapter-leave-feedback-tab";
 import { ChapterTeamTab } from "./chapter-team-tab";
 import type { MemberRow } from "./data";
 import { MemberDetailDialog } from "./member-detail-dialog";
@@ -69,38 +71,53 @@ export function Members({
   const searchParams = useSearchParams();
 
   const tabParam = searchParams.get("tab");
-  const [activeTab, setActiveTab] = React.useState<"members" | "team">(tabParam === "team" ? "team" : "members");
+  const resolveTab = React.useCallback((raw: string | null): "members" | "team" | "leave-feedback" => {
+    if (raw === "team") return "team";
+    if (raw === "leave-feedback") return "leave-feedback";
+    return "members";
+  }, []);
 
-  // Keep state in sync if URL changes externally (e.g. browser back/forward or direct link)
-  React.useEffect(() => {
-    setActiveTab(tabParam === "team" ? "team" : "members");
-  }, [tabParam]);
-
+  const [activeTab, setActiveTab] = React.useState<"members" | "team" | "leave-feedback">(() => resolveTab(tabParam));
   const [hasVisitedTeam, setHasVisitedTeam] = React.useState(tabParam === "team");
+  const [hasVisitedLeaveFeedback, setHasVisitedLeaveFeedback] = React.useState(tabParam === "leave-feedback");
+  const [leaveFeedbackCount, setLeaveFeedbackCount] = React.useState<number | null>(null);
+
+  // Sync with URL query (?tab=) and hash (#leave-feedback / #team) on mount or external navigation
+  React.useEffect(() => {
+    const syncTab = () => {
+      const hashTab = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.replace(/^#/, "")) : "";
+      const next = resolveTab(hashTab || tabParam);
+      setActiveTab(next);
+      if (next === "team") setHasVisitedTeam(true);
+      if (next === "leave-feedback") setHasVisitedLeaveFeedback(true);
+    };
+    syncTab();
+    window.addEventListener("hashchange", syncTab);
+    return () => window.removeEventListener("hashchange", syncTab);
+  }, [tabParam, resolveTab]);
+
   const [isTabComposing, setIsTabComposing] = React.useState(false);
   const [isFetchingPage, setIsFetchingPage] = React.useState(false);
   const [serverTotalCount, setServerTotalCount] = React.useState<number>(totalCount ?? members.length);
   const firestoreMembersRef = React.useRef<unknown[] | null>(null);
 
   const handleTabChange = (value: string) => {
-    if (value === activeTab) return;
-    const nextTab = value === "team" ? "team" : "members";
+    const nextTab = resolveTab(value);
+    if (nextTab === activeTab) return;
 
     // 1. Immediately change active tab state to switch the UI instantly without delay
     setActiveTab(nextTab);
     if (nextTab === "team") setHasVisitedTeam(true);
+    if (nextTab === "leave-feedback") setHasVisitedLeaveFeedback(true);
 
     // 2. Trigger brief composition shimmer while tab contents compose
     setIsTabComposing(true);
     React.startTransition(() => {
       const params = new URLSearchParams(searchParams.toString());
-      if (nextTab === "team") {
-        params.set("tab", "team");
-      } else {
-        params.delete("tab");
-      }
+      params.delete("tab");
       const query = params.toString();
-      window.history.replaceState(null, "", `${pathname}${query ? `?${query}` : ""}`);
+      const hash = nextTab === "members" ? "" : `#${nextTab}`;
+      window.history.replaceState(null, "", `${pathname}${query ? `?${query}` : ""}${hash}`);
     });
 
     const timer = setTimeout(() => {
@@ -720,7 +737,7 @@ export function Members({
     <div className="space-y-6">
       <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
         <div className="w-full rounded-xl border border-border/70 bg-white p-1 shadow-xs dark:bg-card">
-          <TabsList className="grid h-10 w-full grid-cols-2 rounded-lg bg-transparent p-0">
+          <TabsList className="grid h-10 w-full grid-cols-3 rounded-lg bg-transparent p-0">
             <TabsTrigger
               value="members"
               className="gap-2 rounded-md font-medium text-xs transition-all data-active:border-border/60 data-active:bg-background data-active:text-foreground data-active:shadow-xs sm:text-sm dark:data-active:border-border dark:data-active:bg-muted"
@@ -740,6 +757,18 @@ export function Members({
               <Badge variant="secondary" className="ml-1 h-5 rounded-md px-1.5 font-normal text-[11px]">
                 {teamMembers.length}
               </Badge>
+            </TabsTrigger>
+            <TabsTrigger
+              value="leave-feedback"
+              className="gap-2 rounded-md font-medium text-xs transition-all data-active:border-border/60 data-active:bg-background data-active:text-foreground data-active:shadow-xs sm:text-sm dark:data-active:border-border dark:data-active:bg-muted"
+            >
+              <UserMinus className="size-4 shrink-0" />
+              <span className="truncate">Leave Feedback</span>
+              {leaveFeedbackCount !== null && (
+                <Badge variant="secondary" className="ml-1 h-5 rounded-md px-1.5 font-normal text-[11px]">
+                  {leaveFeedbackCount.toLocaleString()}
+                </Badge>
+              )}
             </TabsTrigger>
           </TabsList>
         </div>
@@ -920,6 +949,10 @@ export function Members({
           ) : (
             <ChapterTeamTab initialTeamMembers={teamMembers} />
           )}
+        </TabsContent>
+
+        <TabsContent value="leave-feedback" className="space-y-4 focus-visible:outline-none">
+          {hasVisitedLeaveFeedback && <ChapterLeaveFeedbackTab onCountChange={setLeaveFeedbackCount} />}
         </TabsContent>
       </Tabs>
 
