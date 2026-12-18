@@ -384,14 +384,14 @@ export async function findCompanyLogoWithAiAction(input: {
   }
 
   const prompt = [
-    `Find the official company website domain and direct high-resolution transparent logo image URLs (SVG or PNG, horizontal wordmark preferred) for the company: "${companyName}"${input.websiteUrl ? ` (website hint: ${input.websiteUrl})` : ""}.`,
-    "Prefer official Wikimedia Commons direct file URLs (https://upload.wikimedia.org/wikipedia/commons/...), official brand/press kit SVG/PNG URLs, or clean transparent PNG/SVG logos.",
-    "Do NOT return HTML page URLs (like commons.wikimedia.org/wiki/File:...) — return direct image URLs only.",
+    `Find the official company website domain and direct high-resolution official brand logo image URLs (SVG or transparent PNG, horizontal wordmark preferred) for the company: "${companyName}"${input.websiteUrl ? ` (website hint: ${input.websiteUrl})` : ""}.`,
+    "Prioritize the company's own official brand/press kit, media kit, or official website logo assets first; fall back to Wikimedia Commons direct file URLs (https://upload.wikimedia.org/wikipedia/commons/...) only if an official brand URL is unavailable.",
+    "Do NOT return HTML page URLs (like commons.wikimedia.org/wiki/File:... or brand-kit landing pages) — return direct image file URLs only.",
     "Return ONLY valid JSON with this exact shape (no markdown fences):",
     JSON.stringify({
       websiteUrl: "https://official-company-domain.com",
       domain: "official-company-domain.com",
-      logoUrls: ["https://upload.wikimedia.org/wikipedia/commons/.../Logo.svg"],
+      logoUrls: ["https://official-company-domain.com/assets/logo.svg"],
     }),
   ].join("\n");
 
