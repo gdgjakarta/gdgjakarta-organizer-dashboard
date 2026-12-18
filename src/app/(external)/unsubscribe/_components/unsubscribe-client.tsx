@@ -185,9 +185,9 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
   if (submitResult?.success) {
     return (
       <div className="mx-auto w-full max-w-lg">
-        <Card className="overflow-hidden shadow-sm">
+        <Card className="pt-0 shadow-sm">
           <GdgAccentBar />
-          <CardHeader className="items-center space-y-3 pt-8 text-center">
+          <CardHeader className="items-center space-y-2.5 pt-2 text-center">
             <div className="flex size-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/20 dark:text-emerald-400">
               <CheckCircle2 className="size-6" />
             </div>
@@ -203,7 +203,7 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
                 : "Your GDG Jakarta chapter membership on Bevy, dashboard account, and chapter email subscription have been removed."}
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 pb-2">
             <div className="rounded-xl border border-border/70 bg-muted/40 p-4 text-center text-muted-foreground text-sm leading-relaxed">
               Thank you for sharing your feedback. If you ever want to rejoin our community in the future, you are
               always welcome back at{" "}
@@ -219,7 +219,7 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
               .
             </div>
           </CardContent>
-          <CardFooter className="justify-center pb-8">
+          <CardFooter className="justify-center">
             <Button variant="outline" asChild className="w-full sm:w-auto">
               <Link href="/">
                 <ArrowLeft className="size-4" />
@@ -236,9 +236,9 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
   if (verification.status === "team_member") {
     return (
       <div className="mx-auto w-full max-w-lg">
-        <Card className="overflow-hidden shadow-sm">
+        <Card className="pt-0 shadow-sm">
           <GdgAccentBar />
-          <CardHeader className="space-y-3 pt-7">
+          <CardHeader className="space-y-2.5 pt-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex size-11 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 ring-1 ring-amber-500/20 dark:text-amber-400">
                 <ShieldAlert className="size-5" />
@@ -254,7 +254,7 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
               </div>
             )}
           </CardHeader>
-          <CardContent>
+          <CardContent className="pb-2">
             <Alert className="border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300">
               <ShieldAlert className="size-4" />
               <AlertTitle>Chapter Team Accounts Cannot Self-Remove Here</AlertTitle>
@@ -264,7 +264,7 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
               </AlertDescription>
             </Alert>
           </CardContent>
-          <CardFooter className="flex flex-col-reverse gap-2.5 border-t bg-muted/20 py-4 sm:flex-row sm:justify-between">
+          <CardFooter className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-between">
             <Button variant="outline" asChild className="w-full sm:w-auto">
               <Link href="/">
                 <ArrowLeft className="size-4" />
@@ -291,9 +291,9 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
 
     return (
       <div className="mx-auto w-full max-w-lg">
-        <Card className="overflow-hidden shadow-sm">
+        <Card className="pt-0 shadow-sm">
           <GdgAccentBar />
-          <CardHeader className="space-y-3 pt-7">
+          <CardHeader className="space-y-2.5 pt-2">
             <div className="flex items-center justify-between gap-2">
               <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
                 <ShieldCheck className="size-5" />
@@ -308,7 +308,7 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
               Jakarta).
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 pb-2">
             {(verification.status === "expired" || verification.status === "invalid") && (
               <Alert variant="destructive">
                 <ShieldAlert className="size-4" />
@@ -350,7 +350,7 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
               .
             </p>
           </CardContent>
-          <CardFooter className="border-t bg-muted/20 py-4">
+          <CardFooter>
             <Button variant="outline" asChild className="w-full sm:w-auto">
               <Link href="/">
                 <ArrowLeft className="size-4" />
@@ -399,21 +399,24 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
       {/* Main Split Content */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         {/* Left Column: Impact Summary */}
-        <Card className="overflow-hidden shadow-xs lg:sticky lg:top-24 lg:col-span-5">
+        <Card className="pt-0 shadow-xs lg:sticky lg:top-24 lg:col-span-5">
           <GdgAccentBar />
-          <div className="flex items-center gap-2 border-b border-destructive/15 bg-destructive/5 px-6 py-3 text-destructive">
-            <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
-            <span className="font-medium text-xs uppercase tracking-wider">Permanent Action</span>
-          </div>
 
-          <CardHeader className="pb-3">
+          <CardHeader className="gap-2 border-b pt-1">
+            <Badge
+              variant="outline"
+              className="w-fit gap-1.5 border-destructive/25 bg-destructive/10 font-medium text-destructive text-xs"
+            >
+              <AlertTriangle className="size-3.5" aria-hidden="true" />
+              Permanent action
+            </Badge>
             <CardTitle className="text-base">What happens when you leave</CardTitle>
             <CardDescription className="text-xs leading-relaxed">
               Leaving Google Developer Group Jakarta (GDG Jakarta) immediately updates these connected services:
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 pb-2">
             <ul className="space-y-3.5">
               {LEAVE_CONSEQUENCES.map(({ icon: Icon, title, description }) => (
                 <li key={title} className="flex items-start gap-3">
@@ -445,9 +448,9 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
         </Card>
 
         {/* Right Column: Feedback & Confirmation Form */}
-        <Card className="overflow-hidden shadow-xs lg:col-span-7">
-          <form onSubmit={handleSubmit} noValidate>
-            <CardHeader className="border-b bg-muted/20 pb-4">
+        <Card className="shadow-xs lg:col-span-7">
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-(--card-spacing)">
+            <CardHeader className="border-b">
               <CardTitle className="text-base">
                 Why are you leaving GDG Jakarta? <span className="text-destructive">*</span>
               </CardTitle>
@@ -456,7 +459,7 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
               </CardDescription>
             </CardHeader>
 
-            <CardContent className="space-y-5 pt-5">
+            <CardContent className="space-y-5 pb-2">
               {submitResult && !submitResult.success && (
                 <Alert variant="destructive">
                   <AlertTriangle className="size-4" />
@@ -556,7 +559,7 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
               </Label>
             </CardContent>
 
-            <CardFooter className="flex flex-col-reverse gap-2.5 border-t bg-muted/20 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <CardFooter className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               <Button variant="outline" asChild disabled={isSubmitting} className="w-full sm:w-auto">
                 <Link href="/">Keep My Membership</Link>
               </Button>

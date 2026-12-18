@@ -16,10 +16,11 @@ export default function UnsubscribeLoading() {
 
         {/* Two-column layout shimmer */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-          <Card className="overflow-hidden lg:col-span-5">
+          <Card className="pt-0 lg:col-span-5">
             <Shimmer className="h-1 w-full rounded-none" />
-            <CardHeader className="space-y-2">
-              <Shimmer className="h-5 w-36" />
+            <CardHeader className="space-y-2 border-b pt-1">
+              <Shimmer className="h-5 w-32 rounded-full" />
+              <Shimmer className="h-5 w-44" />
               <Shimmer className="h-4 w-56" />
             </CardHeader>
             <CardContent className="space-y-4">
