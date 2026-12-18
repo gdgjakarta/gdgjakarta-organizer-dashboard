@@ -6,6 +6,7 @@ import { getGoogleThemeByKey, getRandomGoogleTheme } from "@/config/homepage-the
 import { getBevyChapterEvents, getBevyChapterSlim } from "@/lib/bevy/client";
 import { getLivePublicChapterSponsorsAction } from "@/server/sponsor-actions";
 
+import { CapturedMomentsSection } from "./_components/captured-moments-section";
 import { CommunityAccessSpotlight } from "./_components/community-access-spotlight";
 import { CommunityCtaBanner } from "./_components/community-cta-banner";
 import { CommunityHero } from "./_components/community-hero";
@@ -83,7 +84,10 @@ export default async function Home(props: HomeProps) {
       {/* 2. Featured Events Grid with Category Pill Filter Bar */}
       <FeaturedEventsSection events={upcomingEvents} />
 
-      {/* 3. Large Editorial Quote Section */}
+      {/* 3. Captured Moments Activity Photo Gallery */}
+      <CapturedMomentsSection />
+
+      {/* 4. Large Editorial Quote Section */}
       <CommunityQuoteSection />
 
       {/* 5. Complete Developer Empowerment (3 Value Pillars) */}

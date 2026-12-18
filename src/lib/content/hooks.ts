@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { revalidateDashboardPath } from "@/server/server-actions";
 
 import {
+  DEFAULT_CAPTURED_MOMENTS_CONTENT,
   DEFAULT_DOCUMENTATION_GUIDELINE_CONTENT,
   DEFAULT_FAQ_CONTENT,
   DEFAULT_FEATURED_EVENT_CONTENT,
@@ -14,6 +15,7 @@ import {
   DEFAULT_PAYMENT_POLICY_CONTENT,
 } from "./defaults";
 import type {
+  CapturedMomentsContent,
   DocumentationGuidelineContent,
   FaqContent,
   FeaturedEventContent,
@@ -24,7 +26,13 @@ import type {
 // NOTE: `@/lib/firestore/client` is always loaded via dynamic `import()` so that
 // `firebase/firestore` never ends up in the server / Cloudflare Worker bundle (see dev-note.md).
 
-type ContentKind = "faq" | "partnership" | "featuredEvent" | "paymentPolicy" | "documentationGuideline";
+type ContentKind =
+  | "faq"
+  | "partnership"
+  | "featuredEvent"
+  | "paymentPolicy"
+  | "documentationGuideline"
+  | "capturedMoments";
 
 interface ContentConfig<T> {
   cacheKey: string;
@@ -42,6 +50,7 @@ const CONFIGS: {
   featuredEvent: ContentConfig<FeaturedEventContent>;
   paymentPolicy: ContentConfig<PaymentPolicyContent>;
   documentationGuideline: ContentConfig<DocumentationGuidelineContent>;
+  capturedMoments: ContentConfig<CapturedMomentsContent>;
 } = {
   faq: {
     cacheKey: "gdg_faq_content_cache",
@@ -88,6 +97,16 @@ const CONFIGS: {
     save: async (content) => (await import("@/lib/firestore/client")).saveDocumentationGuidelineContentDoc(content),
     subscribe: async (onUpdate) =>
       (await import("@/lib/firestore/client")).subscribeDocumentationGuidelineContentDoc(onUpdate),
+  },
+  capturedMoments: {
+    cacheKey: "gdg_captured_moments_content_cache",
+    defaults: DEFAULT_CAPTURED_MOMENTS_CONTENT,
+    revalidatePaths: ["/", "/dashboard/captured-moments"],
+    label: "Captured Moments",
+    load: async () => (await import("@/lib/firestore/client")).getCapturedMomentsContentDoc(),
+    save: async (content) => (await import("@/lib/firestore/client")).saveCapturedMomentsContentDoc(content),
+    subscribe: async (onUpdate) =>
+      (await import("@/lib/firestore/client")).subscribeCapturedMomentsContentDoc(onUpdate),
   },
 };
 
@@ -236,6 +255,10 @@ export function usePaymentPolicyContent() {
 
 export function useDocumentationGuidelineContent() {
   return useContent(CONFIGS.documentationGuideline);
+}
+
+export function useCapturedMomentsContent() {
+  return useContent(CONFIGS.capturedMoments);
 }
 
 export type { ContentKind };

@@ -10,6 +10,7 @@ import {
   HardDrive,
   HelpCircle,
   House,
+  Images,
   Link2,
   type LucideIcon,
   Mail,
@@ -125,6 +126,12 @@ export const organizerSidebarItems: NavGroup[] = [
         title: "Featured Event",
         url: "/dashboard/featured-event",
         icon: Sparkles,
+      },
+      {
+        id: "captured-moments",
+        title: "Captured Moments",
+        url: "/dashboard/captured-moments",
+        icon: Images,
       },
       {
         id: "partnership",

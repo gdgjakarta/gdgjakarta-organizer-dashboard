@@ -28,6 +28,7 @@ export { deleteField };
 
 import { app, auth } from "@/config/firebase";
 import type {
+  CapturedMomentsContent,
   DocumentationGuidelineContent,
   FaqContent,
   FeaturedEventContent,
@@ -5508,6 +5509,55 @@ export function subscribeDocumentationGuidelineContentDoc(
     },
     (err) => {
       console.warn("[Firestore] subscribeDocumentationGuidelineContentDoc error:", err);
+      onError?.(err);
+    },
+  );
+}
+
+// ── Captured Moments Content Settings ──────────────────────────────────────
+
+export async function getCapturedMomentsContentDoc(): Promise<CapturedMomentsContent | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const docRef = doc(db, "content_settings", "captured_moments");
+    const snap = await getDoc(docRef);
+    if (!snap.exists()) return null;
+    return snap.data() as CapturedMomentsContent;
+  } catch (error) {
+    console.error("[Firestore] getCapturedMomentsContentDoc error:", error);
+    return null;
+  }
+}
+
+export async function saveCapturedMomentsContentDoc(content: CapturedMomentsContent): Promise<void> {
+  if (typeof window === "undefined") return;
+  const docRef = doc(db, "content_settings", "captured_moments");
+  const sanitized = sanitizeFirestoreData({
+    ...content,
+    updatedAt: new Date().toISOString(),
+  });
+  await setDoc(docRef, sanitized, { merge: true });
+}
+
+export function subscribeCapturedMomentsContentDoc(
+  onUpdate: (content: CapturedMomentsContent) => void,
+  onError?: (error: Error) => void,
+): () => void {
+  if (typeof window === "undefined") {
+    return () => {
+      // noop in server or non-window environment
+    };
+  }
+  const docRef = doc(db, "content_settings", "captured_moments");
+  return onSnapshot(
+    docRef,
+    (snap) => {
+      if (snap.exists()) {
+        onUpdate(snap.data() as CapturedMomentsContent);
+      }
+    },
+    (err) => {
+      console.warn("[Firestore] subscribeCapturedMomentsContentDoc error:", err);
       onError?.(err);
     },
   );

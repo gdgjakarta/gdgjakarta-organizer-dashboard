@@ -1,4 +1,5 @@
 import type {
+  CapturedMomentsContent,
   DocumentationGuidelineContent,
   DocumentationPhotoCategoryOption,
   FaqContent,
@@ -1145,4 +1146,12 @@ export const DEFAULT_DOCUMENTATION_GUIDELINE_CONTENT: DocumentationGuidelineCont
     whatsappOrPhone: "",
     instagram: "https://instagram.com/gdgjakarta",
   },
+};
+
+export const DEFAULT_CAPTURED_MOMENTS_CONTENT: CapturedMomentsContent = {
+  enabled: true,
+  badge: "Community Gallery",
+  title: "Captured Moments",
+  description: "Highlights from our meetups, hands-on workshops, study jams, and DevFest gatherings across Jakarta.",
+  photos: [],
 };

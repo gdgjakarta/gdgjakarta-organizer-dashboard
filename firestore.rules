@@ -395,7 +395,7 @@ service cloud.firestore {
     //   - synced_by: string|null (optional, <= 128 chars) - UID of organizer who ran sync
     //
     // Collection: content_settings
-    // Document ID: faq, partnership, payment_policy, featured_event, documentation_guideline
+    // Document ID: faq, partnership, payment_policy, featured_event, documentation_guideline, captured_moments
     // Fields (faq, partnership):
     //   - header: map|null (optional, <= 20 keys)
     //   - notice: map|null (optional, <= 20 keys)
@@ -454,6 +454,14 @@ service cloud.firestore {
     //   - contact: map|null (optional, <= 20 keys)
     //   - updatedAt: string|null (optional, <= 50 chars)
     //   - updatedBy: string|null (optional, <= 150 chars)
+    // Fields (captured_moments):
+    //   - enabled: bool (required)
+    //   - badge: string (required, <= 120 chars)
+    //   - title: string (required, <= 200 chars)
+    //   - description: string (required, <= 1000 chars)
+    //   - photos: list (required, <= 40 items) - array of photo maps { id, title, caption?, eventName?, imageUrl, storageKey?, order? }
+    //   - updatedAt: string|null (optional, <= 100 chars)
+    //   - updatedBy: string|null (optional, <= 200 chars)
     //
     // Collection: audit_logs
     // Document ID: auditId (auto-generated ID)
@@ -1570,6 +1578,20 @@ service cloud.firestore {
       );
     }
 
+    function isValidCapturedMomentsSettings(data) {
+      return hasRequiredFields(data, ['enabled', 'badge', 'title', 'description', 'photos']) &&
+        hasOnlyAllowedFields(data, [
+          'enabled', 'badge', 'title', 'description', 'photos', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.enabled is bool &&
+        data.badge is string && data.badge.size() <= 120 &&
+        data.title is string && data.title.size() <= 200 &&
+        data.description is string && data.description.size() <= 1000 &&
+        data.photos is list && data.photos.size() <= 40 &&
+        (!('updatedAt' in data) || data.updatedAt == null || (data.updatedAt is string && data.updatedAt.size() <= 100)) &&
+        (!('updatedBy' in data) || data.updatedBy == null || (data.updatedBy is string && data.updatedBy.size() <= 200));
+    }
+
     // Validates content_settings document structure
     function isValidContentSettings(data, docId) {
       return (
@@ -1622,7 +1644,8 @@ service cloud.firestore {
           (!('folderStructure' in data) || data.folderStructure == null || (data.folderStructure is map && data.folderStructure.size() <= 20)) &&
           (!('contact' in data) || data.contact == null || (data.contact is map && data.contact.size() <= 20)) &&
           (!('updatedAt' in data) || data.updatedAt == null || (data.updatedAt is string && data.updatedAt.size() <= 50)) &&
-          (!('updatedBy' in data) || data.updatedBy == null || (data.updatedBy is string && data.updatedBy.size() <= 150)))
+          (!('updatedBy' in data) || data.updatedBy == null || (data.updatedBy is string && data.updatedBy.size() <= 150))) ||
+        (docId == 'captured_moments' && isValidCapturedMomentsSettings(data))
       );
     }
 
@@ -2711,10 +2734,10 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------------------------
-    // Content Settings Collection (FAQ, Partnership, Payment Policy, Featured Event)
+    // Content Settings Collection (FAQ, Partnership, Payment Policy, Featured Event, Documentation Guideline, Captured Moments)
     // ---------------------------------------------------------------------------------
     match /content_settings/{docId} {
-      // Read: Public read for public website FAQ, partnership, payment policy, and featured event content.
+      // Read: Public read for public website FAQ, partnership, payment policy, featured event, documentation guideline, and captured moments content.
       allow read: if true;
 
       // Write: Team access (Organizers & Staff / Core Team), validating schema and limits.

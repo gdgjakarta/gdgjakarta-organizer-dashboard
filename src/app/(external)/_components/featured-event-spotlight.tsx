@@ -7,11 +7,12 @@ import Link from "next/link";
 import { Calendar, ChevronRight, ExternalLink, MapPin, Pause, Play, Sparkles, Volume2, VolumeX } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useFeaturedEventContent } from "@/lib/content/hooks";
 import { parseVideoUrl } from "@/lib/events/media-utils";
 
 export function FeaturedEventSpotlight() {
-  const { content } = useFeaturedEventContent();
+  const { content, loading: isFeaturedLoading } = useFeaturedEventContent();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -58,6 +59,28 @@ export function FeaturedEventSpotlight() {
       setIsPlaying((prev) => !prev);
     }
   };
+
+  if (isFeaturedLoading) {
+    return (
+      <section className="relative overflow-hidden py-12 sm:py-16" aria-busy="true" aria-label="Loading featured event">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-8 rounded-3xl border bg-card p-6 sm:p-8 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-5">
+              <Skeleton className="h-6 w-32 rounded-full" />
+              <Skeleton className="h-9 w-3/4" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+              <div className="flex gap-3 pt-2">
+                <Skeleton className="h-11 w-36 rounded-full" />
+                <Skeleton className="h-11 w-36 rounded-full" />
+              </div>
+            </div>
+            <Skeleton className="aspect-video w-full rounded-2xl lg:col-span-7" />
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   // If feature is disabled, don't render
   if (!content.enabled) {

@@ -373,3 +373,25 @@ export interface DocumentationGuidelineContent {
   updatedAt?: string;
   updatedBy?: string;
 }
+
+// ── Captured Moments Types ─────────────────────────────────────────────────
+
+export interface CapturedMomentPhoto {
+  id: string;
+  title: string;
+  caption?: string;
+  eventName?: string;
+  imageUrl: string;
+  storageKey?: string;
+  order?: number;
+}
+
+export interface CapturedMomentsContent {
+  enabled: boolean;
+  badge: string;
+  title: string;
+  description: string;
+  photos: CapturedMomentPhoto[];
+  updatedAt?: string;
+  updatedBy?: string;
+}
