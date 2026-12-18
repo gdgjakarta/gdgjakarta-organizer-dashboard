@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.15] - 2026-12-18
+
+### Improved
+- **Official Brand Logo Priority in AI Logo Search (`/dashboard/attendee-companies`)**: Updated `findCompanyLogoWithAiAction` to prioritize each company's official brand/press kit or website logo assets first, falling back to Wikimedia Commons only when an official brand URL is unavailable.
+
+---
+
 ## [1.1.14] - 2026-12-18
 
 ### Added

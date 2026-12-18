@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.15",
+    releaseDate: "2026-12-18",
+    title: "Official Brand Logo Priority in AI Search",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Prioritized each company's official brand/press kit or website logo assets first in AI logo search before falling back to Wikimedia Commons.",
+      },
+    ],
+  },
+  {
     version: "1.1.14",
     releaseDate: "2026-12-18",
     title: "Brand Visibility Drive Photo Picker & Partnership Defaults",
-    badge: "Latest",
     items: [
       {
         category: "Added",
