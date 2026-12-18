@@ -23,15 +23,18 @@ const PHOTO_FALLBACK_ICONS = [Presentation, Shirt, Store, ImageIcon];
 function VisibilityPhotoCard({
   photo,
   index,
+  matchAspect,
 }: {
   photo: PartnershipBrandVisibilityPhoto;
   index: number;
+  matchAspect: boolean;
 }) {
   const imgRef = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const hasImage = Boolean(photo.imageUrl?.trim()) && !failed;
   const FallbackIcon = PHOTO_FALLBACK_ICONS[index % PHOTO_FALLBACK_ICONS.length];
+  const indexLabel = String(index + 1).padStart(2, "0");
 
   useEffect(() => {
     const img = imgRef.current;
@@ -41,67 +44,131 @@ function VisibilityPhotoCard({
     }
   }, []);
 
+  if (hasImage) {
+    return (
+      <div
+        className="group relative aspect-[16/10] overflow-hidden rounded-2xl border bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--theme-primary)] hover:shadow-md"
+        style={{ borderColor: "var(--theme-border)" }}
+        aria-busy={!loaded}
+      >
+        {!loaded && <Skeleton className="absolute inset-0 size-full rounded-none" />}
+        <img
+          ref={imgRef}
+          src={photo.imageUrl}
+          alt={photo.alt || photo.label}
+          loading="lazy"
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+          className={cn(
+            "size-full object-cover transition-all duration-500 group-hover:scale-[1.03]",
+            loaded ? "opacity-100" : "opacity-0",
+          )}
+        />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent"
+          aria-hidden="true"
+        />
+
+        <span className="absolute top-3.5 left-3.5 rounded-full bg-background/90 px-2.5 py-0.5 font-mono font-semibold text-[11px] text-foreground tabular-nums shadow-xs ring-1 ring-border/50 backdrop-blur-xs">
+          {indexLabel}
+        </span>
+
+        {(photo.label || photo.alt) && (
+          <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+            {photo.label && <p className="font-semibold text-base text-white leading-snug">{photo.label}</p>}
+            {photo.alt && <p className="mt-1 line-clamp-2 text-white/80 text-xs leading-relaxed">{photo.alt}</p>}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
-      className="group relative aspect-[16/10] overflow-hidden rounded-2xl border bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--theme-primary)] hover:shadow-md"
-      style={{ borderColor: "var(--theme-border)" }}
-      aria-busy={hasImage && !loaded}
+      className={cn(
+        "group relative flex flex-col justify-between overflow-hidden rounded-2xl border bg-card p-5 shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--theme-primary)] hover:shadow-md sm:p-6",
+        matchAspect ? "aspect-[16/10]" : "min-h-[168px]",
+      )}
+      style={{
+        borderColor: "var(--theme-border)",
+        backgroundImage: "radial-gradient(circle at 100% 0%, var(--theme-bg-subtle) 0%, transparent 65%)",
+      }}
     >
-      {hasImage ? (
-        <>
-          {!loaded && <Skeleton className="absolute inset-0 size-full rounded-none" />}
-          <img
-            ref={imgRef}
-            src={photo.imageUrl}
-            alt={photo.alt || photo.label}
-            loading="lazy"
-            onLoad={() => setLoaded(true)}
-            onError={() => setFailed(true)}
-            className={cn(
-              "size-full object-cover transition-all duration-500 group-hover:scale-[1.03]",
-              loaded ? "opacity-100" : "opacity-0",
-            )}
-          />
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/55 via-black/15 to-transparent"
-            aria-hidden="true"
-          />
-        </>
-      ) : (
+      <div className="flex items-start justify-between gap-3">
         <div
-          className="relative flex size-full flex-col items-center justify-center gap-2.5 p-6 text-center"
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl border bg-background/90 shadow-xs transition-colors group-hover:border-[var(--theme-primary)]"
           style={{
-            background: "radial-gradient(circle at 75% 20%, var(--theme-bg-subtle) 0%, transparent 65%)",
+            borderColor: "var(--theme-border)",
+            color: "var(--theme-primary)",
           }}
         >
-          <div
-            className="flex size-12 items-center justify-center rounded-2xl border bg-background/85 shadow-xs"
-            style={{
-              borderColor: "var(--theme-border)",
-              color: "var(--theme-primary)",
-            }}
-          >
-            <FallbackIcon className="size-5" />
-          </div>
-          <span className="max-w-[220px] text-muted-foreground text-xs leading-relaxed">
-            {photo.alt || "Event showcase photo coming soon"}
-          </span>
+          <FallbackIcon className="size-5" />
         </div>
-      )}
+        <span className="font-mono font-medium text-muted-foreground/70 text-xs tabular-nums">{indexLabel}</span>
+      </div>
 
-      {photo.label && (
-        <span className="absolute bottom-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-background/95 px-3.5 py-1.5 font-semibold text-foreground text-xs shadow-sm ring-1 ring-border/60 backdrop-blur-xs">
-          <span className="size-1.5 rounded-full" style={{ backgroundColor: "var(--theme-primary)" }} />
-          {photo.label}
-        </span>
-      )}
+      <div className="mt-6">
+        {photo.label && <h4 className="font-semibold text-base text-foreground tracking-tight">{photo.label}</h4>}
+        {photo.alt && <p className="mt-1 text-muted-foreground text-xs leading-relaxed sm:text-sm">{photo.alt}</p>}
+      </div>
     </div>
   );
 }
 
+function BrandVisibilitySkeleton() {
+  return (
+    <section id="brand-visibility" aria-busy="true" className="container mx-auto px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      <div className="mx-auto flex max-w-3xl flex-col items-center gap-3 text-center">
+        <Skeleton className="h-7 w-64 rounded-full" />
+        <Skeleton className="h-10 w-80 rounded-xl" />
+        <Skeleton className="h-5 w-full max-w-xl rounded-lg" />
+      </div>
+
+      <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2">
+        {[0, 1].map((col) => (
+          <div
+            key={col}
+            className="overflow-hidden rounded-2xl border bg-card"
+            style={{ borderColor: "var(--theme-border)" }}
+          >
+            <div
+              className="flex items-center justify-between border-b px-6 py-4"
+              style={{ borderColor: "var(--theme-border)" }}
+            >
+              <div className="flex items-center gap-3">
+                <Skeleton className="size-9 rounded-xl" />
+                <Skeleton className="h-5 w-32 rounded-lg" />
+              </div>
+              <Skeleton className="h-5 w-20 rounded-full" />
+            </div>
+            <div className="divide-y divide-border/50 px-6">
+              {[0, 1, 2].map((row) => (
+                <div key={row} className="flex items-center gap-3 py-3.5">
+                  <Skeleton className="size-5 rounded-full" />
+                  <Skeleton className="h-4 w-44 rounded-md" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2].map((card) => (
+          <Skeleton key={card} className="h-44 w-full rounded-2xl" />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function PartnershipBrandVisibility() {
-  const { content } = usePartnershipContent();
+  const { content, loading } = usePartnershipContent();
   const visibility = content.brandVisibility ?? DEFAULT_PARTNERSHIP_CONTENT.brandVisibility;
+
+  if (loading) {
+    return <BrandVisibilitySkeleton />;
+  }
 
   if (!visibility || visibility.visible === false) {
     return null;
@@ -109,9 +176,14 @@ export function PartnershipBrandVisibility() {
 
   const groups = visibility.groups?.length ? visibility.groups : [];
   const photos = visibility.photos?.length ? visibility.photos : [];
+  const hasAnyPhotoImage = photos.some((p) => Boolean(p.imageUrl?.trim()));
 
   return (
-    <section id="brand-visibility" className="container mx-auto px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+    <section
+      id="brand-visibility"
+      aria-labelledby="brand-visibility-heading"
+      className="container mx-auto px-4 py-12 sm:px-6 lg:px-8 lg:py-16"
+    >
       <div className="mx-auto max-w-3xl text-center">
         {visibility.eyebrow && (
           <div
@@ -127,7 +199,10 @@ export function PartnershipBrandVisibility() {
           </div>
         )}
 
-        <h2 className="mt-4 font-bold text-2xl text-foreground tracking-tight sm:text-4xl">
+        <h2
+          id="brand-visibility-heading"
+          className="mt-4 font-bold text-2xl text-foreground tracking-tight sm:text-4xl"
+        >
           {visibility.heading}
           {visibility.headingAccent && (
             <>
@@ -143,42 +218,61 @@ export function PartnershipBrandVisibility() {
       </div>
 
       {groups.length > 0 && (
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div className={cn("mt-10 grid grid-cols-1 gap-5", groups.length > 1 && "md:grid-cols-2")}>
           {groups.map((group, idx) => {
             const Icon = GROUP_ICON_MAP[group.iconName] || Megaphone;
+            const items = (group.items ?? []).map((item) => item.trim()).filter(Boolean);
+
             return (
               <div
                 key={group.id || group.title || idx}
-                className="rounded-2xl border bg-card p-6 shadow-xs transition-all duration-300 hover:border-[var(--theme-primary)] hover:shadow-md sm:p-8"
+                className="flex flex-col overflow-hidden rounded-2xl border bg-card shadow-xs transition-colors duration-200 hover:border-[var(--theme-primary)]"
                 style={{ borderColor: "var(--theme-border)" }}
               >
-                <div className="flex items-center gap-3.5">
-                  <div
-                    className="flex size-11 shrink-0 items-center justify-center rounded-xl"
-                    style={{
-                      backgroundColor: "var(--theme-bg-subtle)",
-                      color: "var(--theme-primary)",
-                    }}
-                  >
-                    <Icon className="size-5" />
+                <div
+                  className="flex items-center justify-between gap-3 border-b px-6 py-4"
+                  style={{
+                    borderColor: "var(--theme-border)",
+                    backgroundColor: "var(--theme-bg-subtle)",
+                  }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="flex size-9 shrink-0 items-center justify-center rounded-xl border bg-background shadow-2xs"
+                      style={{
+                        borderColor: "var(--theme-border)",
+                        color: "var(--theme-primary)",
+                      }}
+                    >
+                      <Icon className="size-4" />
+                    </div>
+                    <h3 className="font-semibold text-base text-foreground tracking-tight sm:text-lg">{group.title}</h3>
                   </div>
-                  <h3 className="font-bold text-foreground text-lg sm:text-xl">{group.title}</h3>
+
+                  {items.length > 0 && (
+                    <span className="shrink-0 rounded-full border border-border/60 bg-background/90 px-2.5 py-0.5 font-medium text-muted-foreground text-xs tabular-nums">
+                      {items.length} {items.length === 1 ? "placement" : "placements"}
+                    </span>
+                  )}
                 </div>
 
-                {group.items?.some((item) => item.trim()) && (
-                  <ul className="mt-5 grid grid-cols-1 gap-x-6 gap-y-2.5 border-t border-dashed pt-5 sm:grid-cols-2">
-                    {group.items
-                      .map((item) => item.trim())
-                      .filter(Boolean)
-                      .map((item, itemIdx) => (
-                        <li
-                          key={`${group.id}-${itemIdx}`}
-                          className="flex items-start gap-2.5 text-foreground/80 text-sm"
+                {items.length > 0 && (
+                  <ul className="divide-y divide-border/50 px-6 py-1">
+                    {items.map((item, itemIdx) => (
+                      <li key={`${group.id}-${itemIdx}`} className="flex items-center gap-3 py-3.5 text-sm">
+                        <span
+                          className="flex size-5 shrink-0 items-center justify-center rounded-full"
+                          style={{
+                            backgroundColor: "var(--theme-bg-subtle)",
+                            color: "var(--theme-primary)",
+                          }}
+                          aria-hidden="true"
                         >
-                          <Check className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                          <span>{item}</span>
-                        </li>
-                      ))}
+                          <Check className="size-3 stroke-[2.5]" />
+                        </span>
+                        <span className="font-medium text-foreground/90">{item}</span>
+                      </li>
+                    ))}
                   </ul>
                 )}
               </div>
@@ -188,9 +282,14 @@ export function PartnershipBrandVisibility() {
       )}
 
       {photos.length > 0 && (
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {photos.map((photo, idx) => (
-            <VisibilityPhotoCard key={photo.id || photo.label || idx} photo={photo} index={idx} />
+            <VisibilityPhotoCard
+              key={photo.id || photo.label || idx}
+              photo={photo}
+              index={idx}
+              matchAspect={hasAnyPhotoImage}
+            />
           ))}
         </div>
       )}

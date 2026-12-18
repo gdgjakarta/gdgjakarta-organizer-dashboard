@@ -36,15 +36,13 @@ interface BrandVisibilityEditorProps {
 }
 
 export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditorProps) {
-  const config: PartnershipBrandVisibilityConfig =
-    value ??
+  const config: PartnershipBrandVisibilityConfig = value ??
     DEFAULT_PARTNERSHIP_CONTENT.brandVisibility ?? {
       visible: true,
-      eyebrow: "MAKE YOUR CONTRIBUTION VISIBLE",
+      eyebrow: "Where your brand meets Jakarta's tech community",
       heading: "Where your brand",
       headingAccent: "appears.",
-      description:
-        "Bring your brand into the places attendees see, learn, and connect throughout GDG Jakarta events.",
+      description: "Bring your brand into the places attendees see, learn, and connect throughout GDG Jakarta events.",
       groups: [],
       photos: [],
     };
@@ -108,7 +106,9 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
     <Card>
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle className="text-base">Brand Visibility Showcase (&ldquo;Where your brand appears.&rdquo;)</CardTitle>
+          <CardTitle className="text-base">
+            Brand Visibility Showcase (&ldquo;Where your brand appears.&rdquo;)
+          </CardTitle>
           <CardDescription>
             Highlight stage, venue, and digital brand placements with real event showcase photos on{" "}
             <code className="text-xs">/partnership</code>.
@@ -134,7 +134,7 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
             <Input
               value={config.eyebrow}
               onChange={(e) => onChange({ ...config, eyebrow: e.target.value })}
-              placeholder="MAKE YOUR CONTRIBUTION VISIBLE"
+              placeholder="Where your brand meets Jakarta's tech community"
               className="h-8 text-xs"
             />
           </div>
@@ -207,10 +207,7 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
                     placeholder="Stage & venue"
                     className="h-8 bg-background font-semibold text-xs"
                   />
-                  <Select
-                    value={group.iconName}
-                    onValueChange={(iconName) => updateGroup(idx, { iconName })}
-                  >
+                  <Select value={group.iconName} onValueChange={(iconName) => updateGroup(idx, { iconName })}>
                     <SelectTrigger className="h-8 w-40 bg-background text-xs">
                       <SelectValue />
                     </SelectTrigger>
@@ -258,7 +255,7 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
                     }
                     rows={4}
                     className="bg-background text-xs"
-                    placeholder={"Logo on stage\nLogo on banners\nLogo on event T-shirt"}
+                    placeholder={"Main stage backdrop & screens\nVenue banners & signage\nOfficial event T-shirt"}
                   />
                 </div>
               </div>
@@ -307,11 +304,7 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
                 <div key={photo.id || idx} className="space-y-3 rounded-lg border bg-muted/20 p-3">
                   <div className="relative aspect-[16/10] overflow-hidden rounded-lg border bg-muted/40">
                     {photo.imageUrl ? (
-                      <img
-                        src={photo.imageUrl}
-                        alt={photo.alt || photo.label}
-                        className="size-full object-cover"
-                      />
+                      <img src={photo.imageUrl} alt={photo.alt || photo.label} className="size-full object-cover" />
                     ) : (
                       <div className="flex size-full flex-col items-center justify-center gap-1.5 text-muted-foreground">
                         <ImageIcon className="size-5 opacity-60" />
@@ -330,7 +323,7 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
                       <Input
                         value={photo.label}
                         onChange={(e) => updatePhoto(idx, { label: e.target.value })}
-                        placeholder="Pill label (e.g. Logo on stage)"
+                        placeholder="Label (e.g. Main stage screen)"
                         className="h-7 bg-background text-xs"
                       />
                       <Button

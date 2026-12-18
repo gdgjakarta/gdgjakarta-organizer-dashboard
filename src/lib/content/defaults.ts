@@ -193,10 +193,10 @@ export const DEFAULT_PARTNERSHIP_CONTENT: PartnershipContent = {
     contactEmail: "hello@gdgjakarta.org",
     proposalDeckUrl: "https://drive.google.com/file/d/16ckV0DMGfGw21bqiHCcA9rwkrhmd1hAt/view?usp=sharing",
     stats: [
-      { id: "stat-1", label: "Dev Community Members", value: "15.6K+" },
-      { id: "stat-2", label: "Expected DevFest Attendees", value: "1,500+" },
-      { id: "stat-3", label: "Community Activities", value: "133+" },
-      { id: "stat-4", label: "Speakers & Mentors", value: "80+" },
+      { id: "stat-1", label: "Dev Community Members", value: "15.6K+", autoSyncMetric: "members" },
+      { id: "stat-3", label: "Community Activities", value: "133+", autoSyncMetric: "events" },
+      { id: "stat-5", label: "Organizers & Core Team", value: "11+", autoSyncMetric: "team" },
+      { id: "stat-4", label: "Speakers & Mentors", value: "80+", autoSyncMetric: "none" },
     ],
   },
   whyUs: [
@@ -262,23 +262,12 @@ export const DEFAULT_PARTNERSHIP_CONTENT: PartnershipContent = {
     },
   ],
   devfest: {
-    badge: "Flagship Annual Conference",
-    title: "DevFest Jakarta 2026",
-    description:
-      "As Jakarta’s largest community-led tech conference, DevFest Jakarta 2026 moves beyond passive AI hype to bridge the AI reality gap. We provide an immersive, hands-on environment engineered to turn tactical executors into high-judgment builders equipped to design, secure, and scale technology in an AI-first era.",
-    highlights: [
-      { id: "h-1", label: "Expected Attendees", value: "1,500+ Hybrid" },
-      { id: "h-2", label: "Conference Date", value: "Sun, 1 Nov 2026" },
-      { id: "h-3", label: "Event Hours", value: "09:00 - 18:00 WIB" },
-      { id: "h-4", label: "Practitioner Focus", value: ">2 YOE Builders (53.6%)" },
-    ],
-    tracks: [
-      "Gemini & Generative AI Architecture",
-      "Cloud Infrastructure, DevOps & Scalability",
-      "Android, Flutter & Cross-Platform Systems",
-      "Modern Web & High-Performance Frontend",
-      "AI Security & Agent Evaluation Pipelines",
-    ],
+    eventId: "",
+    badge: "",
+    title: "",
+    description: "",
+    highlights: [],
+    tracks: [],
   },
   formats: [
     {
@@ -541,36 +530,82 @@ export const DEFAULT_PARTNERSHIP_CONTENT: PartnershipContent = {
       "Custom Bespoke Collaboration",
     ],
   },
+  experience: {
+    visible: true,
+    eyebrow: "The Event Experience",
+    heading: "A Full Day to Learn, Share & Connect",
+    description:
+      "An engaging program for developers, AI builders, and tech enthusiasts—built around practical knowledge, hands-on sessions, and meaningful community connection.",
+    formats: [
+      { id: "exp-fmt-keynotes", iconName: "Mic", label: "Keynotes", tag: "Main Stage" },
+      { id: "exp-fmt-workshops", iconName: "Wrench", label: "Workshops", tag: "Hands-On" },
+      { id: "exp-fmt-lightning", iconName: "Megaphone", label: "Lightning Talks", tag: "Fast-Paced" },
+      { id: "exp-fmt-panels", iconName: "Users", label: "Panel Discussions", tag: "Live Q&A" },
+      { id: "exp-fmt-tech-talks", iconName: "Presentation", label: "Tech/Product Talks", tag: "Deep Dive" },
+      { id: "exp-fmt-exhibition", iconName: "Store", label: "Exhibition", tag: "Booth Hall" },
+    ],
+    photos: [
+      {
+        id: "exp-photo-keynotes",
+        label: "Keynotes",
+        imageUrl: "https://assets.gdgjakarta.org/community-dashboard/documentation-guideline/examples/dsc00369.jpg",
+        alt: "Keynote speaker presenting on the GDG Jakarta main stage",
+      },
+      {
+        id: "exp-photo-tech-talks",
+        label: "Tech/Product Talks",
+        imageUrl: "https://assets.gdgjakarta.org/community-dashboard/documentation-guideline/examples/dsc05198.jpg",
+        alt: "Speaker delivering a technical talk at GDG Jakarta",
+      },
+      {
+        id: "exp-photo-workshops",
+        label: "Workshops",
+        imageUrl: "https://assets.gdgjakarta.org/community-dashboard/documentation-guideline/examples/dsc04840.jpg",
+        alt: "Facilitator guiding developers during a hands-on workshop",
+      },
+      {
+        id: "exp-photo-booths",
+        label: "Sponsor Booths",
+        imageUrl: "https://assets.gdgjakarta.org/community-dashboard/documentation-guideline/examples/dsc04399.jpg",
+        alt: "Attendees exploring partner booths and the main venue hall",
+      },
+      {
+        id: "exp-photo-networking",
+        label: "Networking",
+        imageUrl: "https://assets.gdgjakarta.org/community-dashboard/documentation-guideline/examples/dsc05261.jpg",
+        alt: "Developers connecting and networking between sessions",
+      },
+    ],
+  },
   brandVisibility: {
     visible: true,
-    eyebrow: "MAKE YOUR CONTRIBUTION VISIBLE",
+    eyebrow: "Where your brand meets Jakarta's tech community",
     heading: "Where your brand",
     headingAccent: "appears.",
-    description:
-      "Bring your brand into the places attendees see, learn, and connect throughout GDG Jakarta events.",
+    description: "Bring your brand into the places attendees see, learn, and connect throughout GDG Jakarta events.",
     groups: [
       {
         id: "bv-stage",
         iconName: "Megaphone",
         title: "Stage & venue",
-        items: ["Logo on stage", "Logo on banners", "Logo on event T-shirt"],
+        items: ["Main stage backdrop & screens", "Venue banners & signage", "Official event T-shirt"],
       },
       {
         id: "bv-digital",
         iconName: "MonitorPlay",
         title: "Digital & content",
         items: [
-          "Logo on publications",
+          "Event publications & newsletters",
           "Dedicated social content",
-          "Logo on session recordings",
-          "Logo on live streaming",
+          "On-demand session recordings",
+          "Live stream overlays",
         ],
       },
     ],
     photos: [
       {
         id: "bv-photo-stage",
-        label: "Logo on stage",
+        label: "Main stage screen",
         imageUrl: "",
         alt: "Sponsor logo displayed on the main event stage screen",
       },
@@ -1165,4 +1200,3 @@ export const DEFAULT_ATTENDEE_COMPANIES_CONTENT: AttendeeCompaniesContent = {
     "Engineers, product builders, and tech leaders from leading Indonesian and global companies join GDG Jakarta events.",
   companies: [],
 };
-

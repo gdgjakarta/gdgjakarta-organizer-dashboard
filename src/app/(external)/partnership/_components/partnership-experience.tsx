@@ -2,71 +2,34 @@
 
 import { type ComponentType, useEffect, useRef, useState } from "react";
 
-import { Megaphone, Mic, Sparkles, Store, Users, Wrench } from "lucide-react";
+import { Camera, Laptop, Megaphone, Mic, Presentation, Sparkles, Store, Users, Wrench } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import { DEFAULT_PARTNERSHIP_CONTENT } from "@/lib/content/defaults";
+import { usePartnershipContent } from "@/lib/content/hooks";
+import type { PartnershipBrandVisibilityPhoto } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
 
-interface EventFormatItem {
-  label: string;
-  tag: string;
-  icon: ComponentType<{ className?: string }>;
-}
+const EXPERIENCE_ICON_MAP: Record<string, ComponentType<{ className?: string }>> = {
+  Mic,
+  Wrench,
+  Megaphone,
+  Users,
+  Presentation,
+  Store,
+  Laptop,
+  Camera,
+  Sparkles,
+};
 
-interface ActivityPhotoCard {
-  label: string;
-  imageUrl: string;
-  alt: string;
-  icon: ComponentType<{ className?: string }>;
-}
+const PHOTO_FALLBACK_ICONS = [Mic, Megaphone, Wrench, Store, Users];
 
-const EVENT_FORMATS: EventFormatItem[] = [
-  { label: "Keynotes", tag: "Main Stage", icon: Mic },
-  { label: "Workshops", tag: "Hands-On", icon: Wrench },
-  { label: "Lightning Talks", tag: "Fast-Paced", icon: Megaphone },
-  { label: "Panel Sessions", tag: "Live Q&A", icon: Users },
-  { label: "Tech Talks", tag: "Deep Dive", icon: Mic },
-  { label: "Exhibition", tag: "Booth Hall", icon: Store },
-];
-
-const DEVFEST_ACTIVITIES: ActivityPhotoCard[] = [
-  {
-    label: "Keynotes",
-    imageUrl: "https://assets.gdgjakarta.org/community-dashboard/documentation-guideline/examples/dsc00369.jpg",
-    alt: "Keynote speaker presenting on the GDG Jakarta main stage",
-    icon: Mic,
-  },
-  {
-    label: "Tech Talks",
-    imageUrl: "https://assets.gdgjakarta.org/community-dashboard/documentation-guideline/examples/dsc05198.jpg",
-    alt: "Speaker delivering a technical talk at GDG Jakarta",
-    icon: Megaphone,
-  },
-  {
-    label: "Workshops",
-    imageUrl: "https://assets.gdgjakarta.org/community-dashboard/documentation-guideline/examples/dsc04840.jpg",
-    alt: "Facilitator guiding developers during a hands-on workshop",
-    icon: Wrench,
-  },
-  {
-    label: "Sponsor Booths",
-    imageUrl: "https://assets.gdgjakarta.org/community-dashboard/documentation-guideline/examples/dsc04399.jpg",
-    alt: "Attendees exploring partner booths and the main venue hall",
-    icon: Store,
-  },
-  {
-    label: "Networking",
-    imageUrl: "https://assets.gdgjakarta.org/community-dashboard/documentation-guideline/examples/dsc05261.jpg",
-    alt: "Developers connecting and networking between sessions",
-    icon: Users,
-  },
-];
-
-function ActivityCard({ activity }: { activity: ActivityPhotoCard }) {
+function ActivityCard({ photo, index }: { photo: PartnershipBrandVisibilityPhoto; index: number }) {
   const imgRef = useRef<HTMLImageElement>(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
-  const FallbackIcon = activity.icon;
+  const hasImage = Boolean(photo.imageUrl?.trim()) && !failed;
+  const FallbackIcon = PHOTO_FALLBACK_ICONS[index % PHOTO_FALLBACK_ICONS.length];
 
   // Handle cached images that already finished loading before React hydrated
   useEffect(() => {
@@ -81,15 +44,15 @@ function ActivityCard({ activity }: { activity: ActivityPhotoCard }) {
     <div
       className="group relative aspect-[4/3] overflow-hidden rounded-2xl border bg-card shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--theme-primary)] hover:shadow-md"
       style={{ borderColor: "var(--theme-border)" }}
-      aria-busy={!loaded && !failed}
+      aria-busy={hasImage && !loaded}
     >
-      {!failed ? (
+      {hasImage ? (
         <>
           {!loaded && <Skeleton className="absolute inset-0 size-full rounded-none" />}
           <img
             ref={imgRef}
-            src={activity.imageUrl}
-            alt={activity.alt}
+            src={photo.imageUrl}
+            alt={photo.alt || photo.label}
             loading="lazy"
             onLoad={() => setLoaded(true)}
             onError={() => setFailed(true)}
@@ -116,76 +79,116 @@ function ActivityCard({ activity }: { activity: ActivityPhotoCard }) {
           >
             <FallbackIcon className="size-5" />
           </div>
-          <span className="max-w-[180px] text-muted-foreground text-xs leading-snug">{activity.alt}</span>
+          {photo.alt && <span className="max-w-[180px] text-muted-foreground text-xs leading-snug">{photo.alt}</span>}
         </div>
       )}
 
-      <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-background/95 px-3 py-1 font-semibold text-foreground text-xs shadow-sm ring-1 ring-border/60 backdrop-blur-xs">
-        <span className="size-1.5 rounded-full" style={{ backgroundColor: "var(--theme-primary)" }} />
-        {activity.label}
-      </span>
+      {photo.label && (
+        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-background/95 px-3 py-1 font-semibold text-foreground text-xs shadow-sm ring-1 ring-border/60 backdrop-blur-xs">
+          <span className="size-1.5 rounded-full" style={{ backgroundColor: "var(--theme-primary)" }} />
+          {photo.label}
+        </span>
+      )}
     </div>
   );
 }
 
-export function PartnershipExperience() {
+function ExperienceSkeleton() {
   return (
-    <section id="experience" aria-labelledby="experience-heading" className="container mx-auto px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-      <div className="mx-auto max-w-3xl text-center">
-        <div
-          className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1 font-medium text-xs"
-          style={{
-            borderColor: "var(--theme-border)",
-            backgroundColor: "var(--theme-bg-subtle)",
-            color: "var(--theme-text)",
-          }}
-        >
-          <Sparkles className="size-3.5" style={{ color: "var(--theme-primary)" }} />
-          <span>The Event Experience</span>
-        </div>
+    <section aria-busy="true" className="container mx-auto px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+      <div className="mx-auto flex max-w-3xl flex-col items-center gap-3">
+        <Skeleton className="h-7 w-44 rounded-full" />
+        <Skeleton className="h-10 w-96 max-w-full rounded-xl" />
+        <Skeleton className="h-5 w-full max-w-xl rounded-lg" />
+      </div>
+      <div className="mt-10 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} className="h-28 rounded-2xl" />
+        ))}
+      </div>
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className="aspect-[4/3] rounded-2xl" />
+        ))}
+      </div>
+    </section>
+  );
+}
 
-        <h2
-          id="experience-heading"
-          className="mt-4 font-bold text-2xl text-foreground tracking-tight sm:text-4xl"
-        >
-          A Full Day to Learn, Share &amp; Connect
+export function PartnershipExperience() {
+  const { content, loading } = usePartnershipContent();
+  const experience = content.experience ?? DEFAULT_PARTNERSHIP_CONTENT.experience;
+
+  if (loading) return <ExperienceSkeleton />;
+  if (!experience || experience.visible === false) return null;
+
+  const formats = experience.formats ?? [];
+  const photos = (experience.photos ?? []).filter((p) => p.imageUrl?.trim() || p.label?.trim());
+
+  return (
+    <section
+      id="experience"
+      aria-labelledby="experience-heading"
+      className="container mx-auto px-4 py-12 sm:px-6 lg:px-8 lg:py-16"
+    >
+      <div className="mx-auto max-w-3xl text-center">
+        {experience.eyebrow && (
+          <div
+            className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1 font-medium text-xs"
+            style={{
+              borderColor: "var(--theme-border)",
+              backgroundColor: "var(--theme-bg-subtle)",
+              color: "var(--theme-text)",
+            }}
+          >
+            <Sparkles className="size-3.5" style={{ color: "var(--theme-primary)" }} />
+            <span>{experience.eyebrow}</span>
+          </div>
+        )}
+
+        <h2 id="experience-heading" className="mt-4 font-bold text-2xl text-foreground tracking-tight sm:text-4xl">
+          {experience.heading}
         </h2>
 
-        <p className="mt-3 text-muted-foreground text-sm leading-relaxed sm:text-base">
-          An engaging program for developers, AI builders, and tech enthusiasts—built around practical knowledge,
-          hands-on sessions, and meaningful community connection.
-        </p>
+        {experience.description && (
+          <p className="mt-3 text-muted-foreground text-sm leading-relaxed sm:text-base">{experience.description}</p>
+        )}
       </div>
 
-      {/* Event Formats */}
-      <div className="mt-10 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
-        {EVENT_FORMATS.map(({ label, tag, icon: Icon }) => (
-          <div
-            key={label}
-            className="group flex flex-col items-center rounded-2xl border bg-card p-4 text-center shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--theme-primary)] hover:shadow-md"
-            style={{ borderColor: "var(--theme-border)" }}
-          >
-            <div
-              className="flex size-10 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105"
-              style={{
-                backgroundColor: "var(--theme-bg-subtle)",
-                color: "var(--theme-primary)",
-              }}
-            >
-              <Icon className="size-5" />
-            </div>
-            <span className="mt-3 font-semibold text-foreground text-sm tracking-tight">{label}</span>
-            <span className="mt-0.5 text-muted-foreground text-[11px]">{tag}</span>
-          </div>
-        ))}
-      </div>
+      {formats.length > 0 && (
+        <div className="mt-10 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
+          {formats.map((format, idx) => {
+            const Icon = EXPERIENCE_ICON_MAP[format.iconName] || Sparkles;
+            return (
+              <div
+                key={format.id || idx}
+                className="group flex flex-col items-center rounded-2xl border bg-card p-4 text-center shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--theme-primary)] hover:shadow-md"
+                style={{ borderColor: "var(--theme-border)" }}
+              >
+                <div
+                  className="flex size-10 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105"
+                  style={{
+                    backgroundColor: "var(--theme-bg-subtle)",
+                    color: "var(--theme-primary)",
+                  }}
+                >
+                  <Icon className="size-5" />
+                </div>
+                <span className="mt-3 font-semibold text-foreground text-sm tracking-tight">{format.label}</span>
+                {format.tag && <span className="mt-0.5 text-[11px] text-muted-foreground">{format.tag}</span>}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
-      {/* On-site Activities Strip */}
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-        {DEVFEST_ACTIVITIES.map((activity) => (
-          <ActivityCard key={activity.label} activity={activity} />
-        ))}
-      </div>
+      {photos.length > 0 && (
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+          {photos.map((photo, idx) => (
+            <ActivityCard key={photo.id || idx} photo={photo} index={idx} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

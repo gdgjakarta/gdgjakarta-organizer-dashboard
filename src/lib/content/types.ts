@@ -166,6 +166,22 @@ export interface PartnershipBrandVisibilityConfig {
   photos: PartnershipBrandVisibilityPhoto[];
 }
 
+export interface PartnershipExperienceFormat {
+  id: string;
+  iconName: string;
+  label: string;
+  tag: string;
+}
+
+export interface PartnershipExperienceConfig {
+  visible?: boolean;
+  eyebrow: string;
+  heading: string;
+  description: string;
+  formats: PartnershipExperienceFormat[];
+  photos: PartnershipBrandVisibilityPhoto[];
+}
+
 export interface PartnershipContent {
   hero: PartnershipHeroConfig;
   whyUs: PartnershipWhyUsItem[];
@@ -173,6 +189,7 @@ export interface PartnershipContent {
   formats: PartnershipFormat[];
   benefits: PartnershipBenefit[];
   brandVisibility?: PartnershipBrandVisibilityConfig;
+  experience?: PartnershipExperienceConfig;
   tiers: PartnershipTier[];
   faqs: PartnershipFaq[];
   contact: PartnershipContactConfig;
@@ -427,4 +444,3 @@ export interface AttendeeCompaniesContent {
   updatedAt?: string;
   updatedBy?: string;
 }
-

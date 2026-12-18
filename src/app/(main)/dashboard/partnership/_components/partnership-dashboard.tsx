@@ -47,6 +47,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { UnsavedChangesDialog } from "@/components/unsaved-changes-dialog";
 import { useHashTab } from "@/hooks/use-hash-tab";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
+import { DEFAULT_PARTNERSHIP_CONTENT } from "@/lib/content/defaults";
 import { usePartnershipContent } from "@/lib/content/hooks";
 import { type EventTokenContext, resolveEventTokens, resolveStatTokens } from "@/lib/content/token-resolver";
 import type { PartnershipFaq, PartnershipFormat, PartnershipTier } from "@/lib/content/types";
@@ -56,6 +57,7 @@ import type { FirestoreSponsor } from "@/types/sponsor";
 
 import { BrandVisibilityEditor } from "./brand-visibility-editor";
 import { DocumentTemplatesTab } from "./document-templates-tab";
+import { ExperienceEditor } from "./experience-editor";
 import { FormatDialog } from "./format-dialog";
 import { PartnersTab } from "./partners-tab";
 import { SignDocumentsTab } from "./sign-documents-tab";
@@ -1286,6 +1288,12 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
             </CardContent>
           </Card>
 
+          {/* Event Experience ("A Full Day to Learn, Share & Connect") */}
+          <ExperienceEditor
+            value={content.experience}
+            onChange={(experience) => setContent({ ...content, experience })}
+          />
+
           {/* Formats Section */}
           <div className="space-y-4">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -1943,9 +1951,40 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => {
-                void resetToDefaults();
+              onClick={async () => {
                 setConfirmResetOpen(false);
+                let live = liveBevyMetrics;
+                try {
+                  const res = await fetchBevyChapterLiveMetricsAction();
+                  if (res.success && res.data) {
+                    live = {
+                      formattedMembers: res.data.formattedMembers,
+                      formattedEvents: res.data.formattedEvents,
+                      formattedTeam: res.data.formattedTeam,
+                    };
+                    setLiveBevyMetrics(live);
+                  }
+                } catch {
+                  // Fall back to cached or static defaults if Bevy is unreachable
+                }
+
+                if (live) {
+                  const syncedStats = DEFAULT_PARTNERSHIP_CONTENT.hero.stats.map((s) => {
+                    if (s.autoSyncMetric === "members") return { ...s, value: live.formattedMembers };
+                    if (s.autoSyncMetric === "events") return { ...s, value: live.formattedEvents };
+                    if (s.autoSyncMetric === "team") return { ...s, value: live.formattedTeam };
+                    return s;
+                  });
+                  await saveContent({
+                    ...DEFAULT_PARTNERSHIP_CONTENT,
+                    hero: {
+                      ...DEFAULT_PARTNERSHIP_CONTENT.hero,
+                      stats: syncedStats,
+                    },
+                  });
+                } else {
+                  await resetToDefaults();
+                }
               }}
             >
               Confirm Reset
