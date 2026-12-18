@@ -8,6 +8,7 @@ import { getLivePublicChapterSponsorsAction } from "@/server/sponsor-actions";
 
 import { HomepageThemeContainer } from "../_components/homepage-theme-container";
 import { PartnershipBenefits } from "./_components/partnership-benefits";
+import { PartnershipBrandVisibility } from "./_components/partnership-brand-visibility";
 import { PartnershipCta } from "./_components/partnership-cta";
 import { PartnershipDevfest } from "./_components/partnership-devfest";
 import { PartnershipFormats } from "./_components/partnership-formats";
@@ -83,7 +84,10 @@ export default async function PartnershipPage(props: PartnershipPageProps) {
       {/* 5. What Brands Get (Deliverables & Value) */}
       <PartnershipBenefits />
 
-      {/* 6. Sponsorship Tiers & Packages */}
+      {/* 6. Where Your Brand Appears (Visual Showcase) */}
+      <PartnershipBrandVisibility />
+
+      {/* 7. Sponsorship Tiers & Packages */}
       <PartnershipTiers />
 
       {/* 7. Existing Chapter Sponsors & Brand Trust */}

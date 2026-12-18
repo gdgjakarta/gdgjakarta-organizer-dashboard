@@ -42,6 +42,7 @@ import { cn } from "@/lib/utils";
 import { fetchBevyChapterLiveMetricsAction, fetchBevyEventDetailForSpotlightAction } from "@/server/bevy-actions";
 import type { FirestoreSponsor } from "@/types/sponsor";
 
+import { BrandVisibilityEditor } from "./brand-visibility-editor";
 import { DocumentTemplatesTab } from "./document-templates-tab";
 import { FormatDialog } from "./format-dialog";
 import { PartnersTab } from "./partners-tab";
@@ -1530,6 +1531,12 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
               </div>
             </CardContent>
           </Card>
+
+          {/* Brand Visibility Showcase ("Where your brand appears.") */}
+          <BrandVisibilityEditor
+            value={content.brandVisibility}
+            onChange={(brandVisibility) => setContent({ ...content, brandVisibility })}
+          />
         </TabsContent>
 
         {/* ── 5. Sponsor FAQ & Contact Tab ── */}

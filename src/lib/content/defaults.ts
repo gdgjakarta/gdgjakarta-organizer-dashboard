@@ -539,6 +539,53 @@ export const DEFAULT_PARTNERSHIP_CONTENT: PartnershipContent = {
       "Custom Bespoke Collaboration",
     ],
   },
+  brandVisibility: {
+    visible: true,
+    eyebrow: "MAKE YOUR CONTRIBUTION VISIBLE",
+    heading: "Where your brand",
+    headingAccent: "appears.",
+    description:
+      "Bring your brand into the places attendees see, learn, and connect throughout GDG Jakarta events.",
+    groups: [
+      {
+        id: "bv-stage",
+        iconName: "Megaphone",
+        title: "Stage & venue",
+        items: ["Logo on stage", "Logo on banners", "Logo on event T-shirt"],
+      },
+      {
+        id: "bv-digital",
+        iconName: "MonitorPlay",
+        title: "Digital & content",
+        items: [
+          "Logo on publications",
+          "Dedicated social content",
+          "Logo on session recordings",
+          "Logo on live streaming",
+        ],
+      },
+    ],
+    photos: [
+      {
+        id: "bv-photo-stage",
+        label: "Logo on stage",
+        imageUrl: "",
+        alt: "Sponsor logo displayed on the main event stage screen",
+      },
+      {
+        id: "bv-photo-tshirt",
+        label: "Event T-Shirt",
+        imageUrl: "",
+        alt: "Sponsor logo printed on the official event T-shirt",
+      },
+      {
+        id: "bv-photo-booth",
+        label: "Booth Space",
+        imageUrl: "",
+        alt: "Partner booth space engaging with developers at the venue",
+      },
+    ],
+  },
 };
 
 export const DEFAULT_FEATURED_EVENT_CONTENT: FeaturedEventContent = {

@@ -141,12 +141,38 @@ export interface PartnershipContactConfig {
   phoneOrWhatsapp?: string;
 }
 
+export interface PartnershipBrandVisibilityGroup {
+  id: string;
+  iconName: string;
+  title: string;
+  items: string[];
+}
+
+export interface PartnershipBrandVisibilityPhoto {
+  id: string;
+  label: string;
+  imageUrl: string;
+  storageKey?: string;
+  alt?: string;
+}
+
+export interface PartnershipBrandVisibilityConfig {
+  visible?: boolean;
+  eyebrow: string;
+  heading: string;
+  headingAccent?: string;
+  description: string;
+  groups: PartnershipBrandVisibilityGroup[];
+  photos: PartnershipBrandVisibilityPhoto[];
+}
+
 export interface PartnershipContent {
   hero: PartnershipHeroConfig;
   whyUs: PartnershipWhyUsItem[];
   devfest: PartnershipDevfestConfig;
   formats: PartnershipFormat[];
   benefits: PartnershipBenefit[];
+  brandVisibility?: PartnershipBrandVisibilityConfig;
   tiers: PartnershipTier[];
   faqs: PartnershipFaq[];
   contact: PartnershipContactConfig;
