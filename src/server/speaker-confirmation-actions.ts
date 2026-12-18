@@ -33,6 +33,7 @@ import type {
 import { SPEAKER_SLIDE_TEMPLATE_PRESETS } from "@/lib/firestore/types";
 import { assertSafeWebhookUrl } from "@/lib/security/webhook-validator";
 import { extractApiMessage } from "@/lib/utils";
+import { generateGeminiContent } from "@/server/gemini";
 
 import { isAuthorizedOrganizerSession } from "./auth-guard";
 import { sendEmailDirectInternal } from "./email-template-actions";
@@ -1686,34 +1687,19 @@ export async function generateSpeakerTalkWithAiAction(params: {
       .filter(Boolean)
       .join("\n");
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.7,
-        },
-      }),
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(25_000) : undefined,
+    const gemini = await generateGeminiContent(apiKey, {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.7,
+      },
     });
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      return { success: false, error: `Gemini API returned ${res.status}: ${errText.slice(0, 200)}` };
+    if (!gemini.ok) {
+      return { success: false, error: gemini.error };
     }
 
-    const payload = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      return { success: false, error: "Gemini API returned an empty response." };
-    }
-
-    const parsed = JSON.parse(rawText) as { title?: string; description?: string };
+    const parsed = JSON.parse(gemini.text) as { title?: string; description?: string };
     const cleanTitle =
       typeof parsed.title === "string"
         ? parsed.title

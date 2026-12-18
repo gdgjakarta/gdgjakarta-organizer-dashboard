@@ -7,6 +7,7 @@ import { type EventReportData, sanitizeEventReportPayload } from "@/lib/events/e
 import { parseVideoUrl } from "@/lib/events/media-utils";
 import { getAuthenticatedSessionEmail, isAuthorizedExecutiveOrganizerSession } from "@/server/auth-guard";
 import { getFirestoreDoc, patchFirestoreDocDetailed } from "@/server/firestore-admin";
+import { generateGeminiContent } from "@/server/gemini";
 import { getEventStreamConfigAction } from "@/server/stream-actions";
 
 const COLLECTION = "event_reports";
@@ -277,31 +278,18 @@ export async function generateEventReportInsightsAction(input: {
       'Return plain-text lines only (one key point per line, e.g. "Category: concise factual summary"). Do not include markdown headings, bold/italic markers, or bullet symbols.',
     ].join("\n");
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: combinedPrompt }] }],
-        generationConfig: {
-          temperature: 0.3,
-        },
-      }),
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(25_000) : undefined,
+    const gemini = await generateGeminiContent(apiKey, {
+      contents: [{ parts: [{ text: combinedPrompt }] }],
+      generationConfig: {
+        temperature: 0.3,
+      },
     });
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      return { success: false, error: `Gemini API returned ${res.status}: ${errText.slice(0, 200)}` };
+    if (!gemini.ok) {
+      return { success: false, error: gemini.error };
     }
 
-    const payload = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-    if (!rawText) {
-      return { success: false, error: "Gemini API returned an empty response." };
-    }
+    const rawText = gemini.text.trim();
 
     const normalized = rawText
       .split(/\r?\n/)

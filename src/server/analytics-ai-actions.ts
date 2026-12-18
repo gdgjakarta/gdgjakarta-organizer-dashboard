@@ -1,6 +1,7 @@
 "use server";
 
 import { isAuthorizedOrganizerSession } from "@/server/auth-guard";
+import { generateGeminiContent } from "@/server/gemini";
 
 export type PlatformAnalyticsAiScope = "active_tab" | "all_domains";
 
@@ -91,34 +92,19 @@ export async function generatePlatformAnalyticsAiInsightsAction(input: {
   ].join("\n");
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.3,
-        },
-      }),
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(25_000) : undefined,
+    const gemini = await generateGeminiContent(apiKey, {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.3,
+      },
     });
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      return { success: false, error: `Gemini API returned ${res.status}: ${errText.slice(0, 200)}` };
+    if (!gemini.ok) {
+      return { success: false, error: gemini.error };
     }
 
-    const payload = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      return { success: false, error: "Gemini API returned an empty response." };
-    }
-
-    const parsed = JSON.parse(rawText) as {
+    const parsed = JSON.parse(gemini.text) as {
       executive_summary?: string;
       key_wins?: unknown;
       watchouts?: unknown;

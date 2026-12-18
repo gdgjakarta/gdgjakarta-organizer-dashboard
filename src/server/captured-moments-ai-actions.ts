@@ -1,6 +1,7 @@
 "use server";
 
 import { isAuthorizedExecutiveOrganizerSession } from "@/server/auth-guard";
+import { generateGeminiContent } from "@/server/gemini";
 
 export interface CurateCandidateInput {
   id: string;
@@ -122,34 +123,24 @@ export async function curateCapturedMomentsAction(
   }
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    const gemini = await generateGeminiContent(
+      apiKey,
+      {
         contents: [{ parts }],
         generationConfig: {
           responseMimeType: "application/json",
           temperature: 0.3,
         },
-      }),
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(45_000) : undefined,
-    });
+      },
+      { timeoutMs: 45_000 },
+    );
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      console.error("[curateCapturedMomentsAction] Gemini error:", res.status, errText.slice(0, 300));
-      return { success: false, error: `Gemini API returned ${res.status}. Please try again.` };
+    if (!gemini.ok) {
+      console.error("[curateCapturedMomentsAction] Gemini error:", gemini.error);
+      return { success: false, error: gemini.error };
     }
 
-    const payload = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-
-    const rawText = payload.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text ?? "")
-      .join("")
-      .trim();
+    const rawText = gemini.text.trim();
 
     if (!rawText) {
       return { success: false, error: "Gemini returned an empty curation response." };

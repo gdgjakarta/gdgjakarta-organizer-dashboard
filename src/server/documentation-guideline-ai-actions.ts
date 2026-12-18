@@ -2,6 +2,7 @@
 
 import { getMediaObjectStream } from "@/lib/r2/client";
 import { isAuthorizedExecutiveOrganizerSession } from "@/server/auth-guard";
+import { generateGeminiContent } from "@/server/gemini";
 
 export type DocumentationPhotoAiMode = "title_and_caption" | "caption_only";
 
@@ -169,34 +170,19 @@ export async function generateDocumentationPhotoCopyAction(
   }
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.4,
-        },
-      }),
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(25_000) : undefined,
+    const gemini = await generateGeminiContent(apiKey, {
+      contents: [{ parts }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.4,
+      },
     });
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      return { success: false, error: `Gemini API returned ${res.status}: ${errText.slice(0, 200)}` };
+    if (!gemini.ok) {
+      return { success: false, error: gemini.error };
     }
 
-    const payload = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      return { success: false, error: "Gemini API returned an empty response." };
-    }
-
-    const parsed = JSON.parse(rawText) as { title?: unknown; caption?: unknown };
+    const parsed = JSON.parse(gemini.text) as { title?: unknown; caption?: unknown };
     const caption = typeof parsed.caption === "string" ? parsed.caption.trim().slice(0, 500) : "";
     const title = typeof parsed.title === "string" ? parsed.title.trim().slice(0, 120) : "";
 

@@ -1,12 +1,8 @@
 "use server";
 
-import {
-  validateAccessibilityInput,
-  validateFeedbackAccessibilityInput,
-} from "@/lib/accessibility/schema";
-
 import { revalidatePath } from "next/cache";
 
+import { validateAccessibilityInput, validateFeedbackAccessibilityInput } from "@/lib/accessibility/schema";
 import {
   evaluateFeedbackClaimTransition,
   type FeedbackClaimPassSummary,
@@ -42,6 +38,7 @@ import {
   tryCreateFeedbackShortLink,
 } from "@/server/feedback-service";
 import { getFirestoreDoc, patchFirestoreDocDetailed, queryFirestoreDocs } from "@/server/firestore-admin";
+import { generateGeminiContent } from "@/server/gemini";
 
 export async function ensureEventFeedbackConfigAction(
   eventId: string,
@@ -630,34 +627,19 @@ export async function generateFeedbackAiInsightsAction(
       metrics.openTextSamples,
     );
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.3,
-        },
-      }),
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(25_000) : undefined,
+    const gemini = await generateGeminiContent(apiKey, {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.3,
+      },
     });
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      return { success: false, error: `Gemini API returned ${res.status}: ${errText.slice(0, 200)}` };
+    if (!gemini.ok) {
+      return { success: false, error: gemini.error };
     }
 
-    const payload = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      return { success: false, error: "Gemini API returned an empty response." };
-    }
-
-    const parsed = JSON.parse(rawText) as {
+    const parsed = JSON.parse(gemini.text) as {
       summary?: string;
       strengths?: string[];
       improvements?: string[];

@@ -13,6 +13,7 @@ import {
 import { FIGMA_LOGO_FILE_KEY } from "@/lib/partnership/figma-logo-catalog";
 import { uploadMediaObject } from "@/lib/r2/client";
 import { isAuthorizedExecutiveOrganizerSession } from "@/server/auth-guard";
+import { generateGeminiContent } from "@/server/gemini";
 
 const DATASTORE_SCOPE = "https://www.googleapis.com/auth/datastore";
 const R2_LOGO_PREFIX = "community-dashboard/attendee-companies";
@@ -23,14 +24,7 @@ const PAGE_SIZE = 2000;
 const MAX_PAGES = 10;
 const MAX_LOGO_BYTES = 5 * 1024 * 1024;
 
-const REGISTRATION_SELECT_FIELDS = [
-  "member_id",
-  "member_email",
-  "member_company",
-  "event_id",
-  "status",
-  "answers",
-];
+const REGISTRATION_SELECT_FIELDS = ["member_id", "member_email", "member_company", "event_id", "status", "answers"];
 
 function decodeFirestoreValue(value: unknown): unknown {
   if (!value || typeof value !== "object") return value;
@@ -116,9 +110,7 @@ async function fetchAllRegistrationsForCompanies(serviceToken: string): Promise<
         member_company: typeof decoded.member_company === "string" ? decoded.member_company : null,
         status: typeof decoded.status === "string" ? decoded.status : null,
         answers:
-          decoded.answers && typeof decoded.answers === "object"
-            ? (decoded.answers as Record<string, unknown>)
-            : null,
+          decoded.answers && typeof decoded.answers === "object" ? (decoded.answers as Record<string, unknown>) : null,
       });
     }
 
@@ -232,34 +224,23 @@ export async function curateTopTierCompaniesWithAiAction(input: {
   ].join("\n");
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    const gemini = await generateGeminiContent(
+      apiKey,
+      {
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
           responseMimeType: "application/json",
           temperature: 0.2,
         },
-      }),
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(30_000) : undefined,
-    });
+      },
+      { timeoutMs: 30_000 },
+    );
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      return { success: false, error: `Gemini API returned ${res.status}: ${errText.slice(0, 200)}` };
+    if (!gemini.ok) {
+      return { success: false, error: gemini.error };
     }
 
-    const payload = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      return { success: false, error: "Gemini API returned an empty response." };
-    }
-
-    const parsed = JSON.parse(rawText) as {
+    const parsed = JSON.parse(gemini.text) as {
       companies?: Array<{
         name?: string;
         category?: string;
@@ -372,7 +353,9 @@ export async function findCompanyLogoWithAiAction(input: {
     return { success: false, error: "Unauthorized: Executive Organizer access required." };
   }
 
-  const companyName = String(input.companyName ?? "").trim().slice(0, 120);
+  const companyName = String(input.companyName ?? "")
+    .trim()
+    .slice(0, 120);
   if (!companyName) {
     return { success: false, error: "Company name is required." };
   }
@@ -413,32 +396,24 @@ export async function findCompanyLogoWithAiAction(input: {
   ].join("\n");
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    const gemini = await generateGeminiContent(
+      apiKey,
+      {
         contents: [{ parts: [{ text: prompt }] }],
         tools: [{ google_search: {} }],
         generationConfig: {
           temperature: 0.1,
         },
-      }),
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(20_000) : undefined,
-    });
+      },
+      { timeoutMs: 20_000 },
+    );
 
     const candidateUrls: string[] = [];
     let resolvedWebsite = input.websiteUrl?.trim() || undefined;
     let resolvedDomain = extractDomain(resolvedWebsite);
 
-    if (res.ok) {
-      const payload = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      };
-      const rawText = payload.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text ?? "")
-        .join("\n")
-        .trim();
+    if (gemini.ok) {
+      const rawText = gemini.text.trim();
 
       if (rawText) {
         const jsonMatch = rawText.match(/\{[\s\S]*\}/);
@@ -549,14 +524,13 @@ export async function importLogoUrlToR2Action(input: {
       return { success: false, error: "Logo file is empty or exceeds the 5 MB limit." };
     }
 
-    const ext =
-      contentType.includes("svg")
-        ? "svg"
-        : contentType.includes("webp")
-          ? "webp"
-          : contentType.includes("jpeg") || contentType.includes("jpg")
-            ? "jpg"
-            : "png";
+    const ext = contentType.includes("svg")
+      ? "svg"
+      : contentType.includes("webp")
+        ? "webp"
+        : contentType.includes("jpeg") || contentType.includes("jpg")
+          ? "jpg"
+          : "png";
 
     const slug =
       normalizeCompanyKey(input.companyName || "company")

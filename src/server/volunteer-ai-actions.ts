@@ -13,6 +13,7 @@ import type {
   VolunteerRoleOption,
 } from "@/lib/volunteers/types";
 import { computeRoleQuotaStats } from "@/lib/volunteers/validation";
+import { generateGeminiContent } from "@/server/gemini";
 
 import { isAuthorizedExecutiveOrganizerSession } from "./auth-guard";
 import {
@@ -64,34 +65,23 @@ async function callGeminiJson<T>(
   }
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    const gemini = await generateGeminiContent(
+      apiKey,
+      {
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
           responseMimeType: "application/json",
           temperature: 0.25,
         },
-      }),
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(timeoutMs) : undefined,
-    });
+      },
+      { timeoutMs },
+    );
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      return { ok: false, error: `Gemini API returned ${res.status}: ${errText.slice(0, 200)}` };
+    if (!gemini.ok) {
+      return { ok: false, error: gemini.error };
     }
 
-    const payload = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      return { ok: false, error: "Gemini API returned an empty response." };
-    }
-
-    const parsed = JSON.parse(rawText) as T;
+    const parsed = JSON.parse(gemini.text) as T;
     return { ok: true, data: parsed };
   } catch (err) {
     return { ok: false, error: extractApiMessage(err, "Failed to call Gemini AI.") };
