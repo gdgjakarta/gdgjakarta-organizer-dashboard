@@ -3927,6 +3927,7 @@ const ALLOWED_EVENT_DOC_KEYS = new Set<string>([
   "photo_album_title",
   "recap_description",
   "presentation_slides",
+  "drive_workspace",
   "email_templates",
   "printer_config",
   "certificate_config",

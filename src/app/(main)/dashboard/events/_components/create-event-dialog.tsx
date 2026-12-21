@@ -30,7 +30,9 @@ import {
   generateBevyAiEventAction,
   modifyBevyAiEventContentAction,
 } from "@/server/bevy-actions";
+import { provisionEventDriveWorkspaceAction } from "@/server/event-drive-actions";
 
+import { EventDriveSetupSection } from "./event-drive-setup-section";
 import { EventTagsInput } from "./event-tags-input";
 
 export function CreateEventDialog() {
@@ -55,6 +57,13 @@ export function CreateEventDialog() {
   const [allowAutomatedEmailsWhenHidden, setAllowAutomatedEmailsWhenHidden] = React.useState(false);
   const [status, setStatus] = React.useState<"Draft" | "Published">("Draft");
   const [tags, setTags] = React.useState<string[]>([]);
+
+  // Shared Drive workspace states
+  const [createDriveWorkspace, setCreateDriveWorkspace] = React.useState(true);
+  const [programFolderId, setProgramFolderId] = React.useState("");
+  const [programFolderName, setProgramFolderName] = React.useState("");
+  const [driveFolderName, setDriveFolderName] = React.useState("");
+  const [driveTrixName, setDriveTrixName] = React.useState("");
 
   // Venue states
   const [venueName, setVenueName] = React.useState("");
@@ -181,6 +190,16 @@ export function CreateEventDialog() {
       toast.error("Please specify both start and end dates");
       return;
     }
+    if (createDriveWorkspace) {
+      if (!programFolderId) {
+        toast.error("Please select a Program Folder for the Google Drive workspace, or turn off Drive setup.");
+        return;
+      }
+      if (!driveFolderName.trim()) {
+        toast.error("Please enter an Event Folder Name for the Google Drive workspace.");
+        return;
+      }
+    }
 
     try {
       setIsSubmitting(true);
@@ -230,9 +249,46 @@ export function CreateEventDialog() {
       });
 
       if (res.success && res.data?.id) {
-        toast.success(`Event created successfully! (ID: ${res.data.id})`, { id: toastId });
+        const createdEventId = String(res.data.id);
+
+        if (createDriveWorkspace) {
+          toast.loading("Setting up Google Drive workspace & Trix...", { id: toastId });
+          try {
+            const cleanFolderName = driveFolderName.trim();
+            const cleanTrixName = driveTrixName.trim() || `[Trix] ${cleanFolderName}`;
+            const driveRes = await provisionEventDriveWorkspaceAction({
+              eventId: createdEventId,
+              programFolderId,
+              programFolderName,
+              folderName: cleanFolderName,
+              trixName: cleanTrixName,
+            });
+
+            if (driveRes.success) {
+              toast.success(`Event created and Drive workspace ready! (ID: ${createdEventId})`, { id: toastId });
+              if (driveRes.publicShareWarning) {
+                toast.warning(driveRes.publicShareWarning);
+              }
+            } else {
+              toast.dismiss(toastId);
+              toast.warning(
+                `Event created in Bevy (ID: ${createdEventId}), but Google Drive setup failed: ${driveRes.error || "Unknown error"}`,
+              );
+            }
+          } catch (driveErr) {
+            toast.dismiss(toastId);
+            toast.warning(
+              `Event created in Bevy (ID: ${createdEventId}), but Google Drive setup failed: ${
+                driveErr instanceof Error ? driveErr.message : "Unknown error"
+              }`,
+            );
+          }
+        } else {
+          toast.success(`Event created successfully! (ID: ${createdEventId})`, { id: toastId });
+        }
+
         setOpen(false);
-        router.push(`/dashboard/events/${res.data.id}`);
+        router.push(`/dashboard/events/${createdEventId}`);
       } else {
         toast.error(res.error || "Failed to create event", { id: toastId });
       }
@@ -653,7 +709,15 @@ export function CreateEventDialog() {
                 <div className="font-medium text-sm">Test Event</div>
                 <div className="text-muted-foreground text-xs">Mark event as test (excluded from public listings)</div>
               </div>
-              <Switch checked={isTest} onCheckedChange={setIsTest} />
+              <Switch
+                checked={isTest}
+                onCheckedChange={(checked) => {
+                  setIsTest(checked);
+                  if (checked) {
+                    setCreateDriveWorkspace(false);
+                  }
+                }}
+              />
             </div>
 
             <div className="flex items-center justify-between border-t pt-2">
@@ -714,6 +778,26 @@ export function CreateEventDialog() {
               </div>
             )}
           </div>
+
+          <EventDriveSetupSection
+            enabled={createDriveWorkspace}
+            onEnabledChange={setCreateDriveWorkspace}
+            programFolderId={programFolderId}
+            programFolderName={programFolderName}
+            onProgramFolderChange={(id, name) => {
+              setProgramFolderId(id);
+              setProgramFolderName(name);
+            }}
+            folderName={driveFolderName}
+            onFolderNameChange={setDriveFolderName}
+            trixName={driveTrixName}
+            onTrixNameChange={setDriveTrixName}
+            eventTitle={title}
+            startDate={startDate}
+            isTest={isTest}
+            disabled={isSubmitting}
+            dialogOpen={open}
+          />
 
           <div className="rounded-md bg-primary/5 p-2.5 text-muted-foreground text-xs">
             <strong>Registration Link:</strong> Upon creation, the event will automatically point to{" "}

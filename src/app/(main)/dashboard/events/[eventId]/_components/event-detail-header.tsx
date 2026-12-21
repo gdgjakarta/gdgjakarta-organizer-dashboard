@@ -16,6 +16,8 @@ import {
   CreditCard,
   ExternalLink,
   Eye,
+  FileSpreadsheet,
+  FolderOpen,
   Globe,
   Hourglass,
   Loader2,
@@ -622,6 +624,38 @@ export function EventDetailHeader({
             <EventShortLinkButton event={event} isOrganizer={isOrganizer} />
 
             <EventFeedbackLinkButton event={eventData} isOrganizer={isOrganizer} />
+
+            {eventData.drive_workspace?.root_folder_url && (
+              <Button variant="outline" size="sm" className="gap-1.5" asChild>
+                <a
+                  href={eventData.drive_workspace.root_folder_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={eventData.drive_workspace.root_folder_name || "Open Event Drive Folder"}
+                >
+                  <FolderOpen className="size-3.5 text-primary" />
+                  <span className="hidden sm:inline">Event Drive</span>
+                  <span className="sm:hidden">Drive</span>
+                  <ExternalLink className="size-3 opacity-60" />
+                </a>
+              </Button>
+            )}
+
+            {eventData.drive_workspace?.trix_file_url && (
+              <Button variant="outline" size="sm" className="gap-1.5" asChild>
+                <a
+                  href={eventData.drive_workspace.trix_file_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={eventData.drive_workspace.trix_file_name || "Open Event Trix Spreadsheet"}
+                >
+                  <FileSpreadsheet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span className="hidden sm:inline">Event Trix</span>
+                  <span className="sm:hidden">Trix</span>
+                  <ExternalLink className="size-3 opacity-60" />
+                </a>
+              </Button>
+            )}
 
             {(event.id || liveBevyUrl) && (
               <DropdownMenu>

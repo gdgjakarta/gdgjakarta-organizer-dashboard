@@ -100,6 +100,29 @@ export interface SessionRelatedLink {
   url: string;
 }
 
+export interface EventDriveWorkspace {
+  program_folder_id: string;
+  program_folder_name: string;
+  root_folder_id: string;
+  root_folder_name: string;
+  root_folder_url: string;
+  trix_file_id: string;
+  trix_file_name: string;
+  trix_file_url: string;
+  documentationship_folder_id: string;
+  documentationship_folder_url: string;
+  best_photos_folder_id: string;
+  best_photos_folder_url: string;
+  video_highlight_folder_id: string;
+  video_highlight_folder_url: string;
+  post_event_folder_id: string;
+  post_event_folder_url: string;
+  subfolders: Record<string, { id: string; name: string; url: string }>;
+  documentationship_public_shared: boolean;
+  public_share_warning?: string;
+  created_at: string;
+}
+
 export interface EventSession {
   id: string;
   title: string;
@@ -895,6 +918,9 @@ export interface FirestoreEvent {
   photo_album_title?: string;
   recap_description?: string;
   presentation_slides?: EventPresentationSlide[];
+
+  // Automated Google Drive Event Workspace
+  drive_workspace?: EventDriveWorkspace;
 
   // Email Automation Templates (n8n workflows)
   email_templates?: EventEmailTemplates;

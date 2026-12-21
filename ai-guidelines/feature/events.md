@@ -100,3 +100,17 @@ Organizers and Core Team (`isAuthorizedOrganizerSession()` / `isOrganizer()` in 
 - **Public Hash**: `events/{eventId}.registration_late_invite_token_hash` stores a domain-separated HMAC-SHA256 (`reg:{eventId}` scope via `src/lib/cfp/token-crypto.ts`), stripped from public RSC props and client `saveFirestoreEvent` merges.
 - **Bypass Scope**: `getRegistrationWindowStatus(event, { hasValidLateInvite })` unlocks `Draft`, `Upcoming`, `Closed`, and `Ended` registration windows while still enforcing `Completed` events and ticket capacity/waitlist limits.
 - **Submission Verification & Audit**: `EventRegistrationModal` calls `verifyRegistrationLateInviteAction` right before submit so rotated/revoked links fail closed, and tags the registration with `late_invite_used: true` (shown as a `Late Invite` badge in `registrants-tab.tsx`).
+
+---
+
+## 6. Automated Event Shared Drive Workspace
+
+When creating an event in `CreateEventDialog`, organizers can automatically provision the event's Shared Drive folder structure and copy the Event Trix spreadsheet template.
+
+- **Drive Service (`src/lib/google-drive/event-workspace.ts`)**: Cloudflare Workers-compatible pure `fetch` Drive v3 client reusing `getServiceAccountAccessToken` / `isServiceAccountConfigured` (`GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON` with fallback to `FIREBASE_SERVICE_ACCOUNT_JSON`). Every Drive API call passes `supportsAllDrives=true` (and listings also pass `includeItemsFromAllDrives=true`).
+  - Creates the event root folder inside the selected program folder (under `GOOGLE_DRIVE_EVENTS_ROOT_FOLDER_ID` or default `1oVQvrA-rRAphHPN1P07a-Awr2HpZmNVf`).
+  - Creates 6 top-level subfolders (`Documentationship`, `Designship`, `Sponsorship`, `Registrationship`, `Speakership`, `Post-Event`) and 4 `Documentationship` subfolders (`Best Photos`, `Video Highlight`, `CAM [Photographer Name 1]`, `CAM [Photographer Name 2]`).
+  - Copies `GOOGLE_DRIVE_EVENT_TRIX_TEMPLATE_ID` (default `1YA15SzFzkR9Iu47w_pmuT-wMAu5mYmK9uNadcO87m7E`) into the event root folder and shares `Documentationship` as `anyone:reader` (non-fatal warning on failure).
+- **Server Actions (`src/server/event-drive-actions.ts`)**: `listEventProgramFoldersAction`, `suggestEventDriveNamesAction` (Gemini naming matched against sibling folders + sample Trix names, with deterministic `buildFallbackDriveNames` fallback), and `provisionEventDriveWorkspaceAction` (patches `events/{eventId}.drive_workspace` + `photo_album_url`, and `event_reports/{eventId}` `drive_folder_url` / `best_photos_folder_url` / `best_photos`). All three are guarded by `isAuthorizedOrganizerSession()`.
+- **Firestore Persistence**: `EventDriveWorkspace` type in `src/lib/firestore/types.ts`, `"drive_workspace"` allowlisted in `ALLOWED_EVENT_DOC_KEYS` (`src/lib/firestore/client.ts`), and preserved during SSR + live subscription merges in `events/[eventId]/page.tsx` and `event-detail-tabs.tsx`.
+- **UI**: `EventDriveSetupSection` (`src/app/(main)/dashboard/events/_components/event-drive-setup-section.tsx`) uses `<Skeleton />` shimmer loading, debounced AI name generation with manual-edit locks, **Regenerate with AI**, and a folder tree preview. `CreateEventDialog` defaults workspace creation to `true`, auto-disables when `isTest` toggles `true` (overridable), and treats Drive provisioning failures as non-fatal warnings after Bevy event creation. `EventDetailHeader` surfaces quick-open **Event Drive** (`root_folder_url`) and **Event Trix** (`trix_file_url`) buttons when present.

@@ -242,6 +242,7 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
               photo_album_url: docData.photo_album_url ?? prev.photo_album_url,
               photo_album_title: docData.photo_album_title ?? prev.photo_album_title,
               recap_description: docData.recap_description ?? prev.recap_description,
+              drive_workspace: docData.drive_workspace ?? prev.drive_workspace,
             }));
           }
         });

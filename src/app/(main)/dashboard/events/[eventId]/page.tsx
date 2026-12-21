@@ -246,6 +246,7 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
               photo_album_url: firestoreDoc.photo_album_url ?? event.photo_album_url,
               photo_album_title: firestoreDoc.photo_album_title ?? event.photo_album_title,
               recap_description: firestoreDoc.recap_description ?? event.recap_description,
+              drive_workspace: firestoreDoc.drive_workspace ?? event.drive_workspace,
             }
           : firestoreDoc;
       }
