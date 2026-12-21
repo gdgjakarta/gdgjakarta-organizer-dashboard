@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.18] - 2026-12-21
+
+### Fixed
+- **Unsubscribe Button Styling (`/unsubscribe`)**: Removed the unintended underline from the **Open GDG Jakarta on Bevy** button inside the fallback Bevy leave alert.
+
+---
+
 ## [1.1.17] - 2026-12-21
 
 ### Added

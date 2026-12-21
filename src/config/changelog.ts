@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.18",
+    releaseDate: "2026-12-21",
+    title: "Unsubscribe Button Styling Fix",
+    badge: "Latest",
+    items: [
+      {
+        category: "Fixed",
+        text: "Removed the unintended underline from the Open GDG Jakarta on Bevy button inside the fallback Bevy leave alert.",
+      },
+    ],
+  },
+  {
     version: "1.1.17",
     releaseDate: "2026-12-21",
     title: "Automated Event Shared Drive Workspace & Unsubscribe Improvements",
-    badge: "Latest",
     items: [
       {
         category: "Added",
