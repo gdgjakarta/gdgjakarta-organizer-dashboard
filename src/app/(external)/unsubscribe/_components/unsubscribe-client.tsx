@@ -230,7 +230,7 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
                     and click the <span className="font-semibold">&ldquo;Joined&rdquo;</span> button to leave the
                     chapter.
                   </p>
-                  <Button asChild size="sm" className="w-full sm:w-auto">
+                  <Button asChild size="sm" className="w-full no-underline! sm:w-auto">
                     <a href="https://gdg.community.dev/gdg-jakarta/" target="_blank" rel="noopener noreferrer">
                       Open GDG Jakarta on Bevy
                       <ExternalLink className="size-3.5" aria-hidden="true" />
