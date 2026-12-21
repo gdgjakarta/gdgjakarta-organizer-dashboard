@@ -1234,14 +1234,19 @@ export function EmailBlastForm({
             : `recipients from sheet "${data.sheetName}"`;
       }
 
+      const skippedNote =
+        result.suppressedSkipped && result.suppressedSkipped > 0 && !result.message?.includes("unsubscribed")
+          ? ` (${result.suppressedSkipped.toLocaleString()} unsubscribed recipient${result.suppressedSkipped === 1 ? "" : "s"} skipped)`
+          : "";
+
       if (result.queued) {
         toast.info("Bulk Email In Progress", {
-          description: result.message ?? "Emails are being sent in bulk. Check execution details on n8n.",
+          description: `${result.message ?? "Emails are being sent in bulk. Check execution details on n8n."}${skippedNote}`,
           duration: 8000,
         });
       } else {
         toast.success("Bulk Email Blast Sent", {
-          description: result.message ?? `Campaign successfully queued for ${countMsg}.`,
+          description: `${result.message ?? `Campaign successfully queued for ${countMsg}.`}${skippedNote}`,
         });
       }
 

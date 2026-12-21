@@ -15,6 +15,7 @@ import {
 import { type BevyUser, ChapterRole, type OrganizerValidationResult } from "@/lib/bevy/types";
 import { signRoleCookie } from "@/lib/security/session-cookie";
 import { splitFullName } from "@/lib/utils";
+import { removeEmailSuppressionByEmail } from "@/server/email-suppression";
 
 const AUTH_COOKIE = "auth_token";
 const ROLE_COOKIE = "auth_role";
@@ -303,6 +304,13 @@ export async function handleUserPostLoginAction(params: UserAuthSyncParams): Pro
         cookieSet: false,
         error: "Invalid or unverified authentication token.",
       };
+    }
+
+    // Lift any prior email suppression when a member signs back into the dashboard
+    if (verifiedEmail) {
+      await removeEmailSuppressionByEmail(verifiedEmail).catch((suppErr) => {
+        console.warn("[Auth Step 1.5 - Server] Could not clear email suppression on login:", suppErr);
+      });
     }
 
     // 1. Validate role directly against Bevy API (/chapter/{chapterId}/team/) using verified email and Bevy User ID

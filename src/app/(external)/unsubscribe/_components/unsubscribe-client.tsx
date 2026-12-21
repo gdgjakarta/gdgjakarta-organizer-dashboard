@@ -183,6 +183,15 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
 
   // State: Success (or idempotent already left)
   if (submitResult?.success) {
+    const bevyRemovalFailed = submitResult.steps?.bevy === "failed";
+    let successDescription =
+      "Your GDG Jakarta chapter membership on Bevy, dashboard account, and chapter email subscription have been removed.";
+    if (submitResult.alreadyLeft) {
+      successDescription = "Your account has already been removed from Google Developer Group Jakarta (GDG Jakarta).";
+    } else if (bevyRemovalFailed) {
+      successDescription =
+        "Your GDG Jakarta dashboard profile, sign-in account, and chapter email subscription have been removed.";
+    }
     return (
       <div className="mx-auto w-full max-w-lg">
         <Card className="pt-0 shadow-sm">
@@ -192,21 +201,47 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
               <CheckCircle2 className="size-6" />
             </div>
             <Badge variant="outline" className="w-fit">
-              Completed
+              {bevyRemovalFailed ? "Dashboard Removed" : "Completed"}
             </Badge>
             <CardTitle>
-              <h1 className="font-semibold text-2xl tracking-tight">You&apos;ve Left GDG Jakarta</h1>
+              <h1 className="font-semibold text-2xl tracking-tight">
+                {bevyRemovalFailed ? "Dashboard Account Removed" : "You've Left GDG Jakarta"}
+              </h1>
             </CardTitle>
-            <CardDescription className="max-w-md text-balance leading-relaxed">
-              {submitResult.alreadyLeft
-                ? "Your account has already been removed from Google Developer Group Jakarta (GDG Jakarta)."
-                : "Your GDG Jakarta chapter membership on Bevy, dashboard account, and chapter email subscription have been removed."}
-            </CardDescription>
+            <CardDescription className="max-w-md text-balance leading-relaxed">{successDescription}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 pb-2">
+            {bevyRemovalFailed && (
+              <Alert className="border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200">
+                <AlertTriangle className="size-4" />
+                <AlertTitle>One Final Step to Leave on Bevy</AlertTitle>
+                <AlertDescription className="space-y-3 text-amber-900/90 dark:text-amber-200/90">
+                  <p>
+                    We couldn&apos;t automatically remove your chapter membership on Bevy. Please open{" "}
+                    <a
+                      href="https://gdg.community.dev/gdg-jakarta/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-medium underline underline-offset-4 hover:opacity-80"
+                    >
+                      gdg.community.dev/gdg-jakarta
+                      <ExternalLink className="size-3" aria-hidden="true" />
+                    </a>{" "}
+                    and click the <span className="font-semibold">&ldquo;Joined&rdquo;</span> button to leave the
+                    chapter.
+                  </p>
+                  <Button asChild size="sm" className="w-full sm:w-auto">
+                    <a href="https://gdg.community.dev/gdg-jakarta/" target="_blank" rel="noopener noreferrer">
+                      Open GDG Jakarta on Bevy
+                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                    </a>
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
             <div className="rounded-xl border border-border/70 bg-muted/40 p-4 text-center text-muted-foreground text-sm leading-relaxed">
-              Thank you for sharing your feedback. If you ever want to rejoin our community in the future, you are
-              always welcome back at{" "}
+              Thank you for sharing your feedback. If you ever want to be part of GDG Jakarta again or register for
+              future GDG Jakarta events, you&apos;ll need to rejoin the chapter at{" "}
               <a
                 href="https://gdg.community.dev/gdg-jakarta/"
                 target="_blank"
@@ -215,7 +250,14 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
               >
                 gdg.community.dev/gdg-jakarta
                 <ExternalLink className="size-3" aria-hidden="true" />
-              </a>
+              </a>{" "}
+              and{" "}
+              <Link
+                href="/auth/login"
+                className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+              >
+                sign in again to the GDG Jakarta dashboard
+              </Link>
               .
             </div>
           </CardContent>

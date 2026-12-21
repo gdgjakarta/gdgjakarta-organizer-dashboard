@@ -86,6 +86,8 @@ export interface SubmitUnsubscribeResult {
 
 export interface ChapterLeaveLogEntry {
   id: string;
+  emailHash?: string;
+  isSuppressed?: boolean;
   reasonCode: LeaveReasonCode | string;
   reasonDetails: string | null;
   maskedEmail: string;

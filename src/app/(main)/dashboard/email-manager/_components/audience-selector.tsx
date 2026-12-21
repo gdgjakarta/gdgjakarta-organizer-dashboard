@@ -74,6 +74,7 @@ export function AudienceSelector({
 }: AudienceSelectorProps) {
   const [internalAudience, setInternalAudience] = useState<AudienceType | undefined>(selectedAudience);
   const [recipientCount, setRecipientCount] = useState<number | null>(null);
+  const [suppressedSkipped, setSuppressedSkipped] = useState<number>(0);
   const [breakdown, setBreakdown] = useState<AudienceBreakdown | null>(null);
   const [recipients, setRecipients] = useState<ResolvedRecipient[]>([]);
   const [sampleRecipients, setSampleRecipients] = useState<ResolvedRecipient[]>([]);
@@ -94,6 +95,7 @@ export function AudienceSelector({
 
     if ((!eventId && audienceRequiresEvent(activeAudience)) || !activeAudience) {
       setRecipientCount(null);
+      setSuppressedSkipped(0);
       setRecipients([]);
       setSampleRecipients([]);
       setIsResolving(false);
@@ -111,12 +113,14 @@ export function AudienceSelector({
         onResolvingChangeRef.current?.(false);
         if (res.success) {
           setRecipientCount(res.totalCount);
+          setSuppressedSkipped(res.suppressedSkipped ?? 0);
           setBreakdown(res.breakdown ?? null);
           setRecipients(res.recipients);
           setSampleRecipients(res.sampleRecipients);
           onSelectAudienceRef.current(activeAudience, { count: res.totalCount, recipients: res.recipients });
         } else {
           setRecipientCount(0);
+          setSuppressedSkipped(0);
           setRecipients([]);
           setSampleRecipients([]);
           onSelectAudienceRef.current(activeAudience, { count: 0, recipients: [] });
@@ -282,6 +286,12 @@ export function AudienceSelector({
                     {breakdown.duplicatesRemoved > 0
                       ? ` · ${breakdown.duplicatesRemoved.toLocaleString()} duplicates`
                       : ""}
+                    {suppressedSkipped > 0 ? ` · ${suppressedSkipped.toLocaleString()} unsubscribed skipped` : ""}
+                  </span>
+                )}
+                {!breakdown && suppressedSkipped > 0 && (
+                  <span className="text-muted-foreground text-xs">
+                    {suppressedSkipped.toLocaleString()} unsubscribed skipped
                   </span>
                 )}
                 {recipientCount > 0 && (

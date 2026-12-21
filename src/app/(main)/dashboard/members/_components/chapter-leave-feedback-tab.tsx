@@ -26,7 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { type ChapterLeaveLogEntry, LEAVE_REASON_OPTIONS } from "@/lib/unsubscribe/types";
 import { cn } from "@/lib/utils";
-import { fetchChapterLeaveLogsAction } from "@/server/chapter-unsubscribe-actions";
+import { fetchChapterLeaveLogsAction, liftEmailSuppressionAction } from "@/server/chapter-unsubscribe-actions";
 
 const REASON_LABELS = new Map<string, string>(LEAVE_REASON_OPTIONS.map((opt) => [opt.code, opt.label]));
 
@@ -146,6 +146,30 @@ export function ChapterLeaveFeedbackTab({ onCountChange }: ChapterLeaveFeedbackT
   const [searchQuery, setSearchQuery] = React.useState("");
   const [reasonFilter, setReasonFilter] = React.useState<string>("all");
   const [sourceFilter, setSourceFilter] = React.useState<string>("all");
+  const [liftingHash, setLiftingHash] = React.useState<string | null>(null);
+
+  const handleLiftSuppression = async (emailHash: string, maskedEmail: string) => {
+    setLiftingHash(emailHash);
+    try {
+      const res = await liftEmailSuppressionAction(emailHash);
+      if (res.success) {
+        setLogs((prev) =>
+          prev ? prev.map((item) => (item.emailHash === emailHash ? { ...item, isSuppressed: false } : item)) : prev,
+        );
+        toast.success("Email suppression lifted", {
+          description: `${maskedEmail} can receive GDG Jakarta emails again.`,
+        });
+      } else {
+        toast.error("Could not lift suppression", { description: res.error ?? "Please try again." });
+      }
+    } catch (err) {
+      toast.error("Could not lift suppression", {
+        description: err instanceof Error ? err.message : "Unexpected error.",
+      });
+    } finally {
+      setLiftingHash(null);
+    }
+  };
 
   const loadLogs = React.useCallback(
     async (showToast = false) => {
@@ -493,6 +517,7 @@ export function ChapterLeaveFeedbackTab({ onCountChange }: ChapterLeaveFeedbackT
                     <TableHead>Additional Feedback</TableHead>
                     <TableHead className="w-[120px]">Source</TableHead>
                     <TableHead className="w-[220px]">Removal Status</TableHead>
+                    <TableHead className="w-[160px]">Email Suppression</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -538,6 +563,30 @@ export function ChapterLeaveFeedbackTab({ onCountChange }: ChapterLeaveFeedbackT
                             Auth: {row.deletionStatus.firebaseAuth}
                           </Badge>
                         </div>
+                      </TableCell>
+                      <TableCell>
+                        {row.isSuppressed && row.emailHash ? (
+                          <div className="flex items-center gap-1.5">
+                            <Badge
+                              variant="outline"
+                              className="border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-700 dark:text-amber-400"
+                            >
+                              Suppressed
+                            </Badge>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 px-2 text-[11px]"
+                              disabled={liftingHash === row.emailHash}
+                              onClick={() => void handleLiftSuppression(row.emailHash as string, row.maskedEmail)}
+                            >
+                              {liftingHash === row.emailHash ? "Lifting..." : "Lift"}
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">Not suppressed</span>
+                        )}
                       </TableCell>
                     </TableRow>
                   ))}

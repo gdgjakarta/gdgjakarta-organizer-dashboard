@@ -22,6 +22,11 @@ import {
 } from "@/lib/unsubscribe/types";
 import { clearAuthSessionCookie, verifyFirebaseIdToken } from "@/server/auth-actions";
 import { getAuthenticatedSessionEmail, isAuthorizedExecutiveOrganizerSession } from "@/server/auth-guard";
+import {
+  addEmailSuppression,
+  fetchSuppressedEmailHashes,
+  removeEmailSuppressionByHash,
+} from "@/server/email-suppression";
 import { deleteFirebaseUserByUid, lookupFirebaseUserByEmail } from "@/server/firebase-auth-admin";
 import {
   createFirestoreDocAsService,
@@ -225,7 +230,7 @@ export async function verifySignedInMemberForUnsubscribeAction(
  * 1. Verifies identity (signed token OR Firebase ID token) + Zod input validation
  * 2. Acquires atomic CAS lock & enforces per-email hourly rate limit
  * 3. Blocks active Organizers / Core Team / Check-in Staff / Googlers
- * 4. Deletes chapter membership on Bevy FIRST (aborts cleanly on transient Bevy auth/server failure)
+ * 4. Attempts to delete chapter membership on Bevy (best-effort: if Bevy fails, continues removing dashboard account)
  * 5. Deletes all matching Firestore `members` docs (UID + Bevy ID + email matches)
  * 6. Deletes Firebase Auth account via Identity Toolkit REST API
  * 7. Clears active browser session cookies if matching
@@ -356,7 +361,7 @@ export async function submitChapterUnsubscribeAction(input: SubmitUnsubscribeInp
       };
     }
 
-    // 4. Step 1 (Bevy FIRST): resolve chapter member ID and delete on Bevy before touching Firestore/Auth
+    // 4. Step 1 (Bevy, best-effort): attempt chapter member deletion on Bevy; if it fails, continue dashboard removal
     let bevyMemberId: string | null = tokenBevyMemberId;
     if (!bevyMemberId) {
       for (const doc of memberDocs) {
@@ -373,33 +378,29 @@ export async function submitChapterUnsubscribeAction(input: SubmitUnsubscribeInp
     if (!bevyMemberId) {
       const searchRes = await searchBevyChapterMembersWithStatus(normalizedEmail, BEVY_CONFIG.chapterId, 5);
       if (searchRes.status !== "ready") {
-        console.error(`[Chapter Unsubscribe] Bevy member lookup failed (${searchRes.status}) for ${maskedEmail}`);
-        return {
-          success: false,
-          error:
-            "We couldn't reach the GDG Jakarta chapter directory right now. Your account was not modified — please try again shortly or contact hello@gdgjakarta.org.",
-          steps: { bevy: "failed", firestore: "skipped", firebaseAuth: "skipped" },
-        };
-      }
-
-      const exactMatch = searchRes.members.find((m) => m.user.email?.trim().toLowerCase() === normalizedEmail);
-      if (exactMatch) {
-        bevyMemberId = normalizeBevyMemberId(exactMatch.id);
+        console.warn(
+          `[Chapter Unsubscribe] Bevy member lookup failed (${searchRes.status}) for ${maskedEmail}; continuing dashboard removal`,
+        );
+        bevyOutcome = "failed";
+      } else {
+        const exactMatch = searchRes.members.find((m) => m.user.email?.trim().toLowerCase() === normalizedEmail);
+        if (exactMatch) {
+          bevyMemberId = normalizeBevyMemberId(exactMatch.id);
+        }
       }
     }
 
     if (bevyMemberId) {
       const bevyRes = await deleteBevyChapterMember(bevyMemberId, BEVY_CONFIG.chapterId);
       if (!bevyRes.success) {
-        console.error(`[Chapter Unsubscribe] Bevy DELETE failed for ${maskedEmail}:`, bevyRes.error);
-        return {
-          success: false,
-          error:
-            "We couldn't complete your removal from the GDG Jakarta Bevy chapter right now. Your dashboard account was not modified — please try again later or contact hello@gdgjakarta.org.",
-          steps: { bevy: "failed", firestore: "skipped", firebaseAuth: "skipped" },
-        };
+        console.warn(
+          `[Chapter Unsubscribe] Bevy DELETE failed for ${maskedEmail}; continuing dashboard removal:`,
+          bevyRes.error,
+        );
+        bevyOutcome = "failed";
+      } else {
+        bevyOutcome = bevyRes.notFound ? "not_found" : "deleted";
       }
-      bevyOutcome = bevyRes.notFound ? "not_found" : "deleted";
     }
 
     // 5. Step 2 (Firestore): delete all matching `members` documents
@@ -416,7 +417,9 @@ export async function submitChapterUnsubscribeAction(input: SubmitUnsubscribeInp
       return {
         success: false,
         error:
-          "Your GDG Jakarta Bevy chapter membership was removed, but we couldn't finish removing your dashboard profile. Please click Try Again to complete removal.",
+          bevyOutcome === "deleted"
+            ? "Your GDG Jakarta Bevy chapter membership was removed, but we couldn't finish removing your dashboard profile. Please click Try Again to complete removal."
+            : "We couldn't finish removing your dashboard profile. Please click Try Again to complete removal.",
         steps: { bevy: bevyOutcome, firestore: "failed", firebaseAuth: "skipped" },
       };
     }
@@ -432,7 +435,9 @@ export async function submitChapterUnsubscribeAction(input: SubmitUnsubscribeInp
       return {
         success: false,
         error:
-          "Your chapter membership and profile were removed, but we couldn't remove your sign-in account. Please click Try Again or contact hello@gdgjakarta.org.",
+          bevyOutcome === "deleted"
+            ? "Your chapter membership and profile were removed, but we couldn't remove your sign-in account. Please click Try Again or contact hello@gdgjakarta.org."
+            : "Your dashboard profile was removed, but we couldn't remove your sign-in account. Please click Try Again or contact hello@gdgjakarta.org.",
         steps: { bevy: bevyOutcome, firestore: firestoreOutcome, firebaseAuth: "failed" },
       };
     }
@@ -441,6 +446,13 @@ export async function submitChapterUnsubscribeAction(input: SubmitUnsubscribeInp
     const sessionEmail = await getAuthenticatedSessionEmail();
     if (sessionEmail && sessionEmail === normalizedEmail) {
       await clearAuthSessionCookie();
+    }
+
+    // 7.5 Add email hash to `email_suppressions` so Email Manager immediately skips this recipient across all blasts
+    try {
+      await addEmailSuppression(normalizedEmail, source, datastoreToken);
+    } catch (suppErr) {
+      console.warn("[Chapter Unsubscribe] Failed to write email suppression record:", suppErr);
     }
 
     // 8. Persist anonymized leave log (no raw email / PII)
@@ -514,7 +526,10 @@ export async function fetchChapterLeaveLogsAction(): Promise<FetchChapterLeaveLo
 
     const datastoreToken = await getServiceAccountAccessToken(DATASTORE_SCOPE);
     // shortcut: capped at 500 logs without pagination; add cursor pagination if churn volume exceeds this.
-    const rawDocs = await queryFirestoreDocsAsService(LEAVE_LOGS_COLLECTION, [], 500, datastoreToken);
+    const [rawDocs, suppressedHashes] = await Promise.all([
+      queryFirestoreDocsAsService(LEAVE_LOGS_COLLECTION, [], 500, datastoreToken),
+      fetchSuppressedEmailHashes(datastoreToken).catch(() => new Set<string>()),
+    ]);
 
     const logs: ChapterLeaveLogEntry[] = [];
     for (const doc of rawDocs) {
@@ -526,9 +541,12 @@ export async function fetchChapterLeaveLogsAction(): Promise<FetchChapterLeaveLo
         doc.deletion_status && typeof doc.deletion_status === "object"
           ? (doc.deletion_status as Record<string, unknown>)
           : {};
+      const docEmailHash = typeof doc.email_hash === "string" ? doc.email_hash.trim().toLowerCase() : "";
 
       logs.push({
         id: typeof doc.id === "string" ? doc.id : `leave_${leftAt}`,
+        emailHash: docEmailHash || undefined,
+        isSuppressed: docEmailHash ? suppressedHashes.has(docEmailHash) : false,
         reasonCode: typeof doc.reason_code === "string" ? doc.reason_code : "other",
         reasonDetails: typeof doc.reason_details === "string" && doc.reason_details.trim() ? doc.reason_details : null,
         maskedEmail: typeof doc.masked_email === "string" ? doc.masked_email : "—",
@@ -550,6 +568,30 @@ export async function fetchChapterLeaveLogsAction(): Promise<FetchChapterLeaveLo
     return {
       success: false,
       error: err instanceof Error ? err.message : "Failed to load chapter leave feedback logs.",
+    };
+  }
+}
+
+/**
+ * Lifts email suppression for a specific hashed email from `email_suppressions`.
+ * Strictly restricted to Executive Organizers.
+ */
+export async function liftEmailSuppressionAction(emailHash: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    const authorized = await isAuthorizedExecutiveOrganizerSession();
+    if (!authorized) {
+      return { success: false, error: "Unauthorized: Executive Organizer access is required." };
+    }
+    if (!/^[a-f0-9]{64}$/i.test(emailHash.trim())) {
+      return { success: false, error: "Invalid email hash." };
+    }
+    await removeEmailSuppressionByHash(emailHash);
+    return { success: true };
+  } catch (err) {
+    console.error("[Chapter Unsubscribe] Failed to lift email suppression:", err);
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to lift email suppression.",
     };
   }
 }

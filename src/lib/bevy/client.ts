@@ -1276,10 +1276,22 @@ export async function deleteBevyChapterMember(
       {
         method: "DELETE",
         headers: {
+          Accept: "application/json; version=bevy.1.0",
+          "Accept-Language": "en",
+          "Content-Type": "application/json",
           Origin: "https://gdg.community.dev",
           Referer: referer,
-          "Auth-Type": "AUTHORIZED",
+          "User-Agent":
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
           "X-Requested-With": "XMLHttpRequest",
+          "Sec-Ch-Ua": '"Not.A/Brand";v="24", "Chromium";v="158"',
+          "Sec-Ch-Ua-Mobile": "?0",
+          "Sec-Ch-Ua-Platform": '"macOS"',
+          "Sec-Fetch-Dest": "empty",
+          "Sec-Fetch-Mode": "cors",
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Gpc": "1",
+          Priority: "u=1, i",
         },
         requireAuth: true,
       },

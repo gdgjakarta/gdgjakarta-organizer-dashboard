@@ -948,6 +948,16 @@ service cloud.firestore {
     //   - read: `isStrictOrganizer()`.
     //   - write: `false` (server-only via service account).
     //
+    // Collection: email_suppressions
+    // Document ID: emailHash (SHA-256 hex of normalized email)
+    // Fields:
+    //   - email_hash: string (required) - SHA-256 hex of normalized email (no raw PII)
+    //   - masked_email: string (required) - Redacted email representation for auditability
+    //   - suppressed_at: timestamp/string (required) - Suppression timestamp
+    //   - source: string (required) - Origin of suppression (e.g., unsubscribe, bounce, chapter leave)
+    // Permissions:
+    //   - read, write: `false` (strictly server-only via service account).
+    //
     // ===============================================================
 
     // ===============================================================
@@ -3493,6 +3503,13 @@ service cloud.firestore {
     match /chapter_leave_logs/{logId} {
       allow read: if isStrictOrganizer();
       allow write: if false; // Server-only via service account
+    }
+
+    // -------------------------------------------------------------
+    // Email Suppressions Collection (Server-Only)
+    // -------------------------------------------------------------
+    match /email_suppressions/{emailHash} {
+      allow read, write: if false; // Strictly server-only via service account
     }
   }
 }

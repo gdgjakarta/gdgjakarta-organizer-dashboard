@@ -6,6 +6,7 @@ import { injectChapterUnsubscribeFooter } from "@/lib/unsubscribe/email-footer";
 import { buildUnsubscribeUrl, signUnsubscribeToken } from "@/lib/unsubscribe/token";
 import { isChapterMemberAudience } from "@/lib/unsubscribe/types";
 import { extractApiMessage } from "@/lib/utils";
+import { filterSuppressedRecipients } from "@/server/email-suppression";
 
 // Extra string keys are kept so the bulk worker can fill per-recipient [[Key]] tokens.
 const recipientItemSchema = z
@@ -100,8 +101,6 @@ export async function sendEmailBlast(data: BulkEmailInput) {
     };
   }
 
-  const totalCount = isSheet ? (validData.sheetRowCount ?? 0) : (validData.recipients?.length ?? 0);
-
   let audienceLabel = "";
   if (isSheet) {
     audienceLabel = validData.sheetName ? `Google Sheet (${validData.sheetName})` : "Google Sheet";
@@ -111,6 +110,21 @@ export async function sendEmailBlast(data: BulkEmailInput) {
 
   let bodyEmail = validData.body;
   let recipientsPayload = isSheet ? [] : validData.recipients || [];
+  let suppressedSkipped = 0;
+
+  if (!isSheet && recipientsPayload.length > 0) {
+    const filtered = await filterSuppressedRecipients(recipientsPayload);
+    recipientsPayload = filtered.allowed;
+    suppressedSkipped = filtered.skippedCount;
+    if (recipientsPayload.length === 0) {
+      return {
+        success: false,
+        error: `All ${suppressedSkipped.toLocaleString()} selected recipient${suppressedSkipped === 1 ? " has" : "s have"} unsubscribed and were skipped.`,
+      };
+    }
+  }
+
+  const totalCount = isSheet ? (validData.sheetRowCount ?? 0) : recipientsPayload.length;
 
   // For chapter-member audiences, auto-inject the unsubscribe footer and mint a signed per-recipient URL.
   if (!isSheet && isChapterMemberAudience(validData.audienceType)) {
@@ -199,9 +213,13 @@ export async function sendEmailBlast(data: BulkEmailInput) {
       };
     }
 
+    const skippedSuffix =
+      suppressedSkipped > 0
+        ? ` (${suppressedSkipped.toLocaleString()} unsubscribed recipient${suppressedSkipped === 1 ? "" : "s"} skipped)`
+        : "";
     const defaultSuccessMessage = isSheet
       ? `Successfully queued bulk email campaign for Google Sheet tab "${validData.sheetName}"${totalCount > 0 ? ` (${totalCount.toLocaleString()} recipients)` : ""}.`
-      : `Successfully queued bulk email campaign for ${totalCount.toLocaleString()} recipients.`;
+      : `Successfully queued bulk email campaign for ${totalCount.toLocaleString()} recipients${skippedSuffix}.`;
 
     const cleanSuccessMessage = extractApiMessage(responseJson || responseText, defaultSuccessMessage);
     const campaign = (responseJson ?? {}) as { campaignId?: string; totalRecipients?: number };
@@ -212,19 +230,25 @@ export async function sendEmailBlast(data: BulkEmailInput) {
       message: cleanSuccessMessage,
       campaignId: campaign.campaignId,
       totalRecipients: campaign.totalRecipients ?? totalCount,
+      suppressedSkipped,
     };
   } catch (error) {
     console.error("[sendEmailBlast] Exception:", error);
     if (error instanceof Error && error.name === "AbortError") {
+      const skippedSuffix =
+        suppressedSkipped > 0
+          ? ` (${suppressedSkipped.toLocaleString()} unsubscribed recipient${suppressedSkipped === 1 ? "" : "s"} skipped)`
+          : "";
       const defaultMsg = isSheet
         ? `Request dispatched. Email campaign is queued and processing in bulk for sheet "${validData.sheetName}"${totalCount > 0 ? ` (${totalCount.toLocaleString()} recipients)` : ""}. Check execution progress in n8n.`
-        : `Request dispatched. Email campaign is queued and sending in bulk to ${totalCount.toLocaleString()} recipients. Check execution progress in n8n.`;
+        : `Request dispatched. Email campaign is queued and sending in bulk to ${totalCount.toLocaleString()} recipients${skippedSuffix}. Check execution progress in n8n.`;
 
       return {
         success: true,
         queued: true,
         message: defaultMsg,
         totalRecipients: totalCount,
+        suppressedSkipped,
       };
     }
     const cleanError = extractApiMessage(error, "An unexpected error occurred while dispatching bulk emails.");

@@ -1,6 +1,7 @@
 "use server";
 
 import { getAllBevyChapterMembers, getAllBevyEventAttendees, getBevyChapterTeams } from "@/lib/bevy/client";
+import { filterSuppressedRecipients } from "@/server/email-suppression";
 
 import {
   AUDIENCE_OPTIONS,
@@ -35,6 +36,7 @@ export interface ResolveAudienceResult {
   audienceType: AudienceType;
   audienceLabel: string;
   totalCount: number;
+  suppressedSkipped?: number;
   sampleRecipients: ResolvedRecipient[];
   recipients: ResolvedRecipient[];
   breakdown?: AudienceBreakdown;
@@ -235,6 +237,9 @@ export async function resolveAudienceRecipientsAction(
       }
     }
 
+    const { allowed: finalRecipients, skippedCount: suppressedSkipped } =
+      await filterSuppressedRecipients(deduplicated);
+
     const breakdown: AudienceBreakdown | undefined =
       audienceType === "chapter_members" ||
       audienceType === "chapter_members_without_ticket" ||
@@ -252,9 +257,10 @@ export async function resolveAudienceRecipientsAction(
       success: true,
       audienceType,
       audienceLabel,
-      totalCount: deduplicated.length,
-      sampleRecipients: deduplicated.slice(0, 10),
-      recipients: deduplicated,
+      totalCount: finalRecipients.length,
+      suppressedSkipped,
+      sampleRecipients: finalRecipients.slice(0, 10),
+      recipients: finalRecipients,
       breakdown,
     };
   } catch (error) {
