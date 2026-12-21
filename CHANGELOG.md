@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.17] - 2026-12-21
+
+### Added
+- **Automated Event Shared Drive Workspace (`/dashboard/events`)**: Added a Google Drive workspace setup section inside the Create Event dialog that lists live program/event-type folders from the GDG Jakarta Shared Drive, uses Gemini AI to suggest matching `[Event Name] [Year]` folder and Event Trix spreadsheet names from existing siblings, and automatically scaffolds `Documentationship` (with `Best Photos`, `Video Highlight`, `CAM [Photographer Name 1]`, `CAM [Photographer Name 2]`, plus non-fatal public viewer sharing), `Designship`, `Sponsorship`, `Registrationship`, `Speakership`, `Post-Event`, and a copied Event Trix sheet.
+- **Event Drive & Trix Quick-Open Links (`/dashboard/events/[eventId]`)**: Automatically wires `Documentationship` to Highlights & Media (`photo_album_url`), `Post-Event` to Event Report (`drive_folder_url`), and `Best Photos` to `best_photos_folder_url`, and adds quick-open **Event Drive** and **Event Trix** buttons to the event detail header.
+- **Chapter Unsubscribe Email Suppression**: Added email suppression handling, a fallback Bevy leave link, and curl headers for chapter unsubscribe requests.
+
+---
+
 ## [1.1.16] - 2026-12-18
 
 ### Improved

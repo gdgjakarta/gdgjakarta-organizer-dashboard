@@ -16,10 +16,29 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.17",
+    releaseDate: "2026-12-21",
+    title: "Automated Event Shared Drive Workspace & Unsubscribe Improvements",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added automated Google Shared Drive workspace creation in Create Event with live program folder selection, Gemini AI folder and Event Trix naming, standardized subfolders, and non-fatal public viewer sharing for Documentationship.",
+      },
+      {
+        category: "Added",
+        text: "Automatically wired generated Documentationship, Post-Event, and Best Photos folders into Highlights & Media and Event Report, with Event Drive and Event Trix quick-open buttons in the Event Detail header.",
+      },
+      {
+        category: "Added",
+        text: "Added email suppression, a fallback Bevy leave link, and curl headers to chapter unsubscribe.",
+      },
+    ],
+  },
+  {
     version: "1.1.16",
     releaseDate: "2026-12-18",
     title: "Transparent & Horizontal Wordmark Preference in AI Logo Search",
-    badge: "Latest",
     items: [
       {
         category: "Improved",
