@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.19",
+    releaseDate: "2026-12-24",
+    title: "Create Event Quick Action on Home Dashboard",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added a Create Event button directly in the organizer home dashboard header so organizers can create events without leaving the overview page.",
+      },
+    ],
+  },
+  {
     version: "1.1.18",
     releaseDate: "2026-12-21",
     title: "Unsubscribe Button Styling Fix",
-    badge: "Latest",
     items: [
       {
         category: "Fixed",

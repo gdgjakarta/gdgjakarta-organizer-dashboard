@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.19] - 2026-12-24
+
+### Added
+- **Create Event Button on Home Dashboard (`/dashboard/organizer`)**: Added the **Create Event** button directly in the organizer home dashboard header by reusing `CreateEventDialog`, and switched **Manage Events** to an outline button to keep **Create Event** as the primary action.
+
+---
+
 ## [1.1.18] - 2026-12-21
 
 ### Fixed
