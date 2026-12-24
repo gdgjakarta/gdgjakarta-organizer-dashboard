@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { getBevyDashboardUrl } from "@/config/remote-config-utils";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
+import { CreateEventDialog } from "../../events/_components/create-event-dialog";
+
 export function OrganizerHeader() {
   const user = useAuthStore((s) => s.user);
 
@@ -35,12 +37,13 @@ export function OrganizerHeader() {
             Members
           </Link>
         </Button>
-        <Button size="sm" asChild>
+        <Button size="sm" variant="outline" asChild>
           <Link href="/dashboard/events">
             <Calendar className="size-3.5" />
             Manage Events
           </Link>
         </Button>
+        <CreateEventDialog />
       </div>
     </div>
   );
