@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.21] - 2026-12-26
+
+### Added
+- **Per-Event Live Agenda Board (`/events/[eventId]/live-agenda`)**: Added a dedicated Live Agenda board for every event aligned with its actual unified agenda (Bevy agenda, Firestore `sessions`, `presentation_slides`, and `speakers`), displaying speaker names, stage/room locations, a subtle **Up next** preview, breakout-session fallback, per-event venue map (with adaptive 3/2/1-column desktop layout), feedback QR code, and full-agenda link without hardcoded DevFest defaults.
+- **Smart Live Agenda Resolver (`/events/live-agenda`)**: Updated `/events/live-agenda` to redirect `?eventId=` queries and single nearest active/upcoming events to `/events/[eventId]/live-agenda`, render a combined board with quick links for parallel same-day events, and show a clean **GDG Jakarta** empty state when no events are scheduled.
+- **Live Agenda Dashboard Tab & Header Quick-Open (`/dashboard/events/[eventId]#live-agenda`)**: Added a dedicated **Live Agenda** tab and header quick-open/share links with split RBAC — Core Team and Check-in Staff can operate real-time run-of-show controls (live announcement banner, global and per-stage schedule offsets, session pinning with Prev/Next stepper, stage pause/hold, and instant reset), while Executive Organizers manage board appearance (5 theme presets, R2 background/logo/venue-map uploads), display toggles, link overrides, and stage visibility/rename/location/reorder overrides via `FloatingSaveBar`.
+- **Real-Time Firestore Sync & Security Rules (`event_live_agenda/{eventId}`)**: Added `onSnapshot` live subscriptions (`event_live_agenda/{eventId}` and `events/{eventId}`) so schedule shifts, pins, pauses, announcements, and agenda edits propagate instantly to venue displays, backed by split-RBAC Firestore rules (`isStrictOrganizer()` for board/track config and delete, `hasTeamAccess()` for runtime controls on existing Firestore events, public single-doc `get`, and no public `list`).
+
+### Improved
+- **Live Agenda Resilience & Revalidation**: Added invalid-date guards across server event loading and nearest-event resolution, safe `<img>` background/logo/venue-map rendering with error fallbacks, non-empty enabled announcement validation, and automatic `/events/[eventId]/live-agenda` revalidation when Bevy agendas are updated.
+
+---
+
 ## [1.1.20] - 2026-12-26
 
 ### Added

@@ -16,10 +16,37 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.21",
+    releaseDate: "2026-12-26",
+    title: "Per-Event Dynamic Live Agenda & Live Run-of-Show Controls",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added a dedicated per-event Live Agenda board (/events/[eventId]/live-agenda) aligned with each event's unified agenda, showing speaker names, stage/room locations, an Up next preview, breakout-session fallback, per-event venue map with adaptive 3/2/1-column layout, feedback QR code, and full-agenda link without hardcoded DevFest defaults.",
+      },
+      {
+        category: "Added",
+        text: "Updated /events/live-agenda into a smart resolver that redirects ?eventId= and single nearest active or upcoming events to /events/[eventId]/live-agenda, renders a combined board with quick links for parallel same-day events, and shows a clean GDG Jakarta empty state.",
+      },
+      {
+        category: "Added",
+        text: "Added a dedicated Live Agenda tab (/dashboard/events/[eventId]#live-agenda) and header quick-open links with split RBAC: Core Team and Check-in Staff operate live run-of-show controls (announcement banner, global and per-stage offsets, session pinning with Prev/Next stepper, stage pause/hold, and reset), while Executive Organizers manage 5 theme presets, R2 image uploads, display toggles, link overrides, and stage visibility, rename, location, and reorder overrides.",
+      },
+      {
+        category: "Added",
+        text: "Added real-time Firestore onSnapshot sync (event_live_agenda and events) for instant venue screen updates, backed by hardened split-RBAC Firestore security rules (Executive Organizer for config and delete, team access for runtime controls, public single-doc get, and no public list).",
+      },
+      {
+        category: "Improved",
+        text: "Added invalid-date guards on server loading and nearest-event resolution, safe image error fallbacks, non-empty enabled announcement validation, and automatic Live Agenda revalidation when Bevy agendas are updated.",
+      },
+    ],
+  },
+  {
     version: "1.1.20",
     releaseDate: "2026-12-26",
     title: "CFP Public Proposal Showcase, Anonymous Voting & Material Feedback",
-    badge: "Latest",
     items: [
       {
         category: "Added",
