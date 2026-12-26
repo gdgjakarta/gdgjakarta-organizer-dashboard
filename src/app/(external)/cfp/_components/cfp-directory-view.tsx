@@ -16,6 +16,7 @@ import {
   Search,
   Sparkles,
   Users,
+  Vote,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -63,6 +64,10 @@ function formatWibDateTime(iso?: string | null): string | null {
 function CfpOpportunityCard({ item }: { item: PublicCfpDirectoryItem }) {
   const isUpcoming = item.bucket === "upcoming";
   const isCompleted = item.bucket === "completed";
+  const votingState = item.voting_state;
+  const hasVotingCta = votingState === "open" || votingState === "upcoming" || votingState === "closed";
+  const votingCtaLabel =
+    votingState === "open" ? "Vote on Proposals" : votingState === "upcoming" ? "Preview Showcase" : "Voting Results";
   const locationLabel = item.is_virtual_event
     ? "Virtual / Online"
     : [item.venue_name, item.venue_city].filter(Boolean).join(", ") || "Jakarta, Indonesia";
@@ -84,22 +89,36 @@ function CfpOpportunityCard({ item }: { item: PublicCfpDirectoryItem }) {
 
       <CardHeader className="space-y-2 pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          {isCompleted ? (
-            <Badge variant="secondary" className="border-border bg-muted text-muted-foreground">
-              Completed • Reference
-            </Badge>
-          ) : isUpcoming ? (
-            <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400">
-              Opening Soon
-            </Badge>
-          ) : (
-            <Badge
-              variant="outline"
-              className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-            >
-              Open for Proposals
-            </Badge>
-          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {isCompleted ? (
+              <Badge variant="secondary" className="border-border bg-muted text-muted-foreground">
+                Completed • Reference
+              </Badge>
+            ) : isUpcoming ? (
+              <Badge
+                variant="outline"
+                className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+              >
+                Opening Soon
+              </Badge>
+            ) : (
+              <Badge
+                variant="outline"
+                className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+              >
+                Open for Proposals
+              </Badge>
+            )}
+            {votingState === "open" && (
+              <Badge
+                variant="outline"
+                className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              >
+                <Vote className="size-3" aria-hidden="true" />
+                Voting Open
+              </Badge>
+            )}
+          </div>
 
           {item.allow_co_speakers && (
             <Badge variant="outline" className="gap-1 text-xs">
@@ -192,30 +211,41 @@ function CfpOpportunityCard({ item }: { item: PublicCfpDirectoryItem }) {
         )}
       </CardContent>
 
-      <CardFooter className="flex flex-col gap-2 border-t bg-muted/20 p-4 sm:flex-row">
-        {isCompleted ? (
-          <>
-            <Button asChild variant="outline" size="sm" className="w-full sm:flex-1">
-              <Link href={`/events/${item.event_id}/cfp`}>
-                <BookOpen className="size-3.5" aria-hidden="true" />
-                CFP Guidelines
-              </Link>
-            </Button>
-            <Button asChild size="sm" className="w-full sm:flex-1">
-              <Link href={`/events/${item.event_id}`}>
-                <ExternalLink className="size-3.5" aria-hidden="true" />
-                Event &amp; Talks
-              </Link>
-            </Button>
-          </>
-        ) : (
-          <Button asChild className="w-full">
-            <Link href={`/events/${item.event_id}/cfp`}>
-              <span>{isUpcoming ? "Preview CFP Guidelines" : "Submit Proposal"}</span>
-              <ArrowRight className="size-4" aria-hidden="true" />
+      <CardFooter className="flex flex-col gap-2 border-t bg-muted/20 p-4">
+        {hasVotingCta && (
+          <Button asChild size="sm" variant={votingState === "open" ? "default" : "outline"} className="w-full gap-1.5">
+            <Link href={`/events/${item.event_id}/cfp/vote`}>
+              <Vote className="size-3.5" aria-hidden="true" />
+              <span>{votingCtaLabel}</span>
+              <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           </Button>
         )}
+        <div className="flex w-full flex-col gap-2 sm:flex-row">
+          {isCompleted ? (
+            <>
+              <Button asChild variant="outline" size="sm" className="w-full sm:flex-1">
+                <Link href={`/events/${item.event_id}/cfp`}>
+                  <BookOpen className="size-3.5" aria-hidden="true" />
+                  CFP Guidelines
+                </Link>
+              </Button>
+              <Button asChild variant={hasVotingCta ? "outline" : "default"} size="sm" className="w-full sm:flex-1">
+                <Link href={`/events/${item.event_id}`}>
+                  <ExternalLink className="size-3.5" aria-hidden="true" />
+                  Event &amp; Talks
+                </Link>
+              </Button>
+            </>
+          ) : (
+            <Button asChild variant={votingState === "open" ? "outline" : "default"} className="w-full">
+              <Link href={`/events/${item.event_id}/cfp`}>
+                <span>{isUpcoming ? "Preview CFP Guidelines" : "Submit Proposal"}</span>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </Button>
+          )}
+        </div>
       </CardFooter>
     </Card>
   );
@@ -226,6 +256,10 @@ export function CfpDirectoryView({ active, upcoming, completed, loadError }: Cfp
   const [selectedTrack, setSelectedTrack] = useState<string>("all");
 
   const activeAndUpcoming = useMemo(() => [...active, ...upcoming], [active, upcoming]);
+  const votingOpenItems = useMemo(
+    () => [...active, ...upcoming, ...completed].filter((item) => item.voting_state === "open"),
+    [active, upcoming, completed],
+  );
 
   const completedTracks = useMemo(() => {
     const set = new Set<string>();
@@ -283,6 +317,66 @@ export function CfpDirectoryView({ active, upcoming, completed, loadError }: Cfp
         <div className="mx-auto max-w-2xl rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-center text-destructive text-sm">
           {loadError}
         </div>
+      )}
+
+      {/* Community Voting Open Callout */}
+      {votingOpenItems.length > 0 && (
+        <section aria-labelledby="community-voting-heading" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="community-voting-heading" className="flex items-center gap-2 font-bold text-2xl tracking-tight">
+                <Vote className="size-5 text-primary" aria-hidden="true" />
+                Community Voting Open
+              </h2>
+              <p className="text-muted-foreground text-sm">
+                Help shape GDG Jakarta agendas — cast 1 anonymous vote per Google account and leave constructive
+                feedback.
+              </p>
+            </div>
+            <Badge
+              variant="outline"
+              className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 text-xs dark:text-emerald-300"
+            >
+              {votingOpenItems.length} open
+            </Badge>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            {votingOpenItems.map((item) => {
+              const votingCloseLabel = formatWibDateTime(item.voting_close_at);
+              return (
+                <Card
+                  key={`vote-${item.event_id}`}
+                  className="rounded-2xl border-primary/25 bg-linear-to-br from-primary/5 via-card to-card shadow-xs"
+                >
+                  <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 space-y-1">
+                      <Badge
+                        variant="outline"
+                        className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-[11px] text-emerald-700 dark:text-emerald-300"
+                      >
+                        <Vote className="size-3" aria-hidden="true" />
+                        Voting Open
+                      </Badge>
+                      <h3 className="truncate font-semibold text-base text-foreground">{item.event_title}</h3>
+                      {votingCloseLabel && (
+                        <p className="flex items-center gap-1.5 text-muted-foreground text-xs">
+                          <Clock className="size-3 shrink-0" aria-hidden="true" />
+                          Closes: {votingCloseLabel}
+                        </p>
+                      )}
+                    </div>
+                    <Button asChild size="sm" className="shrink-0 gap-1.5">
+                      <Link href={`/events/${item.event_id}/cfp/vote`}>
+                        Vote on Proposals
+                        <ArrowRight className="size-3.5" aria-hidden="true" />
+                      </Link>
+                    </Button>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {/* Section 1: Active / Opening Soon CFPs */}

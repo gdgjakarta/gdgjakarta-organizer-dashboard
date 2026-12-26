@@ -16,8 +16,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import type { EventCfpConfig } from "@/lib/cfp/types";
-import { buildDefaultEventCfpConfig } from "@/lib/cfp/validation";
+import { Textarea } from "@/components/ui/textarea";
+import type { EventCfpConfig, EventCfpPublicVotingConfig } from "@/lib/cfp/types";
+import { buildDefaultEventCfpConfig, buildDefaultPublicVotingConfig } from "@/lib/cfp/validation";
 import type { CustomQuestion, FirestoreEvent } from "@/lib/firestore/types";
 import { regenerateCfpLateInviteTokenAction, updateEventCfpConfigAction } from "@/server/cfp-actions";
 
@@ -29,6 +30,30 @@ const CFP_QUESTION_SECTIONS = [
   { id: "cfp_session", title: "Session Details" },
   { id: "cfp_logistics", title: "Logistics & Agreements" },
 ];
+
+function normalizeConfig(config: EventCfpConfig): EventCfpConfig {
+  return {
+    ...config,
+    public_voting: config.public_voting
+      ? { ...buildDefaultPublicVotingConfig(), ...config.public_voting }
+      : buildDefaultPublicVotingConfig(),
+  };
+}
+
+function toLocalDateTimeInput(iso?: string | null): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function fromLocalDateTimeInput(value: string): { iso: string | null; millis: number | null } {
+  if (!value) return { iso: null, millis: null };
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return { iso: null, millis: null };
+  return { iso: date.toISOString(), millis: date.getTime() };
+}
 
 interface CfpConfigSubtabProps {
   event: FirestoreEvent;
@@ -44,7 +69,7 @@ export function CfpConfigSubtab({
   onLateInviteTokenChanged,
 }: CfpConfigSubtabProps) {
   const initialConfig = useMemo(
-    () => event.cfp_config ?? buildDefaultEventCfpConfig(event.title),
+    () => normalizeConfig(event.cfp_config ?? buildDefaultEventCfpConfig(event.title)),
     [event.cfp_config, event.title],
   );
 
@@ -59,6 +84,19 @@ export function CfpConfigSubtab({
   const [isSaving, startSaving] = useTransition();
   const [isRegenerating, startRegenerating] = useTransition();
 
+  const publicVoting = draft.public_voting ?? buildDefaultPublicVotingConfig();
+
+  const updatePublicVoting = (patch: Partial<EventCfpPublicVotingConfig>) => {
+    setDraft((prev) => ({
+      ...prev,
+      public_voting: {
+        ...buildDefaultPublicVotingConfig(),
+        ...(prev.public_voting ?? {}),
+        ...patch,
+      },
+    }));
+  };
+
   const isDirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved]);
 
   const handleSave = () => {
@@ -68,9 +106,10 @@ export function CfpConfigSubtab({
         toast.error(res.error || "Failed to save CFP configuration.");
         return;
       }
-      setDraft(res.config);
-      setSaved(res.config);
-      onConfigSaved(res.config);
+      const next = normalizeConfig(res.config);
+      setDraft(next);
+      setSaved(next);
+      onConfigSaved(next);
       toast.success("Call for Speakers configuration saved.");
     });
   };
@@ -413,7 +452,161 @@ export function CfpConfigSubtab({
         </CardContent>
       </Card>
 
-      {/* 3. Tracks, Formats & Audience Levels */}
+      {/* 3. Public Showcase & Community Voting */}
+      <Card className="border-border/60">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm">Public Showcase &amp; Community Voting</CardTitle>
+          <CardDescription className="text-xs">
+            Configure the public community voting showcase window, blind-tally visibility, and anonymous member
+            feedback.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
+              <div>
+                <Label htmlFor="cfp-voting-enabled" className="font-medium text-xs">
+                  Enable Public Voting Showcase
+                </Label>
+                <p className="text-[11px] text-muted-foreground">Publish /cfp/vote route</p>
+              </div>
+              <Switch
+                id="cfp-voting-enabled"
+                checked={publicVoting.enabled}
+                onCheckedChange={(v) => updatePublicVoting({ enabled: v })}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="cfp-voting-status" className="text-xs">
+                Voting Status
+              </Label>
+              <Select
+                value={publicVoting.status}
+                onValueChange={(v) => updatePublicVoting({ status: v as EventCfpPublicVotingConfig["status"] })}
+              >
+                <SelectTrigger id="cfp-voting-status" className="h-9 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="draft">Draft (Hidden)</SelectItem>
+                  <SelectItem value="open">Open</SelectItem>
+                  <SelectItem value="closed">Closed</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="cfp-voting-open-at" className="text-xs">
+                Voting Opens At (Optional)
+              </Label>
+              <Input
+                id="cfp-voting-open-at"
+                type="datetime-local"
+                className="h-9 text-xs"
+                value={toLocalDateTimeInput(publicVoting.open_at)}
+                onChange={(e) => {
+                  const { iso, millis } = fromLocalDateTimeInput(e.target.value);
+                  updatePublicVoting({ open_at: iso, open_at_millis: millis });
+                }}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="cfp-voting-close-at" className="text-xs">
+                Voting Closes At (Optional)
+              </Label>
+              <Input
+                id="cfp-voting-close-at"
+                type="datetime-local"
+                className="h-9 text-xs"
+                value={toLocalDateTimeInput(publicVoting.close_at)}
+                onChange={(e) => {
+                  const { iso, millis } = fromLocalDateTimeInput(e.target.value);
+                  updatePublicVoting({ close_at: iso, close_at_millis: millis });
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
+              <div>
+                <Label htmlFor="cfp-voting-live-counts" className="font-medium text-xs">
+                  Show Live Vote Counts
+                </Label>
+                <p className="text-[11px] text-muted-foreground">
+                  When off, vote counts remain hidden publicly until voting closes; organizers always see live counts
+                </p>
+              </div>
+              <Switch
+                id="cfp-voting-live-counts"
+                checked={publicVoting.show_live_vote_counts}
+                onCheckedChange={(v) => updatePublicVoting({ show_live_vote_counts: v })}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
+              <div>
+                <Label htmlFor="cfp-voting-comments" className="font-medium text-xs">
+                  Allow Material Feedback Comments
+                </Label>
+                <p className="text-[11px] text-muted-foreground">
+                  Authenticated members can post anonymous feedback as Community Member
+                </p>
+              </div>
+              <Switch
+                id="cfp-voting-comments"
+                checked={publicVoting.allow_comments}
+                onCheckedChange={(v) => updatePublicVoting({ allow_comments: v })}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="cfp-voting-headline" className="text-xs">
+              Custom Voting Headline
+            </Label>
+            <Input
+              id="cfp-voting-headline"
+              maxLength={200}
+              value={publicVoting.headline ?? ""}
+              onChange={(e) => updatePublicVoting({ headline: e.target.value })}
+              placeholder={`Community Proposal Voting — ${event.title}`}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="cfp-voting-intro" className="text-xs">
+              Voting Intro Text
+            </Label>
+            <Textarea
+              id="cfp-voting-intro"
+              maxLength={1500}
+              value={publicVoting.intro_text ?? ""}
+              onChange={(e) => updatePublicVoting({ intro_text: e.target.value })}
+              placeholder="Explain how community voting works and invite members to vote for their favorite session proposal..."
+              className="min-h-24 text-sm"
+            />
+            <p className="text-right text-[11px] text-muted-foreground">
+              {(publicVoting.intro_text ?? "").length}/1500 characters
+            </p>
+          </div>
+
+          <p className="rounded-lg border border-border/60 bg-muted/20 px-3.5 py-2.5 text-muted-foreground text-xs">
+            Select which proposals appear on{" "}
+            <span className="font-mono text-foreground">/events/{event.id}/cfp/vote</span> from the{" "}
+            <span className="font-medium text-foreground">Submissions</span> subtab.
+            {!draft.enabled && publicVoting.enabled && (
+              <span className="ml-1 font-medium text-amber-700 dark:text-amber-300">
+                Note: Enable CFP above so the public voting page becomes accessible.
+              </span>
+            )}
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* 4. Tracks, Formats & Audience Levels */}
       <Card className="border-border/60">
         <CardHeader className="pb-3">
           <CardTitle className="text-sm">Tracks, Formats &amp; Audience Levels</CardTitle>
@@ -529,7 +722,7 @@ export function CfpConfigSubtab({
         </CardContent>
       </Card>
 
-      {/* 4. Custom CFP Questions (Drag-and-Drop Reusing SortableQuestionCard) */}
+      {/* 5. Custom CFP Questions (Drag-and-Drop Reusing SortableQuestionCard) */}
       <Card className="border-border/60">
         <CardHeader className="flex flex-row items-center justify-between pb-3">
           <div>
@@ -594,9 +787,10 @@ export function CfpConfigSubtab({
         onOpenChange={setCopyOpen}
         targetEventId={String(event.id)}
         onCloned={(cloned) => {
-          setDraft(cloned);
-          setSaved(cloned);
-          onConfigSaved(cloned);
+          const next = normalizeConfig(cloned);
+          setDraft(next);
+          setSaved(next);
+          onConfigSaved(next);
         }}
       />
     </div>

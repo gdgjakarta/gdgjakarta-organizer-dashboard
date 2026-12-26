@@ -10,14 +10,22 @@ import {
   type CfpAiCurationResult,
   type CfpAiReviewSummary,
   type CfpJoinedSubmission,
+  type CfpOrganizerCommentView,
+  type CfpPublicComment,
+  type CfpPublicCommentView,
+  type CfpPublicCoSpeaker,
+  type CfpPublicShowcaseProposal,
+  type CfpPublicVote,
   type CfpReview,
   type CfpSubmission,
   type CfpSubmissionIdentity,
+  type CfpVotingWindowEvaluation,
   type CfpWindowState,
   DEFAULT_CFP_AUDIENCE_LEVELS,
   DEFAULT_CFP_FORMATS,
   DEFAULT_CFP_TRACKS,
   type EventCfpConfig,
+  type EventCfpPublicVotingConfig,
   type PublicCfpDirectoryItem,
 } from "./types";
 
@@ -34,6 +42,19 @@ export const cfpFormatOptionSchema = z.object({
 export const cfpKeyDateSchema = z.object({
   label: z.string().trim().min(1).max(100),
   date: z.string().trim().min(1).max(80),
+});
+
+export const cfpPublicVotingConfigSchema = z.object({
+  enabled: z.boolean().default(false),
+  status: z.enum(["draft", "open", "closed"]).default("draft"),
+  open_at: z.string().max(50).nullable().optional(),
+  open_at_millis: z.number().int().nullable().optional(),
+  close_at: z.string().max(50).nullable().optional(),
+  close_at_millis: z.number().int().nullable().optional(),
+  show_live_vote_counts: z.boolean().default(true),
+  allow_comments: z.boolean().default(true),
+  headline: z.string().trim().max(200).optional().default(""),
+  intro_text: z.string().trim().max(1500).optional().default(""),
 });
 
 export const cfpConfigSchema = z.object({
@@ -55,6 +76,7 @@ export const cfpConfigSchema = z.object({
   formats: z.array(cfpFormatOptionSchema).max(15).default(DEFAULT_CFP_FORMATS),
   audience_levels: z.array(z.string().trim().min(1).max(50)).max(10).default(DEFAULT_CFP_AUDIENCE_LEVELS),
   custom_questions: z.array(z.any()).max(30).default([]),
+  public_voting: cfpPublicVotingConfigSchema.nullable().optional(),
 });
 
 export const cfpCoSpeakerSchema = z.object({
@@ -74,37 +96,39 @@ const optionalUrlSchema = z
   .optional()
   .nullable();
 
-export const cfpSubmitSchema = z.object({
-  // Talk fields
-  title: z.string().trim().min(5, "Talk title must be at least 5 characters").max(300),
-  abstract: z.string().trim().min(20, "Talk abstract must be at least 20 characters").max(5000),
-  outline: z.string().trim().max(10000).nullable().optional(),
-  track: z.string().trim().min(1, "Track is required").max(120),
-  format: z.string().trim().min(1, "Session format is required").max(100),
-  level: z.string().trim().min(1, "Audience level is required").max(50),
-  language: z.string().trim().max(50).default("English"),
-  duration_minutes: z.number().int().min(5).max(480).default(45),
-  tags: z.array(z.string().trim().min(1).max(40)).max(20).optional().default([]),
-  slides_url: optionalUrlSchema,
-  custom_answers: z
-    .record(z.string(), z.union([z.string(), z.array(z.string())]))
-    .optional()
-    .default({}),
-  // Speaker identity fields
-  speaker_name: z.string().trim().min(1, "Full name is required").max(150),
-  speaker_email: z.string().trim().email("Valid email is required").max(150),
-  speaker_phone: z.string().trim().max(50).nullable().optional(),
-  speaker_job_title: z.string().trim().max(150).nullable().optional(),
-  speaker_company: z.string().trim().max(150).nullable().optional(),
-  speaker_bio: z.string().trim().min(10, "Speaker bio must be at least 10 characters").max(5000),
-  speaker_avatar_url: z.string().trim().max(3000).nullable().optional(),
-  speaker_linkedin_url: z.string().trim().max(2000).nullable().optional(),
-  speaker_twitter_url: z.string().trim().max(2000).nullable().optional(),
-  speaker_github_url: z.string().trim().max(2000).nullable().optional(),
-  speaker_portfolio_url: optionalUrlSchema,
-  speaker_google_ecosystem: z.string().trim().max(100).nullable().optional(),
-  co_speakers: z.array(cfpCoSpeakerSchema).max(2).optional().default([]),
-}).and(accessibilitySchema);
+export const cfpSubmitSchema = z
+  .object({
+    // Talk fields
+    title: z.string().trim().min(5, "Talk title must be at least 5 characters").max(300),
+    abstract: z.string().trim().min(20, "Talk abstract must be at least 20 characters").max(5000),
+    outline: z.string().trim().max(10000).nullable().optional(),
+    track: z.string().trim().min(1, "Track is required").max(120),
+    format: z.string().trim().min(1, "Session format is required").max(100),
+    level: z.string().trim().min(1, "Audience level is required").max(50),
+    language: z.string().trim().max(50).default("English"),
+    duration_minutes: z.number().int().min(5).max(480).default(45),
+    tags: z.array(z.string().trim().min(1).max(40)).max(20).optional().default([]),
+    slides_url: optionalUrlSchema,
+    custom_answers: z
+      .record(z.string(), z.union([z.string(), z.array(z.string())]))
+      .optional()
+      .default({}),
+    // Speaker identity fields
+    speaker_name: z.string().trim().min(1, "Full name is required").max(150),
+    speaker_email: z.string().trim().email("Valid email is required").max(150),
+    speaker_phone: z.string().trim().max(50).nullable().optional(),
+    speaker_job_title: z.string().trim().max(150).nullable().optional(),
+    speaker_company: z.string().trim().max(150).nullable().optional(),
+    speaker_bio: z.string().trim().min(10, "Speaker bio must be at least 10 characters").max(5000),
+    speaker_avatar_url: z.string().trim().max(3000).nullable().optional(),
+    speaker_linkedin_url: z.string().trim().max(2000).nullable().optional(),
+    speaker_twitter_url: z.string().trim().max(2000).nullable().optional(),
+    speaker_github_url: z.string().trim().max(2000).nullable().optional(),
+    speaker_portfolio_url: optionalUrlSchema,
+    speaker_google_ecosystem: z.string().trim().max(100).nullable().optional(),
+    co_speakers: z.array(cfpCoSpeakerSchema).max(2).optional().default([]),
+  })
+  .and(accessibilitySchema);
 
 export type CfpSubmitInput = z.input<typeof cfpSubmitSchema>;
 
@@ -136,6 +160,26 @@ export const cfpSlotAssignSchema = z.object({
 });
 
 export type CfpSlotAssignInput = z.infer<typeof cfpSlotAssignSchema>;
+
+export const cfpPublicVoteInputSchema = z.object({
+  event_id: z.string().trim().min(1).max(128),
+  submission_id: z.string().trim().min(1).max(128),
+});
+
+export const cfpPublicCommentInputSchema = z.object({
+  event_id: z.string().trim().min(1).max(128),
+  submission_id: z.string().trim().min(1).max(128),
+  body: z
+    .string()
+    .trim()
+    .min(5, "Feedback must be at least 5 characters")
+    .max(1500, "Feedback must be 1,500 characters or fewer"),
+});
+
+export const cfpCommentModerationSchema = z.object({
+  status: z.enum(["visible", "hidden"]),
+  moderation_reason: z.string().trim().max(500).nullable().optional(),
+});
 
 // ---------------------------------------------------------------------------
 // Pure Domain Helpers
@@ -326,6 +370,24 @@ export function findAgendaSlotConflicts(
 }
 
 /**
+ * Builds a default public voting configuration (disabled / draft) for an event CFP.
+ */
+export function buildDefaultPublicVotingConfig(): EventCfpPublicVotingConfig {
+  return {
+    enabled: false,
+    status: "draft",
+    open_at: null,
+    open_at_millis: null,
+    close_at: null,
+    close_at_millis: null,
+    show_live_vote_counts: true,
+    allow_comments: true,
+    headline: "",
+    intro_text: "",
+  };
+}
+
+/**
  * Builds a default EventCfpConfig for an event that hasn't configured CFP yet.
  */
 export function buildDefaultEventCfpConfig(eventTitle?: string): EventCfpConfig {
@@ -352,8 +414,200 @@ export function buildDefaultEventCfpConfig(eventTitle?: string): EventCfpConfig 
     audience_levels: [...DEFAULT_CFP_AUDIENCE_LEVELS],
     custom_questions: [],
     late_invite_token_hash: null,
+    public_voting: buildDefaultPublicVotingConfig(),
     updated_at: new Date().toISOString(),
   };
+}
+
+/**
+ * Strips private fields (`late_invite_token_hash`) before exposing an EventCfpConfig publicly.
+ */
+export function sanitizePublicCfpConfig(config: EventCfpConfig): Omit<EventCfpConfig, "late_invite_token_hash"> {
+  const { late_invite_token_hash: _stripped, ...rest } = config;
+  return rest;
+}
+
+function resolveTimestampMs(millis: number | null | undefined, iso: string | null | undefined): number {
+  if (typeof millis === "number") return millis;
+  return iso ? Date.parse(iso) : Number.NaN;
+}
+
+/**
+ * Evaluates public showcase visibility, voting availability, live tally visibility, and commenting permissions.
+ */
+export function isCfpVotingWindowOpen(
+  config: EventCfpConfig | null | undefined,
+  now: Date = new Date(),
+): CfpVotingWindowEvaluation {
+  const pv = config?.public_voting;
+  if (!config?.enabled || !pv?.enabled) {
+    return { state: "disabled", canViewShowcase: false, canVote: false, canViewCounts: false, canComment: false };
+  }
+  if (pv.status === "draft") {
+    return { state: "draft", canViewShowcase: false, canVote: false, canViewCounts: false, canComment: false };
+  }
+
+  const nowMs = now.getTime();
+  const openMs = resolveTimestampMs(pv.open_at_millis, pv.open_at);
+  const closeMs = resolveTimestampMs(pv.close_at_millis, pv.close_at);
+
+  if (pv.status === "closed" || (!Number.isNaN(closeMs) && nowMs > closeMs)) {
+    return { state: "closed", canViewShowcase: true, canVote: false, canViewCounts: true, canComment: false };
+  }
+  if (!Number.isNaN(openMs) && nowMs < openMs) {
+    return { state: "upcoming", canViewShowcase: true, canVote: false, canViewCounts: false, canComment: false };
+  }
+
+  return {
+    state: "open",
+    canViewShowcase: true,
+    canVote: true,
+    canViewCounts: Boolean(pv.show_live_vote_counts),
+    canComment: Boolean(pv.allow_comments),
+  };
+}
+
+function sanitizeHttpUrl(raw?: string | null, maxLen = 2000): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) return null;
+  return trimmed.slice(0, maxLen);
+}
+
+function trimOrNull(raw: string | null | undefined, maxLen: number): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  return trimmed ? trimmed.slice(0, maxLen) : null;
+}
+
+/**
+ * Projects a CFP submission + identity into a zero-PII public showcase document.
+ * Strictly allowlists public fields so private email/phone/UID/accessibility/review data can never leak.
+ */
+export function buildPublicShowcaseFromCfp(params: {
+  submission: CfpSubmission;
+  identity: CfpSubmissionIdentity;
+  nowIso?: string;
+}): CfpPublicShowcaseProposal {
+  const { submission, identity } = params;
+  const now = params.nowIso ?? new Date().toISOString();
+
+  const tags = Array.isArray(submission.tags)
+    ? submission.tags
+        .filter((t): t is string => typeof t === "string" && t.trim().length > 0)
+        .map((t) => t.trim().slice(0, 40))
+        .slice(0, 20)
+    : null;
+
+  const coSpeakers: CfpPublicCoSpeaker[] | null = Array.isArray(identity.co_speakers)
+    ? identity.co_speakers
+        .slice(0, 2)
+        .map((co): CfpPublicCoSpeaker | null => {
+          const name = typeof co?.name === "string" ? co.name.trim().slice(0, 150) : "";
+          if (!name) return null;
+          // Omit undefined keys so Firestore rules `hasOnlyAllowedFields` checks pass cleanly.
+          const projected: CfpPublicCoSpeaker = { name };
+          const jobTitle = trimOrNull(co.job_title, 150);
+          const company = trimOrNull(co.company, 150);
+          const bio = trimOrNull(co.bio, 2000);
+          const avatarUrl = sanitizeHttpUrl(co.avatar_url);
+          if (jobTitle) projected.job_title = jobTitle;
+          if (company) projected.company = company;
+          if (bio) projected.bio = bio;
+          if (avatarUrl) projected.avatar_url = avatarUrl;
+          return projected;
+        })
+        .filter((co): co is CfpPublicCoSpeaker => co !== null)
+    : null;
+
+  return {
+    id: submission.id,
+    event_id: submission.event_id,
+    title: submission.title.trim().slice(0, 300),
+    abstract: submission.abstract.trim().slice(0, 5000),
+    outline: trimOrNull(submission.outline, 10000),
+    track: trimOrNull(submission.track, 120),
+    format: trimOrNull(submission.format, 100),
+    level: trimOrNull(submission.level, 50),
+    language: trimOrNull(submission.language, 50),
+    duration_minutes:
+      typeof submission.duration_minutes === "number" &&
+      Number.isFinite(submission.duration_minutes) &&
+      Math.round(submission.duration_minutes) > 0 &&
+      Math.round(submission.duration_minutes) <= 480
+        ? Math.round(submission.duration_minutes)
+        : null,
+    tags: tags?.length ? tags : null,
+    slides_url: sanitizeHttpUrl(submission.slides_url),
+    speaker_name: identity.speaker_name.trim().slice(0, 150),
+    speaker_job_title: trimOrNull(identity.speaker_job_title, 150),
+    speaker_company: trimOrNull(identity.speaker_company, 150),
+    speaker_bio: trimOrNull(identity.speaker_bio, 5000),
+    speaker_avatar_url: sanitizeHttpUrl(identity.speaker_avatar_url),
+    speaker_linkedin_url: sanitizeHttpUrl(identity.speaker_linkedin_url),
+    speaker_twitter_url: sanitizeHttpUrl(identity.speaker_twitter_url),
+    speaker_github_url: sanitizeHttpUrl(identity.speaker_github_url),
+    speaker_portfolio_url: sanitizeHttpUrl(identity.speaker_portfolio_url),
+    speaker_google_ecosystem: trimOrNull(identity.speaker_google_ecosystem, 100),
+    co_speakers: coSpeakers?.length ? coSpeakers : null,
+    published: true,
+    showcased_at: submission.showcased_at?.trim() || now,
+    updated_at: now,
+  };
+}
+
+/**
+ * Projects a public comment for community viewers, stripping author UID and moderation metadata.
+ */
+export function projectPublicComment(comment: CfpPublicComment, currentUid?: string | null): CfpPublicCommentView {
+  return {
+    id: comment.id,
+    event_id: comment.event_id,
+    submission_id: comment.submission_id,
+    display_label: "Community Member",
+    body: comment.body,
+    is_mine: Boolean(currentUid && comment.author_uid === currentUid),
+    created_at: comment.created_at,
+  };
+}
+
+/**
+ * Projects a public comment for organizers, stripping author/moderator UIDs while preserving moderation status.
+ */
+export function projectOrganizerComment(comment: CfpPublicComment): CfpOrganizerCommentView {
+  return {
+    id: comment.id,
+    event_id: comment.event_id,
+    submission_id: comment.submission_id,
+    display_label: "Community Member",
+    body: comment.body,
+    status: comment.status,
+    moderated_at: comment.moderated_at ?? null,
+    moderation_reason: comment.moderation_reason ?? null,
+    created_at: comment.created_at,
+    updated_at: comment.updated_at,
+  };
+}
+
+/**
+ * Aggregates public votes per submission ID, optionally filtering to known showcased submission IDs.
+ */
+export function aggregatePublicVotes(
+  votes: ReadonlyArray<Pick<CfpPublicVote, "submission_id">>,
+  validSubmissionIds?: ReadonlySet<string>,
+): { counts: Record<string, number>; totalVotes: number } {
+  const counts: Record<string, number> = {};
+  let totalVotes = 0;
+
+  for (const vote of votes) {
+    const subId = vote.submission_id;
+    if (!subId || subId === "__proto__" || subId === "constructor" || subId === "prototype") continue;
+    if (validSubmissionIds && !validSubmissionIds.has(subId)) continue;
+    counts[subId] = (Object.hasOwn(counts, subId) ? counts[subId] : 0) + 1;
+    totalVotes += 1;
+  }
+
+  return { counts, totalVotes };
 }
 
 // ---------------------------------------------------------------------------
@@ -534,6 +788,7 @@ export function classifyPublicCfpDirectoryItems(
     if (!cfg || !cfg.enabled || cfg.status === "draft") continue;
 
     const windowCheck = isCfpWindowOpen(cfg, now, false);
+    const votingCheck = isCfpVotingWindowOpen(cfg, now);
     const eventStatusLower = (ev.status || "").toLowerCase();
     const endMs = parseTimeMs(ev.end_date || ev.start_date);
     const isEventCompleted = eventStatusLower === "completed" || (!Number.isNaN(endMs) && endMs < nowMs);
@@ -568,6 +823,9 @@ export function classifyPublicCfpDirectoryItems(
       max_submissions_per_speaker: Number(cfg.max_submissions_per_speaker || 3),
       window_state: windowCheck.state,
       bucket,
+      voting_state: votingCheck.state,
+      voting_open_at: cfg.public_voting?.open_at ?? null,
+      voting_close_at: cfg.public_voting?.close_at ?? null,
     };
 
     if (bucket === "active") active.push(item);

@@ -58,18 +58,27 @@ const cfpValidation = await import(pathToFileURL(path.join(REPO_ROOT, "src/lib/c
 const cfpTokenCrypto = await import(pathToFileURL(path.join(REPO_ROOT, "src/lib/cfp/token-crypto.ts")).href);
 
 const {
+  aggregatePublicVotes,
   buildDefaultEventCfpConfig,
+  buildDefaultPublicVotingConfig,
+  buildPublicShowcaseFromCfp,
   buildSpeakerConfirmationFromCfp,
+  cfpPublicCommentInputSchema,
+  cfpPublicVotingConfigSchema,
   cfpSlotAssignSchema,
   cfpSubmitSchema,
   classifyPublicCfpDirectoryItems,
   computeReviewStats,
   deriveCfpPseudonym,
   findAgendaSlotConflicts,
+  isCfpVotingWindowOpen,
   isCfpWindowOpen,
   projectCfpSubmission,
+  projectOrganizerComment,
+  projectPublicComment,
   sanitizeCfpAiCurationResult,
   sanitizeCfpAiReviewSummary,
+  sanitizePublicCfpConfig,
 } = cfpValidation;
 
 const { hashInviteToken, verifyInviteTokenHash } = cfpTokenCrypto;
@@ -493,5 +502,448 @@ describe("CFP accessibility invariants", () => {
     assert.deepEqual(conf.accessibility_needs, ["sign_language_interpreter"]);
     assert.equal(conf.accessibility_notes, "BISINDO interpreter.");
     assert.equal("co_speakers" in conf, false);
+  });
+});
+
+describe("CFP public showcase, anonymous voting & material feedback", () => {
+  test("isCfpVotingWindowOpen evaluates disabled, draft, upcoming, open, and closed states accurately", () => {
+    const baseCfg = buildDefaultEventCfpConfig("DevFest Jakarta 2026");
+    const now = new Date("2026-07-15T12:00:00Z");
+
+    assert.deepEqual(isCfpVotingWindowOpen(null, now), {
+      state: "disabled",
+      canViewShowcase: false,
+      canVote: false,
+      canViewCounts: false,
+      canComment: false,
+    });
+
+    assert.deepEqual(isCfpVotingWindowOpen({ ...baseCfg, enabled: false }, now), {
+      state: "disabled",
+      canViewShowcase: false,
+      canVote: false,
+      canViewCounts: false,
+      canComment: false,
+    });
+
+    assert.deepEqual(
+      isCfpVotingWindowOpen(
+        {
+          ...baseCfg,
+          enabled: true,
+          public_voting: { ...buildDefaultPublicVotingConfig(), enabled: false, status: "open" },
+        },
+        now,
+      ),
+      { state: "disabled", canViewShowcase: false, canVote: false, canViewCounts: false, canComment: false },
+    );
+
+    assert.deepEqual(
+      isCfpVotingWindowOpen(
+        {
+          ...baseCfg,
+          enabled: true,
+          public_voting: { ...buildDefaultPublicVotingConfig(), enabled: true, status: "draft" },
+        },
+        now,
+      ),
+      { state: "draft", canViewShowcase: false, canVote: false, canViewCounts: false, canComment: false },
+    );
+
+    assert.deepEqual(
+      isCfpVotingWindowOpen(
+        {
+          ...baseCfg,
+          enabled: true,
+          public_voting: {
+            ...buildDefaultPublicVotingConfig(),
+            enabled: true,
+            status: "open",
+            open_at: "2026-07-20T00:00:00Z",
+          },
+        },
+        now,
+      ),
+      { state: "upcoming", canViewShowcase: true, canVote: false, canViewCounts: false, canComment: false },
+    );
+
+    assert.deepEqual(
+      isCfpVotingWindowOpen(
+        {
+          ...baseCfg,
+          enabled: true,
+          public_voting: {
+            ...buildDefaultPublicVotingConfig(),
+            enabled: true,
+            status: "open",
+            open_at_millis: Date.parse("2026-07-10T00:00:00Z"),
+            close_at_millis: Date.parse("2026-07-25T00:00:00Z"),
+            show_live_vote_counts: true,
+            allow_comments: true,
+          },
+        },
+        now,
+      ),
+      { state: "open", canViewShowcase: true, canVote: true, canViewCounts: true, canComment: true },
+    );
+
+    assert.deepEqual(
+      isCfpVotingWindowOpen(
+        {
+          ...baseCfg,
+          enabled: true,
+          public_voting: {
+            ...buildDefaultPublicVotingConfig(),
+            enabled: true,
+            status: "open",
+            show_live_vote_counts: false,
+            allow_comments: false,
+          },
+        },
+        now,
+      ),
+      { state: "open", canViewShowcase: true, canVote: true, canViewCounts: false, canComment: false },
+    );
+
+    assert.deepEqual(
+      isCfpVotingWindowOpen(
+        {
+          ...baseCfg,
+          enabled: true,
+          public_voting: {
+            ...buildDefaultPublicVotingConfig(),
+            enabled: true,
+            status: "closed",
+            show_live_vote_counts: false,
+            allow_comments: true,
+          },
+        },
+        now,
+      ),
+      { state: "closed", canViewShowcase: true, canVote: false, canViewCounts: true, canComment: false },
+    );
+
+    assert.deepEqual(
+      isCfpVotingWindowOpen(
+        {
+          ...baseCfg,
+          enabled: true,
+          public_voting: {
+            ...buildDefaultPublicVotingConfig(),
+            enabled: true,
+            status: "open",
+            close_at_millis: Date.parse("2026-07-14T23:59:59Z"),
+            show_live_vote_counts: false,
+            allow_comments: true,
+          },
+        },
+        now,
+      ),
+      { state: "closed", canViewShowcase: true, canVote: false, canViewCounts: true, canComment: false },
+    );
+  });
+
+  test("buildPublicShowcaseFromCfp enforces zero-PII allowlist and strips unsafe URLs", () => {
+    const submission = {
+      id: "cfp_show_1",
+      event_id: "ev_2026",
+      speaker_uid: "uid_private_999",
+      title: "  Resilient Edge Systems  ",
+      abstract: "Designing fault-tolerant services at the edge.",
+      outline: "1. Intro 2. Demo",
+      track: "Cloud",
+      format: "Technical Talk (45 mins)",
+      level: "Intermediate",
+      language: "English",
+      duration_minutes: 45,
+      tags: ["Cloud", "Edge", ""],
+      slides_url: "javascript:alert(1)",
+      custom_answers: { dietary: "Vegetarian" },
+      status: "accepted",
+      notification_status: "sent",
+      avg_score: 4.8,
+      review_count: 5,
+      decision_notes: "Strong internal score",
+      showcased_at: "2026-07-01T08:00:00Z",
+      created_at: "2026-06-01T00:00:00Z",
+      updated_at: "2026-06-02T00:00:00Z",
+    };
+
+    const identity = {
+      id: "cfp_show_1",
+      event_id: "ev_2026",
+      speaker_uid: "uid_private_999",
+      speaker_name: "Andi Wijaya",
+      speaker_email: "andi@private.example",
+      speaker_phone: "+6281234567890",
+      speaker_job_title: "Principal Engineer",
+      speaker_company: "Cloud Co",
+      speaker_bio: "Building systems in Jakarta.",
+      speaker_avatar_url: "https://cdn.example.com/andi.png",
+      speaker_linkedin_url: "https://linkedin.com/in/andi",
+      speaker_twitter_url: "javascript:void(0)",
+      speaker_github_url: "https://github.com/andi",
+      speaker_portfolio_url: "data:text/html,<script>alert(1)</script>",
+      speaker_google_ecosystem: "GDE Cloud",
+      accessibility_status: "yes",
+      accessibility_needs: ["wheelchair_access"],
+      accessibility_notes: "Ramp access needed",
+      co_speakers: [
+        {
+          name: "Rina Putri",
+          email: "rina@private.example",
+          job_title: "SRE",
+          company: "Cloud Co",
+          bio: "",
+          avatar_url: "javascript:alert(2)",
+        },
+        { name: "Dedi", email: "dedi@private.example" },
+        { name: "Overflow Third", email: "third@private.example" },
+      ],
+      created_at: "2026-06-01T00:00:00Z",
+      updated_at: "2026-06-02T00:00:00Z",
+    };
+
+    const showcase = buildPublicShowcaseFromCfp({ submission, identity, nowIso: "2026-07-10T00:00:00Z" });
+
+    assert.equal(showcase.id, "cfp_show_1");
+    assert.equal(showcase.title, "Resilient Edge Systems");
+    assert.equal(showcase.published, true);
+    assert.equal(showcase.showcased_at, "2026-07-01T08:00:00Z");
+    assert.equal(showcase.updated_at, "2026-07-10T00:00:00Z");
+    assert.deepEqual(showcase.tags, ["Cloud", "Edge"]);
+    assert.equal(showcase.slides_url, null);
+    assert.equal(showcase.speaker_avatar_url, "https://cdn.example.com/andi.png");
+    assert.equal(showcase.speaker_linkedin_url, "https://linkedin.com/in/andi");
+    assert.equal(showcase.speaker_twitter_url, null);
+    assert.equal(showcase.speaker_github_url, "https://github.com/andi");
+    assert.equal(showcase.speaker_portfolio_url, null);
+
+    const forbiddenKeys = [
+      "speaker_email",
+      "speaker_phone",
+      "speaker_uid",
+      "accessibility_status",
+      "accessibility_needs",
+      "accessibility_notes",
+      "avg_score",
+      "review_count",
+      "decision_notes",
+      "custom_answers",
+    ];
+    for (const key of forbiddenKeys) {
+      assert.equal(key in showcase, false, `Unexpected leaked key: ${key}`);
+    }
+
+    assert.ok(Array.isArray(showcase.co_speakers));
+    assert.equal(showcase.co_speakers.length, 2);
+    assert.equal("email" in showcase.co_speakers[0], false);
+    assert.equal("avatar_url" in showcase.co_speakers[0], false);
+    assert.equal("bio" in showcase.co_speakers[0], false);
+    assert.deepEqual(showcase.co_speakers[1], { name: "Dedi" });
+
+    assert.equal(
+      buildPublicShowcaseFromCfp({
+        submission: { ...submission, duration_minutes: 0 },
+        identity,
+        nowIso: "2026-07-10T00:00:00Z",
+      }).duration_minutes,
+      null,
+    );
+    assert.equal(
+      buildPublicShowcaseFromCfp({
+        submission: { ...submission, duration_minutes: -30 },
+        identity,
+        nowIso: "2026-07-10T00:00:00Z",
+      }).duration_minutes,
+      null,
+    );
+    assert.equal(
+      buildPublicShowcaseFromCfp({
+        submission: { ...submission, duration_minutes: 0.2 },
+        identity,
+        nowIso: "2026-07-10T00:00:00Z",
+      }).duration_minutes,
+      null,
+    );
+    assert.equal(
+      buildPublicShowcaseFromCfp({
+        submission: { ...submission, duration_minutes: 481 },
+        identity,
+        nowIso: "2026-07-10T00:00:00Z",
+      }).duration_minutes,
+      null,
+    );
+    assert.equal(
+      buildPublicShowcaseFromCfp({
+        submission: { ...submission, duration_minutes: 44.6 },
+        identity,
+        nowIso: "2026-07-10T00:00:00Z",
+      }).duration_minutes,
+      45,
+    );
+  });
+
+  test("projectPublicComment and projectOrganizerComment enforce privacy boundaries", () => {
+    const raw = {
+      id: "cmt_1",
+      event_id: "ev_1",
+      submission_id: "cfp_1",
+      author_uid: "uid_author_42",
+      display_label: "Community Member",
+      body: "Would love a live Kubernetes rollback demo!",
+      status: "hidden",
+      moderated_at: "2026-07-15T09:00:00Z",
+      moderated_by_id: "uid_mod_7",
+      moderation_reason: "Duplicate comment",
+      created_at: "2026-07-15T08:00:00Z",
+      updated_at: "2026-07-15T09:00:00Z",
+    };
+
+    const mine = projectPublicComment(raw, "uid_author_42");
+    assert.equal(mine.is_mine, true);
+    assert.equal(mine.display_label, "Community Member");
+    assert.equal("author_uid" in mine, false);
+    assert.equal("status" in mine, false);
+    assert.equal("moderated_at" in mine, false);
+    assert.equal("moderated_by_id" in mine, false);
+    assert.equal("moderation_reason" in mine, false);
+
+    const other = projectPublicComment(raw, "uid_someone_else");
+    assert.equal(other.is_mine, false);
+
+    const org = projectOrganizerComment(raw);
+    assert.equal("author_uid" in org, false);
+    assert.equal("moderated_by_id" in org, false);
+    assert.equal(org.status, "hidden");
+    assert.equal(org.moderated_at, "2026-07-15T09:00:00Z");
+    assert.equal(org.moderation_reason, "Duplicate comment");
+    assert.equal(org.created_at, "2026-07-15T08:00:00Z");
+    assert.equal(org.updated_at, "2026-07-15T09:00:00Z");
+  });
+
+  test("aggregatePublicVotes counts accurately and filters against validSubmissionIds", () => {
+    const votes = [
+      { submission_id: "cfp_a" },
+      { submission_id: "cfp_b" },
+      { submission_id: "cfp_a" },
+      { submission_id: "cfp_removed" },
+      { submission_id: "__proto__" },
+    ];
+    assert.deepEqual(aggregatePublicVotes(votes, new Set(["cfp_a", "cfp_b"])), {
+      counts: { cfp_a: 2, cfp_b: 1 },
+      totalVotes: 3,
+    });
+    assert.deepEqual(aggregatePublicVotes(votes), {
+      counts: { cfp_a: 2, cfp_b: 1, cfp_removed: 1 },
+      totalVotes: 4,
+    });
+  });
+
+  test("cfpPublicCommentInputSchema, cfpPublicVotingConfigSchema, and sanitizePublicCfpConfig", () => {
+    assert.equal(
+      cfpPublicCommentInputSchema.safeParse({ event_id: "ev_1", submission_id: "cfp_1", body: "1234" }).success,
+      false,
+    );
+    assert.equal(
+      cfpPublicCommentInputSchema.safeParse({ event_id: "ev_1", submission_id: "cfp_1", body: "12345" }).success,
+      true,
+    );
+    assert.equal(
+      cfpPublicCommentInputSchema.safeParse({ event_id: "ev_1", submission_id: "cfp_1", body: "a".repeat(1501) })
+        .success,
+      false,
+    );
+
+    const parsedDefaults = cfpPublicVotingConfigSchema.parse({});
+    assert.deepEqual(parsedDefaults, {
+      enabled: false,
+      status: "draft",
+      show_live_vote_counts: true,
+      allow_comments: true,
+      headline: "",
+      intro_text: "",
+    });
+
+    const sanitized = sanitizePublicCfpConfig({
+      ...buildDefaultEventCfpConfig("DevFest"),
+      late_invite_token_hash: "secret_hash_value",
+    });
+    assert.equal("late_invite_token_hash" in sanitized, false);
+    assert.ok(sanitized.public_voting);
+  });
+
+  test("classifyPublicCfpDirectoryItems attaches voting_state without changing bucketing", () => {
+    const now = new Date("2026-07-15T10:00:00Z");
+    const baseCfg = buildDefaultEventCfpConfig("Event");
+    const { active, upcoming, completed } = classifyPublicCfpDirectoryItems(
+      [
+        {
+          id: "ev_voting_open",
+          title: "Voting Open Event",
+          start_date: "2026-09-01T09:00:00Z",
+          cfp_config: {
+            ...baseCfg,
+            enabled: true,
+            status: "open",
+            close_at: "2026-08-01T00:00:00Z",
+            public_voting: {
+              ...buildDefaultPublicVotingConfig(),
+              enabled: true,
+              status: "open",
+              open_at: "2026-07-10T00:00:00Z",
+              close_at: "2026-07-20T00:00:00Z",
+            },
+          },
+        },
+        {
+          id: "ev_voting_upcoming",
+          title: "Voting Upcoming Event",
+          start_date: "2026-09-10T09:00:00Z",
+          cfp_config: {
+            ...baseCfg,
+            enabled: true,
+            status: "open",
+            open_at: "2026-07-20T00:00:00Z",
+            public_voting: {
+              ...buildDefaultPublicVotingConfig(),
+              enabled: true,
+              status: "open",
+              open_at: "2026-08-01T00:00:00Z",
+            },
+          },
+        },
+        {
+          id: "ev_voting_closed",
+          title: "Voting Closed Event",
+          start_date: "2026-06-01T09:00:00Z",
+          status: "Completed",
+          cfp_config: {
+            ...baseCfg,
+            enabled: true,
+            status: "closed",
+            public_voting: {
+              ...buildDefaultPublicVotingConfig(),
+              enabled: true,
+              status: "closed",
+            },
+          },
+        },
+      ],
+      now,
+    );
+
+    assert.equal(active[0].event_id, "ev_voting_open");
+    assert.equal(active[0].voting_state, "open");
+    assert.equal(active[0].voting_open_at, "2026-07-10T00:00:00Z");
+    assert.equal(active[0].voting_close_at, "2026-07-20T00:00:00Z");
+
+    assert.equal(upcoming[0].event_id, "ev_voting_upcoming");
+    assert.equal(upcoming[0].voting_state, "upcoming");
+    assert.equal(upcoming[0].voting_open_at, "2026-08-01T00:00:00Z");
+    assert.equal(upcoming[0].voting_close_at, null);
+
+    assert.equal(completed[0].event_id, "ev_voting_closed");
+    assert.equal(completed[0].voting_state, "closed");
   });
 });

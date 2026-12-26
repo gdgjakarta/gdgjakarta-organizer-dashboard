@@ -7,14 +7,18 @@ import {
   CalendarPlus,
   CheckCircle2,
   Clock,
+  EyeOff,
+  Globe,
   Loader2,
   Mail,
+  MessageSquare,
   Search,
   Sparkles,
   Star,
   Trash2,
   UserCheck,
   Users,
+  Vote,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -35,10 +39,12 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { CfpJoinedSubmission, CfpSubmissionStatus } from "@/lib/cfp/types";
 import type { FirestoreEvent } from "@/lib/firestore/types";
 import { deleteCfpSubmissionAction, promoteCfpToSpeakerAction, updateCfpDecisionAction } from "@/server/cfp-actions";
+import { setCfpProposalsShowcaseAction } from "@/server/cfp-voting-actions";
 
 import { CfpAiCurationDialog } from "./cfp-ai-curation-dialog";
 import { CfpBulkEmailDialog } from "./cfp-bulk-email-dialog";
@@ -62,6 +68,9 @@ const STATUS_LABELS: Record<CfpSubmissionStatus, string> = {
   withdrawn: "Withdrawn",
 };
 
+type SortColumn = "created_at" | "avg_score" | "title" | "votes";
+type ShowcaseFilter = "all" | "showcased" | "not_showcased";
+
 interface CfpSubmissionsSubtabProps {
   event: FirestoreEvent;
   submissions: CfpJoinedSubmission[];
@@ -74,7 +83,8 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
   const [trackFilter, setTrackFilter] = useState<string>("all");
   const [notifFilter, setNotifFilter] = useState<string>("all");
   const [accessibilityFilter, setAccessibilityFilter] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<"created_at" | "avg_score" | "title">("created_at");
+  const [showcaseFilter, setShowcaseFilter] = useState<ShowcaseFilter>("all");
+  const [sortBy, setSortBy] = useState<SortColumn>("created_at");
   const [sortDesc, setSortDesc] = useState<boolean>(true);
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [slotTarget, setSlotTarget] = useState<CfpJoinedSubmission | null>(null);
@@ -82,6 +92,7 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
   const [aiCurationOpen, setAiCurationOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<CfpJoinedSubmission | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [showcaseBusyId, setShowcaseBusyId] = useState<string | null>(null);
   const [isBulkPending, startBulkTransition] = useTransition();
 
   const tracks = useMemo(() => {
@@ -100,6 +111,8 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
       if (notifFilter !== "all" && s.notification_status !== notifFilter) return false;
       if (accessibilityFilter === "has_needs" && s.identity?.accessibility_status !== "yes") return false;
       if (accessibilityFilter === "no_needs" && s.identity?.accessibility_status !== "none") return false;
+      if (showcaseFilter === "showcased" && !s.showcase_for_voting) return false;
+      if (showcaseFilter === "not_showcased" && s.showcase_for_voting) return false;
       if (!q) return true;
       return (
         s.title.toLowerCase().includes(q) ||
@@ -111,12 +124,23 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
     return list.sort((a, b) => {
       const dir = sortDesc ? -1 : 1;
       if (sortBy === "avg_score") return ((a.avg_score ?? 0) - (b.avg_score ?? 0)) * dir;
+      if (sortBy === "votes") return ((a.public_vote_count ?? 0) - (b.public_vote_count ?? 0)) * dir;
       if (sortBy === "title") return a.title.localeCompare(b.title) * dir;
       return (Date.parse(a.created_at) - Date.parse(b.created_at)) * dir;
     });
-  }, [submissions, search, statusFilter, trackFilter, notifFilter, accessibilityFilter, sortBy, sortDesc]);
+  }, [
+    submissions,
+    search,
+    statusFilter,
+    trackFilter,
+    notifFilter,
+    accessibilityFilter,
+    showcaseFilter,
+    sortBy,
+    sortDesc,
+  ]);
 
-  const toggleSort = (col: "created_at" | "avg_score" | "title") => {
+  const toggleSort = (col: SortColumn) => {
     if (sortBy === col) {
       setSortDesc((d) => !d);
     } else {
@@ -153,6 +177,46 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
         toast.error(results[0]?.error || "Failed to update proposals.");
       }
     });
+  };
+
+  const handleBulkShowcase = (showcase: boolean) => {
+    if (!selectedList.length) return;
+    startBulkTransition(async () => {
+      const res = await setCfpProposalsShowcaseAction(event.id, selectedList, showcase);
+      if (!res.success) {
+        toast.error(res.error || "Failed to update public showcase status.");
+        return;
+      }
+      const updated = res.updatedCount ?? 0;
+      const skipped = res.skippedCount ?? 0;
+      const suffix = skipped > 0 ? ` (${skipped} skipped)` : "";
+      if (showcase) {
+        toast.success(`Added ${updated} proposal(s) to public showcase${suffix}.`);
+      } else {
+        toast.success(`Removed ${updated} proposal(s) from public showcase${suffix}.`);
+      }
+      setSelectedIds({});
+      onRefresh();
+    });
+  };
+
+  const handleToggleShowcase = async (sub: CfpJoinedSubmission, next: boolean) => {
+    setShowcaseBusyId(sub.id);
+    try {
+      const res = await setCfpProposalsShowcaseAction(event.id, [sub.id], next);
+      if (!res.success) {
+        toast.error(res.error || "Failed to update public showcase status.");
+        return;
+      }
+      if ((res.updatedCount ?? 0) === 0 && (res.skippedCount ?? 0) > 0) {
+        toast.error("Proposal could not be updated (withdrawn or missing speaker record).");
+        return;
+      }
+      toast.success(next ? `Added "${sub.title}" to public showcase.` : `Removed "${sub.title}" from public showcase.`);
+      onRefresh();
+    } finally {
+      setShowcaseBusyId(null);
+    }
   };
 
   const handlePromote = async (sub: CfpJoinedSubmission) => {
@@ -248,6 +312,16 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
               <SelectItem value="no_needs">No Needs</SelectItem>
             </SelectContent>
           </Select>
+          <Select value={showcaseFilter} onValueChange={(v) => setShowcaseFilter(v as ShowcaseFilter)}>
+            <SelectTrigger aria-label="Filter by public showcase status" className="h-9 w-36 text-xs">
+              <SelectValue placeholder="Showcase" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Showcase</SelectItem>
+              <SelectItem value="showcased">Showcased</SelectItem>
+              <SelectItem value="not_showcased">Not Showcased</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -298,6 +372,26 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
             </Button>
             <Button
               size="sm"
+              variant="outline"
+              className="h-7 gap-1"
+              disabled={isBulkPending}
+              onClick={() => handleBulkShowcase(true)}
+            >
+              <Globe className="size-3.5" />
+              Showcase for Voting
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 gap-1"
+              disabled={isBulkPending}
+              onClick={() => handleBulkShowcase(false)}
+            >
+              <EyeOff className="size-3.5" />
+              Remove from Showcase
+            </Button>
+            <Button
+              size="sm"
               variant="default"
               className="h-7 gap-1"
               disabled={isBulkPending}
@@ -341,13 +435,22 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
                 </button>
               </TableHead>
               <TableHead className="text-xs">Status</TableHead>
+              <TableHead className="text-xs">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 hover:text-foreground"
+                  onClick={() => toggleSort("votes")}
+                >
+                  Public Showcase <ArrowUpDown className="size-3" />
+                </button>
+              </TableHead>
               <TableHead className="text-xs">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-12 text-center text-sm text-muted-foreground">
+                <TableCell colSpan={7} className="py-12 text-center text-muted-foreground text-sm">
                   <Sparkles className="mx-auto mb-2 size-6 opacity-40" />
                   No CFP proposals match the current filters.
                 </TableCell>
@@ -357,6 +460,8 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
                 const score = s.avg_score ?? 0;
                 const count = s.review_count ?? 0;
                 const isBusy = busyId === s.id;
+                const isShowcaseBusy = showcaseBusyId === s.id;
+                const isShowcased = Boolean(s.showcase_for_voting);
                 return (
                   <TableRow key={s.id}>
                     <TableCell className="align-top">
@@ -369,7 +474,7 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
                     <TableCell className="align-top">
                       <div className="min-w-[220px] max-w-md space-y-0.5">
                         <p className="truncate font-medium text-foreground">{s.title}</p>
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-1.5 text-muted-foreground text-xs">
                           <span>{s.identity ? s.identity.speaker_name : s.pseudonym}</span>
                           {s.identity?.speaker_company && <span>• {s.identity.speaker_company}</span>}
                           {s.identity && <AccessibilityIndicatorBadge record={s.identity} />}
@@ -416,6 +521,32 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
                       </div>
                     </TableCell>
                     <TableCell className="align-top">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            size="sm"
+                            checked={isShowcased}
+                            disabled={s.status === "withdrawn" || isShowcaseBusy || isBulkPending}
+                            onCheckedChange={(checked) => void handleToggleShowcase(s, checked)}
+                            aria-label={`Showcase ${s.title} for community voting`}
+                          />
+                          {isShowcaseBusy && <Loader2 className="size-3 animate-spin text-muted-foreground" />}
+                        </div>
+                        {isShowcased && (
+                          <div className="flex flex-wrap items-center gap-1">
+                            <Badge variant="secondary" className="h-4 gap-0.5 px-1.5 font-normal text-[10px]">
+                              <Vote className="size-2.5" />
+                              {s.public_vote_count ?? 0}
+                            </Badge>
+                            <Badge variant="outline" className="h-4 gap-0.5 px-1.5 font-normal text-[10px]">
+                              <MessageSquare className="size-2.5" />
+                              {s.public_comment_count ?? 0}
+                            </Badge>
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="align-top">
                       <div className="flex items-center gap-1.5">
                         {s.status === "accepted" && (
                           <>
@@ -424,7 +555,7 @@ export function CfpSubmissionsSubtab({ event, submissions, onRefresh }: CfpSubmi
                               variant={s.promoted_confirmation_id ? "secondary" : "outline"}
                               className="h-7 gap-1 px-2 text-xs"
                               disabled={isBusy}
-                              onClick={() => handlePromote(s)}
+                              onClick={() => void handlePromote(s)}
                               title="Promote accepted speaker to Speaker Confirmation"
                             >
                               {isBusy ? <Loader2 className="size-3 animate-spin" /> : <UserCheck className="size-3" />}

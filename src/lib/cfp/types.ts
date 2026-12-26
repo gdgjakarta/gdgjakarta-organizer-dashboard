@@ -18,6 +18,23 @@ export interface CfpKeyDate {
   date: string;
 }
 
+export type CfpPublicVotingStatus = "draft" | "open" | "closed";
+
+export type CfpVotingWindowState = "disabled" | "draft" | "upcoming" | "open" | "closed";
+
+export interface EventCfpPublicVotingConfig {
+  enabled: boolean;
+  status: CfpPublicVotingStatus;
+  open_at?: string | null;
+  open_at_millis?: number | null;
+  close_at?: string | null;
+  close_at_millis?: number | null;
+  show_live_vote_counts: boolean;
+  allow_comments: boolean;
+  headline?: string;
+  intro_text?: string;
+}
+
 /**
  * Public CFP configuration stored at `events/{eventId}.cfp_config`.
  * Plaintext `late_invite_token` MUST NEVER be stored here — only `late_invite_token_hash`.
@@ -43,6 +60,7 @@ export interface EventCfpConfig {
   audience_levels: string[];
   custom_questions: CustomQuestion[];
   late_invite_token_hash?: string | null;
+  public_voting?: EventCfpPublicVotingConfig | null;
   updated_at: string;
 }
 
@@ -98,6 +116,8 @@ export interface CfpSubmission {
   decision_by_name?: string | null;
   decision_notes?: string | null;
   late_invite_used?: boolean | null;
+  showcase_for_voting?: boolean | null;
+  showcased_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -156,6 +176,8 @@ export interface CfpJoinedSubmission extends CfpSubmission {
   my_review?: CfpReview | null;
   event_title?: string;
   event_start_date?: string;
+  public_vote_count?: number;
+  public_comment_count?: number;
 }
 
 export type CfpWindowState = "disabled" | "draft" | "upcoming" | "open" | "closed" | "invite_open";
@@ -183,6 +205,103 @@ export interface PublicCfpDirectoryItem {
   max_submissions_per_speaker: number;
   window_state: CfpWindowState;
   bucket: PublicCfpDirectoryBucket;
+  voting_state?: CfpVotingWindowState;
+  voting_open_at?: string | null;
+  voting_close_at?: string | null;
+}
+
+export interface CfpPublicCoSpeaker {
+  name: string;
+  job_title?: string;
+  company?: string;
+  bio?: string;
+  avatar_url?: string;
+}
+
+export interface CfpPublicShowcaseProposal {
+  id: string;
+  event_id: string;
+  title: string;
+  abstract: string;
+  outline?: string | null;
+  track?: string | null;
+  format?: string | null;
+  level?: string | null;
+  language?: string | null;
+  duration_minutes?: number | null;
+  tags?: string[] | null;
+  slides_url?: string | null;
+  speaker_name: string;
+  speaker_job_title?: string | null;
+  speaker_company?: string | null;
+  speaker_bio?: string | null;
+  speaker_avatar_url?: string | null;
+  speaker_linkedin_url?: string | null;
+  speaker_twitter_url?: string | null;
+  speaker_github_url?: string | null;
+  speaker_portfolio_url?: string | null;
+  speaker_google_ecosystem?: string | null;
+  co_speakers?: CfpPublicCoSpeaker[] | null;
+  published: boolean;
+  showcased_at: string;
+  updated_at: string;
+}
+
+export interface CfpPublicVote {
+  id: string;
+  event_id: string;
+  submission_id: string;
+  voter_uid: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type CfpPublicCommentStatus = "visible" | "hidden";
+
+export interface CfpPublicComment {
+  id: string;
+  event_id: string;
+  submission_id: string;
+  author_uid: string;
+  display_label: "Community Member";
+  body: string;
+  status: CfpPublicCommentStatus;
+  moderated_at?: string | null;
+  moderated_by_id?: string | null;
+  moderation_reason?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CfpPublicCommentView {
+  id: string;
+  event_id: string;
+  submission_id: string;
+  display_label: "Community Member";
+  body: string;
+  is_mine: boolean;
+  created_at: string;
+}
+
+export interface CfpOrganizerCommentView {
+  id: string;
+  event_id: string;
+  submission_id: string;
+  display_label: "Community Member";
+  body: string;
+  status: CfpPublicCommentStatus;
+  moderated_at?: string | null;
+  moderation_reason?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CfpVotingWindowEvaluation {
+  state: CfpVotingWindowState;
+  canViewShowcase: boolean;
+  canVote: boolean;
+  canViewCounts: boolean;
+  canComment: boolean;
 }
 
 export type CfpAiConsensus = "strong_accept" | "lean_accept" | "split" | "lean_reject" | "strong_reject";

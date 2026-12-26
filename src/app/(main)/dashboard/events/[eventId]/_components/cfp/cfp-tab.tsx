@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Settings2,
   Star,
+  Vote,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -28,6 +29,7 @@ import { CfpConfigSubtab } from "./cfp-config-subtab";
 import { CfpReviewWorkspace } from "./cfp-review-workspace";
 import { CfpKpiSkeleton, CfpReviewWorkspaceSkeleton, CfpTableSkeleton } from "./cfp-skeletons";
 import { CfpSubmissionsSubtab } from "./cfp-submissions-subtab";
+import { CfpVotingSubtab } from "./cfp-voting-subtab";
 
 interface CfpTabProps {
   eventId: string;
@@ -93,10 +95,12 @@ export function CfpTab({ eventId, event, isExecutiveOrganizer }: CfpTabProps) {
         (s.status === "accepted" || s.status === "rejected" || s.status === "waitlisted") &&
         s.notification_status !== "sent",
     ).length;
-    return { total: active.length, underReview, accepted, pendingEmails };
+    const showcased = active.filter((s) => s.showcase_for_voting === true).length;
+    return { total: active.length, underReview, accepted, pendingEmails, showcased };
   }, [submissions]);
 
   const publicCfpUrl = `https://gdgjakarta.com/events/${eventId}/cfp`;
+  const publicVotingUrl = `https://gdgjakarta.com/events/${eventId}/cfp/vote`;
   const lateInviteUrl = lateInviteToken ? `${publicCfpUrl}?invite=${encodeURIComponent(lateInviteToken)}` : null;
 
   const statusMeta = useMemo(() => {
@@ -200,6 +204,28 @@ export function CfpTab({ eventId, event, isExecutiveOrganizer }: CfpTabProps) {
               Preview Page
             </a>
           </Button>
+          {localEvent.cfp_config?.public_voting?.enabled && (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5 text-xs"
+                onClick={() => {
+                  void navigator.clipboard.writeText(publicVotingUrl);
+                  toast.success("Copied public voting link.");
+                }}
+              >
+                <Copy className="size-3.5" />
+                Copy Voting Link
+              </Button>
+              <Button size="sm" variant="outline" className="gap-1.5 text-xs" asChild>
+                <a href={`/events/${eventId}/cfp/vote`} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="size-3.5" />
+                  Preview Voting
+                </a>
+              </Button>
+            </>
+          )}
           <Button
             size="icon"
             variant="ghost"
@@ -248,7 +274,7 @@ export function CfpTab({ eventId, event, isExecutiveOrganizer }: CfpTabProps) {
         </div>
       )}
 
-      {/* Sub-Tabs (Core Team sees Review only; Executive Organizers see Submissions, Review, Config) */}
+      {/* Sub-Tabs (Core Team sees Review only; Executive Organizers see Submissions, Review, Community Voting, Config) */}
       <Tabs value={activeSubTab} onValueChange={setActiveSubTab} className="space-y-4">
         <TabsList>
           {isExecutiveOrganizer && (
@@ -264,6 +290,17 @@ export function CfpTab({ eventId, event, isExecutiveOrganizer }: CfpTabProps) {
             <Star className="size-4" />
             Review Workspace
           </TabsTrigger>
+          {isExecutiveOrganizer && (
+            <TabsTrigger value="voting" className="gap-1.5 text-xs sm:text-sm">
+              <Vote className="size-4" />
+              Community Voting
+              {kpis.showcased > 0 && (
+                <Badge variant="secondary" className="ml-0.5 h-4 px-1.5 text-[10px]">
+                  {kpis.showcased}
+                </Badge>
+              )}
+            </TabsTrigger>
+          )}
           {isExecutiveOrganizer && (
             <TabsTrigger value="config" className="gap-1.5 text-xs sm:text-sm">
               <Settings2 className="size-4" />
@@ -299,6 +336,12 @@ export function CfpTab({ eventId, event, isExecutiveOrganizer }: CfpTabProps) {
             />
           )}
         </TabsContent>
+
+        {isExecutiveOrganizer && (
+          <TabsContent value="voting">
+            <CfpVotingSubtab event={localEvent} onRefreshSubmissions={() => void loadData()} />
+          </TabsContent>
+        )}
 
         {isExecutiveOrganizer && (
           <TabsContent value="config">

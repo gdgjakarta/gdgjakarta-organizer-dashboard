@@ -37,6 +37,7 @@ import type { FirestoreEvent } from "@/lib/firestore/types";
 import { cn, sanitizeHtml } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
+import { PublicEventCfpVotingCard } from "../../_components/public-event-cfp-voting-card";
 import { type CfpMemberPrefill, CfpSubmissionForm } from "./cfp-submission-form";
 
 interface PublicCfpViewProps {
@@ -425,6 +426,8 @@ export function PublicCfpView({
 
         {/* Right Column: Status Banner + Auth Gate / Form */}
         <main className="space-y-6 lg:col-span-8">
+          <PublicEventCfpVotingCard eventId={eventId} cfpConfig={config} showSchedule={false} />
+
           {/* Status Banner */}
           {windowState === "upcoming" && (
             <Card className="border-blue-500/30 bg-blue-500/5">

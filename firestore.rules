@@ -919,6 +919,29 @@ service cloud.firestore {
     //   - create, update: `hasTeamAccess()` for own review only (`reviewer_uid == request.auth.uid`, score 1..5).
     //   - delete: `isStrictOrganizer()`.
     //
+    // Collection: cfp_public_showcase
+    // Document ID: submissionId (zero-PII public projection of curated proposals & speakers)
+    // Permissions:
+    //   - get, list: `isStrictOrganizer()`, `hasTeamAccess()` when Blind Mode is OFF on `events/{eventId}`, or public when `published == true` and event `cfp_config.public_voting` is enabled with status in `['open', 'closed']` (public `list` queries must constrain both `event_id` and `published == true`).
+    //   - create, update, delete: `isStrictOrganizer()` only, validated against strict zero-PII allowlist (`isValidCfpPublicShowcase`, `http(s)` URL checks, `/` rejection). `id`, `event_id`, and `showcased_at` are immutable on update.
+    //
+    // Collection: cfp_public_votes
+    // Document ID: `${eventId}_${voterUid}` (1 anonymous vote per account per event; zero voter PII)
+    // Permissions:
+    //   - get: Authenticated voter checking own deterministic `<eventId>_<uid>` doc ID (`resource == null`) or reading own existing vote (`voter_uid == request.auth.uid`). Not readable by organizers (strict anonymity; no UID existence oracle).
+    //   - list: Denied (`false`) — all tally reads go strictly through server-side service account.
+    //   - create, update: Authenticated email-verified voter for own deterministic doc ID while voting window is open (fails closed if `open_at`/`close_at` lacks numeric `*_millis`) and target proposal is published in the same event.
+    //   - delete: `isStrictOrganizer()`, or authenticated email-verified voter retracting own existing vote while voting window is open.
+    //
+    // Collection: cfp_public_comments
+    // Document ID: commentId (anonymous material feedback displayed as "Community Member")
+    // Permissions:
+    //   - get: Authenticated author only (`resource != null && author_uid == request.auth.uid`). Organizer moderation and public comment reads go strictly through server-side service account stripping `author_uid`.
+    //   - list: Authenticated author querying own comments only (`author_uid == request.auth.uid`).
+    //   - create: Authenticated email-verified author with `display_label == 'Community Member'`, non-whitespace `body` (5..1500 chars), `status == 'visible'`, no pre-set moderation fields, while commenting is open for a published proposal in the same event.
+    //   - update: `isStrictOrganizer()` only for moderation (cannot alter `id`, `event_id`, `submission_id`, `author_uid`, `body`, or `created_at`; `moderated_by_id`, if set, must equal `request.auth.uid`).
+    //   - delete: `isStrictOrganizer()` or authenticated email-verified author (`resource != null && author_uid == request.auth.uid`).
+    //
     // Collection: event_volunteer_private
     // Document ID: eventId
     // Permissions:
@@ -2165,13 +2188,24 @@ service cloud.firestore {
         (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 50));
     }
 
+    // Validates a Firestore document ID segment against path separators and dot traversals (RE2-safe).
+    function isSafeDocId(id) {
+      return id is string && id.size() > 0 && id.matches('^[^/]+$') && !(id in ['.', '..']);
+    }
+
+    // Evaluates whether CFP Blind Mode is explicitly disabled on an already-fetched event document.
+    function isCfpBlindModeOffOnEvent(ev) {
+      return ev != null &&
+        'cfp_config' in ev && ev.cfp_config is map &&
+        'blind_mode' in ev.cfp_config && ev.cfp_config.blind_mode == false &&
+        (!('blind_review_enabled' in ev.cfp_config) || ev.cfp_config.blind_review_enabled != true);
+    }
+
     // Checks whether an event has CFP Blind Mode disabled so team reviewers may read speaker identities.
     function isEventCfpBlindModeOff(eventId) {
-      let ev = get(/databases/$(database)/documents/events/$(eventId)).data;
-      return !('cfp_config' in ev) || ev.cfp_config == null || (
-        (!('blind_review_enabled' in ev.cfp_config) || ev.cfp_config.blind_review_enabled != true) &&
-        (!('blind_mode' in ev.cfp_config) || ev.cfp_config.blind_mode != true)
-      );
+      return isSafeDocId(eventId) &&
+        exists(/databases/$(database)/documents/events/$(eventId)) &&
+        isCfpBlindModeOffOnEvent(get(/databases/$(database)/documents/events/$(eventId)).data);
     }
 
     // Validates cfp_submissions document structure, bounds, and zero-PII schema.
@@ -2193,6 +2227,7 @@ service cloud.firestore {
           'avg_score', 'review_count', 'promoted_confirmation_id',
           'assigned_slot', 'assigned_session_id',
           'decision_at', 'decision_by_id', 'decision_by_name', 'decision_notes',
+          'showcase_for_voting', 'showcased_at',
           'created_at', 'updated_at'
         ]) &&
         data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
@@ -2237,7 +2272,9 @@ service cloud.firestore {
         (!('decision_at' in data) || data.decision_at == null || (data.decision_at is string && data.decision_at.size() <= 50)) &&
         (!('decision_by_id' in data) || data.decision_by_id == null || (data.decision_by_id is string && data.decision_by_id.size() <= 128)) &&
         (!('decision_by_name' in data) || data.decision_by_name == null || (data.decision_by_name is string && data.decision_by_name.size() <= 150)) &&
-        (!('decision_notes' in data) || data.decision_notes == null || (data.decision_notes is string && data.decision_notes.size() <= 2000));
+        (!('decision_notes' in data) || data.decision_notes == null || (data.decision_notes is string && data.decision_notes.size() <= 2000)) &&
+        (!('showcase_for_voting' in data) || data.showcase_for_voting == null || data.showcase_for_voting is bool) &&
+        (!('showcased_at' in data) || data.showcased_at == null || (data.showcased_at is string && data.showcased_at.size() <= 50));
     }
 
     // Validates cfp_submission_identities document structure and bounds (Blind-Mode isolated PII).
@@ -2294,6 +2331,193 @@ service cloud.firestore {
         data.updated_at is string && data.updated_at.size() <= 50 &&
         (!('reviewer_email' in data) || data.reviewer_email == null || isValidEmail(data.reviewer_email)) &&
         (!('comment' in data) || data.comment == null || (data.comment is string && data.comment.size() <= 5000));
+    }
+
+    // Validates an optional http(s) URL field (allows absent, null, or empty string).
+    function optHttpUrl(data, field, maxLen) {
+      let v = data.get(field, null);
+      return v == null ||
+        (v is string && v.size() <= maxLen && (v.size() == 0 || v.lower().matches('^https?://.+')));
+    }
+
+    // Evaluates whether public CFP showcase is enabled on an already-fetched event document.
+    function isCfpPublicShowcaseEnabledOnEvent(ev) {
+      return ev != null &&
+        'cfp_config' in ev && ev.cfp_config is map &&
+        'enabled' in ev.cfp_config && ev.cfp_config.enabled == true &&
+        'public_voting' in ev.cfp_config && ev.cfp_config.public_voting is map &&
+        'enabled' in ev.cfp_config.public_voting && ev.cfp_config.public_voting.enabled == true &&
+        'status' in ev.cfp_config.public_voting && ev.cfp_config.public_voting.status in ['open', 'closed'];
+    }
+
+    // Checks whether an event's public CFP proposal showcase is visible to the public.
+    function isEventCfpShowcasePublic(eventId) {
+      return isSafeDocId(eventId) &&
+        exists(/databases/$(database)/documents/events/$(eventId)) &&
+        isCfpPublicShowcaseEnabledOnEvent(get(/databases/$(database)/documents/events/$(eventId)).data);
+    }
+
+    // Evaluates public CFP voting timestamp bounds; fails closed if open_at/close_at is set without numeric *_millis.
+    function isCfpVotingBoundsOpen(pv) {
+      return (
+        ((!('open_at' in pv) || pv.open_at == null || (pv.open_at is string && pv.open_at.size() == 0)) &&
+          (!('open_at_millis' in pv) || pv.open_at_millis == null))
+          ? true
+          : ('open_at_millis' in pv &&
+              (pv.open_at_millis is int || pv.open_at_millis is float) &&
+              request.time.toMillis() >= pv.open_at_millis)
+      ) && (
+        ((!('close_at' in pv) || pv.close_at == null || (pv.close_at is string && pv.close_at.size() == 0)) &&
+          (!('close_at_millis' in pv) || pv.close_at_millis == null))
+          ? true
+          : ('close_at_millis' in pv &&
+              (pv.close_at_millis is int || pv.close_at_millis is float) &&
+              request.time.toMillis() <= pv.close_at_millis)
+      );
+    }
+
+    // Evaluates whether public CFP voting is currently open on an already-fetched event document.
+    function isCfpPublicVotingOpenOnEvent(ev) {
+      return ev != null &&
+        'cfp_config' in ev && ev.cfp_config is map &&
+        'enabled' in ev.cfp_config && ev.cfp_config.enabled == true &&
+        'public_voting' in ev.cfp_config && ev.cfp_config.public_voting is map &&
+        'enabled' in ev.cfp_config.public_voting && ev.cfp_config.public_voting.enabled == true &&
+        'status' in ev.cfp_config.public_voting && ev.cfp_config.public_voting.status == 'open' &&
+        isCfpVotingBoundsOpen(ev.cfp_config.public_voting);
+    }
+
+    // Checks whether an event's public CFP voting window is currently open.
+    function isEventCfpVotingOpen(eventId) {
+      return isSafeDocId(eventId) &&
+        exists(/databases/$(database)/documents/events/$(eventId)) &&
+        isCfpPublicVotingOpenOnEvent(get(/databases/$(database)/documents/events/$(eventId)).data);
+    }
+
+    // Evaluates whether public CFP comments are open on an already-fetched event document.
+    function isCfpCommentingOpenOnEvent(ev) {
+      return isCfpPublicVotingOpenOnEvent(ev) &&
+        'allow_comments' in ev.cfp_config.public_voting &&
+        ev.cfp_config.public_voting.allow_comments == true;
+    }
+
+    // Checks whether public CFP comments are currently open for an event using a single event lookup.
+    function isEventCfpCommentingOpen(eventId) {
+      return isSafeDocId(eventId) &&
+        exists(/databases/$(database)/documents/events/$(eventId)) &&
+        isCfpCommentingOpenOnEvent(get(/databases/$(database)/documents/events/$(eventId)).data);
+    }
+
+    // Evaluates whether an already-fetched showcase doc is published for the target event.
+    function isShowcasedProposalDocValid(sc, eventId) {
+      return sc != null && sc.published == true && sc.event_id == eventId;
+    }
+
+    // Checks that a proposal is actively published in the target event's public showcase.
+    function isValidShowcasedProposal(eventId, submissionId) {
+      return isSafeDocId(eventId) &&
+        isSafeDocId(submissionId) &&
+        exists(/databases/$(database)/documents/cfp_public_showcase/$(submissionId)) &&
+        isShowcasedProposalDocValid(get(/databases/$(database)/documents/cfp_public_showcase/$(submissionId)).data, eventId);
+    }
+
+    // Validates a single zero-PII co-speaker entry in cfp_public_showcase.
+    function isValidPublicCoSpeaker(co) {
+      return co is map &&
+        hasRequiredFields(co, ['name']) &&
+        hasOnlyAllowedFields(co, ['name', 'job_title', 'company', 'bio', 'avatar_url']) &&
+        !('email' in co) &&
+        co.name is string && co.name.size() > 0 && co.name.size() <= 150 &&
+        (!('job_title' in co) || co.job_title == null || (co.job_title is string && co.job_title.size() <= 150)) &&
+        (!('company' in co) || co.company == null || (co.company is string && co.company.size() <= 150)) &&
+        (!('bio' in co) || co.bio == null || (co.bio is string && co.bio.size() <= 2000)) &&
+        optHttpUrl(co, 'avatar_url', 2000);
+    }
+
+    // Validates cfp_public_showcase document structure, bounds, and zero-PII projection schema.
+    function isValidCfpPublicShowcase(data) {
+      return data != null &&
+        hasRequiredFields(data, [
+          'id', 'event_id', 'title', 'abstract', 'speaker_name', 'published', 'showcased_at', 'updated_at'
+        ]) &&
+        hasOnlyAllowedFields(data, [
+          'id', 'event_id', 'title', 'abstract', 'outline', 'track', 'format', 'level', 'language',
+          'duration_minutes', 'tags', 'slides_url',
+          'speaker_name', 'speaker_job_title', 'speaker_company', 'speaker_bio', 'speaker_avatar_url',
+          'speaker_linkedin_url', 'speaker_twitter_url', 'speaker_github_url', 'speaker_portfolio_url',
+          'speaker_google_ecosystem', 'co_speakers', 'published', 'showcased_at', 'updated_at'
+        ]) &&
+        isSafeDocId(data.id) && data.id.size() <= 128 &&
+        isSafeDocId(data.event_id) && data.event_id.size() <= 128 &&
+        data.title is string && data.title.size() > 0 && data.title.size() <= 300 &&
+        data.abstract is string && data.abstract.size() > 0 && data.abstract.size() <= 5000 &&
+        data.speaker_name is string && data.speaker_name.size() > 0 && data.speaker_name.size() <= 150 &&
+        data.published is bool &&
+        data.showcased_at is string && data.showcased_at.size() <= 50 &&
+        data.updated_at is string && data.updated_at.size() <= 50 &&
+        (!('outline' in data) || data.outline == null || (data.outline is string && data.outline.size() <= 10000)) &&
+        (!('track' in data) || data.track == null || (data.track is string && data.track.size() <= 120)) &&
+        (!('format' in data) || data.format == null || (data.format is string && data.format.size() <= 100)) &&
+        (!('level' in data) || data.level == null || (data.level is string && data.level.size() <= 50)) &&
+        (!('language' in data) || data.language == null || (data.language is string && data.language.size() <= 50)) &&
+        (!('duration_minutes' in data) || data.duration_minutes == null || ((data.duration_minutes is int || data.duration_minutes is float) && data.duration_minutes > 0 && data.duration_minutes <= 480)) &&
+        (!('tags' in data) || data.tags == null || (data.tags is list && data.tags.size() <= 20)) &&
+        optHttpUrl(data, 'slides_url', 2000) &&
+        (!('speaker_job_title' in data) || data.speaker_job_title == null || (data.speaker_job_title is string && data.speaker_job_title.size() <= 150)) &&
+        (!('speaker_company' in data) || data.speaker_company == null || (data.speaker_company is string && data.speaker_company.size() <= 150)) &&
+        (!('speaker_bio' in data) || data.speaker_bio == null || (data.speaker_bio is string && data.speaker_bio.size() <= 5000)) &&
+        optHttpUrl(data, 'speaker_avatar_url', 3000) &&
+        optHttpUrl(data, 'speaker_linkedin_url', 2000) &&
+        optHttpUrl(data, 'speaker_twitter_url', 2000) &&
+        optHttpUrl(data, 'speaker_github_url', 2000) &&
+        optHttpUrl(data, 'speaker_portfolio_url', 2000) &&
+        (!('speaker_google_ecosystem' in data) || data.speaker_google_ecosystem == null || data.speaker_google_ecosystem is bool || (data.speaker_google_ecosystem is string && data.speaker_google_ecosystem.size() <= 200)) &&
+        (!('co_speakers' in data) || data.co_speakers == null || (
+          data.co_speakers is list && data.co_speakers.size() <= 2 &&
+          (data.co_speakers.size() < 1 || isValidPublicCoSpeaker(data.co_speakers[0])) &&
+          (data.co_speakers.size() < 2 || isValidPublicCoSpeaker(data.co_speakers[1]))
+        ));
+    }
+
+    // Validates cfp_public_votes document structure and zero voter PII schema.
+    function isValidCfpPublicVote(data) {
+      return data != null &&
+        hasRequiredFields(data, [
+          'id', 'event_id', 'submission_id', 'voter_uid', 'created_at', 'updated_at'
+        ]) &&
+        hasOnlyAllowedFields(data, [
+          'id', 'event_id', 'submission_id', 'voter_uid', 'created_at', 'updated_at'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 260 &&
+        isSafeDocId(data.event_id) && data.event_id.size() <= 128 &&
+        isSafeDocId(data.submission_id) && data.submission_id.size() <= 128 &&
+        data.voter_uid is string && data.voter_uid.size() > 0 && data.voter_uid.size() <= 128 &&
+        data.created_at is string && data.created_at.size() <= 50 &&
+        data.updated_at is string && data.updated_at.size() <= 50;
+    }
+
+    // Validates cfp_public_comments document structure, bounds, and anonymous display label.
+    function isValidCfpPublicComment(data) {
+      return data != null &&
+        hasRequiredFields(data, [
+          'id', 'event_id', 'submission_id', 'author_uid', 'display_label', 'body', 'status', 'created_at', 'updated_at'
+        ]) &&
+        hasOnlyAllowedFields(data, [
+          'id', 'event_id', 'submission_id', 'author_uid', 'display_label', 'body', 'status', 'created_at', 'updated_at',
+          'moderated_at', 'moderated_by_id', 'moderation_reason'
+        ]) &&
+        data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+        isSafeDocId(data.event_id) && data.event_id.size() <= 128 &&
+        isSafeDocId(data.submission_id) && data.submission_id.size() <= 128 &&
+        data.author_uid is string && data.author_uid.size() > 0 && data.author_uid.size() <= 128 &&
+        data.display_label == 'Community Member' &&
+        data.body is string && data.body.size() >= 5 && data.body.size() <= 1500 && !data.body.matches('^\\s*$') &&
+        data.status in ['visible', 'hidden'] &&
+        data.created_at is string && data.created_at.size() <= 50 &&
+        data.updated_at is string && data.updated_at.size() <= 50 &&
+        (!('moderated_at' in data) || data.moderated_at == null || (data.moderated_at is string && data.moderated_at.size() <= 50)) &&
+        (!('moderated_by_id' in data) || data.moderated_by_id == null || (data.moderated_by_id is string && data.moderated_by_id.size() <= 128)) &&
+        (!('moderation_reason' in data) || data.moderation_reason == null || (data.moderation_reason is string && data.moderation_reason.size() <= 500));
     }
 
     // Validates volunteer_applications document structure and bounds.
@@ -2655,13 +2879,14 @@ service cloud.firestore {
       // Safely allows collection queries (orderBy, limit) and single doc lookups when resource == null.
       allow read: if true;
 
-      // Create & Delete: Organizers only.
-      allow create: if isOrganizer();
-      allow delete: if isOrganizer();
+      // Create & Delete: Executive organizers for events with cfp_config; organizers otherwise.
+      allow create: if isStrictOrganizer() || (isOrganizer() && !('cfp_config' in request.resource.data));
+      allow delete: if isStrictOrganizer() || (isOrganizer() && (resource == null || !('cfp_config' in resource.data)));
 
       // Update: Organizers (full event editing), team members updating wrap-up media, sessions & counters, or authenticated users updating event registration/session/voucher counters upon RSVP or cancellation.
       // Non-organizers are strictly constrained to only update total_registrations, total_approved, total_waitlisted, total_checked_in, vouchers, updated_at, sessions, tickets, bundles, and merchandise, or wrap-up media/sessions and operational counters for team members.
-      allow update: if isOrganizer() || (
+      allow update: if isStrictOrganizer() ||
+        (isOrganizer() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cfp_config'])) || (
         isAuthenticated() &&
         (
           (
@@ -3325,7 +3550,9 @@ service cloud.firestore {
             (!('notified_status_snapshot' in request.resource.data) || request.resource.data.notified_status_snapshot == null) &&
             (!('decision_at' in request.resource.data) || request.resource.data.decision_at == null) &&
             (!('decision_by_id' in request.resource.data) || request.resource.data.decision_by_id == null) &&
-            (!('decision_notes' in request.resource.data) || request.resource.data.decision_notes == null)
+            (!('decision_notes' in request.resource.data) || request.resource.data.decision_notes == null) &&
+            (!('showcase_for_voting' in request.resource.data) || request.resource.data.showcase_for_voting == null || request.resource.data.showcase_for_voting == false) &&
+            (!('showcased_at' in request.resource.data) || request.resource.data.showcased_at == null)
           ) ||
           isStrictOrganizer()
         );
@@ -3354,7 +3581,8 @@ service cloud.firestore {
               'notification_sent_at', 'notification_error',
               'promoted_confirmation_id', 'assigned_slot', 'assigned_session_id',
               'avg_score', 'review_count',
-              'decision_at', 'decision_by_id', 'decision_by_name', 'decision_notes'
+              'decision_at', 'decision_by_id', 'decision_by_name', 'decision_notes',
+              'showcase_for_voting', 'showcased_at'
             ])
           )
         );
@@ -3417,6 +3645,121 @@ service cloud.firestore {
         request.resource.data.created_at == resource.data.created_at;
 
       allow delete: if isStrictOrganizer();
+    }
+
+    // -------------------------------------------------------------
+    // CFP Public Showcase Collection (Zero-PII Public Proposals & Speakers)
+    // -------------------------------------------------------------
+    match /cfp_public_showcase/{submissionId} {
+      allow get: if isStrictOrganizer() ||
+        (resource != null && hasTeamAccess() && isEventCfpBlindModeOff(resource.data.event_id)) ||
+        (resource != null && resource.data.published == true && isEventCfpShowcasePublic(resource.data.event_id));
+
+      // Public/non-team list queries MUST constrain both `event_id == <eventId>` and `published == true`
+      // because Firestore rules are not filters and isEventCfpShowcasePublic() reads events/{eventId}.
+      allow list: if isStrictOrganizer() ||
+        (hasTeamAccess() && isEventCfpBlindModeOff(resource.data.event_id)) ||
+        (resource.data.published == true && isEventCfpShowcasePublic(resource.data.event_id));
+
+      allow create: if isStrictOrganizer() &&
+        isValidCfpPublicShowcase(request.resource.data) &&
+        request.resource.data.id == submissionId;
+
+      allow update: if isStrictOrganizer() &&
+        isValidCfpPublicShowcase(request.resource.data) &&
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.event_id == resource.data.event_id &&
+        request.resource.data.showcased_at == resource.data.showcased_at;
+
+      allow delete: if isStrictOrganizer();
+    }
+
+    // -------------------------------------------------------------
+    // CFP Public Votes Collection (1 Anonymous Vote per Account per Event)
+    // -------------------------------------------------------------
+    match /cfp_public_votes/{voteDocId} {
+      allow get: if isAuthenticated() && (
+        (resource == null &&
+          voteDocId.size() > request.auth.uid.size() + 1 &&
+          voteDocId[voteDocId.size() - request.auth.uid.size() - 1 : voteDocId.size()] == '_' + request.auth.uid) ||
+        (resource != null && resource.data.voter_uid == request.auth.uid)
+      );
+
+      // All tally reads go strictly through server-side service account.
+      allow list: if false;
+
+      allow create: if isAuthenticated() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true &&
+        isValidCfpPublicVote(request.resource.data) &&
+        request.resource.data.id == voteDocId &&
+        request.resource.data.voter_uid == request.auth.uid &&
+        voteDocId == request.resource.data.event_id + '_' + request.auth.uid &&
+        isEventCfpVotingOpen(request.resource.data.event_id) &&
+        isValidShowcasedProposal(request.resource.data.event_id, request.resource.data.submission_id);
+
+      allow update: if isAuthenticated() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true &&
+        isValidCfpPublicVote(request.resource.data) &&
+        resource.data.voter_uid == request.auth.uid &&
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.event_id == resource.data.event_id &&
+        request.resource.data.voter_uid == resource.data.voter_uid &&
+        request.resource.data.created_at == resource.data.created_at &&
+        isEventCfpVotingOpen(resource.data.event_id) &&
+        isValidShowcasedProposal(resource.data.event_id, request.resource.data.submission_id);
+
+      allow delete: if isStrictOrganizer() || (
+        isAuthenticated() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true &&
+        resource != null &&
+        resource.data.voter_uid == request.auth.uid &&
+        isEventCfpVotingOpen(resource.data.event_id)
+      );
+    }
+
+    // -------------------------------------------------------------
+    // CFP Public Comments Collection (Anonymous Material Feedback)
+    // -------------------------------------------------------------
+    match /cfp_public_comments/{commentId} {
+      // Organizer moderation reads and public visible comment reads go strictly through server-side
+      // service account stripping author_uid.
+      allow get: if isAuthenticated() && resource != null && resource.data.author_uid == request.auth.uid;
+
+      allow list: if isAuthenticated() && resource.data.author_uid == request.auth.uid;
+
+      allow create: if isAuthenticated() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true &&
+        isValidCfpPublicComment(request.resource.data) &&
+        request.resource.data.id == commentId &&
+        request.resource.data.author_uid == request.auth.uid &&
+        request.resource.data.status == 'visible' &&
+        (!('moderated_at' in request.resource.data) || request.resource.data.moderated_at == null) &&
+        (!('moderated_by_id' in request.resource.data) || request.resource.data.moderated_by_id == null) &&
+        (!('moderation_reason' in request.resource.data) || request.resource.data.moderation_reason == null) &&
+        isEventCfpCommentingOpen(request.resource.data.event_id) &&
+        isValidShowcasedProposal(request.resource.data.event_id, request.resource.data.submission_id);
+
+      allow update: if isStrictOrganizer() &&
+        isValidCfpPublicComment(request.resource.data) &&
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.event_id == resource.data.event_id &&
+        request.resource.data.submission_id == resource.data.submission_id &&
+        request.resource.data.author_uid == resource.data.author_uid &&
+        request.resource.data.body == resource.data.body &&
+        request.resource.data.created_at == resource.data.created_at &&
+        (!('moderated_by_id' in request.resource.data) || request.resource.data.moderated_by_id == null || request.resource.data.moderated_by_id == request.auth.uid);
+
+      allow delete: if isStrictOrganizer() || (
+        isAuthenticated() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true &&
+        resource != null &&
+        resource.data.author_uid == request.auth.uid
+      );
     }
 
     // -------------------------------------------------------------

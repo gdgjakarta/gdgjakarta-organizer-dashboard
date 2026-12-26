@@ -9,6 +9,8 @@ import type {
   CfpAiCurationResult,
   CfpAiReviewSummary,
   CfpJoinedSubmission,
+  CfpPublicComment,
+  CfpPublicVote,
   CfpReview,
   CfpSubmission,
   CfpSubmissionIdentity,
@@ -19,7 +21,9 @@ import type {
   PublicCfpDirectoryItem,
 } from "@/lib/cfp/types";
 import {
+  aggregatePublicVotes,
   buildDefaultEventCfpConfig,
+  buildDefaultPublicVotingConfig,
   buildSpeakerConfirmationFromCfp,
   type CfpSlotAssignInput,
   type CfpSubmitInput,
@@ -44,6 +48,7 @@ import {
   splitFullName,
 } from "@/lib/events/email-templates";
 import type { EmailTemplateKey, EventPresentationSlide, EventSession, FirestoreEvent } from "@/lib/firestore/types";
+import { getServiceAccountAccessToken, isServiceAccountConfigured } from "@/lib/google-service-account";
 import { extractApiMessage } from "@/lib/utils";
 import { generateGeminiContent } from "@/server/gemini";
 
@@ -62,7 +67,10 @@ import {
   patchFirestoreDocDetailed,
   queryFirestoreDocs,
 } from "./firestore-admin";
+import { deleteFirestoreDocAsService, queryFirestoreDocsAsService } from "./firestore-service";
 import { randomBytes } from "node:crypto";
+
+const DATASTORE_SCOPE = "https://www.googleapis.com/auth/datastore";
 
 const generateCfpId = (prefix: string, bytes = 12) => `${prefix}_${randomBytes(bytes).toString("hex")}`;
 
@@ -226,13 +234,55 @@ export async function updateEventCfpConfigAction(
     }
 
     const base = existingEvent.cfp_config ?? buildDefaultEventCfpConfig(existingEvent.title);
-    const parsed = cfpConfigSchema.safeParse({ ...base, ...input });
+    const mergedInput = {
+      ...base,
+      ...input,
+      ...(input.public_voting !== undefined
+        ? {
+            public_voting:
+              input.public_voting === null
+                ? null
+                : {
+                    ...buildDefaultPublicVotingConfig(),
+                    ...(base.public_voting ?? {}),
+                    ...input.public_voting,
+                  },
+          }
+        : {}),
+    };
+    const parsed = cfpConfigSchema.safeParse(mergedInput);
     if (!parsed.success) {
       return { success: false, error: parsed.error.issues.map((i) => i.message).join(", ") };
     }
 
     const closeAt = parsed.data.close_at || null;
     const closeAtMillis = closeAt && !Number.isNaN(Date.parse(closeAt)) ? Date.parse(closeAt) : null;
+
+    const rawPublicVoting = parsed.data.public_voting;
+    let normalizedPublicVoting: EventCfpConfig["public_voting"] = null;
+    if (rawPublicVoting) {
+      const pv = { ...buildDefaultPublicVotingConfig(), ...rawPublicVoting };
+      const pvOpenAt = pv.open_at || null;
+      const pvCloseAt = pv.close_at || null;
+      const pvOpenAtMillis = pvOpenAt ? Date.parse(pvOpenAt) : null;
+      const pvCloseAtMillis = pvCloseAt ? Date.parse(pvCloseAt) : null;
+      if (pvOpenAt && (pvOpenAtMillis === null || Number.isNaN(pvOpenAtMillis))) {
+        return { success: false, error: "Public voting open date is invalid." };
+      }
+      if (pvCloseAt && (pvCloseAtMillis === null || Number.isNaN(pvCloseAtMillis))) {
+        return { success: false, error: "Public voting close date is invalid." };
+      }
+      if (pvOpenAtMillis !== null && pvCloseAtMillis !== null && pvOpenAtMillis > pvCloseAtMillis) {
+        return { success: false, error: "Public voting open date must be earlier than or equal to the close date." };
+      }
+      normalizedPublicVoting = {
+        ...pv,
+        open_at: pvOpenAt,
+        open_at_millis: pvOpenAtMillis,
+        close_at: pvCloseAt,
+        close_at_millis: pvCloseAtMillis,
+      };
+    }
 
     const mergedConfig: EventCfpConfig = {
       ...parsed.data,
@@ -242,6 +292,7 @@ export async function updateEventCfpConfigAction(
       banner_override_url: parsed.data.banner_override_url || null,
       // Preserve existing hash — never accept raw late_invite_token on public events doc
       late_invite_token_hash: base.late_invite_token_hash ?? null,
+      public_voting: normalizedPublicVoting,
       updated_at: new Date().toISOString(),
     };
 
@@ -257,6 +308,9 @@ export async function updateEventCfpConfigAction(
 
     revalidatePath(`/dashboard/events/${eventId}`);
     revalidatePath(`/events/${eventId}/cfp`);
+    revalidatePath(`/events/${eventId}/cfp/vote`);
+    revalidatePath(`/events/${eventId}`);
+    revalidatePath("/cfp");
     return { success: true, config: mergedConfig };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to update CFP configuration.") };
@@ -371,6 +425,11 @@ export async function cloneCfpConfigFromEventAction(
       audience_levels: [...(src.audience_levels ?? [])],
       custom_questions: [...(src.custom_questions ?? [])],
       late_invite_token_hash: targetEvent.cfp_config?.late_invite_token_hash ?? null,
+      public_voting: {
+        ...buildDefaultPublicVotingConfig(),
+        show_live_vote_counts: src.public_voting?.show_live_vote_counts ?? true,
+        allow_comments: src.public_voting?.allow_comments ?? true,
+      },
       updated_at: new Date().toISOString(),
     };
 
@@ -750,19 +809,39 @@ export async function listEventCfpSubmissionsAction(
     // Non-executive Core Team reviewers are strictly locked into Blind Mode when enabled
     const blindActive = eventBlindOn ? !isExecutive || opts?.blindPreview !== false : Boolean(opts?.blindPreview);
 
+    const eventIdFilter = {
+      fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } },
+    };
+
     const [subs, reviews, identities] = await Promise.all([
-      queryFirestoreDocs<CfpSubmission>("cfp_submissions", [
-        { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } },
-      ]),
-      queryFirestoreDocs<CfpReview>("cfp_reviews", [
-        { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } },
-      ]),
+      queryFirestoreDocs<CfpSubmission>("cfp_submissions", [eventIdFilter]),
+      queryFirestoreDocs<CfpReview>("cfp_reviews", [eventIdFilter]),
       blindActive
         ? Promise.resolve([] as CfpSubmissionIdentity[])
-        : queryFirestoreDocs<CfpSubmissionIdentity>("cfp_submission_identities", [
-            { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } },
-          ]),
+        : queryFirestoreDocs<CfpSubmissionIdentity>("cfp_submission_identities", [eventIdFilter]),
     ]);
+
+    let hasPublicStats = false;
+    let voteCounts: Record<string, number> = {};
+    const visibleCommentCounts = new Map<string, number>();
+
+    if (isExecutive && isServiceAccountConfigured()) {
+      try {
+        const serviceToken = await getServiceAccountAccessToken(DATASTORE_SCOPE);
+        const [voteDocs, commentDocs] = await Promise.all([
+          queryFirestoreDocsAsService("cfp_public_votes", [eventIdFilter], 5000, serviceToken),
+          queryFirestoreDocsAsService("cfp_public_comments", [eventIdFilter], 2000, serviceToken),
+        ]);
+        voteCounts = aggregatePublicVotes(voteDocs as unknown as CfpPublicVote[]).counts;
+        for (const comment of commentDocs as unknown as CfpPublicComment[]) {
+          if (comment.status !== "visible") continue;
+          visibleCommentCounts.set(comment.submission_id, (visibleCommentCounts.get(comment.submission_id) ?? 0) + 1);
+        }
+        hasPublicStats = true;
+      } catch (statsErr) {
+        console.warn("[CFP] Failed loading public vote/comment counts via service account:", statsErr);
+      }
+    }
 
     const identityMap = new Map(identities.map((idDoc) => [idDoc.id, idDoc]));
     const reviewsBySub = new Map<string, CfpReview[]>();
@@ -777,13 +856,19 @@ export async function listEventCfpSubmissionsAction(
       .map((sub) => {
         const subReviews = reviewsBySub.get(sub.id) ?? [];
         const myReview = authUser?.id ? (subReviews.find((r) => r.reviewer_uid === authUser.id) ?? null) : null;
-        return projectCfpSubmission(sub, identityMap.get(sub.id) ?? null, blindActive, {
+        const projected = projectCfpSubmission(sub, identityMap.get(sub.id) ?? null, blindActive, {
           reviews: subReviews,
           my_review: myReview,
           event_title: event.title,
           event_start_date: event.start_date,
           canViewAccessibility: isExecutive,
         });
+        if (!hasPublicStats) return projected;
+        return {
+          ...projected,
+          public_vote_count: Object.hasOwn(voteCounts, sub.id) ? voteCounts[sub.id] : 0,
+          public_comment_count: visibleCommentCounts.get(sub.id) ?? 0,
+        };
       });
 
     return {
@@ -1301,6 +1386,10 @@ export async function deleteCfpSubmissionAction(submissionId: string): Promise<{
     const existing = (await getFirestoreDoc("cfp_submissions", submissionId)) as unknown as CfpSubmission | null;
     if (!existing) return { success: true };
 
+    const eventIdFilter = {
+      fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: existing.event_id } },
+    };
+
     const reviews = await queryFirestoreDocs<CfpReview>("cfp_reviews", [
       { fieldFilter: { field: { fieldPath: "submission_id" }, op: "EQUAL", value: { stringValue: submissionId } } },
     ]);
@@ -1308,10 +1397,36 @@ export async function deleteCfpSubmissionAction(submissionId: string): Promise<{
     await Promise.all([
       deleteFirestoreDoc("cfp_submissions", submissionId),
       deleteFirestoreDoc("cfp_submission_identities", submissionId),
+      deleteFirestoreDoc("cfp_public_showcase", submissionId),
       ...reviews.map((r) => deleteFirestoreDoc("cfp_reviews", r.id)),
     ]);
 
+    if (isServiceAccountConfigured()) {
+      try {
+        const serviceToken = await getServiceAccountAccessToken(DATASTORE_SCOPE);
+        const [voteDocs, commentDocs] = await Promise.all([
+          queryFirestoreDocsAsService("cfp_public_votes", [eventIdFilter], 5000, serviceToken),
+          queryFirestoreDocsAsService("cfp_public_comments", [eventIdFilter], 2000, serviceToken),
+        ]);
+        const matchingVotes = (voteDocs as unknown as CfpPublicVote[]).filter((v) => v.submission_id === submissionId);
+        const matchingComments = (commentDocs as unknown as CfpPublicComment[]).filter(
+          (c) => c.submission_id === submissionId,
+        );
+        await Promise.all([
+          ...matchingVotes.map((v) => deleteFirestoreDocAsService("cfp_public_votes", v.id, serviceToken)),
+          ...matchingComments.map((c) => deleteFirestoreDocAsService("cfp_public_comments", c.id, serviceToken)),
+        ]);
+      } catch (cleanupErr) {
+        console.warn(`[CFP] Failed cleaning up public votes/comments for ${submissionId}:`, cleanupErr);
+      }
+    } else {
+      console.warn(
+        `[CFP] FIREBASE_SERVICE_ACCOUNT_JSON not configured; skipped cleanup of public votes/comments for ${submissionId}.`,
+      );
+    }
+
     revalidatePath(`/dashboard/events/${existing.event_id}`);
+    revalidatePath(`/events/${existing.event_id}/cfp/vote`);
     return { success: true };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to delete proposal.") };

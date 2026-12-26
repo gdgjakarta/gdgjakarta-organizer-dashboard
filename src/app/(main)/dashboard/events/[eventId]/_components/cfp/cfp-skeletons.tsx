@@ -84,3 +84,90 @@ export function CfpReviewWorkspaceSkeleton() {
     </div>
   );
 }
+
+export function CfpVotingSubtabSkeleton() {
+  return (
+    <div role="status" className="space-y-5" aria-busy="true" aria-label="Loading community voting dashboard">
+      {/* Header controls skeleton */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-card p-4">
+        <div className="space-y-1.5">
+          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-3.5 w-72 max-w-full" />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Skeleton className="h-8 w-32 rounded-md" />
+          <Skeleton className="h-8 w-28 rounded-md" />
+          <Skeleton className="h-8 w-36 rounded-md" />
+        </div>
+      </div>
+
+      {/* 3-card KPI strip */}
+      <div className="grid gap-3 sm:grid-cols-3">
+        {["kpi-1", "kpi-2", "kpi-3"].map((id) => (
+          <Card key={id} className="border-border/60">
+            <CardContent className="space-y-2 p-4">
+              <Skeleton className="h-3.5 w-28" />
+              <Skeleton className="h-7 w-14" />
+              <Skeleton className="h-3 w-36" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Leaderboard table card (5 rows) */}
+      <Card className="border-border/60">
+        <CardHeader className="space-y-1.5 pb-3">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-3 w-64 max-w-full" />
+        </CardHeader>
+        <CardContent className="p-0">
+          {["row-1", "row-2", "row-3", "row-4", "row-5"].map((id) => (
+            <div key={id} className="flex items-center gap-4 border-border/50 border-t px-4 py-3.5">
+              <Skeleton className="h-5 w-8 rounded" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Skeleton className="h-4 w-56 max-w-full" />
+                <Skeleton className="h-3 w-36" />
+              </div>
+              <Skeleton className="h-5 w-20 rounded-full" />
+              <div className="space-y-1.5">
+                <Skeleton className="h-3.5 w-16" />
+                <Skeleton className="h-1.5 w-24 rounded-full" />
+              </div>
+              <Skeleton className="h-7 w-20 rounded-md" />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      {/* Moderation comments card (3 items) */}
+      <Card className="border-border/60">
+        <CardHeader className="space-y-2 pb-3">
+          <Skeleton className="h-4 w-52" />
+          <Skeleton className="h-3 w-80 max-w-full" />
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Skeleton className="h-9 w-48" />
+            <Skeleton className="h-9 w-36" />
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {["cmt-1", "cmt-2", "cmt-3"].map((id) => (
+            <div key={id} className="space-y-2 rounded-lg border border-border/50 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-5 w-32 rounded-full" />
+                  <Skeleton className="h-3.5 w-28" />
+                </div>
+                <Skeleton className="h-5 w-16 rounded-full" />
+              </div>
+              <Skeleton className="h-12 w-full" />
+              <div className="flex justify-end gap-2">
+                <Skeleton className="h-7 w-16 rounded-md" />
+                <Skeleton className="h-7 w-7 rounded-md" />
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

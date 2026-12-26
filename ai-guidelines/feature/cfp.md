@@ -43,3 +43,32 @@ Because Cloudflare Workers uses Firestore REST with the caller's Firebase ID tok
 - **Bulk Decision Emails**: `dispatchCfpBulkEmailsAction()` uses `sendEmailBlast()` (n8n `/send-bulk-email`) with `cfp_accepted`, `cfp_waitlisted`, and `cfp_rejected` templates and per-recipient `[[Name]]`, `[[TalkTitle]]`, `[[CfpTrack]]`, `[[SpeakerConfirmationUrl]]`, and `[[MyProposalsUrl]]` tokens (all app links on `https://gdgjakarta.com`).
 - **1-Click Speaker Promotion**: `promoteCfpToSpeakerAction()` ensures `events.speaker_config.share_token` exists and writes prefilled `event_speaker_confirmations` docs for the primary speaker and any co-speakers.
 - **Schedule Slot Assignment**: `assignCfpScheduleSlotAction()` validates `HH:MM - HH:MM WIB` intervals via `parseTimeLabel()` (`src/lib/events/live-agenda.ts`), checks overlaps with `findAgendaSlotConflicts()`, preserves existing `events.agenda.days` items, syncs `events.presentation_slides` (with co-speakers), and optionally creates a breakout in `events.sessions`.
+
+## 4. Public Proposal Showcase, Anonymous Voting & Material Feedback
+
+Executive Organizers can opt-in selected curated proposals (any non-withdrawn status) and public speaker profiles to a dedicated community voting showcase at `/events/[eventId]/cfp/vote`, surfaced via CTA cards/sections on `/events/[eventId]/cfp`, `/cfp`, and `/events/[eventId]`.
+
+| Surface | Route / File | Access |
+|---|---|---|
+| **Public Voting Showcase** | `src/app/(external)/events/[eventId]/cfp/vote/page.tsx` | Public browse; verified Google Sign-In required to vote/comment |
+| **Detail & Feedback Sheet** | `src/app/(external)/events/[eventId]/cfp/vote/_components/cfp-proposal-detail-sheet.tsx` | Public read of visible anonymous comments; authors can delete own |
+| **Public Event CTA Card** | `src/app/(external)/events/[eventId]/_components/public-event-cfp-voting-card.tsx` | Rendered on `/events/[eventId]` and reused on `/events/[eventId]/cfp` when showcase is published |
+| **Organizer Voting & Moderation** | `src/app/(main)/dashboard/events/[eventId]/_components/cfp/cfp-voting-subtab.tsx` | Executive Organizers only (`isAuthorizedExecutiveOrganizerSession`) |
+| **Server Actions** | `src/server/cfp-voting-actions.ts` | Mixed: user-token writes for votes/comments; service-account reads/moderation for anonymity |
+
+### Data Model & Privacy Invariants
+
+1. **`events/{eventId}.cfp_config.public_voting`** (`EventCfpPublicVotingConfig`):
+   - Controls `enabled`, `status` (`draft | open | closed`), `open_at`/`open_at_millis`, `close_at`/`close_at_millis`, `show_live_vote_counts`, `allow_comments`, `headline`, and `intro_text`.
+   - `updateEventCfpConfigAction()` derives `open_at_millis`/`close_at_millis` server-side and rejects inverted ranges; `firestore.rules` locks `cfp_config` writes to `isStrictOrganizer()` and fails closed on missing `*_millis`.
+   - When `show_live_vote_counts` is `false` while voting is open (**blind tally**), `voteCounts`, `totalVotes`, and `countsUnavailable` are omitted server-side and `"Most Voted"` sorting is hidden publicly; counts reveal automatically when voting closes.
+2. **`cfp_public_showcase/{submissionId}`** (`CfpPublicShowcaseProposal`):
+   - Zero-PII public projection built by `buildPublicShowcaseFromCfp()` (strips `speaker_uid`, `speaker_email`, `speaker_phone`, `co_speakers[].email`, `accessibility_*`, scores, decision notes, and `custom_answers`; sanitizes URLs to `https?://`; clamps `duration_minutes` to `1..480`).
+   - Non-strict `hasTeamAccess()` reads remain blocked while `blind_mode` is active (with `isEventCfpBlindModeOff()` failing closed on missing `cfp_config`). Public `list` queries require both `event_id` and `published == true` (or run via service account).
+3. **`cfp_public_votes/{eventId}_{voterUid}`** (`CfpPublicVote`):
+   - Strictly 1 anonymous vote per verified account per event (`allow list: if false`; `allow get` restricts `resource == null` probes to the caller's own `_${uid}` suffix).
+   - End-user cast/switch/remove writes run strictly through caller's `auth_token` so Firestore verifies the Firebase JWT signature, `email_verified == true`, open voting window, and published showcase target. Tallies are aggregated server-side via `FIREBASE_SERVICE_ACCOUNT_JSON` with zero voter UIDs returned to any UI.
+4. **`cfp_public_comments/{commentId}`** (`CfpPublicComment`):
+   - Displayed publicly and in organizer moderation solely as `"Community Member"` (zero `author_uid` in responses; `is_mine` is computed from a caller-token Firestore query so forged cookies cannot deanonymize authors).
+   - `allow list` is restricted to `resource.data.author_uid == request.auth.uid`; public reads, organizer moderation views, and organizer hide/restore/delete actions run via `FIREBASE_SERVICE_ACCOUNT_JSON` (strictly guarded by `isAuthorizedExecutiveOrganizerSession()`).
+

@@ -6,12 +6,14 @@ import { EyeOff, FlaskConical, Tag } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import type { BevyEvent } from "@/lib/bevy/types";
+import { sanitizePublicCfpConfig } from "@/lib/cfp/validation";
 import { checkEventRegistrationAction } from "@/lib/firestore/actions";
 import type { FirestoreEvent, FirestoreRegistration } from "@/lib/firestore/types";
 import { sanitizePublicVolunteerConfig } from "@/lib/volunteers/validation";
 import type { PublicSpeakerEcosystemItem } from "@/server/speaker-confirmation-actions";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
+import { PublicEventCfpVotingCard } from "./public-event-cfp-voting-card";
 import { PublicEventHeader } from "./public-event-header";
 import { PublicEventHero } from "./public-event-hero";
 import { PublicEventInfoCards } from "./public-event-info-cards";
@@ -63,14 +65,17 @@ export function PublicEventDetailView({
             vouchers: _stripped,
             registration_late_invite_token_hash: _inviteHash,
             volunteer_config: rawVolunteerConfig,
+            cfp_config: rawCfpConfig,
             ...safeDoc
           } = docData;
           const sanitizedVolunteerConfig = rawVolunteerConfig
             ? sanitizePublicVolunteerConfig(rawVolunteerConfig)
             : undefined;
+          const sanitizedCfpConfig = rawCfpConfig ? sanitizePublicCfpConfig(rawCfpConfig) : undefined;
           setFirestoreEvent({
             ...safeDoc,
             ...(sanitizedVolunteerConfig ? { volunteer_config: sanitizedVolunteerConfig } : {}),
+            ...(sanitizedCfpConfig ? { cfp_config: sanitizedCfpConfig } : {}),
           } as FirestoreEvent);
         }
       } catch (err) {
@@ -159,6 +164,10 @@ export function PublicEventDetailView({
 
             {firestoreEvent?.volunteer_config?.enabled && (
               <PublicEventVolunteerCard eventId={String(event.id)} volunteerConfig={firestoreEvent.volunteer_config} />
+            )}
+
+            {firestoreEvent?.cfp_config?.public_voting?.enabled && (
+              <PublicEventCfpVotingCard eventId={String(event.id)} cfpConfig={firestoreEvent.cfp_config} />
             )}
 
             <div id="public-event-tabs-container">
