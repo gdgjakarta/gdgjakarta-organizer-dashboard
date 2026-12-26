@@ -16,10 +16,33 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.20",
+    releaseDate: "2026-12-26",
+    title: "CFP Public Proposal Showcase, Anonymous Voting & Material Feedback",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added a dedicated CFP public voting page (/events/[eventId]/cfp/vote) where community members can browse organizer-curated proposals and speaker profiles without private PII, cast 1 anonymous changeable vote per verified Google account per event, and filter by track, audience level, or search.",
+      },
+      {
+        category: "Added",
+        text: "Added an anonymous material feedback thread (displayed as Community Member) inside each proposal detail sheet with author self-delete and Executive Organizer Hide, Restore, and Delete moderation controls.",
+      },
+      {
+        category: "Added",
+        text: "Added Public Showcase & Community Voting configuration (voting window, live-vs-blind tally toggle, and comments toggle), per-proposal and bulk Showcase toggles in CFP Submissions, and a Community Voting subtab with a live ranked leaderboard, snapshot sync, and comment moderation.",
+      },
+      {
+        category: "Added",
+        text: "Added reusable public voting status and CTA cards across the event detail page, event CFP page, and CFP directory while locking CFP configuration mutations and blind-mode boundaries to Executive Organizers in Firestore rules.",
+      },
+    ],
+  },
+  {
     version: "1.1.19",
     releaseDate: "2026-12-24",
     title: "Create Event Quick Action on Home Dashboard",
-    badge: "Latest",
     items: [
       {
         category: "Added",

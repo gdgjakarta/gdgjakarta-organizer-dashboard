@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.20] - 2026-12-26
+
+### Added
+- **CFP Public Proposal Showcase & Anonymous Community Voting (`/events/[eventId]/cfp/vote`)**: Added a dedicated public voting page where community members can browse organizer-curated CFP proposals and public speaker profiles (with zero private speaker PII), cast 1 anonymous changeable vote per verified Google account per event, and filter by track, audience level, or search.
+- **Anonymous Material Feedback Comments & Moderation**: Added an anonymous feedback thread (`Community Member`) inside each proposal's detail sheet for material/outline suggestions with author self-delete and Executive Organizer Hide, Restore, and Delete moderation controls.
+- **Organizer Voting Configuration & Showcase Curation (`/dashboard/events/[eventId]#cfp`)**: Added a Public Showcase & Community Voting configuration card (voting window, live-vs-blind tally toggle, and comments toggle), per-proposal and bulk Showcase toggles in CFP Submissions, and a Community Voting subtab with a live ranked leaderboard, snapshot sync, and comment moderation.
+- **Cross-Site Public Voting CTAs (`/events/[eventId]`, `/events/[eventId]/cfp`, `/cfp`)**: Added reusable voting status and CTA cards across the event detail page, event CFP page, and CFP directory whenever public voting is published, while keeping `cfp_config` mutations and blind-mode boundaries locked to Executive Organizers in `firestore.rules`.
+
+---
+
 ## [1.1.19] - 2026-12-24
 
 ### Added
