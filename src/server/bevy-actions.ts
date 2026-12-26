@@ -611,6 +611,10 @@ export async function updateBevyEventAction(eventId: string | number, payload: B
     revalidatePath("/events");
     revalidatePath(`/dashboard/events/${eventId}`);
     revalidatePath(`/events/${eventId}`);
+    if (payload.agenda !== undefined) {
+      revalidatePath(`/events/${eventId}/live-agenda`);
+      revalidatePath("/events/live-agenda");
+    }
   }
   return result;
 }

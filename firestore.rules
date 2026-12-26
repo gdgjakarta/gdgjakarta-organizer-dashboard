@@ -862,6 +862,28 @@ service cloud.firestore {
     //   - list, delete: Team members only (`hasTeamAccess()`).
     //   - create, update: Team members only (`hasTeamAccess()`) with structural bounds validation.
     //
+    // Collection: event_live_agenda
+    // Document ID: eventId
+    // Fields:
+    //   - event_id: string (required on create, immutable, == eventId, 1-128 chars)
+    //   - updated_at: string|null (optional, <= 50 chars)
+    //   - updated_by_name: string|null (optional, <= 150 chars)
+    //   - global_offset_minutes: int|null (optional, -180..180, team runtime control)
+    //   - stage_controls: map|null (optional, <= 30 entries, no __proto__/constructor/prototype keys, team runtime control; nested keys validated in server actions)
+    //   - announcement: map|null (optional, keys: enabled bool, message string <= 240 and non-empty when enabled, tone 'info'|'warning'|'urgent', team runtime control)
+    //   - theme_preset: string|null (optional, 'emerald'|'google-blue'|'slate'|'amber'|'devfest', Executive Organizer only)
+    //   - background_image_url, logo_url, venue_map_url, feedback_url, full_agenda_url: string|null (optional, '' or ^https?://[^/?#\s\x00-\x1f\x7f]+([/?#][^\s\x00-\x1f\x7f]*)?$ <= 2000 chars, Executive Organizer only)
+    //   - show_venue_map, show_feedback, show_speakers, show_up_next, show_stage_location: bool|null (optional, Executive Organizer only)
+    //   - venue_map_caption, feedback_subtitle: string|null (optional, <= 240 chars, Executive Organizer only)
+    //   - feedback_title: string|null (optional, <= 120 chars, Executive Organizer only)
+    //   - stage_overrides: map|null (optional, <= 30 entries, no __proto__/constructor/prototype keys, Executive Organizer only; nested keys validated in server actions)
+    // Permissions:
+    //   - get: Public (`true`) so unauthenticated venue TV screens can subscribe by exact eventId via onSnapshot.
+    //   - list: Team members only (`hasTeamAccess()`).
+    //   - create: Executive Organizers (`isStrictOrganizer()`) with full schema validation (may pre-configure Bevy-only events), or team members (`hasTeamAccess()`) limited to runtime control keys + event_id when `events/{eventId}` exists.
+    //   - update: Executive Organizers (`isStrictOrganizer()`) with full schema validation and immutable event_id (safe on legacy docs missing event_id), or team members (`hasTeamAccess()`) restricted to runtime control affectedKeys.
+    //   - delete: Executive Organizers only (`isStrictOrganizer()`).
+    //
     // Collection: event_feedback_responses
     // Document ID: responseId
     // Permissions:
@@ -1977,6 +1999,17 @@ service cloud.firestore {
       return v == null || (v is string && (v in allowed));
     }
 
+    function optBool(data, field) {
+      let v = data.get(field, null);
+      return v == null || v is bool;
+    }
+
+    // Allows missing/null/empty string or an http(s) URL with a non-empty host and no whitespace/control chars (rejects javascript:/data:).
+    function optHttpUrlOrEmpty(data, field, maxLen) {
+      let v = data.get(field, null);
+      return v == null || (v is string && (v == '' || (v.size() <= maxLen && v.matches('^https?://[^/?#\\s\\x00-\\x1f\\x7f]+([/?#][^\\s\\x00-\\x1f\\x7f]*)?$'))));
+    }
+
     // Validates event_speaker_confirmations document structure, data types, and bounds
     function isValidSpeakerConfirmation(data) {
       return hasRequiredFields(data, [
@@ -2158,6 +2191,73 @@ service cloud.firestore {
         (!('event_id' in data) || (data.event_id is string && data.event_id == eventId)) &&
         (!('email_schedule' in data) || data.email_schedule == null || data.email_schedule is map) &&
         (!('ai_insights' in data) || data.ai_insights == null || data.ai_insights is map);
+    }
+
+    // Validates event_live_agenda immutable event_id matches document path.
+    function isValidLiveAgendaEventId(data, eventId) {
+      return ('event_id' in data) &&
+        data.event_id is string &&
+        data.event_id.size() > 0 &&
+        data.event_id.size() <= 128 &&
+        data.event_id == eventId;
+    }
+
+    // Validates event_live_agenda optional announcement banner map.
+    function isValidLiveAgendaAnnouncement(announcement) {
+      return announcement == null || (
+        announcement is map &&
+        announcement.keys().hasOnly(['enabled', 'message', 'tone']) &&
+        announcement.keys().hasAll(['enabled', 'message', 'tone']) &&
+        announcement.enabled is bool &&
+        announcement.message is string && announcement.message.size() <= 240 &&
+        (announcement.enabled == false || announcement.message.size() > 0) &&
+        announcement.tone is string && (announcement.tone in ['info', 'warning', 'urgent'])
+      );
+    }
+
+    // Validates event_live_agenda runtime control fields (editable by hasTeamAccess() and isStrictOrganizer()).
+    // Firestore Rules cannot iterate over arbitrary map keys, so nested stage_controls entries
+    // ({ mode, pinned_item_id, offset_minutes, pause_message }) are validated in server actions.
+    function isValidLiveAgendaRuntimeFields(data) {
+      let offset = data.get('global_offset_minutes', null);
+      let sc = data.get('stage_controls', null);
+      return (offset == null || (offset is int && offset >= -180 && offset <= 180)) &&
+        (sc == null || (sc is map && sc.size() <= 30 && !sc.keys().hasAny(['__proto__', 'constructor', 'prototype']))) &&
+        isValidLiveAgendaAnnouncement(data.get('announcement', null)) &&
+        optStr(data, 'updated_at', 50) &&
+        optStr(data, 'updated_by_name', 150);
+    }
+
+    // Validates full event_live_agenda document structure (runtime + Executive Organizer-only board/track config).
+    // Nested stage_overrides entries are also validated in server actions.
+    function isValidEventLiveAgendaDoc(data, eventId) {
+      let so = data.get('stage_overrides', null);
+      return hasOnlyAllowedFields(data, [
+        'event_id', 'updated_at', 'updated_by_name',
+        'global_offset_minutes', 'stage_controls', 'announcement',
+        'theme_preset', 'background_image_url', 'logo_url',
+        'show_venue_map', 'venue_map_url', 'venue_map_caption',
+        'show_feedback', 'feedback_url', 'feedback_title', 'feedback_subtitle',
+        'full_agenda_url', 'show_speakers', 'show_up_next', 'show_stage_location',
+        'stage_overrides'
+      ]) &&
+        isValidLiveAgendaEventId(data, eventId) &&
+        isValidLiveAgendaRuntimeFields(data) &&
+        optEnum(data, 'theme_preset', ['emerald', 'google-blue', 'slate', 'amber', 'devfest']) &&
+        optHttpUrlOrEmpty(data, 'background_image_url', 2000) &&
+        optHttpUrlOrEmpty(data, 'logo_url', 2000) &&
+        optBool(data, 'show_venue_map') &&
+        optHttpUrlOrEmpty(data, 'venue_map_url', 2000) &&
+        optStr(data, 'venue_map_caption', 240) &&
+        optBool(data, 'show_feedback') &&
+        optHttpUrlOrEmpty(data, 'feedback_url', 2000) &&
+        optStr(data, 'feedback_title', 120) &&
+        optStr(data, 'feedback_subtitle', 240) &&
+        optHttpUrlOrEmpty(data, 'full_agenda_url', 2000) &&
+        optBool(data, 'show_speakers') &&
+        optBool(data, 'show_up_next') &&
+        optBool(data, 'show_stage_location') &&
+        (so == null || (so is map && so.size() <= 30 && !so.keys().hasAny(['__proto__', 'constructor', 'prototype'])));
     }
 
     // Validates event_feedback_responses document structure, bounds, and zero-PII anonymity invariant.
@@ -3424,6 +3524,51 @@ service cloud.firestore {
       // Create, Update: Team members only with structural bounds validation.
       allow create, update: if hasTeamAccess() &&
         isValidEventFeedbackConfig(request.resource.data, eventId);
+    }
+
+    // -------------------------------------------------------------
+    // Event Live Agenda Collection (Venue TV Screen State & Board Config)
+    // -------------------------------------------------------------
+    match /event_live_agenda/{eventId} {
+      // Get: Public single-doc read so unauthenticated venue TV screens can subscribe by exact eventId via onSnapshot.
+      allow get: if true;
+
+      // List: Team members only to prevent enumeration of hidden/test events.
+      allow list: if hasTeamAccess();
+
+      // Create: Executive Organizers may write full schema (including Bevy-only events not yet synced);
+      // other team members may only initialize runtime control fields for existing Firestore events.
+      allow create: if (
+        isStrictOrganizer() &&
+        isValidEventLiveAgendaDoc(request.resource.data, eventId)
+      ) || (
+        hasTeamAccess() &&
+        hasOnlyAllowedFields(request.resource.data, [
+          'event_id', 'global_offset_minutes', 'stage_controls',
+          'announcement', 'updated_at', 'updated_by_name'
+        ]) &&
+        isValidLiveAgendaEventId(request.resource.data, eventId) &&
+        isValidLiveAgendaRuntimeFields(request.resource.data) &&
+        exists(/databases/$(database)/documents/events/$(eventId))
+      );
+
+      // Update: Executive Organizers may update full schema (immutable event_id, safe on legacy docs missing event_id);
+      // other team members are restricted strictly to runtime control fields.
+      allow update: if (
+        isStrictOrganizer() &&
+        isValidEventLiveAgendaDoc(request.resource.data, eventId) &&
+        resource.data.get('event_id', eventId) == request.resource.data.event_id
+      ) || (
+        hasTeamAccess() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'global_offset_minutes', 'stage_controls',
+          'announcement', 'updated_at', 'updated_by_name'
+        ]) &&
+        isValidLiveAgendaRuntimeFields(request.resource.data)
+      );
+
+      // Delete: Executive Organizers only.
+      allow delete: if isStrictOrganizer();
     }
 
     // -------------------------------------------------------------

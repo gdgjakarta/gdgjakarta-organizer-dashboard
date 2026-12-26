@@ -15,6 +15,7 @@ import {
   Megaphone,
   MessageSquareHeart,
   Mic,
+  MonitorPlay,
   Package,
   PackageCheck,
   Printer,
@@ -53,6 +54,7 @@ import { EventPrinterTab } from "./event-printer-tab";
 import { EventReportTab } from "./event-report-tab";
 import { FeedbackTab } from "./feedback-tab";
 import { HighlightsMediaTab } from "./highlights-media-tab";
+import { LiveAgendaTab } from "./live-agenda-tab";
 import { MerchandiseDeliveryTab } from "./merchandise-delivery-tab";
 import { MerchandiseTab } from "./merchandise-tab";
 import { OnTheSpotMerchTab } from "./on-the-spot-merch-tab";
@@ -69,6 +71,7 @@ import { VouchersTab } from "./vouchers-tab";
 const TAB_TO_HASH: Record<string, string> = {
   registrants: "registrants",
   agenda: "agenda",
+  "live-agenda": "live-agenda",
   "breakout-sessions": "breakout-sessions",
   "ots-merch": "ots-merch",
   form: "custom-form",
@@ -352,6 +355,7 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
     const allowed = new Set<string>(["agenda", "highlights"]);
     if (hasTeamAccess) {
       allowed.add("registrants");
+      allowed.add("live-agenda");
       allowed.add("breakout-sessions");
       allowed.add("ots-merch");
       allowed.add("cfp");
@@ -461,6 +465,16 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
                     {breakoutSessionsCount}
                   </Badge>
                 )}
+              </TabsTrigger>
+
+              <TabsTrigger
+                id="tab-trigger-live-agenda"
+                data-value="live-agenda"
+                value="live-agenda"
+                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
+              >
+                <MonitorPlay className="size-4" />
+                Live Agenda
               </TabsTrigger>
 
               <TabsTrigger
@@ -698,6 +712,10 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
 
           <TabsContent value="breakout-sessions" className="space-y-4">
             <BreakoutSessionsTab eventId={eventId} event={activeEvent} registrations={activeRegistrations} />
+          </TabsContent>
+
+          <TabsContent value="live-agenda" className="space-y-4">
+            <LiveAgendaTab eventId={eventId} event={activeEvent} isExecutiveOrganizer={isOrganizer} />
           </TabsContent>
 
           <TabsContent value="ots-merch" className="space-y-4">

@@ -22,6 +22,7 @@ import {
   Hourglass,
   Loader2,
   MapPin,
+  MonitorPlay,
   QrCode,
   Radio,
   RefreshCw,
@@ -54,7 +55,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getBevyLiveEventUrl, getBevyManageEventUrl } from "@/config/remote-config-utils";
-import { isExecutiveOrganizer } from "@/lib/auth-roles";
+import { hasTeamOperationalAccess, isExecutiveOrganizer } from "@/lib/auth-roles";
 import { resolveEventAudience } from "@/lib/bevy/audience";
 import { formatFirestoreDate } from "@/lib/date-utils";
 import { isEventCurationMode } from "@/lib/events/payment-deadline";
@@ -146,6 +147,13 @@ export function EventDetailHeader({
       return isExecutiveOrganizer(user);
     }
     return isExecutiveOrganizer(initialRole);
+  }, [user, initialRole]);
+
+  const hasTeamAccess = useMemo(() => {
+    if (user) {
+      return hasTeamOperationalAccess(user);
+    }
+    return hasTeamOperationalAccess(initialRole);
   }, [user, initialRole]);
   const [liveTotals, setLiveTotals] = useState({
     totalRegistrations,
@@ -439,6 +447,13 @@ export function EventDetailHeader({
     toast.success("Live Bevy page link copied to clipboard");
   };
 
+  const handleCopyLiveAgendaLink = () => {
+    if (!event.id) return;
+    const liveAgendaUrl = `https://gdgjakarta.com/events/${encodeURIComponent(event.id)}/live-agenda`;
+    void navigator.clipboard.writeText(liveAgendaUrl);
+    toast.success("Live agenda link copied to clipboard");
+  };
+
   return (
     <div className="flex flex-col gap-4 border-b pb-6">
       {/* Top navigation & Event Switcher */}
@@ -657,6 +672,21 @@ export function EventDetailHeader({
               </Button>
             )}
 
+            {hasTeamAccess && event.id && (
+              <Button variant="outline" size="sm" className="gap-1.5" asChild>
+                <Link
+                  href={`/events/${encodeURIComponent(event.id)}/live-agenda`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MonitorPlay className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span className="hidden sm:inline">Live Agenda</span>
+                  <span className="sm:hidden">Live</span>
+                  <ExternalLink className="size-3 opacity-60" />
+                </Link>
+              </Button>
+            )}
+
             {(event.id || liveBevyUrl) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -682,6 +712,24 @@ export function EventDetailHeader({
                       <DropdownMenuItem onClick={handleCopyLivePage}>
                         <Copy className="mr-2 size-3.5" />
                         Copy Live Page Link
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
+                        Venue Live Agenda
+                      </DropdownMenuLabel>
+                      <DropdownMenuItem asChild>
+                        <Link
+                          href={`/events/${encodeURIComponent(event.id)}/live-agenda`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <MonitorPlay className="mr-2 size-3.5" />
+                          Open Live Agenda
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleCopyLiveAgendaLink}>
+                        <Copy className="mr-2 size-3.5" />
+                        Copy Live Agenda Link
                       </DropdownMenuItem>
                     </>
                   )}

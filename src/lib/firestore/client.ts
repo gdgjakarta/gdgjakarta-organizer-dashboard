@@ -37,6 +37,8 @@ import type {
   PaymentPolicyContent,
 } from "@/lib/content/types";
 import { normalizeRelatedLink } from "@/lib/events/agenda-unification";
+import { normalizeEventLiveAgendaConfig } from "@/lib/events/live-agenda";
+import type { EventLiveAgendaConfig } from "@/lib/events/live-agenda-types";
 
 import type { SelectedMerchandiseOrder, SessionRelatedLink } from "./types";
 
@@ -6077,6 +6079,36 @@ export function subscribeFirestoreEventDoc(
     },
     (err) => {
       console.warn(`[Firestore] subscribeFirestoreEventDoc error for ${eventId}:`, err);
+      onError?.(err);
+    },
+  );
+}
+
+/**
+ * Subscribes to real-time updates for an event's live agenda config in Firestore.
+ */
+export function subscribeEventLiveAgenda(
+  eventId: string,
+  onUpdate: (config: EventLiveAgendaConfig | null) => void,
+  onError?: (error: Error) => void,
+): () => void {
+  if (typeof window === "undefined" || !eventId) {
+    return () => {
+      // noop in server or non-window environment
+    };
+  }
+  const docRef = doc(db, "event_live_agenda", String(eventId));
+  return onSnapshot(
+    docRef,
+    (snap) => {
+      if (snap.exists()) {
+        onUpdate(normalizeEventLiveAgendaConfig(snap.data(), String(eventId)));
+      } else {
+        onUpdate(null);
+      }
+    },
+    (err) => {
+      console.warn(`[Firestore] subscribeEventLiveAgenda error for ${eventId}:`, err);
       onError?.(err);
     },
   );

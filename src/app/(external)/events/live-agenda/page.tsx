@@ -1,9 +1,15 @@
-import { getBevyChapterEvents, getBevyEventById } from "@/lib/bevy/client";
-import { getAllEventSpeakers } from "@/lib/bevy/speakers";
-import { buildLiveAgendaStages, getDateKeyInTimeZone, type LiveAgendaStage } from "@/lib/events/live-agenda";
-import type { FirestoreEvent } from "@/lib/firestore/types";
+import { redirect } from "next/navigation";
 
-import { LiveAgendaView } from "./_components/live-agenda-view";
+import {
+  isSafePublicHttpUrl,
+  normalizeEventLiveAgendaConfig,
+  type LiveAgendaBoardDefaults,
+  type LiveAgendaStage,
+  type ResolvedLiveAgendaEventContext,
+} from "@/lib/events/live-agenda";
+import { loadEventLiveAgendaContext, resolveNearestLiveEventIds } from "@/lib/events/live-agenda-server";
+
+import { LiveAgendaView, type ParallelLiveAgendaEvent } from "./_components/live-agenda-view";
 
 export const dynamic = "force-dynamic";
 
@@ -11,78 +17,103 @@ interface LiveAgendaPageProps {
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
-async function loadFirestoreAgendaData(
-  eventId: string,
-): Promise<Pick<FirestoreEvent, "sessions" | "presentation_slides">> {
-  try {
-    const { getFirestoreEventByIdServer } = await import("@/server/firestore-admin");
-    const firestoreEvent = await getFirestoreEventByIdServer(eventId);
-    return { sessions: firestoreEvent?.sessions, presentation_slides: firestoreEvent?.presentation_slides };
-  } catch {
-    // Agenda still renders from Bevy alone when Firestore is unavailable.
-    return {};
+function sanitizeRequestedEventId(raw: string | string[] | undefined): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: block control characters in event IDs
+  if (!trimmed || trimmed.length > 128 || /[/\\]|\.\.|[\s\u0000-\u001f\u007f]/.test(trimmed)) {
+    return null;
   }
-}
-
-async function loadEvent(eventId: string): Promise<{ title: string; stages: LiveAgendaStage[] } | null> {
-  const [event, firestoreData] = await Promise.all([getBevyEventById(eventId), loadFirestoreAgendaData(eventId)]);
-  if (!event) return null;
-
-  const stages = buildLiveAgendaStages({
-    eventId,
-    eventTitle: event.title,
-    startDate: event.start_date,
-    endDate: event.end_date,
-    agenda: event.agenda,
-    speakers: event.speakers && event.speakers.length > 0 ? event.speakers : getAllEventSpeakers(event),
-    sessions: firestoreData.sessions,
-    presentationSlides: firestoreData.presentation_slides,
-  });
-  return { title: event.title, stages };
-}
-
-async function resolveEventIds(requestedEventId?: string): Promise<string[]> {
-  // `?eventId=` pins the page to one event regardless of its date (preview / direct links).
-  if (requestedEventId) return [requestedEventId];
-
-  const bevy = await getBevyChapterEvents(undefined, 100, 1, true, "Published");
-  const today = getDateKeyInTimeZone(new Date());
-
-  // Nearest event that is running or still ahead, plus any other event starting the same day
-  // (e.g. a Conference and a Seminar held in parallel).
-  const upcoming = (bevy?.results ?? [])
-    .filter((event) => event.start_date)
-    .map((event) => ({
-      id: String(event.id),
-      startDay: getDateKeyInTimeZone(event.start_date),
-      endDay: getDateKeyInTimeZone(event.end_date || event.start_date),
-    }))
-    .filter((event) => event.endDay >= today)
-    .sort((a, b) => a.startDay.localeCompare(b.startDay));
-
-  const nearestStartDay = upcoming[0]?.startDay;
-  return upcoming.filter((event) => event.startDay === nearestStartDay).map((event) => event.id);
+  return trimmed;
 }
 
 export default async function LiveAgendaPage({ searchParams }: LiveAgendaPageProps) {
   const resolvedSearchParams = (await searchParams) ?? {};
-  const requestedEventId = typeof resolvedSearchParams.eventId === "string" ? resolvedSearchParams.eventId : undefined;
+  const requestedEventId = sanitizeRequestedEventId(resolvedSearchParams.eventId);
 
-  let stages: LiveAgendaStage[] = [];
-  let eventName = "";
-  try {
-    const eventIds = await resolveEventIds(requestedEventId);
-    const events = (await Promise.all(eventIds.map(loadEvent))).filter((event) => event !== null);
-    stages = events.flatMap((event) => event.stages);
-    // Parallel events (e.g. a Conference and a Seminar) are thanked together.
-    eventName = [...new Set(events.map((event) => event.title))].join(" & ");
-  } catch (error) {
-    console.error("[LiveAgendaPage] Failed to load live agenda:", error);
+  if (requestedEventId) {
+    redirect(`/events/${encodeURIComponent(requestedEventId)}/live-agenda`);
   }
+
+  let eventIds: string[] = [];
+  try {
+    eventIds = await resolveNearestLiveEventIds();
+  } catch (error) {
+    console.error("[LiveAgendaPage] Failed to resolve nearest live events:", error);
+  }
+
+  if (eventIds.length === 1) {
+    redirect(`/events/${encodeURIComponent(eventIds[0])}/live-agenda`);
+  }
+
+  let contexts: ResolvedLiveAgendaEventContext[] = [];
+  if (eventIds.length > 1) {
+    try {
+      const loaded = await Promise.all(eventIds.map((id) => loadEventLiveAgendaContext(id)));
+      contexts = loaded.filter((ctx): ctx is ResolvedLiveAgendaEventContext => ctx !== null);
+    } catch (error) {
+      console.error("[LiveAgendaPage] Failed to load parallel live agenda events:", error);
+    }
+  }
+
+  if (contexts.length === 1) {
+    redirect(`/events/${encodeURIComponent(contexts[0].eventId)}/live-agenda`);
+  }
+
+  if (contexts.length > 1) {
+    const first = contexts[0];
+    const stages: LiveAgendaStage[] = contexts.flatMap((ctx) => ctx.stages);
+    const eventName = [...new Set(contexts.map((ctx) => ctx.eventName))].join(" & ");
+    const parallelEvents: ParallelLiveAgendaEvent[] = contexts.map((ctx) => ({
+      eventId: ctx.eventId,
+      eventName: ctx.eventName,
+      fullAgendaUrl: ctx.defaults.fullAgendaUrl,
+      liveAgendaUrl: `/events/${encodeURIComponent(ctx.eventId)}/live-agenda`,
+    }));
+    const configuredFeedbackUrl = isSafePublicHttpUrl(first.config.feedback_url)
+      ? first.config.feedback_url?.trim() || null
+      : null;
+    const defaults: LiveAgendaBoardDefaults = {
+      ...first.defaults,
+      eventName,
+      feedbackUrl:
+        configuredFeedbackUrl ||
+        first.defaults.feedbackUrl ||
+        `https://gdgjakarta.com/events/${encodeURIComponent(first.eventId)}/feedback`,
+      fullAgendaUrl: "https://gdgjakarta.com/events",
+    };
+
+    return (
+      <div className="container mx-auto flex flex-col px-4 py-6 sm:px-6 lg:px-8">
+        <LiveAgendaView
+          eventName={eventName}
+          startDate={first.startDate}
+          endDate={first.endDate}
+          stages={stages}
+          initialConfig={first.config}
+          defaults={defaults}
+          parallelEvents={parallelEvents}
+        />
+      </div>
+    );
+  }
+
+  const emptyDefaults: LiveAgendaBoardDefaults = {
+    eventName: "GDG Jakarta",
+    venueMapUrl: null,
+    venueMapCaption: null,
+    feedbackUrl: "",
+    fullAgendaUrl: "https://gdgjakarta.com/events",
+  };
 
   return (
     <div className="container mx-auto flex flex-col px-4 py-6 sm:px-6 lg:px-8">
-      <LiveAgendaView stages={stages} eventName={eventName} />
+      <LiveAgendaView
+        eventName="GDG Jakarta"
+        stages={[]}
+        initialConfig={normalizeEventLiveAgendaConfig(null, "")}
+        defaults={emptyDefaults}
+      />
     </div>
   );
 }
