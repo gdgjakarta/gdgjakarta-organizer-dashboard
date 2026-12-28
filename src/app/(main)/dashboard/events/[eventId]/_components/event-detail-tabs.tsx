@@ -275,6 +275,7 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
     if (Array.isArray(activeEvent.sessions) && activeEvent.sessions.length > 0) {
       return activeEvent.sessions.length;
     }
+    if (!activeEvent.agenda) return 0;
     const days = (activeEvent.agenda as { days?: Array<unknown> }).days;
     if (Array.isArray(days) && days.length > 1) {
       return days.length;

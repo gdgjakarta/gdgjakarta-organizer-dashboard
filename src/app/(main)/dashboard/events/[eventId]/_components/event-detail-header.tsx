@@ -910,13 +910,13 @@ export function EventDetailHeader({
             </div>
           )}
 
-          <p className="text-muted-foreground text-xs">
+          <div className="text-muted-foreground text-xs">
             {isLoadingTotals ? (
               <Shimmer className="inline-block h-3 w-40 rounded-xs align-middle" />
             ) : (
               `${totalCheckedIn} checked in of ${totalExpected} expected`
             )}
-          </p>
+          </div>
         </div>
       </div>
 
@@ -944,13 +944,13 @@ export function EventDetailHeader({
             {isLoadingTotals ? <Shimmer className="my-0.5 h-7 w-14 rounded-xs" /> : liveTotals.totalRegistrations}
           </div>
 
-          <p className="text-muted-foreground text-xs">
+          <div className="text-muted-foreground text-xs">
             {isLoadingTotals ? (
               <Shimmer className="inline-block h-3 w-36 rounded-xs align-middle" />
             ) : (
               registrantsSummaryText
             )}
-          </p>
+          </div>
         </button>
 
         {/* Card 2: Checked In & Drop Rate */}
@@ -982,13 +982,13 @@ export function EventDetailHeader({
             {isLoadingTotals ? <Shimmer className="my-0.5 h-7 w-14 rounded-xs" /> : totalCheckedIn}
           </div>
 
-          <p className="text-muted-foreground text-xs">
+          <div className="text-muted-foreground text-xs">
             {isLoadingTotals ? (
               <Shimmer className="inline-block h-3 w-36 rounded-xs align-middle" />
             ) : (
               `${totalExpected} expected (${droppedCount} no-show)`
             )}
-          </p>
+          </div>
         </button>
 
         {/* Card 3: Merchandise Delivery */}

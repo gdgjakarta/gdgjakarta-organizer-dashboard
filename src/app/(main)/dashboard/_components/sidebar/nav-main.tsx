@@ -19,6 +19,7 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -37,6 +38,7 @@ import type {
   NavMainParentItem,
 } from "@/navigation/sidebar/sidebar-items";
 
+import { EventNavCollapsedDropdown, EventNavSubmenu } from "./event-nav";
 import { NavMainSkeleton } from "./nav-main-skeleton";
 
 export { NavMainSkeleton };
@@ -47,6 +49,7 @@ interface NavMainProps {
 }
 interface NavItemProps {
   readonly item: NavMainItem;
+  readonly activeEventId: string | null;
   readonly isItemActive: (item: NavMainItem) => boolean;
   readonly isSubItemActive: (url: string) => boolean;
   readonly isSubmenuOpen: (item: NavMainParentItem) => boolean;
@@ -90,6 +93,8 @@ function hasSubItems(item: NavMainItem): item is NavMainParentItem {
 
 export function NavMain({ items, isLoading = false }: NavMainProps) {
   const path = usePathname();
+  const eventRouteMatch = path.match(/^\/dashboard\/events\/([^/]+)/);
+  const activeEventId = eventRouteMatch?.[1] ?? null;
 
   if (isLoading) {
     return <NavMainSkeleton />;
@@ -98,6 +103,10 @@ export function NavMain({ items, isLoading = false }: NavMainProps) {
   const isItemActive = (item: NavMainItem) => {
     if (hasSubItems(item)) {
       return item.subItems.some((sub) => path.startsWith(sub.url));
+    }
+
+    if (item.id === "events" && activeEventId) {
+      return true;
     }
 
     return path === item.url;
@@ -126,6 +135,7 @@ export function NavMain({ items, isLoading = false }: NavMainProps) {
                 <NavItem
                   key={item.id}
                   item={item}
+                  activeEventId={activeEventId}
                   isItemActive={isItemActive}
                   isSubItemActive={isSubItemActive}
                   isSubmenuOpen={isSubmenuOpen}
@@ -139,11 +149,38 @@ export function NavMain({ items, isLoading = false }: NavMainProps) {
   );
 }
 
-function NavItem({ item, isItemActive, isSubItemActive, isSubmenuOpen }: NavItemProps) {
+function NavItem({ item, activeEventId, isItemActive, isSubItemActive, isSubmenuOpen }: NavItemProps) {
   const { state, isMobile } = useSidebar();
   const isCollapsedDesktop = state === "collapsed" && !isMobile;
 
   if (!hasSubItems(item)) {
+    if (item.id === "events" && activeEventId) {
+      if (isCollapsedDesktop) {
+        return <EventNavCollapsedDropdown routeEventId={activeEventId} item={item} isActive />;
+      }
+      const Icon = item.icon;
+      return (
+        <Collapsible asChild defaultOpen className="group/collapsible">
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip={item.title} isActive className="pr-8">
+              <Link prefetch={false} href={item.url}>
+                {Icon && <Icon />}
+                <span>{item.title}</span>
+              </Link>
+            </SidebarMenuButton>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuAction aria-label="Toggle event navigation">
+                <ChevronRight className="transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+              </SidebarMenuAction>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <EventNavSubmenu routeEventId={activeEventId} />
+            </CollapsibleContent>
+          </SidebarMenuItem>
+        </Collapsible>
+      );
+    }
+
     return <NavLinkItem item={item} isActive={isItemActive(item)} showIconFallback={isCollapsedDesktop} />;
   }
 
