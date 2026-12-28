@@ -16,10 +16,33 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.22",
+    releaseDate: "2026-12-28",
+    title: "Firestore Security Rules & Server-Action Hardening",
+    badge: "Latest",
+    items: [
+      {
+        category: "Fixed",
+        text: "Hardened firestore.rules with an explicit per-settingId system_settings access matrix, immutable non-null venue_tickets event_id locking, aligned staff/organizer role regexes (preserving exact Google Staff access and bundle voucher deletion rules), and scoped event_live_agenda public get via isPublicLiveAgendaEvent(eventId).",
+      },
+      {
+        category: "Fixed",
+        text: "Moved internal DOKU payment helpers into a non-'use server' module with redirect blocking on keyed requests, atomic payment_invoices creation, fail-closed invoice and purpose verification, exact catalog pricing with server-verified voucher/referral discounts, fail-closed rate limiting, and optimistic concurrency on refund submissions.",
+      },
+      {
+        category: "Fixed",
+        text: "Upgraded all chapter sponsor management actions to Executive Organizer RBAC parity, allowlisted sponsor configuration updates, stripped sensitive fields from public confirmation endpoints, and enforced URL, tier, and email-ownership checks.",
+      },
+      {
+        category: "Fixed",
+        text: "Restricted /dashboard/health to Executive Organizers with redirect blocking and input bounds, hardened live-agenda server loaders with service tokens and team gating for unpublished events, added finite-delta and safe document ID guards in Firestore admin helpers, and added automated security invariant tests.",
+      },
+    ],
+  },
+  {
     version: "1.1.21",
     releaseDate: "2026-12-26",
     title: "Per-Event Dynamic Live Agenda & Live Run-of-Show Controls",
-    badge: "Latest",
     items: [
       {
         category: "Added",

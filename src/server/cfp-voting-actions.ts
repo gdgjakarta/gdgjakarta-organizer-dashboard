@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 
 import type {
   CfpOrganizerCommentView,
@@ -25,16 +26,19 @@ import {
   projectPublicComment,
   sanitizePublicCfpConfig,
 } from "@/lib/cfp/validation";
+import { sanitizePublicEventForClient } from "@/lib/firestore/event-sanitizer";
 import type { FirestoreEvent } from "@/lib/firestore/types";
 import { getServiceAccountAccessToken, isServiceAccountConfigured } from "@/lib/google-service-account";
 import { extractApiMessage } from "@/lib/utils";
 
+import { verifyFirebaseIdToken } from "./auth-actions";
 import { getAuthenticatedSessionUser, isAuthorizedExecutiveOrganizerSession } from "./auth-guard";
 import {
   deleteFirestoreDoc,
   getFirestoreDoc,
   getFirestoreDocDetailed,
   getFirestoreEventByIdServer,
+  getFirestoreServiceToken,
   patchFirestoreDocDetailed,
   queryFirestoreDocs,
 } from "./firestore-admin";
@@ -54,22 +58,23 @@ const MAX_SUBMISSIONS_QUERY = 1000;
 const MAX_COMMENTS_PER_PROPOSAL = 5;
 const MAX_COMMENTS_PER_EVENT = 20;
 
+async function getVerifiedSessionIdentity(): Promise<{ uid: string; email?: string; emailVerified: boolean } | null> {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get("auth_token")?.value?.trim();
+    if (!token) return null;
+    const verified = await verifyFirebaseIdToken(token);
+    if (!verified.valid || !verified.uid) return null;
+    return { uid: verified.uid, email: verified.email, emailVerified: verified.emailVerified === true };
+  } catch {
+    return null;
+  }
+}
+
 export type PublicShowcaseEvent = Omit<
   FirestoreEvent,
   "vouchers" | "speaker_config" | "cfp_config" | "registration_late_invite_token_hash" | "volunteer_config"
 >;
-
-function stripEventForPublic(event: FirestoreEvent): PublicShowcaseEvent {
-  const {
-    vouchers: _vouchers,
-    speaker_config: _speakerConfig,
-    cfp_config: _cfpConfig,
-    registration_late_invite_token_hash: _lateInviteHash,
-    volunteer_config: _volunteerConfig,
-    ...safeEvent
-  } = event;
-  return safeEvent;
-}
 
 function eventIdFilter(eventId: string) {
   return {
@@ -165,10 +170,18 @@ export async function getEventCfpPublicShowcaseAction(eventId: string | number):
     if (!event) {
       return { success: false, error: "Event not found." };
     }
+    const isRestrictedEvent =
+      String(event.status ?? "").toLowerCase() === "draft" ||
+      event.is_hidden === true ||
+      (event as { hidden?: boolean }).hidden === true ||
+      event.is_test === true;
+    if (isRestrictedEvent && !(await isAuthorizedExecutiveOrganizerSession())) {
+      return { success: false, error: "Event not found." };
+    }
 
     const config = event.cfp_config ?? buildDefaultEventCfpConfig(event.title);
     const votingWindow = isCfpVotingWindowOpen(config);
-    const safeEvent = stripEventForPublic(event);
+    const safeEvent = sanitizePublicEventForClient(event, { includeVirtualLinks: false });
     const safeConfig = sanitizePublicCfpConfig(config);
 
     if (!votingWindow.canViewShowcase) {
@@ -225,6 +238,7 @@ export async function getEventCfpPublicShowcaseAction(eventId: string | number):
           ? queryFirestoreDocs<CfpPublicComment>(
               "cfp_public_comments",
               [
+                eventIdFilter(id),
                 {
                   fieldFilter: {
                     field: { fieldPath: "author_uid" },
@@ -330,7 +344,18 @@ export async function castCfpPublicVoteAction(
   try {
     const { event_id: parsedEventId, submission_id: parsedSubmissionId } = parsed.data;
     const event = await getFirestoreEventByIdServer(parsedEventId);
-    const votingWindow = isCfpVotingWindowOpen(event?.cfp_config);
+    if (!event) {
+      return { success: false, error: "Event not found." };
+    }
+    const isRestrictedEvent =
+      String(event.status ?? "").toLowerCase() === "draft" ||
+      event.is_hidden === true ||
+      (event as { hidden?: boolean }).hidden === true ||
+      event.is_test === true;
+    if (isRestrictedEvent && !(await isAuthorizedExecutiveOrganizerSession())) {
+      return { success: false, error: "Event not found." };
+    }
+    const votingWindow = isCfpVotingWindowOpen(event.cfp_config);
     if (!votingWindow.canVote) {
       return { success: false, error: "Community voting is not currently open for this event." };
     }
@@ -442,9 +467,12 @@ export async function createCfpPublicCommentAction(input: {
   submission_id: string;
   body: string;
 }): Promise<{ success: boolean; comment?: CfpPublicCommentView; error?: string }> {
-  const authUser = await getAuthenticatedSessionUser();
-  if (!authUser?.id) {
+  const identity = await getVerifiedSessionIdentity();
+  if (!identity) {
     return { success: false, error: "Please sign in with Google to share feedback." };
+  }
+  if (!identity.emailVerified) {
+    return { success: false, error: "Please verify your email address before sharing feedback." };
   }
 
   const parsed = cfpPublicCommentInputSchema.safeParse(input);
@@ -455,31 +483,45 @@ export async function createCfpPublicCommentAction(input: {
   try {
     const { event_id: eventId, submission_id: submissionId, body } = parsed.data;
     const event = await getFirestoreEventByIdServer(eventId);
-    const votingWindow = isCfpVotingWindowOpen(event?.cfp_config);
+    if (!event) {
+      return { success: false, error: "Event not found." };
+    }
+    const isRestrictedEvent =
+      String(event.status ?? "").toLowerCase() === "draft" ||
+      event.is_hidden === true ||
+      (event as { hidden?: boolean }).hidden === true ||
+      event.is_test === true;
+    if (isRestrictedEvent && !(await isAuthorizedExecutiveOrganizerSession())) {
+      return { success: false, error: "Event not found." };
+    }
+    const votingWindow = isCfpVotingWindowOpen(event.cfp_config);
     if (!votingWindow.canComment) {
       return { success: false, error: "Feedback comments are not currently open for this event." };
     }
 
-    const showcaseDoc = await getFirestoreDoc("cfp_public_showcase", submissionId);
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const showcaseDoc = await getFirestoreDoc("cfp_public_showcase", submissionId, serviceToken);
     if (showcaseDoc?.published !== true || showcaseDoc.event_id !== eventId) {
       return { success: false, error: "This proposal is not available for feedback." };
     }
 
-    // Single fieldFilter on author_uid avoids any composite index.
-    // shortcut: queryFirestoreDocs collapses query failures to [], upgrade to a detailed query helper or counter if strict anti-spam is needed.
-    const existingMine = await queryFirestoreDocs<CfpPublicComment>(
-      "cfp_public_comments",
-      [
-        {
-          fieldFilter: {
-            field: { fieldPath: "author_uid" },
-            op: "EQUAL",
-            value: { stringValue: authUser.id },
-          },
-        },
-      ],
-      200,
-    );
+    // Filter by both event_id and author_uid so comments on other events cannot push past the 200-doc limit and bypass the per-event cap.
+    const authorFilter = {
+      fieldFilter: {
+        field: { fieldPath: "author_uid" },
+        op: "EQUAL",
+        value: { stringValue: identity.uid },
+      },
+    };
+    const quotaFilters = [eventIdFilter(eventId), authorFilter];
+    const existingMine = serviceToken
+      ? ((await queryFirestoreDocsAsService(
+          "cfp_public_comments",
+          quotaFilters,
+          200,
+          serviceToken,
+        )) as unknown as CfpPublicComment[])
+      : await queryFirestoreDocs<CfpPublicComment>("cfp_public_comments", quotaFilters, 200);
 
     const sameEventComments = existingMine.filter((c) => c.event_id === eventId);
     const sameProposalCount = sameEventComments.filter((c) => c.submission_id === submissionId).length;
@@ -502,7 +544,7 @@ export async function createCfpPublicCommentAction(input: {
       id: commentId,
       event_id: eventId,
       submission_id: submissionId,
-      author_uid: authUser.id,
+      author_uid: identity.uid,
       display_label: "Community Member",
       body,
       status: "visible",
@@ -518,13 +560,14 @@ export async function createCfpPublicCommentAction(input: {
       commentId,
       commentDoc as unknown as Record<string, unknown>,
       false,
+      serviceToken,
     );
     if (!writeRes.ok) {
       return { success: false, error: writeRes.error || "Failed to post your feedback comment." };
     }
 
     revalidateVotingPaths(eventId);
-    return { success: true, comment: projectPublicComment(commentDoc, authUser.id) };
+    return { success: true, comment: projectPublicComment(commentDoc, identity.uid) };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to post your feedback comment.") };
   }
@@ -589,13 +632,19 @@ export async function setCfpProposalsShowcaseAction(
   try {
     const id = String(eventId);
     const filter = [eventIdFilter(id)];
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [subs, identities, existingShowcase] = await Promise.all([
-      queryFirestoreDocs<CfpSubmission>("cfp_submissions", filter, MAX_SUBMISSIONS_QUERY),
+      queryFirestoreDocs<CfpSubmission>("cfp_submissions", filter, MAX_SUBMISSIONS_QUERY, serviceToken),
       showcase
-        ? queryFirestoreDocs<CfpSubmissionIdentity>("cfp_submission_identities", filter, MAX_SUBMISSIONS_QUERY)
+        ? queryFirestoreDocs<CfpSubmissionIdentity>(
+            "cfp_submission_identities",
+            filter,
+            MAX_SUBMISSIONS_QUERY,
+            serviceToken,
+          )
         : Promise.resolve([] as CfpSubmissionIdentity[]),
       showcase
-        ? queryFirestoreDocs<CfpPublicShowcaseProposal>("cfp_public_showcase", filter, MAX_SHOWCASE_QUERY)
+        ? queryFirestoreDocs<CfpPublicShowcaseProposal>("cfp_public_showcase", filter, MAX_SHOWCASE_QUERY, serviceToken)
         : Promise.resolve([] as CfpPublicShowcaseProposal[]),
     ]);
 
@@ -632,6 +681,7 @@ export async function setCfpProposalsShowcaseAction(
           subId,
           showcaseDoc as unknown as Record<string, unknown>,
           false,
+          serviceToken,
         );
         if (!showcaseRes.ok) {
           skippedCount += 1;
@@ -647,6 +697,7 @@ export async function setCfpProposalsShowcaseAction(
             updated_at: now,
           },
           true,
+          serviceToken,
         );
         if (!subRes.ok) {
           firstWriteError ??= subRes.error || "Failed to update submission showcase flag.";
@@ -655,7 +706,7 @@ export async function setCfpProposalsShowcaseAction(
         }
         updatedCount += 1;
       } else {
-        const deleted = await deleteFirestoreDoc("cfp_public_showcase", subId);
+        const deleted = await deleteFirestoreDoc("cfp_public_showcase", subId, serviceToken);
         if (!deleted) {
           skippedCount += 1;
           firstWriteError ??= "Failed to remove proposal from public showcase.";
@@ -670,6 +721,7 @@ export async function setCfpProposalsShowcaseAction(
             updated_at: now,
           },
           true,
+          serviceToken,
         );
         if (!subRes.ok) {
           skippedCount += 1;
@@ -705,10 +757,16 @@ export async function syncCfpShowcaseSnapshotsAction(
       return { success: false, error: "Invalid event ID." };
     }
     const filter = [eventIdFilter(id)];
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [subs, identities, existingShowcase] = await Promise.all([
-      queryFirestoreDocs<CfpSubmission>("cfp_submissions", filter, MAX_SUBMISSIONS_QUERY),
-      queryFirestoreDocs<CfpSubmissionIdentity>("cfp_submission_identities", filter, MAX_SUBMISSIONS_QUERY),
-      queryFirestoreDocs<CfpPublicShowcaseProposal>("cfp_public_showcase", filter, MAX_SHOWCASE_QUERY),
+      queryFirestoreDocs<CfpSubmission>("cfp_submissions", filter, MAX_SUBMISSIONS_QUERY, serviceToken),
+      queryFirestoreDocs<CfpSubmissionIdentity>(
+        "cfp_submission_identities",
+        filter,
+        MAX_SUBMISSIONS_QUERY,
+        serviceToken,
+      ),
+      queryFirestoreDocs<CfpPublicShowcaseProposal>("cfp_public_showcase", filter, MAX_SHOWCASE_QUERY, serviceToken),
     ]);
 
     const identityMap = new Map(identities.map((doc) => [doc.id, doc]));
@@ -735,6 +793,7 @@ export async function syncCfpShowcaseSnapshotsAction(
         sub.id,
         showcaseDoc as unknown as Record<string, unknown>,
         false,
+        serviceToken,
       );
       if (res.ok) {
         syncedCount += 1;
@@ -745,7 +804,7 @@ export async function syncCfpShowcaseSnapshotsAction(
     if (subs.length > 0 && subs.length < MAX_SUBMISSIONS_QUERY) {
       const orphanDeletes = existingShowcase
         .filter((doc) => !intendedActiveIds.has(doc.id))
-        .map((doc) => deleteFirestoreDoc("cfp_public_showcase", doc.id));
+        .map((doc) => deleteFirestoreDoc("cfp_public_showcase", doc.id, serviceToken));
       await Promise.all(orphanDeletes);
     }
 
@@ -783,10 +842,10 @@ export async function getEventCfpVotingDashboardAction(eventId: string | number)
     const filter = [eventIdFilter(id)];
     const serviceToken = await getServiceAccountAccessToken(DATASTORE_SCOPE);
     const [showcaseDocs, voteDocs, commentDocs, subs] = await Promise.all([
-      queryFirestoreDocs<CfpPublicShowcaseProposal>("cfp_public_showcase", filter, MAX_SHOWCASE_QUERY),
+      queryFirestoreDocs<CfpPublicShowcaseProposal>("cfp_public_showcase", filter, MAX_SHOWCASE_QUERY, serviceToken),
       queryFirestoreDocsAsService("cfp_public_votes", filter, MAX_VOTES_QUERY, serviceToken),
       queryFirestoreDocsAsService("cfp_public_comments", filter, MAX_COMMENTS_QUERY, serviceToken),
-      queryFirestoreDocs<CfpSubmission>("cfp_submissions", filter, MAX_SUBMISSIONS_QUERY),
+      queryFirestoreDocs<CfpSubmission>("cfp_submissions", filter, MAX_SUBMISSIONS_QUERY, serviceToken),
     ]);
 
     const votes = voteDocs as unknown as CfpPublicVote[];

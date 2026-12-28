@@ -1,94 +1,73 @@
 "use server";
 
+import { cookies } from "next/headers";
+
 import { z } from "zod";
 
 import {
   type CancelOrderDispatchResult,
   DEFAULT_PAYMENT_HEADER_EMAIL_URL,
-  type DokuCancelOrderRequest,
-  type DokuCancelOrderResponse,
   type DokuCheckStatusResponse,
-  type DokuPaymentLinkRequest,
-  type DokuPaymentLinkResponse,
   type DokuStatusCheckResult,
-  isDokuPaymentSuccess,
   type PaymentDispatchResult,
-  resolveCancelPaymentLinkWebhookUrl,
   resolveDokuNotificationWebhookUrl,
-  resolvePaymentLinkWebhookUrl,
 } from "@/lib/events/doku-payment";
-import type { FirestoreRegistration, PaymentTransactionRecord, RegistrationStatusLog } from "@/lib/firestore/types";
-import { assertSafeWebhookUrl } from "@/lib/security/webhook-validator";
-import { extractApiMessage } from "@/lib/utils";
-import { verifyFirebaseIdToken } from "@/server/auth-actions";
-import { isAuthorizedOrganizerSession } from "@/server/auth-guard";
+import { calculatePaymentGatewayFee } from "@/lib/events/payment-fee";
 import {
-  buildDokuCheckStatusHeaders,
-  buildDokuNotificationHeaders,
-  buildNotificationPayloadFromCheckStatus,
-} from "@/server/doku-service";
+  calculateVoucherDiscount,
+  isBundleEligibleForVoucher,
+  isMerchandiseEligibleForVoucher,
+  isTicketEligibleForVoucher,
+  validateVoucherForCart,
+} from "@/lib/events/voucher-utils";
+import type {
+  EventVoucher,
+  FirestoreEvent,
+  FirestoreRegistration,
+  PaymentTransactionRecord,
+  RegistrationStatusLog,
+} from "@/lib/firestore/types";
+import { verifyFirebaseIdToken } from "@/server/auth-actions";
+import { getAuthenticatedSessionUser, isAuthorizedOrganizerSession } from "@/server/auth-guard";
+import {
+  type CheckPaymentStatusInput,
+  cancelPaymentLinkInternal,
+  checkDokuPaymentStatusInternal,
+  type DokuCancelOrderRequestInput,
+  type DokuPaymentRequestInput,
+  dokuCancelOrderRequestSchema,
+  dokuPaymentRequestSchema,
+  generatePaymentLinkInternal,
+} from "@/server/doku-internal";
+import { buildDokuNotificationHeaders, buildNotificationPayloadFromCheckStatus } from "@/server/doku-service";
+import { validateReferralCodeServerAction } from "@/server/event-registration-actions";
 import {
   findRegistrationDoc,
   getFirestoreDoc,
+  getFirestoreDocDetailed,
+  getFirestoreServiceToken,
   getPaymentTransactionsServer,
+  incrementFirestoreField,
   patchFirestoreDoc,
+  queryFirestoreDocs,
+  queryFirestoreDocsDetailed,
   recordPaymentTransaction,
-  updateMerchandiseOrderFromPayment,
   updateRegistrationFromPayment,
 } from "@/server/firestore-admin";
 import { revalidateDashboardPath } from "@/server/server-actions";
 
-const paymentItemSchema = z.object({
-  id: z.string().optional(),
-  name: z.string().min(1, "Item name is required"),
-  quantity: z.number().int().min(1, "Quantity must be at least 1"),
-  price: z.number().min(0, "Price must be non-negative"),
-  imageUrl: z.string().optional(),
-  description: z.string().optional(),
-  type: z.string().optional().default("Merchandise"),
-});
+export type { CheckPaymentStatusInput, DokuCancelOrderRequestInput, DokuPaymentRequestInput };
 
-const paymentFeeSchema = z.object({
-  label: z.string().min(1, "Fee label is required"),
-  type: z.enum(["fixed", "percent"]),
-  value: z.number().min(0, "Fee value must be non-negative"),
-  desc: z.string().optional(),
-});
+const isSafeDocId = (id: string) =>
+  Boolean(id) && id.length <= 128 && id !== "." && !id.includes("/") && !id.includes("..");
 
-const dokuPaymentRequestSchema = z.object({
-  customer: z.object({
-    name: z.string().min(1, "Customer name is required"),
-    email: z.string().email("Valid customer email is required"),
-    phone: z.string().min(1, "Customer phone number is required"),
-  }),
-  event: z.object({
-    id: z.string().optional(),
-    title: z.string().min(1, "Event title is required"),
-    headerEmailUrl: z
-      .string()
-      .optional()
-      .transform((val) => (val && val.trim().length > 0 ? val.trim() : DEFAULT_PAYMENT_HEADER_EMAIL_URL)),
-    paymentDeadlineMinutes: z.number().int().positive().optional().default(1440),
-  }),
-  items: z.array(paymentItemSchema).min(1, "At least one item is required"),
-  fees: z.array(paymentFeeSchema).optional(),
-  payment: z
-    .object({
-      paymentMethodTypes: z.array(z.string()).optional().default(["QRIS"]),
-      sendEmail: z.boolean().optional().default(true),
-      emailTemplate: z.string().optional(),
-    })
-    .optional(),
-  referenceId: z.string().optional(),
-  requestId: z.string().optional(),
-  isProduction: z.boolean().optional(),
-});
-
-export type DokuPaymentRequestInput = z.input<typeof dokuPaymentRequestSchema>;
+const MAX_MEMBER_INVOICES_PER_WINDOW = 5;
+const MEMBER_INVOICE_WINDOW_MS = 15 * 60_000;
 
 /**
  * Server Action: Generates a DOKU payment link via the GDG Jakarta n8n Webhook API.
- * Dispatches to /webhook/api/generate-payment-link with HMAC / Header Authentication.
+ * Organizers can generate links freely; members must hold a verified Google session and are
+ * bound to open public events, catalog-validated items/prices, authoritative fees, and rate limits.
  */
 export async function generatePaymentLinkAction(input: DokuPaymentRequestInput): Promise<PaymentDispatchResult> {
   const parsed = dokuPaymentRequestSchema.safeParse(input);
@@ -97,185 +76,492 @@ export async function generatePaymentLinkAction(input: DokuPaymentRequestInput):
     return { success: false, error: errorMsg };
   }
 
-  let isProduction = parsed.data.isProduction;
-  if (isProduction === undefined && parsed.data.event?.id) {
-    try {
-      const eventDoc = await getFirestoreDoc("events", String(parsed.data.event.id));
-      if (eventDoc?.payment_environment === "production") {
-        isProduction = true;
-      } else if (eventDoc?.payment_environment === "sandbox") {
-        isProduction = false;
-      } else if (eventDoc?.is_test !== undefined) {
-        isProduction = !eventDoc.is_test;
-      }
-    } catch {
-      // Ignore lookup failure
-    }
-  }
-  if (isProduction === undefined && parsed.data.referenceId) {
-    try {
-      const reg = await getFirestoreDoc("event_registrations", parsed.data.referenceId);
-      if (reg?.payment_environment === "production") {
-        isProduction = true;
-      } else if (reg?.payment_environment === "sandbox") {
-        isProduction = false;
-      }
-    } catch {
-      // Ignore lookup failure
-    }
-  }
-  if (isProduction === undefined) {
-    isProduction = true;
-  }
-
-  const itemsTotal = parsed.data.items.reduce((acc, it) => acc + it.price * it.quantity, 0);
-  const feesTotal = (parsed.data.fees ?? []).reduce((acc, f) => {
-    if (f.type === "fixed") return acc + f.value;
-    if (f.type === "percent") return acc + Math.round((itemsTotal * f.value) / 100);
-    return acc;
-  }, 0);
-  const totalAmount = itemsTotal + feesTotal;
-
-  if (totalAmount <= 0) {
-    console.log(
-      `[DOKU Payment Action] Skipped generate payment link for ${parsed.data.customer.email}: Total amount is Rp 0 or free.`,
-    );
-    return {
-      success: false,
-      error: "Payment link cannot be generated for zero or free total amount.",
-    };
-  }
-
-  const webhookUrl = assertSafeWebhookUrl(
-    resolvePaymentLinkWebhookUrl(undefined, isProduction),
-    "https://n8n.gdgjakarta.com/webhook/api/generate-payment-link",
-  );
-  const apiKey =
-    process.env.N8N_PAYMENT_LINK_API_KEY || process.env.N8N_WEBHOOK_API_KEY || process.env.N8N_AUTH_SECRET || "";
-
-  console.log(
-    `[DOKU Payment Action] POST ${webhookUrl} (mode: ${isProduction ? "production" : "sandbox"}) for ${parsed.data.customer.email}...`,
-  );
-
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 20000);
-
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      "User-Agent": "GDG-Jakarta-Dashboard/1.0",
-    };
-
-    if (apiKey) {
-      headers["x-api-key"] = apiKey;
-    }
-
-    const payload: DokuPaymentLinkRequest = {
-      customer: parsed.data.customer,
-      event: parsed.data.event,
-      items: parsed.data.items,
-      fees: parsed.data.fees,
-      payment: parsed.data.payment,
-      referenceId: parsed.data.referenceId,
-      requestId: parsed.data.requestId,
-      isProduction,
-    };
-
-    const response = await fetch(webhookUrl, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-      signal: controller.signal,
+  const isOrganizer = await isAuthorizedOrganizerSession();
+  if (isOrganizer) {
+    const sessionUser = await getAuthenticatedSessionUser();
+    return await generatePaymentLinkInternal(parsed.data, {
+      purpose: "registration",
+      creatorUid: sessionUser?.id ?? null,
+      creatorEmail: parsed.data.customer.email.toLowerCase().trim(),
     });
+  }
 
-    clearTimeout(timeoutId);
-
-    const responseText = await response.text();
-    let responseData: DokuPaymentLinkResponse | null = null;
-
-    try {
-      responseData = JSON.parse(responseText) as DokuPaymentLinkResponse;
-    } catch {
-      // response might not be valid JSON
+  let cookieToken = "";
+  let verified: { valid: boolean; email?: string; uid?: string; emailVerified?: boolean } = { valid: false };
+  try {
+    const cookieStore = await cookies();
+    cookieToken = cookieStore.get("auth_token")?.value?.trim() ?? "";
+    if (cookieToken) {
+      verified = await verifyFirebaseIdToken(cookieToken);
     }
+  } catch {
+    verified = { valid: false };
+  }
+  if (!verified.valid || !verified.emailVerified || !verified.uid || !verified.email) {
+    return { success: false, error: "Authentication required to generate a payment link." };
+  }
 
-    if (!response.ok) {
-      const errorMsg = extractApiMessage(
-        responseData ?? responseText,
-        `n8n webhook error: HTTP ${response.status} ${response.statusText}`,
-      );
-      console.error(`[DOKU Payment Action] Failed (HTTP ${response.status}):`, responseText);
-      return {
-        success: false,
-        error: errorMsg,
-        details: responseData ?? responseText,
-      };
-    }
+  const eventId = parsed.data.event?.id ? String(parsed.data.event.id).trim() : "";
+  if (!eventId || !isSafeDocId(eventId)) {
+    return { success: false, error: "A valid event ID is required to generate a payment link." };
+  }
 
-    if (responseData && responseData.status === false) {
-      return {
-        success: false,
-        error: extractApiMessage(responseData, "Failed to generate payment link via DOKU."),
-        details: responseData,
-      };
-    }
+  const serviceToken = await getFirestoreServiceToken();
+  const eventDocRaw = await getFirestoreDoc("events", eventId, serviceToken);
+  if (!eventDocRaw) {
+    return { success: false, error: "Event not found." };
+  }
+  const eventDoc = eventDocRaw as unknown as Partial<FirestoreEvent> & Record<string, unknown>;
+  const eventStatus = String(eventDoc.status ?? "")
+    .toLowerCase()
+    .trim();
+  const registrationStatus = String(eventDoc.registration_status ?? "")
+    .toLowerCase()
+    .trim();
+  if (
+    eventStatus === "draft" ||
+    eventStatus === "cancelled" ||
+    eventStatus === "canceled" ||
+    registrationStatus === "draft" ||
+    registrationStatus === "closed" ||
+    eventDoc.is_hidden === true ||
+    eventDoc.hidden === true ||
+    eventDoc.is_test === true ||
+    eventDoc.registration_enabled === false
+  ) {
+    return { success: false, error: "Event is not open for payment." };
+  }
 
-    const rawRes = responseData as Record<string, unknown> | null;
-    const resolvedReqId =
-      (typeof rawRes?.requestId === "string" && rawRes.requestId.trim()) ||
-      (typeof rawRes?.originalRequestId === "string" && rawRes.originalRequestId.trim()) ||
-      (typeof rawRes?.request_id === "string" && rawRes.request_id.trim()) ||
-      (typeof rawRes?.original_request_id === "string" && rawRes.original_request_id.trim()) ||
-      parsed.data.requestId;
-
-    return {
-      success: true,
-      paymentUrl: responseData?.paymentUrl,
-      invoiceNumber: responseData?.invoiceNumber,
-      requestId: resolvedReqId,
-      amount: responseData?.amount,
-      expiredDatetime: responseData?.expiredDatetime,
-      message: responseData?.message ?? "Payment link generated successfully.",
-      details: responseData,
-    };
-  } catch (err: unknown) {
-    console.error("[DOKU Payment Action] Network / Dispatch error:", err);
-    const errorMsg = extractApiMessage(err, "Failed to connect to n8n payment webhook.");
+  // Per-user, per-event invoice rate limit (max 5 in 15 min; fail closed on query errors or lifetime cap).
+  // Pure 2-field EQUAL query (without selectFields/orderBy/range) uses single-field index merging with no custom composite index.
+  const MAX_MEMBER_INVOICES_PER_EVENT_LIFETIME = 100;
+  const rlRes = await queryFirestoreDocsDetailed<Record<string, unknown>>(
+    "payment_invoices",
+    [
+      { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: eventId } } },
+      { fieldFilter: { field: { fieldPath: "creator_uid" }, op: "EQUAL", value: { stringValue: verified.uid } } },
+    ],
+    MAX_MEMBER_INVOICES_PER_EVENT_LIFETIME,
+    serviceToken,
+  );
+  if (!rlRes.ok) {
+    console.error("[generatePaymentLinkAction] Rate-limit query failed:", rlRes.status, rlRes.error);
+    return { success: false, error: "Unable to process payment request right now. Please try again." };
+  }
+  if (rlRes.docs.length >= MAX_MEMBER_INVOICES_PER_EVENT_LIFETIME) {
     return {
       success: false,
-      error: errorMsg,
-      details: err,
+      error: "Too many payment requests generated for this event. Please contact the organizers.",
     };
   }
+  const nowMs = Date.now();
+  const recentCount = rlRes.docs.filter((inv) => {
+    const createdMs = Date.parse(String(inv.created_at ?? ""));
+    return Number.isFinite(createdMs) && nowMs - createdMs < MEMBER_INVOICE_WINDOW_MS;
+  }).length;
+  if (recentCount >= MAX_MEMBER_INVOICES_PER_WINDOW) {
+    return {
+      success: false,
+      error: "Too many payment requests generated recently. Please wait a few minutes and try again.",
+    };
+  }
+
+  // Validate every item strictly against the Firestore event catalog using exact authoritative prices
+  const tickets = Array.isArray(eventDoc.tickets) ? eventDoc.tickets : [];
+  const bundles = Array.isArray(eventDoc.bundles) ? eventDoc.bundles : [];
+  const merchandise = Array.isArray(eventDoc.merchandise) ? eventDoc.merchandise : [];
+  const ticketById = new Map(tickets.map((t) => [String(t.id), t]));
+  const bundleById = new Map(bundles.map((b) => [String(b.id), b]));
+  const merchById = new Map(merchandise.map((m) => [String(m.id), m]));
+  const fallbackPaidTickets = tickets.filter(
+    (t) => t.status !== "hidden" && t.status !== "sold_out" && (Number(t.price) || 0) > 0,
+  );
+
+  const sanitizedItems: DokuPaymentRequestInput["items"] = [];
+  let selectedTicket: NonNullable<FirestoreEvent["tickets"]>[number] | undefined;
+  let selectedBundle: NonNullable<FirestoreEvent["bundles"]>[number] | undefined;
+  let totalTicketQty = 0;
+  let totalBundleQty = 0;
+  let totalMerchQty = 0;
+  const merchQtyById = new Map<string, number>();
+  const validatedMerchEntries: Array<{ id: string; price: number; quantity: number }> = [];
+  let ticketPrice = 0;
+  let bundlePrice = 0;
+
+  for (const item of parsed.data.items) {
+    const itemId = item.id?.trim() ?? "";
+    if (!itemId) {
+      return { success: false, error: "Each payment item must reference a valid event catalog item." };
+    }
+    const matchedTicket =
+      ticketById.get(itemId) ??
+      (itemId === "ticket" && fallbackPaidTickets.length === 1 ? fallbackPaidTickets[0] : undefined);
+    const matchedBundle = !matchedTicket ? bundleById.get(itemId) : undefined;
+    const matchedMerch = !matchedTicket && !matchedBundle ? merchById.get(itemId) : undefined;
+
+    if (!matchedTicket && !matchedBundle && !matchedMerch) {
+      return { success: false, error: "Selected payment item does not match this event catalog." };
+    }
+
+    let exactPrice = 0;
+    let authoritativeName = "";
+    let authoritativeType = "Merchandise";
+    let imageUrl: string | undefined;
+
+    if (matchedTicket) {
+      if (matchedTicket.status === "hidden" || matchedTicket.status === "sold_out") {
+        return { success: false, error: "Selected ticket tier is not available for payment." };
+      }
+      const perTicketLimit =
+        typeof matchedTicket.max_per_person === "number" && matchedTicket.max_per_person > 0
+          ? matchedTicket.max_per_person
+          : typeof eventDoc.max_tickets_per_person === "number" && eventDoc.max_tickets_per_person > 0
+            ? eventDoc.max_tickets_per_person
+            : 1;
+      totalTicketQty += item.quantity;
+      if (item.quantity > perTicketLimit || totalTicketQty > perTicketLimit) {
+        return { success: false, error: `You can purchase at most ${perTicketLimit} ticket(s) per registration.` };
+      }
+      if (
+        typeof eventDoc.max_tickets_per_person === "number" &&
+        eventDoc.max_tickets_per_person > 0 &&
+        totalTicketQty > eventDoc.max_tickets_per_person
+      ) {
+        return {
+          success: false,
+          error: `You can purchase at most ${eventDoc.max_tickets_per_person} ticket(s) per registration.`,
+        };
+      }
+      exactPrice = Math.max(0, Number(matchedTicket.price) || 0);
+      if (!Number.isFinite(exactPrice)) {
+        return { success: false, error: "Invalid ticket price configuration." };
+      }
+      selectedTicket = matchedTicket;
+      ticketPrice = exactPrice;
+      authoritativeName = String(matchedTicket.name || "Event Ticket").slice(0, 200);
+      authoritativeType = "Ticket";
+    } else if (matchedBundle) {
+      if (
+        matchedBundle.status === "hidden" ||
+        matchedBundle.status === "sold_out" ||
+        matchedBundle.is_ots_only === true
+      ) {
+        return { success: false, error: "Selected bundle package is not available for payment." };
+      }
+      totalBundleQty += item.quantity;
+      if (item.quantity > 1 || totalBundleQty > 1) {
+        return { success: false, error: "Only one bundle package may be purchased per registration." };
+      }
+      exactPrice = Math.max(0, Number(matchedBundle.price) || 0);
+      if (!Number.isFinite(exactPrice)) {
+        return { success: false, error: "Invalid bundle package price configuration." };
+      }
+      selectedBundle = matchedBundle;
+      bundlePrice = exactPrice;
+      const linkedTicket =
+        matchedBundle.ticket_id && matchedBundle.ticket_id !== "none"
+          ? ticketById.get(String(matchedBundle.ticket_id))
+          : undefined;
+      authoritativeName = (
+        linkedTicket ? `${matchedBundle.name} (${linkedTicket.name})` : String(matchedBundle.name || "Bundling Package")
+      ).slice(0, 200);
+      authoritativeType = linkedTicket ? "Ticket" : "Merchandise";
+    } else if (matchedMerch) {
+      if (
+        matchedMerch.status === "hidden" ||
+        matchedMerch.status === "draft" ||
+        matchedMerch.status === "out_of_stock" ||
+        matchedMerch.is_ots_only === true
+      ) {
+        return { success: false, error: "Selected merchandise item is not available for payment." };
+      }
+      const allowedMerchPrices = new Set<number>();
+      if (matchedMerch.is_free) {
+        allowedMerchPrices.add(0);
+      } else {
+        const baseMerchPrice = Number(matchedMerch.price) || 0;
+        if (Number.isFinite(baseMerchPrice) && baseMerchPrice >= 0) {
+          allowedMerchPrices.add(baseMerchPrice);
+        }
+        if (Array.isArray(matchedMerch.variations)) {
+          for (const v of matchedMerch.variations) {
+            if (!v.option_details) continue;
+            for (const optDetail of Object.values(v.option_details)) {
+              const p = Number(
+                (optDetail as { price?: unknown; price_override?: unknown })?.price_override ?? optDetail?.price,
+              );
+              if (Number.isFinite(p) && p >= 0) {
+                allowedMerchPrices.add(p);
+              }
+            }
+          }
+        }
+      }
+      const candidatePrice = item.catalogPrice ?? item.price;
+      if (!Number.isFinite(candidatePrice) || !allowedMerchPrices.has(candidatePrice)) {
+        return { success: false, error: "Payment item price does not match the event catalog." };
+      }
+      const nextMerchQty = (merchQtyById.get(matchedMerch.id) ?? 0) + item.quantity;
+      if (
+        typeof matchedMerch.max_per_person === "number" &&
+        matchedMerch.max_per_person > 0 &&
+        nextMerchQty > matchedMerch.max_per_person
+      ) {
+        return {
+          success: false,
+          error: `You can order at most ${matchedMerch.max_per_person} unit(s) of ${matchedMerch.name}.`,
+        };
+      }
+      merchQtyById.set(matchedMerch.id, nextMerchQty);
+      totalMerchQty += item.quantity;
+      if (
+        typeof eventDoc.max_merchandise_per_person === "number" &&
+        eventDoc.max_merchandise_per_person > 0 &&
+        totalMerchQty > eventDoc.max_merchandise_per_person
+      ) {
+        return {
+          success: false,
+          error: `You can order at most ${eventDoc.max_merchandise_per_person} merchandise item(s) per registration.`,
+        };
+      }
+      exactPrice = candidatePrice;
+      validatedMerchEntries.push({ id: matchedMerch.id, price: exactPrice, quantity: item.quantity });
+      authoritativeName = String(matchedMerch.name || "Merchandise").slice(0, 200);
+      authoritativeType = "Merchandise";
+      imageUrl = typeof matchedMerch.image_url === "string" ? matchedMerch.image_url.slice(0, 3000) : undefined;
+    }
+
+    sanitizedItems.push({
+      id: itemId,
+      name: authoritativeName,
+      quantity: item.quantity,
+      price: exactPrice,
+      type: authoritativeType,
+      ...(imageUrl ? { imageUrl } : {}),
+    });
+  }
+
+  if (selectedBundle && selectedBundle.ticket_id && selectedBundle.ticket_id !== "none" && selectedTicket) {
+    return { success: false, error: "Cannot combine a standalone ticket with a ticket-bearing bundle package." };
+  }
+
+  const verifiedEmail = verified.email.toLowerCase().trim();
+  const normalizedVoucherCode = parsed.data.voucherCode?.trim().toUpperCase() || "";
+  const normalizedReferralCode = parsed.data.referralCode?.trim().toUpperCase() || "";
+  const merchandiseTotal = validatedMerchEntries.reduce((sum, m) => sum + m.price * m.quantity, 0);
+
+  let voucherDiscountTotal = 0;
+  if (normalizedVoucherCode) {
+    const voucherDocId = `${eventId}_${normalizedVoucherCode}`;
+    if (!isSafeDocId(voucherDocId)) {
+      return { success: false, error: "Invalid voucher code." };
+    }
+    const vRes = await getFirestoreDocDetailed("event_vouchers", voucherDocId, serviceToken);
+    if (!vRes.ok) {
+      console.error(`[generatePaymentLinkAction] Failed to read voucher ${voucherDocId}:`, vRes.error);
+      return { success: false, error: "Unable to validate voucher right now. Please try again." };
+    }
+    if (!vRes.data) {
+      return { success: false, error: `Voucher "${normalizedVoucherCode}" is invalid or does not exist.` };
+    }
+    const voucherData = vRes.data as unknown as EventVoucher;
+    if (voucherData.status !== "active") {
+      return {
+        success: false,
+        error: voucherData.status === "expired" ? "This voucher has expired." : "This voucher is inactive.",
+      };
+    }
+    const isBundleFriendVoucher = Boolean(voucherData.source_bundle_id);
+    if (!isBundleFriendVoucher) {
+      if (voucherData.start_date && nowMs < new Date(voucherData.start_date).getTime()) {
+        return { success: false, error: "This voucher is not active yet." };
+      }
+      if (voucherData.end_date && nowMs > new Date(voucherData.end_date).getTime()) {
+        return { success: false, error: "This voucher has expired." };
+      }
+    }
+    if (
+      voucherData.usage_limit !== null &&
+      voucherData.usage_limit !== undefined &&
+      (voucherData.times_used ?? 0) >= voucherData.usage_limit
+    ) {
+      return { success: false, error: "This voucher has reached its maximum redemption limit." };
+    }
+    if (voucherData.source_registration_id) {
+      if (!isSafeDocId(voucherData.source_registration_id)) {
+        return { success: false, error: "This voucher is inactive." };
+      }
+      const pRes = await getFirestoreDocDetailed(
+        "event_registrations",
+        voucherData.source_registration_id,
+        serviceToken,
+      );
+      if (!pRes.ok || !pRes.data) {
+        return {
+          success: false,
+          error: "This voucher is inactive because the original bundle package registration could not be verified.",
+        };
+      }
+      const pStatus = String(pRes.data.status ?? "")
+        .toLowerCase()
+        .trim();
+      if (pStatus !== "paid_and_registered" && pStatus !== "approved" && pStatus !== "registered") {
+        return {
+          success: false,
+          error: "This voucher is inactive because the original bundle package payment has not been completed.",
+        };
+      }
+    }
+    if (selectedBundle && !isBundleEligibleForVoucher(voucherData, selectedBundle.id)) {
+      return { success: false, error: "This voucher is not eligible for the selected bundle package." };
+    }
+    if (!selectedBundle && selectedTicket && !isTicketEligibleForVoucher(voucherData, selectedTicket.id, bundles)) {
+      return { success: false, error: "This voucher is not eligible for the selected ticket tier." };
+    }
+    if (
+      voucherData.applies_to === "merchandise" &&
+      !validatedMerchEntries.some((m) => isMerchandiseEligibleForVoucher(voucherData, m.id))
+    ) {
+      return { success: false, error: "This voucher is not eligible for the selected merchandise." };
+    }
+    const eligibleMerchandiseTotal =
+      voucherData.applies_to === "merchandise"
+        ? validatedMerchEntries
+            .filter((m) => isMerchandiseEligibleForVoucher(voucherData, m.id))
+            .reduce((sum, m) => sum + m.price * m.quantity, 0)
+        : merchandiseTotal;
+
+    const vCheck = validateVoucherForCart(voucherData, {
+      ticketPrice: selectedBundle ? 0 : ticketPrice,
+      bundlePrice: selectedBundle ? bundlePrice : 0,
+      merchandiseTotal: eligibleMerchandiseTotal,
+      userEmail: verifiedEmail,
+    });
+    if (!vCheck.isValid) {
+      return { success: false, error: vCheck.error ?? "This voucher cannot be applied." };
+    }
+    const calc = calculateVoucherDiscount(voucherData, {
+      ticketPrice: selectedBundle ? 0 : ticketPrice,
+      bundlePrice: selectedBundle ? bundlePrice : 0,
+      merchandiseTotal: eligibleMerchandiseTotal,
+    });
+    voucherDiscountTotal = calc.totalDiscount;
+  }
+
+  let referralDiscountTotal = 0;
+  if (normalizedReferralCode) {
+    const effectiveBasePrice = bundlePrice > 0 ? bundlePrice : ticketPrice;
+    const refCheck = await validateReferralCodeServerAction({
+      code: normalizedReferralCode,
+      eventId,
+      ticketPrice: effectiveBasePrice,
+      idToken: cookieToken,
+    });
+    if (!refCheck.valid) {
+      return { success: false, error: refCheck.error ?? "Invalid referral code." };
+    }
+    if (effectiveBasePrice > 0) {
+      referralDiscountTotal =
+        refCheck.discountType === "fixed"
+          ? Math.min(effectiveBasePrice, Math.max(0, refCheck.discountAmount ?? 0))
+          : Math.round((effectiveBasePrice * Math.max(0, refCheck.discountPercentage ?? 0)) / 100);
+    }
+  }
+
+  const totalDiscount = voucherDiscountTotal + referralDiscountTotal;
+  if (totalDiscount > 0 && sanitizedItems.length > 0) {
+    let remainingDiscount = totalDiscount;
+    for (const item of sanitizedItems) {
+      if (remainingDiscount <= 0) break;
+      const itemSubtotal = item.price * item.quantity;
+      const discountToApply = Math.min(itemSubtotal, remainingDiscount);
+      const newSubtotal = Math.max(0, itemSubtotal - discountToApply);
+      item.price = Math.round(newSubtotal / item.quantity);
+      if (normalizedVoucherCode) {
+        item.name = `${item.name} (${normalizedVoucherCode})`.slice(0, 200);
+      } else if (normalizedReferralCode) {
+        item.name = `${item.name} (Ref: ${normalizedReferralCode})`.slice(0, 200);
+      }
+      remainingDiscount -= discountToApply;
+    }
+  }
+
+  const authoritativeSubtotal = sanitizedItems.reduce((sum, it) => sum + it.price * it.quantity, 0);
+  if (authoritativeSubtotal <= 0) {
+    return { success: false, error: "Payment link cannot be generated for zero or free total amount." };
+  }
+
+  const feeCalc = calculatePaymentGatewayFee(authoritativeSubtotal, eventDoc);
+  const clientRequestedFees = Array.isArray(parsed.data.fees) && parsed.data.fees.length > 0;
+  const authoritativeFees: DokuPaymentRequestInput["fees"] =
+    feeCalc.isEnabled && feeCalc.feeAmount > 0 && (feeCalc.isPassedToAttendee || clientRequestedFees)
+      ? [{ label: feeCalc.feeLabel || "Payment Gateway Fee", type: "fixed", value: feeCalc.feeAmount }]
+      : [];
+
+  const isProductionOverride =
+    eventDoc.payment_environment === "production"
+      ? true
+      : eventDoc.payment_environment === "sandbox"
+        ? false
+        : !eventDoc.is_test;
+  const authoritativeTitle =
+    typeof eventDoc.title === "string" && eventDoc.title.trim()
+      ? eventDoc.title.trim().slice(0, 200)
+      : "GDG Jakarta Event";
+  const authoritativeHeaderEmailUrl =
+    (typeof eventDoc.header_email_url === "string" && eventDoc.header_email_url.trim()) ||
+    (typeof eventDoc.headerEmailUrl === "string" && eventDoc.headerEmailUrl.trim()) ||
+    DEFAULT_PAYMENT_HEADER_EMAIL_URL;
+  const rawDeadline = Number(
+    eventDoc.paymentDeadlinesInMinutes ?? eventDoc.paymentDeadlineMinutes ?? eventDoc.payment_deadline_minutes ?? 1440,
+  );
+  const authoritativeDeadlineMinutes = Math.min(
+    43200,
+    Math.max(15, Number.isFinite(rawDeadline) ? Math.floor(rawDeadline) : 1440),
+  );
+  const authoritativeEmailTemplate =
+    typeof eventDoc.payment_email_template === "string" && eventDoc.payment_email_template.trim()
+      ? eventDoc.payment_email_template.trim().slice(0, 100)
+      : typeof eventDoc.paymentEmailTemplate === "string" && eventDoc.paymentEmailTemplate.trim()
+        ? eventDoc.paymentEmailTemplate.trim().slice(0, 100)
+        : "Ticketing";
+
+  const sanitizedInput: DokuPaymentRequestInput = {
+    customer: {
+      name: parsed.data.customer.name.trim(),
+      email: verifiedEmail,
+      phone: parsed.data.customer.phone.trim(),
+    },
+    event: {
+      id: eventId,
+      title: authoritativeTitle,
+      headerEmailUrl: authoritativeHeaderEmailUrl,
+      paymentDeadlineMinutes: authoritativeDeadlineMinutes,
+    },
+    items: sanitizedItems,
+    fees: authoritativeFees,
+    payment: {
+      paymentMethodTypes: ["QRIS"],
+      sendEmail: true,
+      emailTemplate: authoritativeEmailTemplate,
+    },
+    referenceId: undefined,
+    requestId: undefined,
+    isProduction: isProductionOverride,
+  };
+
+  return await generatePaymentLinkInternal(sanitizedInput, {
+    purpose: "registration",
+    creatorUid: verified.uid,
+    creatorEmail: verifiedEmail,
+    serviceToken,
+    isProductionOverride,
+  });
 }
-
-const dokuCancelOrderRequestSchema = z.object({
-  invoiceNumber: z.string().min(1, "Invoice number is required"),
-  originalRequestId: z.string().optional(),
-  requestId: z.string().optional(),
-  reason: z.string().optional(),
-  customer: z
-    .object({
-      name: z.string().optional(),
-      email: z.string().optional(),
-      phone: z.string().optional(),
-    })
-    .optional(),
-  event: z
-    .object({
-      id: z.string().optional(),
-      title: z.string().optional(),
-    })
-    .optional(),
-  referenceId: z.string().optional(),
-  isProduction: z.boolean().optional(),
-});
-
-export type DokuCancelOrderRequestInput = z.input<typeof dokuCancelOrderRequestSchema>;
 
 /**
  * Server Action: Cancels an active DOKU checkout order via the GDG Jakarta n8n Webhook API.
- * Dispatches to /webhook/api/cancel-payment-link with HMAC / Header Authentication.
+ * Organizers can cancel any order; members can cancel only their own non-merchandise orders.
  */
 export async function cancelPaymentLinkAction(input: DokuCancelOrderRequestInput): Promise<CancelOrderDispatchResult> {
   const parsed = dokuCancelOrderRequestSchema.safeParse(input);
@@ -284,164 +570,121 @@ export async function cancelPaymentLinkAction(input: DokuCancelOrderRequestInput
     return { success: false, error: errorMsg };
   }
 
-  let isProduction = parsed.data.isProduction;
-  if (isProduction === undefined && parsed.data.event?.id) {
-    try {
-      const eventDoc = await getFirestoreDoc("events", String(parsed.data.event.id));
-      if (eventDoc?.payment_environment === "production") {
-        isProduction = true;
-      } else if (eventDoc?.payment_environment === "sandbox") {
-        isProduction = false;
-      } else if (eventDoc?.is_test !== undefined) {
-        isProduction = !eventDoc.is_test;
-      }
-    } catch {
-      // Ignore lookup failure
-    }
-  }
-  if (isProduction === undefined && parsed.data.referenceId) {
-    try {
-      const reg = await getFirestoreDoc("event_registrations", parsed.data.referenceId);
-      if (reg?.payment_environment === "production") {
-        isProduction = true;
-      } else if (reg?.payment_environment === "sandbox") {
-        isProduction = false;
-      }
-    } catch {
-      // Ignore lookup failure
-    }
-  }
-  if (isProduction === undefined) {
-    isProduction = true;
+  const isOrganizer = await isAuthorizedOrganizerSession();
+  if (isOrganizer) {
+    return await cancelPaymentLinkInternal(parsed.data);
   }
 
-  const webhookUrl = assertSafeWebhookUrl(
-    resolveCancelPaymentLinkWebhookUrl(undefined, isProduction),
-    "https://n8n.gdgjakarta.com/webhook/api/cancel-payment-link",
-  );
-  const apiKey =
-    process.env.N8N_PAYMENT_LINK_API_KEY || process.env.N8N_WEBHOOK_API_KEY || process.env.N8N_AUTH_SECRET || "";
-
-  console.log(
-    `[DOKU Cancel Payment Action] POST ${webhookUrl} (mode: ${isProduction ? "production" : "sandbox"}) for invoice ${parsed.data.invoiceNumber}...`,
-  );
-
+  let verified: { valid: boolean; email?: string; uid?: string; emailVerified?: boolean } = { valid: false };
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 20000);
+    const cookieStore = await cookies();
+    const cookieToken = cookieStore.get("auth_token")?.value?.trim();
+    if (cookieToken) {
+      verified = await verifyFirebaseIdToken(cookieToken);
+    }
+  } catch {
+    verified = { valid: false };
+  }
+  if (!verified.valid || !verified.emailVerified || !verified.uid || !verified.email) {
+    return { success: false, error: "Authentication required to cancel a payment order." };
+  }
 
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      "User-Agent": "GDG-Jakarta-Dashboard/1.0",
+  const invoiceNumber = parsed.data.invoiceNumber.trim();
+  if (!isSafeDocId(invoiceNumber)) {
+    return { success: false, error: "Invalid invoice number." };
+  }
+
+  const verifiedEmail = verified.email.toLowerCase().trim();
+  const serviceToken = await getFirestoreServiceToken();
+  const invRes = await getFirestoreDocDetailed("payment_invoices", invoiceNumber, serviceToken);
+  if (!invRes.ok) {
+    return { success: false, error: "Unable to verify payment invoice right now. Please try again." };
+  }
+  const inv = invRes.data;
+  let isProductionOverride = true;
+  let pinnedCancelPayload: DokuCancelOrderRequestInput;
+
+  if (inv) {
+    const invPurpose = typeof inv.purpose === "string" ? inv.purpose.trim() : "";
+    if (invPurpose === "merchandise_order") {
+      return { success: false, error: "On-the-spot merchandise orders must be cancelled by an organizer." };
+    }
+    const invCreatorUid = typeof inv.creator_uid === "string" ? inv.creator_uid.trim() : "";
+    const invCreatorEmail = typeof inv.creator_email === "string" ? inv.creator_email.toLowerCase().trim() : "";
+    const ownerMatches =
+      (Boolean(invCreatorUid) && invCreatorUid === verified.uid) ||
+      (Boolean(invCreatorEmail) && invCreatorEmail === verifiedEmail);
+    if (!ownerMatches) {
+      return { success: false, error: "Unauthorized: You can only cancel your own payment order." };
+    }
+    if (typeof inv.registration_id === "string" && isSafeDocId(inv.registration_id)) {
+      const reg = await getFirestoreDoc("event_registrations", inv.registration_id, serviceToken);
+      if (reg) {
+        const regUid = typeof reg.member_id === "string" ? reg.member_id.trim() : "";
+        const regEmail = typeof reg.member_email === "string" ? reg.member_email.toLowerCase().trim() : "";
+        if (regUid !== verified.uid && regEmail !== verifiedEmail) {
+          return { success: false, error: "Unauthorized: You can only cancel your own payment order." };
+        }
+      }
+    }
+    isProductionOverride = inv.payment_environment !== "sandbox";
+    pinnedCancelPayload = {
+      invoiceNumber,
+      originalRequestId:
+        typeof inv.request_id === "string" && inv.request_id.trim() ? inv.request_id.trim() : undefined,
+      requestId: undefined,
+      reason: (parsed.data.reason ?? "Attendee cancelled order").trim().slice(0, 200),
+      customer: { email: verifiedEmail },
+      event: inv.event_id ? { id: String(inv.event_id) } : undefined,
+      referenceId: typeof inv.registration_id === "string" ? inv.registration_id : undefined,
+      isProduction: isProductionOverride,
     };
-
-    if (apiKey) {
-      headers["x-api-key"] = apiKey;
+  } else {
+    // Legacy pre-payment_invoices fallback (only on genuine HTTP 404): require matching registration ownership
+    let reg: Record<string, unknown> | null = null;
+    const match = await findRegistrationDoc(invoiceNumber, serviceToken);
+    if (match?.data) {
+      reg = match.data as unknown as Record<string, unknown>;
+    } else if (parsed.data.referenceId && isSafeDocId(parsed.data.referenceId)) {
+      const candidate = await getFirestoreDoc("event_registrations", parsed.data.referenceId, serviceToken);
+      if (candidate && String(candidate.payment_invoice_number ?? "").trim() === invoiceNumber) {
+        reg = candidate;
+      }
     }
-
-    const resolvedRequestId =
-      parsed.data.originalRequestId?.trim() || parsed.data.requestId?.trim() || `REQ-${parsed.data.invoiceNumber}`;
-
-    const payload: DokuCancelOrderRequest & { requestId: string } = {
-      invoiceNumber: parsed.data.invoiceNumber,
-      originalRequestId: resolvedRequestId,
-      requestId: resolvedRequestId,
-      reason: parsed.data.reason ?? "Cancelled order via GDG Jakarta Dashboard",
-      customer: parsed.data.customer,
-      event: parsed.data.event,
-      referenceId: parsed.data.referenceId,
-      isProduction,
-    };
-
-    const response = await fetch(webhookUrl, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeoutId);
-
-    const responseText = await response.text();
-    let responseData: DokuCancelOrderResponse | null = null;
-
-    try {
-      responseData = JSON.parse(responseText) as DokuCancelOrderResponse;
-    } catch {
-      // response might not be valid JSON
+    if (!reg) {
+      return { success: false, error: "Unauthorized: You can only cancel your own payment order." };
     }
-
-    if (!response.ok) {
-      const errorMsg = extractApiMessage(
-        responseData ?? responseText,
-        `n8n webhook error: HTTP ${response.status} ${response.statusText}`,
-      );
-      console.error(`[DOKU Cancel Payment Action] Failed (HTTP ${response.status}):`, responseText);
-      return {
-        success: false,
-        error: errorMsg,
-        details: responseData ?? responseText,
-      };
+    const regUid = typeof reg.member_id === "string" ? reg.member_id.trim() : "";
+    const regEmail = typeof reg.member_email === "string" ? reg.member_email.toLowerCase().trim() : "";
+    if (regUid !== verified.uid && regEmail !== verifiedEmail) {
+      return { success: false, error: "Unauthorized: You can only cancel your own payment order." };
     }
-
-    if (responseData && responseData.status === false) {
-      return {
-        success: false,
-        error: extractApiMessage(responseData, "Failed to cancel order via DOKU."),
-        details: responseData,
-      };
+    if (reg.payment_environment === "sandbox") {
+      isProductionOverride = false;
+    } else if (reg.payment_environment === "production") {
+      isProductionOverride = true;
+    } else if (typeof reg.event_id === "string" && isSafeDocId(reg.event_id)) {
+      const ev = await getFirestoreDoc("events", reg.event_id, serviceToken);
+      if (ev?.payment_environment === "sandbox" || (ev?.payment_environment !== "production" && ev?.is_test)) {
+        isProductionOverride = false;
+      }
     }
-
-    return {
-      success: true,
-      invoiceNumber: responseData?.invoiceNumber ?? parsed.data.invoiceNumber,
-      message: responseData?.message ?? "Order cancelled successfully.",
-      details: responseData,
-    };
-  } catch (err: unknown) {
-    console.error("[DOKU Cancel Payment Action] Network / Dispatch error:", err);
-    const errorMsg = extractApiMessage(err, "Failed to connect to n8n cancel payment webhook.");
-    return {
-      success: false,
-      error: errorMsg,
-      details: err,
+    pinnedCancelPayload = {
+      invoiceNumber,
+      originalRequestId:
+        typeof reg.payment_request_id === "string" && reg.payment_request_id.trim()
+          ? reg.payment_request_id.trim()
+          : undefined,
+      requestId: undefined,
+      reason: (parsed.data.reason ?? "Attendee cancelled order").trim().slice(0, 200),
+      customer: { email: verifiedEmail },
+      event: reg.event_id ? { id: String(reg.event_id) } : undefined,
+      referenceId: typeof reg.id === "string" ? reg.id : undefined,
+      isProduction: isProductionOverride,
     };
   }
-}
 
-const checkPaymentStatusInputSchema = z.object({
-  invoiceNumber: z.string().min(1, "Invoice number is required"),
-  eventId: z.string().optional(),
-  registrationId: z.string().optional(),
-  isProduction: z.boolean().optional(),
-  idToken: z.string().optional(),
-});
-
-export type CheckPaymentStatusInput = z.input<typeof checkPaymentStatusInputSchema>;
-
-/**
- * Helper to sanitize DOKU response before returning to clients, stripping sensitive customer PII.
- */
-function sanitizeDokuResponseForClient(data: DokuCheckStatusResponse | null | string): unknown {
-  if (!data || typeof data !== "object") return data;
-  const copy = { ...data } as Record<string, unknown>;
-  if (copy.customer && typeof copy.customer === "object") {
-    const cust = { ...(copy.customer as Record<string, unknown>) };
-    if (typeof cust.email === "string") {
-      const [local, domain] = cust.email.split("@");
-      cust.email = `${local.slice(0, 2)}***@${domain || ""}`;
-    }
-    if (typeof cust.phone === "string") {
-      cust.phone = `${cust.phone.slice(0, 4)}****${cust.phone.slice(-3)}`;
-    }
-    copy.customer = cust;
-  }
-  if (copy.emoney_payment && typeof copy.emoney_payment === "object") {
-    const em = { ...(copy.emoney_payment as Record<string, unknown>) };
-    delete em.account_id;
-    copy.emoney_payment = em;
-  }
-  return copy;
+  return await cancelPaymentLinkInternal(pinnedCancelPayload, { isProductionOverride, serviceToken });
 }
 
 /**
@@ -460,329 +703,8 @@ export async function checkDokuPaymentStatusAction(input: CheckPaymentStatusInpu
     };
   }
 
-  return await checkDokuPaymentStatusInternal(input, true);
-}
-
-/**
- * Internal helper to query DOKU's Check Status API and reconcile payment.
- */
-export async function checkDokuPaymentStatusInternal(
-  input: CheckPaymentStatusInput,
-  isTeamAccess: boolean,
-): Promise<DokuStatusCheckResult> {
-  const parsed = checkPaymentStatusInputSchema.safeParse(input);
-  if (!parsed.success) {
-    const errorMsg = parsed.error.issues.map((i) => i.message).join(", ");
-    return {
-      success: false,
-      isPaid: false,
-      invoiceNumber: input.invoiceNumber || "",
-      dokuStatus: "ERROR",
-      message: errorMsg,
-      error: errorMsg,
-    };
-  }
-
-  const { invoiceNumber, eventId, registrationId, idToken } = parsed.data;
-
-  // Resolve attendee & event info from Firestore if available
-  let existingRegistration: Partial<FirestoreRegistration> | null = null;
-  try {
-    if (registrationId) {
-      const direct = await getFirestoreDoc("event_registrations", registrationId, idToken);
-      if (direct) {
-        existingRegistration = { id: registrationId, ...direct } as unknown as Partial<FirestoreRegistration>;
-      }
-    }
-    if (!existingRegistration) {
-      const doc = await findRegistrationDoc(invoiceNumber, idToken);
-      if (doc?.data) {
-        existingRegistration = doc.data;
-      }
-    }
-  } catch (err) {
-    console.warn(`[DOKU Check Status] Could not resolve attendee for invoice ${invoiceNumber}:`, err);
-  }
-
-  // Determine production vs sandbox environment
-  let isProduction = parsed.data.isProduction;
-  if (isProduction === undefined) {
-    if (existingRegistration?.payment_environment === "production") {
-      isProduction = true;
-    } else if (existingRegistration?.payment_environment === "sandbox") {
-      isProduction = false;
-    } else {
-      const targetEventId = eventId || existingRegistration?.event_id;
-      if (targetEventId) {
-        try {
-          const ev = await getFirestoreDoc("events", String(targetEventId));
-          if (ev?.payment_environment === "production") {
-            isProduction = true;
-          } else if (ev?.payment_environment === "sandbox") {
-            isProduction = false;
-          } else if (ev?.is_test !== undefined) {
-            isProduction = !ev.is_test;
-          }
-        } catch {
-          // Ignore event lookup error
-        }
-      }
-    }
-  }
-  if (isProduction === undefined) {
-    isProduction = true;
-  }
-
-  const { url, headers, requestId } = buildDokuCheckStatusHeaders(invoiceNumber, { isProduction });
-
-  console.log(
-    `[DOKU Check Status] GET ${url} (mode: ${isProduction ? "production" : "sandbox"}, requestId: ${requestId})...`,
-  );
-
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-    const dokuResponse = await fetch(url, {
-      method: "GET",
-      headers,
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeoutId);
-
-    const responseText = await dokuResponse.text();
-    let dokuData: DokuCheckStatusResponse | null = null;
-    try {
-      dokuData = JSON.parse(responseText) as DokuCheckStatusResponse;
-    } catch {
-      // Non-JSON response
-    }
-
-    if (!dokuResponse.ok) {
-      const errorMsg =
-        dokuData?.error?.message ??
-        `DOKU Check Status API returned HTTP ${dokuResponse.status} ${dokuResponse.statusText}`;
-      console.error(`[DOKU Check Status] HTTP ${dokuResponse.status} error:`, responseText);
-      return {
-        success: false,
-        isPaid: false,
-        invoiceNumber,
-        dokuStatus: "ERROR",
-        dokuResponse: dokuData ?? responseText,
-        message: errorMsg,
-        error: errorMsg,
-      };
-    }
-
-    const txStatus = (dokuData?.transaction?.status ?? dokuData?.order?.status ?? "PENDING").toUpperCase().trim();
-    const isPaid = isDokuPaymentSuccess(dokuData);
-    const amount = dokuData?.order?.amount;
-    const paymentChannel = dokuData?.channel?.id ?? dokuData?.service?.id ?? "QRIS";
-    const paidAt = dokuData?.transaction?.date ?? dokuData?.order?.date ?? new Date().toISOString();
-    const approvalCode = dokuData?.emoney_payment?.approval_code;
-
-    let n8nDispatched = false;
-    let n8nResult: unknown = null;
-
-    if (isPaid) {
-      console.log(`[DOKU Check Status] Invoice ${invoiceNumber} is SUCCESS/PAID. Dispatching to n8n webhook...`);
-
-      const notificationPayload = buildNotificationPayloadFromCheckStatus(
-        dokuData ?? {},
-        invoiceNumber,
-        existingRegistration,
-      );
-
-      const n8nWebhookUrl = resolveDokuNotificationWebhookUrl();
-      const { headers: n8nHeaders, rawBody } = buildDokuNotificationHeaders(notificationPayload, {
-        isProduction,
-      });
-
-      // Add API key if configured in environment
-      const apiKey = process.env.PAYMENT_WEBHOOK_SECRET ?? process.env.N8N_WEBHOOK_API_KEY ?? "";
-      if (apiKey) {
-        n8nHeaders["x-api-key"] = apiKey;
-      }
-
-      try {
-        const n8nController = new AbortController();
-        const n8nTimeout = setTimeout(() => n8nController.abort(), 15000);
-
-        const n8nRes = await fetch(n8nWebhookUrl, {
-          method: "POST",
-          headers: n8nHeaders,
-          body: rawBody,
-          signal: n8nController.signal,
-        });
-
-        clearTimeout(n8nTimeout);
-
-        const n8nResText = await n8nRes.text();
-        try {
-          n8nResult = JSON.parse(n8nResText);
-        } catch {
-          n8nResult = n8nResText;
-        }
-
-        if (n8nRes.ok) {
-          n8nDispatched = true;
-          console.log(`[DOKU Check Status] Successfully forwarded to n8n:`, n8nResult);
-        } else {
-          console.warn(`[DOKU Check Status] n8n returned HTTP ${n8nRes.status}:`, n8nResText);
-        }
-      } catch (n8nErr) {
-        console.error(`[DOKU Check Status] Failed to call n8n notification webhook:`, n8nErr);
-        n8nResult = n8nErr instanceof Error ? n8nErr.message : String(n8nErr);
-      }
-
-      // Reconcile registration status in Firestore immediately
-      let updatedStatusLogs: RegistrationStatusLog[] | undefined;
-      let newLogEntry: RegistrationStatusLog | undefined;
-      try {
-        const updateResult = await updateRegistrationFromPayment(
-          {
-            invoiceNumber,
-            registrationId: registrationId || existingRegistration?.id,
-            status: "paid_and_registered",
-            amount: amount ?? notificationPayload.order.amount,
-            paymentChannel,
-            paidAt,
-            isTeamAccess,
-          },
-          idToken,
-        );
-        if (updateResult.success) {
-          updatedStatusLogs = updateResult.statusLogs;
-          newLogEntry = updateResult.logEntry;
-        } else {
-          // Attempt reconciliation as an on-the-spot merchandise order
-          await updateMerchandiseOrderFromPayment(
-            {
-              invoiceNumber,
-              amount: amount ?? notificationPayload.order.amount,
-              paymentChannel,
-              paidAt,
-              isTeamAccess,
-            },
-            idToken,
-          );
-        }
-      } catch (dbErr) {
-        console.error(`[DOKU Check Status] Failed to update Firestore registration:`, dbErr);
-      }
-
-      // Persist status in payment_transactions collection
-      try {
-        await recordPaymentTransaction({
-          invoice_number: invoiceNumber,
-          customer_name: (dokuData?.customer?.name || existingRegistration?.member_name || "Customer").trim(),
-          customer_email: dokuData?.customer?.email || existingRegistration?.member_email || "",
-          customer_phone: dokuData?.customer?.phone || existingRegistration?.member_phone || null,
-          amount: amount ?? notificationPayload.order.amount ?? 0,
-          issuer: dokuData?.issuer?.name || dokuData?.channel?.id || "QRIS",
-          payment_channel: paymentChannel,
-          payment_status: "paid",
-          transaction_date: paidAt,
-          raw_payload: dokuData as unknown as Record<string, unknown>,
-        });
-      } catch (txErr) {
-        console.warn("[DOKU Check Status] Failed to record payment transaction:", txErr);
-      }
-
-      // Revalidate dashboard paths
-      try {
-        await revalidateDashboardPath("/dashboard/payments");
-        await revalidateDashboardPath("/dashboard/events");
-        if (eventId) {
-          await revalidateDashboardPath(`/dashboard/events/${eventId}`);
-        }
-      } catch {
-        // Ignore revalidation in edge context
-      }
-
-      return {
-        success: true,
-        isPaid: true,
-        invoiceNumber,
-        dokuStatus: "SUCCESS",
-        amount,
-        paymentChannel,
-        paidAt,
-        approvalCode,
-        dokuResponse: sanitizeDokuResponseForClient(dokuData),
-        n8nDispatched,
-        n8nResult,
-        statusLogs: updatedStatusLogs,
-        logEntry: newLogEntry,
-        message: n8nDispatched
-          ? "Payment is confirmed SUCCESS! Attendee status has been updated and synced via n8n."
-          : "Payment is confirmed SUCCESS! Attendee status updated in database.",
-      };
-    }
-
-    // If not paid (PENDING, ORDER_EXPIRED, FAILED)
-    let message = `Payment status is ${txStatus}.`;
-    if (txStatus === "PENDING" || txStatus === "ORDER_GENERATED") {
-      message = "Payment is still pending. The attendee has not completed the checkout yet.";
-    } else if (txStatus === "ORDER_EXPIRED" || txStatus === "EXPIRED") {
-      message = "Payment has expired. The attendee did not complete payment before the deadline.";
-    } else if (txStatus === "FAILED") {
-      message = "Payment failed or was declined by the issuer.";
-    }
-
-    // Persist pending / expired / failed status in payment_transactions collection
-    try {
-      let resolvedStatus = "pending";
-      const s = txStatus.toLowerCase();
-      if (s === "order_expired" || s === "expired") {
-        resolvedStatus = "expired";
-      } else if (s === "failed") {
-        resolvedStatus = "failed";
-      }
-
-      await recordPaymentTransaction({
-        invoice_number: invoiceNumber,
-        customer_name: (dokuData?.customer?.name || existingRegistration?.member_name || "Customer").trim(),
-        customer_email: dokuData?.customer?.email || existingRegistration?.member_email || "",
-        customer_phone: dokuData?.customer?.phone || existingRegistration?.member_phone || null,
-        amount: amount ?? 0,
-        issuer: dokuData?.issuer?.name || dokuData?.channel?.id || "QRIS",
-        payment_channel: paymentChannel,
-        payment_status: resolvedStatus,
-        transaction_date: dokuData?.transaction?.date ?? new Date().toISOString(),
-        raw_payload: dokuData as unknown as Record<string, unknown>,
-      });
-
-      await revalidateDashboardPath("/dashboard/payments");
-    } catch (txErr) {
-      console.warn("[DOKU Check Status] Failed to record pending/failed payment transaction:", txErr);
-    }
-
-    return {
-      success: true,
-      isPaid: false,
-      invoiceNumber,
-      dokuStatus: txStatus,
-      amount,
-      paymentChannel,
-      dokuResponse: sanitizeDokuResponseForClient(dokuData),
-      n8nDispatched: false,
-      message,
-    };
-  } catch (err: unknown) {
-    console.error(`[DOKU Check Status] Request error:`, err);
-    const errorMsg = extractApiMessage(err, "Failed to connect to DOKU Check Status API.");
-    return {
-      success: false,
-      isPaid: false,
-      invoiceNumber,
-      dokuStatus: "ERROR",
-      message: errorMsg,
-      error: errorMsg,
-      dokuResponse: err,
-    };
-  }
+  const serviceToken = await getFirestoreServiceToken();
+  return await checkDokuPaymentStatusInternal(input, true, serviceToken);
 }
 
 export interface CheckMemberPaymentStatusInput {
@@ -814,10 +736,15 @@ export async function checkMemberEventPaymentStatusAction(
   input: CheckMemberPaymentStatusInput,
 ): Promise<CheckMemberPaymentStatusResult> {
   const { eventId, registrationId, idToken } = input;
-  if (!eventId || !registrationId) {
+  if (
+    !eventId ||
+    !registrationId ||
+    !isSafeDocId(String(eventId).trim()) ||
+    !isSafeDocId(String(registrationId).trim())
+  ) {
     return {
       success: false,
-      message: "Event ID and Registration ID are required.",
+      message: "Valid Event ID and Registration ID are required.",
       isPaid: false,
       checksRemaining: 0,
       checkCount: 0,
@@ -852,10 +779,15 @@ export async function checkMemberEventPaymentStatusAction(
   }
 
   const tokenVerification = await verifyFirebaseIdToken(authToken);
-  if (!tokenVerification.valid || !tokenVerification.uid) {
+  if (
+    !tokenVerification.valid ||
+    !tokenVerification.uid ||
+    !tokenVerification.email ||
+    !tokenVerification.emailVerified
+  ) {
     return {
       success: false,
-      message: "Invalid or expired session. Please log in again.",
+      message: "Invalid, expired, or unverified session. Please log in again.",
       isPaid: false,
       checksRemaining: 0,
       checkCount: 0,
@@ -864,14 +796,15 @@ export async function checkMemberEventPaymentStatusAction(
   }
 
   const callerUid = tokenVerification.uid;
-  const callerEmail = tokenVerification.email;
+  const callerEmail = tokenVerification.email.toLowerCase().trim();
   const isOrganizer = await isAuthorizedOrganizerSession();
+  const serviceToken = await getFirestoreServiceToken();
 
-  // 1. Fetch event doc to get member check limit (default 3)
+  // 1. Fetch event doc via service token to get member check limit (default 3)
   let limit = 3;
   let isEventProduction: boolean | undefined;
   try {
-    const eventDoc = await getFirestoreDoc("events", String(eventId), authToken);
+    const eventDoc = await getFirestoreDoc("events", String(eventId), serviceToken);
     if (eventDoc) {
       if (typeof eventDoc.member_payment_check_limit === "number") {
         limit = Math.max(1, eventDoc.member_payment_check_limit);
@@ -888,14 +821,14 @@ export async function checkMemberEventPaymentStatusAction(
     console.warn(`[checkMemberEventPaymentStatusAction] Could not load event ${eventId}:`, err);
   }
 
-  // 2. Fetch registration doc
+  // 2. Fetch registration doc via service token
   let regData: Record<string, unknown> | null = null;
   let resolvedDocId = registrationId;
 
   try {
-    regData = await getFirestoreDoc("event_registrations", registrationId, authToken);
+    regData = await getFirestoreDoc("event_registrations", registrationId, serviceToken);
     if (!regData) {
-      const match = await findRegistrationDoc(registrationId, authToken);
+      const match = await findRegistrationDoc(registrationId, serviceToken);
       if (match?.data) {
         regData = match.data as unknown as Record<string, unknown>;
         resolvedDocId = match.id;
@@ -916,13 +849,24 @@ export async function checkMemberEventPaymentStatusAction(
     };
   }
 
+  if (String(regData.event_id ?? "") !== String(eventId)) {
+    return {
+      success: false,
+      message: "Registration does not belong to this event.",
+      isPaid: false,
+      checksRemaining: 0,
+      checkCount: 0,
+      limit,
+    };
+  }
+
   // Ownership verification: Caller must own the registration or be an authorized organizer
   if (!isOrganizer) {
     const regMemberId = String(regData.member_id || "");
     const regMemberEmail = String(regData.member_email || "")
       .toLowerCase()
       .trim();
-    if (regMemberId !== callerUid && (!callerEmail || regMemberEmail !== callerEmail)) {
+    if (regMemberId !== callerUid && regMemberEmail !== callerEmail) {
       console.warn(
         `[Security] Blocked unauthorized check payment status: caller UID ${callerUid} does not match registration member_id ${regMemberId}`,
       );
@@ -960,13 +904,13 @@ export async function checkMemberEventPaymentStatusAction(
       try {
         await updateRegistrationFromPayment(
           {
-            registrationId,
+            registrationId: resolvedDocId,
             status: "paid_and_registered",
             paymentChannel: (regData.payment_channel as string) || "QRIS",
             paidAt: (regData.paid_at as string) || undefined,
             isTeamAccess: false,
           },
-          authToken,
+          serviceToken,
         );
       } catch (healErr) {
         console.warn("[checkMemberEventPaymentStatusAction] Background status log repair failed:", healErr);
@@ -1000,17 +944,12 @@ export async function checkMemberEventPaymentStatusAction(
     };
   }
 
-  // 4. Resolve Invoice Number
-  const answers = regData.answers as Record<string, unknown> | undefined;
+  // 4. Resolve Invoice Number strictly from top-level payment_invoice_number
   const invoiceNumber = (
-    (regData.payment_invoice_number as string | undefined) ||
-    (answers?.payment_invoice_number as string | undefined) ||
-    (answers?.invoice_number as string | undefined) ||
-    (regData.invoice_number as string | undefined) ||
-    ""
+    typeof regData.payment_invoice_number === "string" ? regData.payment_invoice_number : ""
   ).trim();
 
-  if (!invoiceNumber) {
+  if (!invoiceNumber || !isSafeDocId(invoiceNumber)) {
     return {
       success: false,
       message: "No payment invoice found yet. Please click 'Pay Now' to generate your QRIS payment code first.",
@@ -1021,26 +960,125 @@ export async function checkMemberEventPaymentStatusAction(
     };
   }
 
-  // 5. Increment check count
+  // Verify server-side payment_invoices binding when present and prevent invoice reuse across registrations or purposes
+  const invRes = await getFirestoreDocDetailed("payment_invoices", invoiceNumber, serviceToken);
+  if (!invRes.ok) {
+    console.error(
+      `[checkMemberEventPaymentStatusAction] Failed to verify payment_invoices/${invoiceNumber}:`,
+      invRes.error,
+    );
+    return {
+      success: false,
+      isPaid: false,
+      dokuStatus: "ERROR",
+      message: "Unable to verify payment invoice right now. Please try again.",
+      checksRemaining: limit - currentCount,
+      checkCount: currentCount,
+      limit,
+    };
+  }
+  const invoiceBinding = invRes.data;
+  if (invoiceBinding) {
+    const boundEventId = typeof invoiceBinding.event_id === "string" ? invoiceBinding.event_id : "";
+    const boundRegId = typeof invoiceBinding.registration_id === "string" ? invoiceBinding.registration_id : "";
+    const boundPurpose = typeof invoiceBinding.purpose === "string" ? invoiceBinding.purpose.trim() : "";
+    if (boundEventId !== String(eventId)) {
+      console.error(
+        `[Security Alert] Invoice event mismatch for ${invoiceNumber}: bound to ${boundEventId}, requested ${eventId}`,
+      );
+      return {
+        success: false,
+        isPaid: false,
+        dokuStatus: "INVOICE_MISMATCH",
+        message: "Payment invoice does not match this event. Please contact the organizers.",
+        checksRemaining: limit - currentCount,
+        checkCount: currentCount,
+        limit,
+      };
+    }
+    if (boundPurpose && boundPurpose !== "registration") {
+      console.error(
+        `[Security Alert] Invoice purpose mismatch for ${invoiceNumber}: bound to ${boundPurpose}, expected registration`,
+      );
+      return {
+        success: false,
+        isPaid: false,
+        dokuStatus: "INVOICE_MISMATCH",
+        message: "Payment invoice cannot be applied to an event registration. Please contact the organizers.",
+        checksRemaining: limit - currentCount,
+        checkCount: currentCount,
+        limit,
+      };
+    }
+    if (boundRegId && boundRegId !== resolvedDocId) {
+      console.error(
+        `[Security Alert] Invoice registration mismatch for ${invoiceNumber}: bound to ${boundRegId}, requested ${resolvedDocId}`,
+      );
+      return {
+        success: false,
+        isPaid: false,
+        dokuStatus: "INVOICE_MISMATCH",
+        message: "Payment invoice is already bound to another registration. Please contact the organizers.",
+        checksRemaining: limit - currentCount,
+        checkCount: currentCount,
+        limit,
+      };
+    }
+  }
+
+  const matchingRegs = await queryFirestoreDocs<Record<string, unknown>>(
+    "event_registrations",
+    [
+      {
+        fieldFilter: {
+          field: { fieldPath: "payment_invoice_number" },
+          op: "EQUAL",
+          value: { stringValue: invoiceNumber },
+        },
+      },
+    ],
+    20,
+    serviceToken,
+  );
+  const otherPaidReg = matchingRegs.find(
+    (doc) =>
+      String(doc.id ?? "") !== resolvedDocId && (doc.status === "paid_and_registered" || doc.payment_status === "paid"),
+  );
+  if (otherPaidReg) {
+    console.error(
+      `[Security Alert] Blocked invoice reuse for ${invoiceNumber}: already paid on registration ${String(otherPaidReg.id)}`,
+    );
+    return {
+      success: false,
+      isPaid: false,
+      dokuStatus: "INVOICE_REUSED",
+      message: "This payment invoice has already been applied to another registration. Please contact the organizers.",
+      checksRemaining: limit - currentCount,
+      checkCount: currentCount,
+      limit,
+    };
+  }
+
+  // 5. Increment check count atomically via service token
   const nextCount = currentCount + 1;
   const checksRemaining = Math.max(0, limit - nextCount);
 
   try {
+    await incrementFirestoreField("event_registrations", resolvedDocId, "payment_check_count", 1, serviceToken);
     await patchFirestoreDoc(
       "event_registrations",
       resolvedDocId,
       {
-        payment_check_count: nextCount,
         last_payment_checked_at: new Date().toISOString(),
       },
       true,
-      authToken,
+      serviceToken,
     );
   } catch (err) {
     console.warn(`[checkMemberEventPaymentStatusAction] Failed to update payment_check_count:`, err);
   }
 
-  // 6. Query DOKU internally
+  // 6. Query DOKU internally (defer Firestore persistence until amount mismatch check passes)
   const dokuResult = await checkDokuPaymentStatusInternal(
     {
       invoiceNumber,
@@ -1050,16 +1088,25 @@ export async function checkMemberEventPaymentStatusAction(
       idToken: authToken,
     },
     isOrganizer,
+    serviceToken,
+    { skipFirestoreWrites: true, expectedPurpose: "registration" },
   );
 
   if (dokuResult.isPaid) {
-    // Cross-check payment amount against registration total
-    const expectedAmount = typeof regData.payment_amount === "number" ? regData.payment_amount : 0;
-    const paidAmount = typeof dokuResult.amount === "number" ? dokuResult.amount : undefined;
+    // Cross-check payment amount against registration total before persisting paid status
+    const rawExpected = regData.payment_amount;
+    const expectedAmount = rawExpected == null || rawExpected === "" ? 0 : Number(rawExpected);
+    const paidAmount =
+      typeof dokuResult.amount === "number" && Number.isFinite(dokuResult.amount) ? dokuResult.amount : undefined;
 
-    if (expectedAmount > 0 && paidAmount !== undefined && paidAmount < expectedAmount) {
+    if (
+      !Number.isFinite(expectedAmount) ||
+      expectedAmount < 0 ||
+      paidAmount === undefined ||
+      (expectedAmount > 0 && paidAmount < expectedAmount)
+    ) {
       console.error(
-        `[Security Alert] Payment underpayment mismatch for registration ${resolvedDocId}: expected ${expectedAmount}, received ${paidAmount}`,
+        `[Security Alert] Payment amount missing or underpayment mismatch for registration ${resolvedDocId}: expected ${String(expectedAmount)}, received ${String(paidAmount)}`,
       );
       return {
         success: false,
@@ -1072,6 +1119,105 @@ export async function checkMemberEventPaymentStatusAction(
       };
     }
 
+    const paidAt = dokuResult.paidAt ?? new Date().toISOString();
+    const paymentChannel = dokuResult.paymentChannel ?? "QRIS";
+    let updatedStatusLogs: RegistrationStatusLog[] | undefined;
+    let newLogEntry: RegistrationStatusLog | undefined;
+
+    try {
+      const rawSanitized = (
+        dokuResult.dokuResponse && typeof dokuResult.dokuResponse === "object" ? dokuResult.dokuResponse : {}
+      ) as DokuCheckStatusResponse;
+      const notificationPayload = buildNotificationPayloadFromCheckStatus(
+        {
+          ...rawSanitized,
+          customer: {
+            ...(rawSanitized.customer ?? {}),
+            name: rawSanitized.customer?.name || String(regData.member_name || "Attendee"),
+            email: String(regData.member_email || callerEmail),
+            phone: typeof regData.member_phone === "string" ? regData.member_phone : "",
+          },
+        },
+        invoiceNumber,
+        { id: resolvedDocId, ...regData } as Partial<FirestoreRegistration>,
+      );
+
+      const n8nWebhookUrl = resolveDokuNotificationWebhookUrl();
+      const { headers: n8nHeaders, rawBody } = buildDokuNotificationHeaders(notificationPayload, {
+        isProduction: isEventProduction ?? true,
+      });
+      const apiKey = process.env.PAYMENT_WEBHOOK_SECRET ?? process.env.N8N_WEBHOOK_API_KEY ?? "";
+      if (apiKey) {
+        n8nHeaders["x-api-key"] = apiKey;
+      }
+
+      await fetch(n8nWebhookUrl, {
+        method: "POST",
+        headers: n8nHeaders,
+        body: rawBody,
+        signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15_000) : undefined,
+      }).catch((n8nErr) => {
+        console.warn("[checkMemberEventPaymentStatusAction] Failed forwarding verified payment to n8n:", n8nErr);
+      });
+    } catch (n8nPrepErr) {
+      console.warn("[checkMemberEventPaymentStatusAction] Failed preparing n8n notification:", n8nPrepErr);
+    }
+
+    try {
+      const updateResult = await updateRegistrationFromPayment(
+        {
+          invoiceNumber,
+          registrationId: resolvedDocId,
+          status: "paid_and_registered",
+          amount: paidAmount ?? expectedAmount,
+          paymentChannel,
+          paidAt,
+          isTeamAccess: isOrganizer,
+        },
+        serviceToken,
+      );
+      if (updateResult.success) {
+        updatedStatusLogs = updateResult.statusLogs;
+        newLogEntry = updateResult.logEntry;
+      }
+    } catch (dbErr) {
+      console.error("[checkMemberEventPaymentStatusAction] Failed updating registration from payment:", dbErr);
+    }
+
+    try {
+      const dokuObj = (
+        dokuResult.dokuResponse && typeof dokuResult.dokuResponse === "object" ? dokuResult.dokuResponse : {}
+      ) as Record<string, unknown>;
+      const issuerObj = dokuObj.issuer as { name?: string } | undefined;
+      await recordPaymentTransaction(
+        {
+          invoice_number: invoiceNumber,
+          customer_name: String(regData.member_name || "Customer").trim(),
+          customer_email: String(regData.member_email || callerEmail),
+          customer_phone: (regData.member_phone as string | null) || null,
+          amount: paidAmount ?? expectedAmount ?? 0,
+          issuer: issuerObj?.name || paymentChannel,
+          payment_channel: paymentChannel,
+          payment_status: "paid",
+          transaction_date: paidAt,
+          event_id: String(eventId),
+          registration_id: resolvedDocId,
+          raw_payload: dokuObj,
+        },
+        serviceToken,
+      );
+    } catch (txErr) {
+      console.warn("[checkMemberEventPaymentStatusAction] Failed recording paid transaction:", txErr);
+    }
+
+    try {
+      await revalidateDashboardPath("/dashboard/payments");
+      await revalidateDashboardPath("/dashboard/events");
+      await revalidateDashboardPath(`/dashboard/events/${eventId}`);
+    } catch {
+      // Ignore revalidation in edge contexts
+    }
+
     return {
       success: true,
       isPaid: true,
@@ -1080,13 +1226,48 @@ export async function checkMemberEventPaymentStatusAction(
       checksRemaining,
       checkCount: nextCount,
       limit,
-      paymentChannel: dokuResult.paymentChannel,
+      paymentChannel,
       approvalCode: dokuResult.approvalCode,
-      paidAt: dokuResult.paidAt,
-      statusLogs: dokuResult.statusLogs,
-      logEntry: dokuResult.logEntry,
+      paidAt,
+      statusLogs: updatedStatusLogs,
+      logEntry: newLogEntry,
     };
   }
+
+  // Persist pending / expired / failed status via service token
+  if (dokuResult.success) {
+    try {
+      const s = (dokuResult.dokuStatus ?? "").toLowerCase();
+      let resolvedStatus = "pending";
+      if (s === "order_expired" || s === "expired") resolvedStatus = "expired";
+      else if (s === "failed") resolvedStatus = "failed";
+      const dokuObj = (
+        dokuResult.dokuResponse && typeof dokuResult.dokuResponse === "object" ? dokuResult.dokuResponse : {}
+      ) as Record<string, unknown>;
+      const issuerObj = dokuObj.issuer as { name?: string } | undefined;
+      await recordPaymentTransaction(
+        {
+          invoice_number: invoiceNumber,
+          customer_name: String(regData.member_name || "Customer").trim(),
+          customer_email: String(regData.member_email || callerEmail),
+          customer_phone: (regData.member_phone as string | null) || null,
+          amount: dokuResult.amount ?? 0,
+          issuer: issuerObj?.name || dokuResult.paymentChannel || "QRIS",
+          payment_channel: dokuResult.paymentChannel ?? "QRIS",
+          payment_status: resolvedStatus,
+          transaction_date: new Date().toISOString(),
+          event_id: String(eventId),
+          registration_id: resolvedDocId,
+          raw_payload: dokuObj,
+        },
+        serviceToken,
+      );
+      await revalidateDashboardPath("/dashboard/payments");
+    } catch (txErr) {
+      console.warn("[checkMemberEventPaymentStatusAction] Failed recording non-paid transaction:", txErr);
+    }
+  }
+
   let userFriendlyMsg = dokuResult.message;
   if (dokuResult.dokuStatus === "PENDING" || dokuResult.dokuStatus === "ORDER_GENERATED") {
     userFriendlyMsg = `Payment is still pending in DOKU. You have ${checksRemaining} check${checksRemaining === 1 ? "" : "s"} remaining.`;
@@ -1121,7 +1302,8 @@ export async function getPaymentTransactionsAction(): Promise<{
       return { success: false, error: "Unauthorized: Organizer access required." };
     }
 
-    const transactions = await getPaymentTransactionsServer();
+    const serviceToken = await getFirestoreServiceToken();
+    const transactions = await getPaymentTransactionsServer(serviceToken);
     return { success: true, transactions };
   } catch (err) {
     console.error("[getPaymentTransactionsAction] Error:", err);
@@ -1176,6 +1358,7 @@ export async function bulkCheckDokuPaymentStatusAction(
     };
   }
 
+  const serviceToken = await getFirestoreServiceToken();
   const uniqueInvoices = Array.from(new Set(parsed.data.invoiceNumbers.map((s) => s.trim()).filter(Boolean)));
   const results: DokuStatusCheckResult[] = [];
   const summary = { total: uniqueInvoices.length, paid: 0, pending: 0, failed: 0, errors: 0 };
@@ -1185,7 +1368,7 @@ export async function bulkCheckDokuPaymentStatusAction(
     const chunk = uniqueInvoices.slice(i, i + CHUNK_SIZE);
     const chunkResults = await Promise.all(
       chunk.map((invoiceNumber) =>
-        checkDokuPaymentStatusInternal({ invoiceNumber, isProduction: parsed.data.isProduction }, true),
+        checkDokuPaymentStatusInternal({ invoiceNumber, isProduction: parsed.data.isProduction }, true, serviceToken),
       ),
     );
 

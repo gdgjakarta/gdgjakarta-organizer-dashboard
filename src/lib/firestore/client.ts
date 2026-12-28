@@ -148,6 +148,14 @@ export async function getFirestoreEvents(maxResults = 250, includeHidden = true)
       .map((docSnap) => normalizeEventDoc(docSnap.data() as Record<string, unknown>, docSnap.id))
       .filter((e) => includeHidden || (!e.is_hidden && !(e as { hidden?: boolean }).hidden && !e.is_test));
   } catch (error) {
+    if (isFirestorePermissionError(error)) {
+      try {
+        const { getPublicEventsListServerAction } = await import("@/server/event-registration-actions");
+        return await getPublicEventsListServerAction(maxResults);
+      } catch (proxyErr) {
+        console.error("[Firestore] getPublicEventsListServerAction fallback error:", proxyErr);
+      }
+    }
     console.error("[Firestore] getFirestoreEvents error:", error);
     return [];
   }
@@ -161,6 +169,15 @@ export async function getFirestoreEventById(eventId: string): Promise<FirestoreE
     if (!snap.exists()) return null;
     return normalizeEventDoc(snap.data() as Record<string, unknown>, snap.id);
   } catch (error) {
+    if (isFirestorePermissionError(error)) {
+      try {
+        const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+        const { getPublicEventByIdServerAction } = await import("@/server/event-registration-actions");
+        return await getPublicEventByIdServerAction(eventId, idToken);
+      } catch (proxyErr) {
+        console.error(`[Firestore] getPublicEventByIdServerAction fallback error for ${eventId}:`, proxyErr);
+      }
+    }
     console.error(`[Firestore] getFirestoreEventById error for ${eventId}:`, error);
     return null;
   }
@@ -222,6 +239,74 @@ export async function getFirestoreMemberById(memberId: string): Promise<Firestor
   }
 }
 
+const MEMBER_OWNER_UPDATE_KEYS = [
+  "name",
+  "first_name",
+  "last_name",
+  "avatar_url",
+  "photo_url",
+  "profile_url",
+  "company",
+  "company_or_institution",
+  "title",
+  "phone",
+  "bio",
+  "location",
+  "linkedin_url",
+  "github_url",
+  "instagram_url",
+  "x_url",
+  "threads_url",
+  "website_url",
+  "social_links",
+  "referral_code",
+  "last_active",
+  "updated_at",
+] as const;
+
+const REFERRAL_CODE_FORMAT = /^[A-Z0-9_-]{4,32}$/;
+
+function pickAllowlistedKeys(source: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  const picked: Record<string, unknown> = {};
+  for (const key of keys) {
+    if (Object.hasOwn(source, key) && source[key] !== undefined) {
+      picked[key] = source[key];
+    }
+  }
+  return picked;
+}
+
+function normalizeValidReferralCode(raw: unknown, seed: string): string {
+  if (typeof raw === "string") {
+    const normalized = raw.trim().toUpperCase();
+    if (REFERRAL_CODE_FORMAT.test(normalized)) {
+      return normalized;
+    }
+  }
+  return generateUserReferralCode(seed);
+}
+
+function sanitizeAuditEmail(email?: string | null): string | undefined {
+  if (typeof email !== "string") return undefined;
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || normalized.length > 150 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalized)) {
+    return undefined;
+  }
+  return normalized;
+}
+
+function sanitizeAuditLogFields(entry: AuditLogEntry): AuditLogEntry {
+  const actorName = (entry.actor_name ?? "").trim().slice(0, 150) || "Organizer";
+  return sanitizeFirestoreData({
+    ...entry,
+    actor_name: actorName,
+    actor_email: sanitizeAuditEmail(entry.actor_email),
+    member_email: sanitizeAuditEmail(entry.member_email),
+    event_title: typeof entry.event_title === "string" ? entry.event_title.slice(0, 300) : undefined,
+    notes: typeof entry.notes === "string" ? entry.notes.slice(0, 2000) : undefined,
+  });
+}
+
 export async function saveFirestoreMember(
   member: Partial<FirestoreMember> | Record<string, unknown>,
   options?: { allowRoleDowngrade?: boolean },
@@ -241,23 +326,19 @@ export async function saveFirestoreMember(
     const snap = await getDoc(docRef);
     if (snap.exists()) {
       const existing = snap.data() as FirestoreMember;
-      // Strip immutable fields so owner diff check strictly passes
-      const {
-        id: _ignoredId,
-        uid: _ignoredUid,
-        referral_points: _ignoredPoints,
-        referrals_count: _ignoredCount,
-        ...allowedUpdateFields
-      } = member as Partial<FirestoreMember>;
+      const isSelfUpdate = Boolean(currentUid && memberId === currentUid);
 
-      const updatePayload: Record<string, unknown> = {
-        ...allowedUpdateFields,
-        id: existing.id ?? memberId,
-        uid: existing.uid ?? currentUid ?? memberId,
-        joined_date: existing.joined_date || (member.joined_date as string) || now,
-        referral_code: existing.referral_code ?? member.referral_code ?? generateUserReferralCode(memberId),
-        updated_at: now,
-      };
+      if (isSelfUpdate) {
+        // Explicit 22-key owner allowlist prevents arbitrary extra keys on self-updates
+        const updatePayload = pickAllowlistedKeys(member as Record<string, unknown>, MEMBER_OWNER_UPDATE_KEYS);
+        delete updatePayload.referral_code;
+        updatePayload.updated_at = now;
+        if (!existing.referral_code) {
+          updatePayload.referral_code = normalizeValidReferralCode(member.referral_code, memberId);
+        }
+        await setDoc(docRef, sanitizeFirestoreData(updatePayload), { merge: true });
+        return;
+      }
 
       const isExistingTeam =
         existing.team === "Core Team" ||
@@ -268,57 +349,54 @@ export async function saveFirestoreMember(
           existing.chapter_role.toLowerCase() !== "member" &&
           existing.chapter_role.trim().length > 0);
 
+      // Strip immutable and server-managed fields before applying organizer/team updates
+      const {
+        id: _ignoredId,
+        uid: _ignoredUid,
+        email: _ignoredEmail,
+        joined_date: _ignoredJoinedDate,
+        referral_points: _ignoredPoints,
+        referrals_count: _ignoredCount,
+        has_used_referral: _ignoredHasUsedReferral,
+        referred_by_code: _ignoredReferredByCode,
+        events_registered_count: _ignoredEventsRegistered,
+        events_attended_count: _ignoredEventsAttended,
+        bevy_user_id: _ignoredBevyUserId,
+        bevy_member_id: _ignoredBevyMemberId,
+        role: _ignoredRole,
+        chapter_role: _ignoredChapterRole,
+        team: _ignoredTeam,
+        status: _ignoredStatus,
+        ...allowedUpdateFields
+      } = member as Partial<FirestoreMember>;
+
+      const updatePayload: Record<string, unknown> = {
+        ...allowedUpdateFields,
+        updated_at: now,
+      };
+      if (!existing.referral_code) {
+        updatePayload.referral_code = normalizeValidReferralCode(member.referral_code, memberId);
+      }
+
       const isIncomingMemberOnly =
         (!member.role || String(member.role).toLowerCase() === "member") &&
         (!member.chapter_role || String(member.chapter_role).toLowerCase() === "member") &&
         (!member.team || String(member.team).toLowerCase() === "community");
-
-      // Prevent transient Bevy timeouts or profile saves from accidentally demoting an existing team member
       const preserveExistingTeamRole = isExistingTeam && isIncomingMemberOnly && !options?.allowRoleDowngrade;
 
-      if (preserveExistingTeamRole) {
-        if (existing.role) updatePayload.role = existing.role;
-        if (existing.chapter_role !== undefined) updatePayload.chapter_role = existing.chapter_role;
-        if (existing.team) updatePayload.team = existing.team;
-      } else {
-        if (member.role) {
-          updatePayload.role = member.role;
-        } else if (existing.role) {
-          updatePayload.role = existing.role;
-        }
-        if (member.chapter_role !== undefined) {
-          updatePayload.chapter_role = member.chapter_role;
-        } else if (existing.chapter_role !== undefined) {
-          updatePayload.chapter_role = existing.chapter_role;
-        }
-        if (member.team) {
-          updatePayload.team = member.team;
-        } else if (existing.team) {
-          updatePayload.team = existing.team;
-        }
+      if (!preserveExistingTeamRole) {
+        if (member.role) updatePayload.role = member.role;
+        if (member.chapter_role !== undefined) updatePayload.chapter_role = member.chapter_role;
+        if (member.team) updatePayload.team = member.team;
       }
-      if (typeof existing.referral_points === "number") {
-        updatePayload.referral_points = existing.referral_points;
-      }
-      if (typeof existing.referrals_count === "number") {
-        updatePayload.referrals_count = existing.referrals_count;
-      }
+      if (member.status) updatePayload.status = member.status;
       if (member.bevy_user_id !== undefined && member.bevy_user_id !== null) {
         updatePayload.bevy_user_id = member.bevy_user_id;
-      } else if (existing.bevy_user_id !== undefined && existing.bevy_user_id !== null) {
-        updatePayload.bevy_user_id = existing.bevy_user_id;
       }
       if (member.bevy_member_id !== undefined && member.bevy_member_id !== null) {
         updatePayload.bevy_member_id = member.bevy_member_id;
-      } else if (existing.bevy_member_id !== undefined && existing.bevy_member_id !== null) {
-        updatePayload.bevy_member_id = existing.bevy_member_id;
       }
-      if (typeof existing.events_registered_count === "number") {
-        updatePayload.events_registered_count = existing.events_registered_count;
-      }
-      if (typeof existing.events_attended_count === "number") {
-        updatePayload.events_attended_count = existing.events_attended_count;
-      }
+      if (member.email) updatePayload.email = member.email;
 
       const sanitized = sanitizeFirestoreData(updatePayload);
       await setDoc(docRef, sanitized, { merge: true });
@@ -329,30 +407,55 @@ export async function saveFirestoreMember(
     throw err;
   }
 
-  // Document does not exist yet: create conforming strictly to isValidMember schema
+  // Document does not exist yet: create conforming strictly to isValidMember / isValidMemberSelfCreate schema.
+  // Privileged roles are always written server-side by handleUserPostLoginAction via service account.
+  const isSelfCreate = Boolean(currentUid && memberId === currentUid);
+  if (isSelfCreate) {
+    const memberRecord = member as Record<string, unknown>;
+    const profileFields = pickAllowlistedKeys(memberRecord, MEMBER_OWNER_UPDATE_KEYS);
+    const email = (auth.currentUser?.email ?? (member.email as string) ?? "").toLowerCase().trim();
+    const createPayload: Record<string, unknown> = {
+      ...profileFields,
+      id: memberId,
+      uid: currentUid ?? memberId,
+      name:
+        typeof member.name === "string" && member.name.trim() ? member.name : email.split("@")[0] || "Community Member",
+      email,
+      role: "Member",
+      chapter_role: "Member",
+      team: "Community",
+      status: "Active",
+      events_attended_count: 0,
+      events_registered_count: 0,
+      referral_points: 0,
+      referrals_count: 0,
+      has_used_referral: false,
+      joined_date: typeof member.joined_date === "string" ? member.joined_date : now,
+      created_at: typeof memberRecord.created_at === "string" ? memberRecord.created_at : now,
+      referral_code: normalizeValidReferralCode(member.referral_code, memberId),
+      updated_at: now,
+    };
+    await setDoc(docRef, sanitizeFirestoreData(createPayload), { merge: true });
+    return;
+  }
+
   const createPayload: Record<string, unknown> = {
+    ...member,
     id: memberId,
     uid: currentUid ?? memberId,
     name: (member.name as string) ?? (member.email as string)?.split("@")[0] ?? "Community Member",
-    email: (member.email as string) ?? auth.currentUser?.email ?? "",
+    email: (member.email as string) ?? "",
     role: (member.role as string) ?? "Member",
+    chapter_role: (member.chapter_role as string) ?? "Member",
     team: (member.team as string) ?? "Community",
-    status: (member.status as string) ?? "Active",
+    status: "Active",
     joined_date: (member.joined_date as string) ?? now,
-    referral_code: (member.referral_code as string) ?? generateUserReferralCode(memberId),
+    referral_code: normalizeValidReferralCode(member.referral_code, memberId),
     referral_points: 0,
     referrals_count: 0,
     has_used_referral: false,
     updated_at: now,
-    ...member,
   };
-
-  createPayload.id = memberId;
-  if (currentUid) {
-    createPayload.uid = currentUid;
-  }
-  createPayload.referral_points = 0;
-  createPayload.referrals_count = 0;
 
   const sanitized = sanitizeFirestoreData(createPayload);
   await setDoc(docRef, sanitized, { merge: true });
@@ -748,7 +851,17 @@ export async function getReferralProgramSettings(): Promise<ReferralProgramSetti
     };
   } catch (err) {
     console.warn("[Firestore] getReferralProgramSettings fallback:", err);
-    return DEFAULT_REFERRAL_SETTINGS;
+    try {
+      const { getPublicReferralConfigAction } = await import("@/server/event-registration-actions");
+      const pub = await getPublicReferralConfigAction();
+      return {
+        ...DEFAULT_REFERRAL_SETTINGS,
+        ...pub,
+        updated_at: new Date().toISOString(),
+      };
+    } catch {
+      return DEFAULT_REFERRAL_SETTINGS;
+    }
   }
 }
 
@@ -853,16 +966,17 @@ export async function getOrCreateMemberReferralCode(
     }
 
     // Member doc doesn't exist yet: create with valid member schema
-    const newCode = userFallbackCode;
+    const newCode = normalizeValidReferralCode(userFallbackCode, memberId || memberEmail);
+    const normalizedEmail = memberEmail.toLowerCase().trim();
     const now = new Date().toISOString();
     await setDoc(
       memberRef,
       sanitizeFirestoreData({
         id: memberId,
         uid: memberId,
-        email: memberEmail,
-        name: name ?? (memberEmail ? memberEmail.split("@")[0] : "GDG Member"),
-        role: "member",
+        email: normalizedEmail,
+        name: name?.trim() || (normalizedEmail ? normalizedEmail.split("@")[0] : "GDG Member"),
+        role: "Member",
         team: "Community",
         status: "Active",
         joined_date: now,
@@ -923,159 +1037,37 @@ export async function validateReferralCode(
     return { valid: false, error: "Please enter a referral code." };
   }
 
-  // Ensure Firebase Auth state is fully restored on client before making Firestore calls
+  // Ensure Firebase Auth state is fully restored on client before requesting ID token
   if (typeof auth.authStateReady === "function") {
     await auth.authStateReady();
   }
-  const effectiveMemberId = auth.currentUser?.uid ?? currentMemberId;
-  const effectiveMemberEmail = auth.currentUser?.email ?? currentMemberEmail;
 
-  // 1. Fetch referral settings
-  const settings = await getReferralProgramSettings();
-  if (!settings.is_active) {
-    return { valid: false, error: "Referral program is currently not active." };
-  }
-
-  // 1.1 Excluded event check
-  if (eventId && settings.excluded_event_ids?.includes(String(eventId))) {
-    return {
-      valid: false,
-      error: "Referral code redemption is not eligible for this event.",
-    };
-  }
-
-  // 2. Query member with this referral_code
   try {
-    const membersRef = collection(db, "members");
-    const q = query(membersRef, where("referral_code", "==", cleanCode), limit(1));
-    const snap = await getDocs(q);
-
-    if (snap.empty) {
-      return { valid: false, error: `Referral code "${cleanCode}" does not exist. Please check and try again.` };
+    const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+    const { validateReferralCodeServerAction } = await import("@/server/event-registration-actions");
+    const res = await validateReferralCodeServerAction({
+      code: cleanCode,
+      eventId,
+      ticketPrice,
+      idToken,
+    });
+    if (!res.valid) {
+      return { valid: false, error: res.error ?? "Invalid referral code." };
     }
-
-    const referrerDoc = snap.docs[0];
-    const referrerData = referrerDoc.data() as FirestoreMember;
-    const referrerId = referrerDoc.id;
-
-    // 3. Self-referral prevention
-    const currentEmailNorm = (effectiveMemberEmail || "").trim().toLowerCase();
-    const referrerEmailNorm = (referrerData.email || "").trim().toLowerCase();
-
-    if (referrerId === effectiveMemberId || (referrerEmailNorm && currentEmailNorm === referrerEmailNorm)) {
-      return { valid: false, error: "You cannot use your own referral code." };
-    }
-
-    // 4. One-per-account rule
-    if (effectiveMemberId) {
-      const currentSnap = await getDoc(doc(db, "members", effectiveMemberId));
-      if (currentSnap.exists()) {
-        const currentData = currentSnap.data() as FirestoreMember;
-        if (currentData.has_used_referral) {
-          return {
-            valid: false,
-            error: "Referral code can only be applied once per account.",
-          };
-        }
-      }
-    }
-
-    // 4.1 Blocked redemption roles check
-    const blockedRoles = settings.blocked_redemption_roles ?? [];
-    if (blockedRoles.length > 0) {
-      const roleCategory = getMemberRoleCategory(referrerData);
-      if (roleCategory && blockedRoles.includes(roleCategory)) {
-        const roleLabel =
-          roleCategory === "googler"
-            ? "Google staff and advisors"
-            : roleCategory === "organizer"
-              ? "chapter organizers"
-              : "core team members";
-        return {
-          valid: false,
-          error: `Referral codes from ${roleLabel} cannot be redeemed for ticket discounts.`,
-        };
-      }
-    }
-
-    // 5. Determine applicable discount
-    let discountType: "percentage" | "fixed" = settings.default_discount_type ?? "percentage";
-    let discountPercent = settings.default_discount_percentage;
-    let discountAmount = settings.default_discount_amount ?? 25000;
-
-    if (eventId) {
-      try {
-        const evSnap = await getDoc(doc(db, "events", String(eventId)));
-        if (evSnap.exists()) {
-          const evData = evSnap.data() as FirestoreEvent;
-          const eligibility = isReferralEligibleForEvent(settings, evData, ticketPrice);
-          if (!eligibility.eligible) {
-            return {
-              valid: false,
-              error: eligibility.reason ?? "Referral code is not eligible for this event.",
-            };
-          }
-          if (evData.referral_discount_type === "fixed") {
-            discountType = "fixed";
-            if (typeof evData.referral_discount_amount === "number" && evData.referral_discount_amount >= 0) {
-              discountAmount = evData.referral_discount_amount;
-            }
-          } else if (evData.referral_discount_type === "percentage") {
-            discountType = "percentage";
-            if (typeof evData.referral_discount_percentage === "number" && evData.referral_discount_percentage >= 0) {
-              discountPercent = evData.referral_discount_percentage;
-            }
-          } else if (
-            typeof evData.referral_discount_percentage === "number" &&
-            evData.referral_discount_percentage >= 0
-          ) {
-            // Backwards compatibility if referral_discount_type wasn't explicitly saved
-            discountType = "percentage";
-            discountPercent = evData.referral_discount_percentage;
-          }
-        }
-      } catch {
-        // Fallback to default
-      }
-    }
-
     return {
       valid: true,
       referrer: {
-        id: referrerId,
-        name: referrerData.name || "Community Member",
-        email: referrerData.email || "",
+        id: res.referrerId ?? "",
+        name: res.referrerName ?? "Community Member",
+        email: "",
         code: cleanCode,
       },
-      discountType,
-      discountPercentage: discountType === "percentage" ? discountPercent : undefined,
-      discountAmount: discountType === "fixed" ? discountAmount : undefined,
+      discountType: res.discountType,
+      discountPercentage: res.discountPercentage,
+      discountAmount: res.discountAmount,
     };
   } catch (err) {
     console.error("[Firestore] validateReferralCode error:", err);
-    // Graceful permission-denied fallback for regular attendee lookups:
-    // If collection listing on /members is restricted, validate against GDG referral code format and self-referral
-    if (cleanCode.startsWith("GDG") && cleanCode.length >= 7) {
-      if (eventId && settings.excluded_event_ids?.includes(String(eventId))) {
-        return { valid: false, error: "Referral code redemption is not eligible for this event." };
-      }
-      const currentCode = generateUserReferralCode(currentMemberId || currentMemberEmail);
-      if (cleanCode === currentCode) {
-        return { valid: false, error: "You cannot use your own referral code." };
-      }
-      return {
-        valid: true,
-        referrer: {
-          id: "member_referrer",
-          name: "GDG Member",
-          email: "",
-          code: cleanCode,
-        },
-        discountType: settings.default_discount_type ?? "percentage",
-        discountPercentage: settings.default_discount_percentage,
-        discountAmount: settings.default_discount_amount ?? 25000,
-      };
-    }
     return { valid: false, error: "Unable to validate referral code right now. Please try again." };
   }
 }
@@ -1513,7 +1505,7 @@ export async function getMemberReferralHistory(memberId: string, referralCode?: 
     const redemptionsRef = collection(db, "referral_redemptions");
     const map = new Map<string, ReferralRedemption>();
 
-    // 1. Query by referrer_id if memberId provided
+    // Query strictly by referrer_id matching the authenticated member
     if (memberId) {
       try {
         const qId = query(redemptionsRef, where("referrer_id", "==", memberId));
@@ -1526,60 +1518,6 @@ export async function getMemberReferralHistory(memberId: string, referralCode?: 
         }
       } catch (err) {
         console.warn("[Firestore] Query redemptions by referrer_id error:", err);
-      }
-    }
-
-    // 2. Query by referrer_code if referralCode provided
-    const cleanCode = (referralCode ?? "").trim().toUpperCase();
-    if (cleanCode) {
-      try {
-        const qCode = query(redemptionsRef, where("referrer_code", "==", cleanCode));
-        const snapCode = await getDocs(qCode);
-        for (const docSnap of snapCode.docs) {
-          if (!map.has(docSnap.id)) {
-            map.set(docSnap.id, {
-              id: docSnap.id,
-              ...docSnap.data(),
-            } as ReferralRedemption);
-          }
-        }
-      } catch (err) {
-        console.warn("[Firestore] Query redemptions by referrer_code error:", err);
-      }
-    }
-
-    // 3. Fallback: If no records found in referral_redemptions, check event_registrations directly
-    if (map.size === 0 && cleanCode) {
-      try {
-        const regRef = collection(db, "event_registrations");
-        const qReg = query(regRef, where("referral_code", "==", cleanCode));
-        const snapReg = await getDocs(qReg);
-        for (const rDoc of snapReg.docs) {
-          const rData = rDoc.data() as FirestoreRegistration;
-          map.set(rDoc.id, {
-            id: rDoc.id,
-            referrer_id: memberId ? memberId : (rData.referrer_member_id ?? ""),
-            referrer_name: rData.referrer_name ?? "GDG Referrer",
-            referrer_email: "",
-            referrer_code: cleanCode,
-            referee_id: rData.member_id,
-            referee_name: rData.member_name ?? "Applicant",
-            referee_email: rData.member_email ?? "",
-            event_id: rData.event_id,
-            event_title: rData.event_title ?? "GDG Event",
-            ticket_id: rData.ticket_id,
-            ticket_name: rData.ticket_name,
-            ticket_type: rData.ticket_type,
-            ticket_price: rData.ticket_price,
-            discount_type: rData.referral_discount_type ?? "percentage",
-            discount_percentage: rData.referral_discount_percent ?? 10,
-            discount_amount: rData.referral_discount_amount ?? 0,
-            points_awarded: 10,
-            created_at: rData.registered_at || new Date().toISOString(),
-          });
-        }
-      } catch (fallbackErr) {
-        console.warn("[Firestore] Fallback query to event_registrations warning:", fallbackErr);
       }
     }
 
@@ -1604,43 +1542,22 @@ export async function getReferralOwner(
   if (!auth.currentUser) return null;
 
   try {
-    // 1. Direct member lookup by ID if provided
-    if (referrerMemberId) {
-      const memberRef = doc(db, "members", referrerMemberId);
-      const memberSnap = await getDoc(memberRef);
-      if (memberSnap.exists()) {
-        const data = memberSnap.data() as FirestoreMember;
-        return {
-          id: memberSnap.id,
-          name: data.name ?? "Community Member",
-          email: data.email,
-          role: data.role,
-          avatar_url: data.avatar_url,
-          referral_code: data.referral_code ?? referralCode,
-        };
-      }
-    }
-
-    // 2. Query member by referral_code
-    const cleanCode = referralCode.trim().toUpperCase();
-    if (!cleanCode) return null;
-
-    const membersRef = collection(db, "members");
-    const q = query(membersRef, where("referral_code", "==", cleanCode), limit(1));
-    const snap = await getDocs(q);
-
-    if (!snap.empty) {
-      const docSnap = snap.docs[0];
-      const data = docSnap.data() as FirestoreMember;
-      return {
-        id: docSnap.id,
-        name: data.name ?? "Community Member",
-        email: data.email,
-        role: data.role,
-        avatar_url: data.avatar_url,
-        referral_code: data.referral_code ?? cleanCode,
-      };
-    }
+    const idToken = await auth.currentUser.getIdToken().catch(() => undefined);
+    const { getReferralOwnerServerAction } = await import("@/server/event-registration-actions");
+    const owner = await getReferralOwnerServerAction({
+      referralCode,
+      referrerMemberId,
+      idToken,
+    });
+    if (!owner) return null;
+    return {
+      id: owner.id,
+      name: owner.name ?? "Community Member",
+      email: "email" in owner ? (owner.email ?? "") : "",
+      role: "role" in owner ? owner.role : undefined,
+      avatar_url: "avatar_url" in owner ? owner.avatar_url : undefined,
+      referral_code: owner.referral_code ?? referralCode,
+    };
   } catch (err) {
     console.warn("[Firestore] getReferralOwner error:", err);
   }
@@ -2082,570 +1999,34 @@ function evaluateRegistrationCapacityAndStock(
 
 export async function registerMemberForEvent(
   registration: Omit<FirestoreRegistration, "id">,
+  lateInviteToken?: string,
 ): Promise<{ registrationId: string; bundleVouchers?: BundleIssuedVoucher[]; status: RegistrationStatus }> {
   if (typeof window === "undefined") throw new Error("Registration must be performed from client");
 
-  // Ensure Firebase Auth state is fully restored on client before making Firestore calls
   if (typeof auth.authStateReady === "function") {
     await auth.authStateReady();
   }
   const currentAuthUser = auth.currentUser;
-  const effectiveMemberId = currentAuthUser?.uid ?? registration.member_id;
-
-  if (!effectiveMemberId || !registration.member_email.trim()) {
+  if (!currentAuthUser) {
     throw new Error("You must join the community by signing in with Google before registering.");
   }
-  const normalizedEmail = registration.member_email.trim().toLowerCase();
-  const eventIdStr = String(registration.event_id);
 
-  // 1. Check if member / email already registered for this event
-  const existing = await checkExistingRegistration(eventIdStr, effectiveMemberId, normalizedEmail);
-  if (
-    existing &&
-    existing.status !== "canceled" &&
-    existing.status !== "cancelled" &&
-    existing.refund_request?.status !== "refund_completed"
-  ) {
-    throw new Error(`Email ${normalizedEmail} is already registered for this event.`);
-  }
-
-  // 2. Validate sales window eligibility against server-authoritative clock and get NTP timestamp
-  const { validateRegistrationEligibilityAction } = await import("@/server/event-registration-actions");
-  const salesEligibility = await validateRegistrationEligibilityAction({
-    eventId: eventIdStr,
-    ticketId: registration.ticket_id,
-    bundleId: registration.bundle_id,
-    selectedMerchandise: registration.selected_merchandise,
+  const idToken = await currentAuthUser.getIdToken();
+  const { submitMemberRegistrationServerAction } = await import("@/server/event-registration-actions");
+  const result = await submitMemberRegistrationServerAction({
+    registration,
+    idToken,
+    lateInviteToken,
   });
 
-  if (!salesEligibility.valid) {
-    throw new Error(salesEligibility.error || "Event registration is currently not open.");
-  }
-
-  const authoritativeTimeIso = salesEligibility.serverTimeIso;
-  const authoritativeTimeMillis = salesEligibility.serverTimeMillis;
-
-  // 3. Fetch event document to validate session capacity and evaluate curation mode
-  let eventData: FirestoreEvent | null = null;
-  const eventRef = doc(db, "events", eventIdStr);
-  try {
-    const eventSnap = await getDoc(eventRef);
-    if (eventSnap.exists()) {
-      eventData = eventSnap.data() as FirestoreEvent;
-    }
-  } catch (eventErr) {
-    console.warn("[Firestore] Could not load event document in registerMemberForEvent:", eventErr);
-  }
-
-  // Paid submissions that already generated a DOKU invoice must reject cleanly on sold-out rather than silently waitlisting
-  const hasGeneratedPaymentLink = Boolean(registration.payment_invoice_number || registration.payment_url);
-
-  // Pre-transaction fast-fail capacity & stock check (re-verified atomically inside runTransaction)
-  let isWaitlisted = registration.status === "waitlisted";
-  if (eventData) {
-    const preCheck = evaluateRegistrationCapacityAndStock(eventData, registration, authoritativeTimeMillis, {
-      initialWaitlisted: isWaitlisted,
-      allowAutoWaitlist: !hasGeneratedPaymentLink,
-    });
-    isWaitlisted = preCheck.isWaitlisted;
-  }
-
-  // 3. Enforce registration status:
-  // If waitlisted, status is "waitlisted". Otherwise default is "pending".
-  const resolvedStatus: RegistrationStatus = isWaitlisted ? "waitlisted" : registration.status;
-
-  const regId = `${eventIdStr}_${effectiveMemberId}`;
-  const docRef = doc(db, "event_registrations", regId);
-
-  const preEventSessionsForDefault = (eventData?.sessions ?? []).filter((s) => s.include_in_registration !== false);
-  const resolvedSessionTitle =
-    registration.session_title ??
-    (preEventSessionsForDefault.length > 0
-      ? preEventSessionsForDefault[0].title
-      : eventData?.default_session_name?.trim() || "Main Event");
-
-  // Include session_id, session_title and payment metadata inside answers for backward compatibility
-  const updatedAnswers = {
-    ...(registration.answers ?? {}),
-    ...(registration.session_id ? { session_id: registration.session_id } : {}),
-    ...(registration.payment_invoice_number ? { payment_invoice_number: registration.payment_invoice_number } : {}),
-    ...(registration.payment_request_id ? { payment_request_id: registration.payment_request_id } : {}),
-    session_title: resolvedSessionTitle,
-    Session: registration.answers?.Session ?? resolvedSessionTitle,
-  };
-
-  const initialStatusLog: RegistrationStatusLog = {
-    id: `log_${authoritativeTimeMillis}_initial`,
-    status: resolvedStatus,
-    changed_at: authoritativeTimeIso,
-    changed_by_id: effectiveMemberId,
-    changed_by_name: registration.member_name || "Applicant",
-    notes: isWaitlisted ? "Registered on waitlist as event capacity was reached." : "Initial registration submitted.",
-  };
-
-  // Guard against oversized base64 data URIs exceeding Firestore constraints
-  const safePictureUrl =
-    registration.event_picture_url && registration.event_picture_url.length <= 500000
-      ? registration.event_picture_url
-      : undefined;
-  const safeBannerUrl =
-    registration.event_banner_url && registration.event_banner_url.length <= 500000
-      ? registration.event_banner_url
-      : undefined;
-  const safeAvatar =
-    registration.member_avatar && registration.member_avatar.length <= 500000 ? registration.member_avatar : undefined;
-
-  // Generate friend vouchers if this registration includes a bundle with multiple tickets
-  // ONLY if the registration is immediately confirmed (e.g. free event/bundle where status is approved/registered).
-  // For paid bundles, vouchers are generated only when status becomes paid_and_registered upon confirmed payment.
-  let issuedBundleVouchers: BundleIssuedVoucher[] | undefined;
-  let newFriendVouchers: EventVoucher[] = [];
-
-  const isImmediatelyConfirmed =
-    resolvedStatus === "approved" || resolvedStatus === "paid_and_registered" || resolvedStatus === "registered";
-
-  if (isImmediatelyConfirmed && registration.bundle_id && eventData?.bundles) {
-    const matchingBundle = eventData.bundles.find((b) => b.id === registration.bundle_id);
-    if (matchingBundle && (matchingBundle.ticket_quantity ?? 1) > 1 && matchingBundle.generate_vouchers !== false) {
-      const matchingTicketTier = eventData.tickets?.find((t) => t.id === matchingBundle.ticket_id);
-      const generated = generateBundleFriendVouchers({
-        bundle: matchingBundle,
-        buyerRegistrationId: regId,
-        buyerMemberId: effectiveMemberId,
-        buyerName: registration.member_name || "Bundle Purchaser",
-        buyerEmail: normalizedEmail,
-        ticketTier: matchingTicketTier,
-        eventStartDate: eventData.start_date,
-      });
-      issuedBundleVouchers = generated.registrationVouchers;
-      newFriendVouchers = generated.newEventVouchers;
-    }
-  }
-
-  const refSettings = await getReferralProgramSettings();
-  const selectedTicketTier = registration.ticket_id
-    ? eventData?.tickets?.find((t) => t.id === registration.ticket_id)
-    : undefined;
-  const selectedTicketPrice = selectedTicketTier ? selectedTicketTier.price : undefined;
-  const eligibility = isReferralEligibleForEvent(refSettings, eventData, selectedTicketPrice);
-  const isEventExcludedFromReferral = !eligibility.eligible;
-
-  const cleanPayload = sanitizeFirestoreData<FirestoreRegistration>({
-    ...registration,
-    ...(isEventExcludedFromReferral
-      ? {
-          referral_code: undefined,
-          referrer_member_id: undefined,
-          referrer_name: undefined,
-          referral_discount_type: undefined,
-          referral_discount_percent: undefined,
-          referral_discount_amount: undefined,
-        }
-      : {}),
-    bundle_vouchers: issuedBundleVouchers ?? (isImmediatelyConfirmed ? registration.bundle_vouchers : undefined),
-    member_id: effectiveMemberId,
-    event_picture_url: safePictureUrl,
-    event_banner_url: safeBannerUrl,
-    member_avatar: safeAvatar,
-    ticket_id: registration.ticket_id != null ? String(registration.ticket_id) : DEFAULT_REGULAR_TICKET_ID,
-    ticket_name: registration.ticket_name ?? DEFAULT_REGULAR_TICKET_NAME,
-    ticket_type: registration.ticket_type ?? "free",
-    ticket_price: typeof registration.ticket_price === "number" ? registration.ticket_price : 0,
-    session_id: registration.session_id != null ? String(registration.session_id) : undefined,
-    session_title: resolvedSessionTitle,
-    bundle_id: registration.bundle_id != null ? String(registration.bundle_id) : undefined,
-    payment_amount: typeof registration.payment_amount === "number" ? registration.payment_amount : undefined,
-    payment_expired_datetime:
-      registration.payment_expired_datetime != null ? String(registration.payment_expired_datetime) : undefined,
-    status: resolvedStatus,
-    answers: updatedAnswers,
-    event_id: eventIdStr,
-    member_email: normalizedEmail,
-    id: regId,
-    registered_at: authoritativeTimeIso,
-    registered_at_millis: authoritativeTimeMillis,
-    status_logs: [initialStatusLog],
-  });
-
-  // Re-registering over a canceled/refunded doc: overwrite it fully (no merge) so stale review, check-in,
-  // payment and refund fields don't leak into the new registration. Past refunds move to refund_history.
-  const isReRegistration = Boolean(existing && existing.id === regId);
-  const combinedRefundHistory = [
-    ...(registration.refund_history ?? []),
-    ...(isReRegistration ? (existing?.refund_history ?? []) : []),
-    ...(isReRegistration && existing?.refund_request ? [existing.refund_request] : []),
-  ];
-  const seenRefundKeys = new Set<string>();
-  const refundHistory = combinedRefundHistory.filter((r) => {
-    const key = `${r.requested_at}_${r.status}_${r.refund_amount}`;
-    if (seenRefundKeys.has(key)) return false;
-    seenRefundKeys.add(key);
-    return true;
-  });
-  const writePayload = refundHistory.length > 0 ? { ...cleanPayload, refund_history: refundHistory } : cleanPayload;
-
-  // ── ATOMIC REGISTRATION & VOUCHER TRANSACTION ─────────────────────────────
-  // Validates voucher existence, active status, validity dates, and usage_limit
-  // atomically before writing the registration and incrementing times_used.
-  const normalizedVoucherCode = registration.voucher_code?.trim().toUpperCase();
-  const vDocRef = normalizedVoucherCode ? doc(db, "event_vouchers", `${eventIdStr}_${normalizedVoucherCode}`) : null;
-
-  let finalCommittedStatus: RegistrationStatus = resolvedStatus;
-  try {
-    finalCommittedStatus = await runTransaction(db, async (transaction) => {
-      // 1. Transactional Reads
-      let voucherData: EventVoucher | null = null;
-      let purchaserRegRef: ReturnType<typeof doc> | null = null;
-      let purchaserRegData: FirestoreRegistration | null = null;
-
-      if (vDocRef) {
-        const vSnap = await transaction.get(vDocRef);
-        if (!vSnap.exists()) {
-          throw new Error(`Voucher "${normalizedVoucherCode}" is invalid or does not exist.`);
-        }
-        voucherData = vSnap.data() as EventVoucher;
-
-        if (voucherData.status !== "active") {
-          throw new Error(voucherData.status === "expired" ? "This voucher has expired." : "This voucher is inactive.");
-        }
-
-        const isBundleFriendVoucher = Boolean(
-          voucherData.source_bundle_id ||
-            (typeof voucherData.code === "string" && voucherData.code.trim().toUpperCase().startsWith("BNDL-")),
-        );
-
-        if (!isBundleFriendVoucher) {
-          if (voucherData.start_date && authoritativeTimeMillis < new Date(voucherData.start_date).getTime()) {
-            throw new Error("This voucher is not active yet.");
-          }
-          if (voucherData.end_date && authoritativeTimeMillis > new Date(voucherData.end_date).getTime()) {
-            throw new Error("This voucher has expired.");
-          }
-        }
-
-        const currentTimesUsed = voucherData.times_used ?? 0;
-        if (
-          voucherData.usage_limit !== null &&
-          voucherData.usage_limit !== undefined &&
-          currentTimesUsed >= voucherData.usage_limit
-        ) {
-          throw new Error("This voucher has reached its maximum redemption limit.");
-        }
-
-        if (voucherData.source_registration_id) {
-          purchaserRegRef = doc(db, "event_registrations", voucherData.source_registration_id);
-          const pSnap = await transaction.get(purchaserRegRef);
-          if (pSnap.exists()) {
-            purchaserRegData = pSnap.data() as FirestoreRegistration;
-          }
-        }
-      }
-
-      const eventSnap = await transaction.get(eventRef);
-      const currentEventData: FirestoreEvent | null = eventSnap.exists()
-        ? (eventSnap.data() as FirestoreEvent)
-        : eventData;
-
-      // Re-verify venue, session, ticket, bundle, and merchandise stock atomically inside the transaction
-      let txIsWaitlisted = isWaitlisted;
-      if (currentEventData) {
-        const txCheck = evaluateRegistrationCapacityAndStock(currentEventData, registration, authoritativeTimeMillis, {
-          initialWaitlisted: txIsWaitlisted,
-          allowAutoWaitlist: !hasGeneratedPaymentLink,
-        });
-        txIsWaitlisted = txCheck.isWaitlisted;
-      }
-
-      const txResolvedStatus: RegistrationStatus = txIsWaitlisted ? "waitlisted" : resolvedStatus;
-      const flippedToWaitlist = txIsWaitlisted && !isWaitlisted;
-      const txWritePayload: FirestoreRegistration = flippedToWaitlist
-        ? sanitizeFirestoreData<FirestoreRegistration>({
-            ...writePayload,
-            status: "waitlisted",
-            bundle_vouchers: undefined,
-            status_logs: [
-              {
-                ...initialStatusLog,
-                status: "waitlisted",
-                notes: "Registered on waitlist as event capacity was reached.",
-              },
-            ],
-          })
-        : writePayload;
-
-      // 2. Transactional Writes
-      // Write the registration document
-      if (isReRegistration) {
-        transaction.set(docRef, txWritePayload);
-      } else {
-        transaction.set(docRef, txWritePayload, { merge: true });
-      }
-
-      // Atomically update voucher document with +1 times_used and redemption metadata
-      if (vDocRef && voucherData) {
-        const nextTimesUsed = (voucherData.times_used ?? 0) + 1;
-        transaction.update(vDocRef, {
-          times_used: nextTimesUsed,
-          redeemed_by_member_id: effectiveMemberId,
-          redeemed_by_name: registration.member_name || undefined,
-          redeemed_by_email: normalizedEmail,
-          redeemed_at: authoritativeTimeIso,
-          updated_at: authoritativeTimeIso,
-        });
-
-        if (purchaserRegRef && purchaserRegData && Array.isArray(purchaserRegData.bundle_vouchers)) {
-          const updatedBuyerVouchers = purchaserRegData.bundle_vouchers.map((bv) => {
-            if (bv.code.toUpperCase() === normalizedVoucherCode) {
-              return {
-                ...bv,
-                status: "redeemed" as const,
-                redeemed_by_member_id: effectiveMemberId,
-                redeemed_by_name: registration.member_name || "Friend",
-                redeemed_by_email: normalizedEmail,
-                redeemed_at: authoritativeTimeIso,
-              };
-            }
-            return bv;
-          });
-          transaction.update(purchaserRegRef, {
-            bundle_vouchers: updatedBuyerVouchers,
-            updated_at: authoritativeTimeIso,
-          });
-        }
-      }
-
-      // Update event counters if event document exists
-      if (currentEventData) {
-        const isCurated = Boolean(currentEventData.curation_mode ?? currentEventData.requires_approval);
-        const isSeatConsumingRegistration =
-          txResolvedStatus === "approved" ||
-          txResolvedStatus === "paid_and_registered" ||
-          txResolvedStatus === "registered" ||
-          (!isCurated && txResolvedStatus !== "waitlisted" && txResolvedStatus !== "rejected");
-
-        const currentCount =
-          typeof currentEventData.total_registrations === "number" ? currentEventData.total_registrations : 0;
-        const currentWaitlistCount =
-          typeof currentEventData.total_waitlisted === "number" ? currentEventData.total_waitlisted : 0;
-
-        const updateData: Record<string, unknown> = {
-          total_registrations: currentCount + 1,
-          ...(txResolvedStatus === "approved" ? { total_approved: (currentEventData.total_approved ?? 0) + 1 } : {}),
-          ...(txIsWaitlisted ? { total_waitlisted: currentWaitlistCount + 1 } : {}),
-          updated_at: authoritativeTimeIso,
-        };
-
-        if (registration.session_id && Array.isArray(currentEventData.sessions)) {
-          updateData.sessions = currentEventData.sessions.map((sess) => {
-            if (sess.id === registration.session_id) {
-              return {
-                ...sess,
-                total_registered: (sess.total_registered ?? 0) + (isSeatConsumingRegistration ? 1 : 0),
-              };
-            }
-            return sess;
-          });
-        }
-
-        if (registration.ticket_id && Array.isArray(currentEventData.tickets)) {
-          updateData.tickets = currentEventData.tickets.map((t) => {
-            if (t.id === registration.ticket_id) {
-              return {
-                ...t,
-                total_registered: (t.total_registered ?? 0) + (isSeatConsumingRegistration ? 1 : 0),
-              };
-            }
-            return t;
-          });
-        }
-
-        if (registration.bundle_id && Array.isArray(currentEventData.bundles)) {
-          updateData.bundles = currentEventData.bundles.map((b) => {
-            if (b.id === registration.bundle_id) {
-              return {
-                ...b,
-                total_registered: (b.total_registered ?? 0) + (isSeatConsumingRegistration ? 1 : 0),
-              };
-            }
-            return b;
-          });
-        }
-
-        if (
-          isSeatConsumingRegistration &&
-          Array.isArray(registration.selected_merchandise) &&
-          registration.selected_merchandise.length > 0 &&
-          Array.isArray(currentEventData.merchandise)
-        ) {
-          const orderMap = new Map<string, SelectedMerchandiseOrder>();
-          for (const order of registration.selected_merchandise) {
-            orderMap.set(order.id, order);
-          }
-
-          const updatedMerchandise = currentEventData.merchandise.map((item) => {
-            const matchingOrder = orderMap.get(item.id);
-            if (!matchingOrder) return item;
-
-            const addedQty = matchingOrder.quantity || 1;
-            const nextItemSold = (item.total_sold ?? 0) + addedQty;
-
-            let updatedVariations = item.variations;
-            if (matchingOrder.selected_variations && Array.isArray(item.variations)) {
-              updatedVariations = item.variations.map((v) => {
-                const selectedOpt = matchingOrder.selected_variations?.[v.name];
-                if (!selectedOpt) return v;
-
-                const details = { ...(v.option_details || {}) };
-                const currentDetail = details[selectedOpt] || {};
-                details[selectedOpt] = {
-                  ...currentDetail,
-                  total_sold: (currentDetail.total_sold ?? 0) + addedQty,
-                };
-
-                return {
-                  ...v,
-                  option_details: details,
-                };
-              });
-            }
-
-            return {
-              ...item,
-              total_sold: nextItemSold,
-              variations: updatedVariations,
-            };
-          });
-
-          updateData.merchandise = updatedMerchandise;
-        }
-
-        transaction.update(eventRef, sanitizeFirestoreData(updateData));
-      }
-
-      return txResolvedStatus;
-    });
-  } catch (txErr) {
-    console.error("[registerMemberForEvent] Failed atomic registration transaction:", txErr, {
-      regId,
-      effectiveMemberId,
-      status: resolvedStatus,
-      isReRegistration,
-      voucherCode: normalizedVoucherCode,
-    });
-    const errCode = (txErr as { code?: string } | null)?.code;
-    const errMessage = txErr instanceof Error ? txErr.message : String(txErr);
-    if (errCode === "aborted" || /too much contention/i.test(errMessage)) {
-      throw new Error("High registration traffic right now. Please tap Register again in a moment.");
-    }
-    throw txErr;
-  }
-
-  // Track final committed status (waitlist flip inside runTransaction suppresses friend voucher issuance)
-  const finalStatus: RegistrationStatus = finalCommittedStatus;
-  const finalBundleVouchers = finalStatus === "waitlisted" ? undefined : issuedBundleVouchers;
-  const friendVouchersToSave = finalStatus === "waitlisted" ? [] : newFriendVouchers;
-
-  // Save newly generated friend vouchers to private event_vouchers collection
-  if (friendVouchersToSave.length > 0) {
-    try {
-      const friendBatch = writeBatch(db);
-      for (const fv of friendVouchersToSave) {
-        const fvDocRef = doc(db, "event_vouchers", `${eventIdStr}_${fv.code.trim().toUpperCase()}`);
-        friendBatch.set(fvDocRef, {
-          ...fv,
-          event_id: eventIdStr,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        });
-      }
-      await friendBatch.commit();
-    } catch (fErr) {
-      console.warn("[Firestore] Failed saving bundle friend vouchers to event_vouchers:", fErr);
-    }
-  }
-
-  // 4. Process Referral Redemption & Award Points
-  if (registration.referral_code && !isEventExcludedFromReferral) {
-    try {
-      const refCode = registration.referral_code.trim().toUpperCase();
-      const membersRef = collection(db, "members");
-      const qRef = query(membersRef, where("referral_code", "==", refCode), limit(1));
-      const refSnap = await getDocs(qRef);
-
-      if (!refSnap.empty) {
-        const referrerDoc = refSnap.docs[0];
-        const referrerData = referrerDoc.data() as FirestoreMember;
-        const referrerId = referrerDoc.id;
-
-        // Ensure not self-referral and role is not blocked from redemption
-        const blockedRoles = refSettings.blocked_redemption_roles ?? [];
-        const roleCategory = getMemberRoleCategory(referrerData);
-        const isBlocked = roleCategory && blockedRoles.includes(roleCategory);
-
-        if (referrerId !== effectiveMemberId && !isBlocked) {
-          const pointsAwarded =
-            typeof refSettings.points_per_referral === "number" ? refSettings.points_per_referral : 10;
-
-          // 1. Atomically increment referrer points and referrals_count
-          await updateDoc(
-            doc(db, "members", referrerId),
-            sanitizeFirestoreData({
-              referral_points: increment(pointsAwarded),
-              referrals_count: increment(1),
-              updated_at: new Date().toISOString(),
-            }),
-          );
-
-          // 2. Mark referee member doc as having redeemed their 1-time referral
-          await updateDoc(
-            doc(db, "members", effectiveMemberId),
-            sanitizeFirestoreData({
-              has_used_referral: true,
-              referred_by_code: refCode,
-              updated_at: new Date().toISOString(),
-            }),
-          );
-
-          // 3. Record redemption transaction in referral_redemptions collection
-          const redemptionId = `${effectiveMemberId}_${regId}`;
-          const redemptionDocRef = doc(db, "referral_redemptions", redemptionId);
-          await setDoc(
-            redemptionDocRef,
-            sanitizeFirestoreData<ReferralRedemption>({
-              id: redemptionId,
-              referrer_id: referrerId,
-              referrer_name: referrerData.name || "GDG Member",
-              referrer_email: referrerData.email || "",
-              referrer_code: refCode,
-              referee_id: effectiveMemberId,
-              referee_name: registration.member_name ?? "Applicant",
-              referee_email: normalizedEmail,
-              event_id: eventIdStr,
-              event_title: registration.event_title ?? eventData?.title ?? "GDG Event",
-              ticket_id: registration.ticket_id,
-              ticket_name: registration.ticket_name,
-              ticket_type: registration.ticket_type,
-              ticket_price: registration.ticket_price,
-              discount_type:
-                registration.referral_discount_type ?? (registration.referral_discount_amount ? "fixed" : "percentage"),
-              discount_percentage: registration.referral_discount_percent ?? 0,
-              discount_amount: registration.referral_discount_amount ?? 0,
-              points_awarded: pointsAwarded,
-              created_at: new Date().toISOString(),
-            }),
-            { merge: true },
-          );
-        }
-      }
-    } catch (refErr) {
-      console.warn("[registerMemberForEvent] Failed to process referral redemption:", refErr);
-    }
+  if (!result.success || !result.registrationId || !result.status) {
+    throw new Error(result.error || "Failed to register for event.");
   }
 
   return {
-    registrationId: regId,
-    bundleVouchers: finalBundleVouchers,
-    status: finalStatus,
+    registrationId: result.registrationId,
+    bundleVouchers: result.bundleVouchers,
+    status: result.status,
   };
 }
 
@@ -2704,7 +2085,31 @@ export async function recalculateEventCapacityCounters(
   try {
     const eventIdStr = String(eventId);
     const eventRef = doc(db, "events", eventIdStr);
-    const eventSnap = await getDoc(eventRef);
+    const runServerFallback = async () => {
+      const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+      const { recalculateEventCapacityServerAction } = await import("@/server/event-registration-actions");
+      const serverRes = await recalculateEventCapacityServerAction({ eventId: eventIdStr, idToken });
+      if (serverRes.success) {
+        return {
+          sessions: serverRes.sessions,
+          tickets: serverRes.tickets,
+          bundles: serverRes.bundles,
+          merchandise: serverRes.merchandise,
+        };
+      }
+      console.warn("[Firestore] recalculateEventCapacityServerAction fallback failed:", serverRes.error);
+      return null;
+    };
+
+    let eventSnap: Awaited<ReturnType<typeof getDoc>>;
+    try {
+      eventSnap = await getDoc(eventRef);
+    } catch (readErr) {
+      if (isFirestorePermissionError(readErr)) {
+        return await runServerFallback();
+      }
+      throw readErr;
+    }
     if (!eventSnap.exists()) return null;
 
     const eventData = eventSnap.data() as FirestoreEvent;
@@ -2868,7 +2273,14 @@ export async function recalculateEventCapacityCounters(
       updatePayload.merchandise = updatedMerchandise;
     }
 
-    await updateDoc(eventRef, sanitizeFirestoreData(updatePayload));
+    try {
+      await updateDoc(eventRef, sanitizeFirestoreData(updatePayload));
+    } catch (updateErr) {
+      if (isFirestorePermissionError(updateErr)) {
+        return await runServerFallback();
+      }
+      throw updateErr;
+    }
 
     return {
       sessions: updatedSessions,
@@ -3176,9 +2588,8 @@ export async function updateRegistrationStatus(
     (!Array.isArray(regData.bundle_vouchers) || regData.bundle_vouchers.length === 0)
   ) {
     try {
-      const eventSnap = await getDoc(doc(db, "events", eventId));
-      if (eventSnap.exists()) {
-        const evData = eventSnap.data() as FirestoreEvent;
+      const evData = await getFirestoreEventById(eventId);
+      if (evData) {
         const matchingBundle = evData.bundles?.find(
           (b) =>
             (regData?.bundle_id && b.id === regData.bundle_id) ||
@@ -3286,18 +2697,20 @@ export async function updateRegistrationStatus(
         entity_type: "registration",
         entity_id: registrationId,
         event_id: eventId,
-        event_title: eventTitle,
+        event_title: eventTitle ? eventTitle.slice(0, 300) : undefined,
         member_name: memberName,
-        member_email: memberEmail,
-        actor_id: reviewer?.id ?? "unknown",
+        member_email: memberEmail?.includes("@") ? memberEmail : undefined,
+        actor_id: auth.currentUser?.uid || reviewer?.id || "",
         actor_name: reviewer?.name ?? "Organizer",
-        actor_email: reviewer?.email,
+        actor_email: (auth.currentUser?.email || reviewer?.email)?.includes("@")
+          ? (auth.currentUser?.email || reviewer?.email)?.toLowerCase()
+          : undefined,
         previous_value: previousStatus,
         new_value: status,
         notes,
         timestamp: now,
       };
-      await addDoc(collection(db, "audit_logs"), sanitizeFirestoreData(auditEntry));
+      await addDoc(collection(db, "audit_logs"), sanitizeAuditLogFields(auditEntry));
       console.log(
         `[Organizer Review Audit] Organizer ${reviewer?.name ?? "Organizer"} (${reviewer?.email ?? "unknown"}) updated registration ${registrationId} (${memberName}) to ${status}.`,
       );
@@ -3408,10 +2821,12 @@ export async function updateRegistrationAnswers(
 
   await updateDoc(docRef, updatePayload);
 
-  // If session changed, recalculate event capacity counters
+  // If session changed, recalculate event capacity counters server-side
   if (oldSessionId !== newSessionId) {
     try {
-      await recalculateEventCapacityCounters(eventId);
+      const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+      const { recalculateEventCapacityServerAction } = await import("@/server/event-registration-actions");
+      await recalculateEventCapacityServerAction({ eventId, idToken });
     } catch (countErr) {
       console.warn("[Firestore] Failed to update session counter on session change:", countErr);
     }
@@ -3506,6 +2921,17 @@ export async function updateRegistrationCheckIn(
         });
       }
     } catch (err) {
+      if (!isCheckedIn && isFirestorePermissionError(err)) {
+        try {
+          const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+          const { recalculateEventCapacityServerAction } = await import("@/server/event-registration-actions");
+          await recalculateEventCapacityServerAction({ eventId, idToken });
+          return;
+        } catch (fallbackErr) {
+          console.warn("[Firestore] Failed server fallback for checked-in counter:", fallbackErr);
+          return;
+        }
+      }
       console.warn("[Firestore] Failed to update checked-in counter:", err);
     }
   }
@@ -3634,15 +3060,17 @@ export async function updateRegistrationMerchandiseCollection(
       member_id: existingData?.member_id,
       member_name: existingData?.member_name,
       member_email: existingData?.member_email?.includes("@") ? existingData.member_email : undefined,
-      actor_id: actorId,
+      actor_id: auth.currentUser?.uid || actorId,
       actor_name: actorName,
-      actor_email: actorEmail?.includes("@") ? actorEmail : undefined,
+      actor_email: (auth.currentUser?.email || actorEmail)?.includes("@")
+        ? (auth.currentUser?.email || actorEmail)?.toLowerCase()
+        : undefined,
       previous_value: existingData?.is_merchandise_collected ? "merchandise_collected" : "merchandise_uncollected",
       new_value: actionStatus,
       notes: reviewer?.notes || defaultNote,
       timestamp: now,
     });
-    await addDoc(collection(db, "audit_logs"), auditEntry);
+    await addDoc(collection(db, "audit_logs"), sanitizeAuditLogFields(auditEntry));
   } catch (err) {
     console.warn("[Firestore] Failed to write merchandise audit log entry:", err);
   }
@@ -3758,9 +3186,11 @@ export async function updateRegistrationCommitmentFeeCollection(
       member_id: existingData?.member_id,
       member_name: existingData?.member_name,
       member_email: existingData?.member_email?.includes("@") ? existingData.member_email : undefined,
-      actor_id: actorId,
+      actor_id: auth.currentUser?.uid || actorId,
       actor_name: actorName,
-      actor_email: actorEmail?.includes("@") ? actorEmail : undefined,
+      actor_email: (auth.currentUser?.email || actorEmail)?.includes("@")
+        ? (auth.currentUser?.email || actorEmail)?.toLowerCase()
+        : undefined,
       previous_value: existingData?.is_commitment_fee_collected
         ? "commitment_fee_collected"
         : "commitment_fee_uncollected",
@@ -3768,7 +3198,7 @@ export async function updateRegistrationCommitmentFeeCollection(
       notes: reviewer?.notes || defaultNote,
       timestamp: now,
     });
-    await addDoc(collection(db, "audit_logs"), auditEntry);
+    await addDoc(collection(db, "audit_logs"), sanitizeAuditLogFields(auditEntry));
   } catch (err) {
     console.warn("[Firestore] Failed to write commitment fee audit log entry:", err);
   }
@@ -3790,8 +3220,24 @@ export async function deleteEventRegistration(registrationId: string, eventId: s
 
   const regData = snap.data() as FirestoreRegistration;
 
-  // 1. Delete registration doc
-  await deleteDoc(docRef);
+  // 1. Delete registration doc (non-team members route through verified server action once rules lock delete to team access)
+  try {
+    await deleteDoc(docRef);
+  } catch (delErr) {
+    if (!isFirestorePermissionError(delErr)) {
+      throw delErr;
+    }
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) {
+      throw new Error("You must be signed in to cancel your registration.");
+    }
+    const { deleteMemberRegistrationServerAction } = await import("@/server/event-registration-actions");
+    const res = await deleteMemberRegistrationServerAction({ registrationId, eventId, idToken });
+    if (!res.success) {
+      throw new Error(res.error || "Failed to delete registration.");
+    }
+    return;
+  }
 
   // 2. Revert voucher redemption if voucher was used and registration was NOT already void (rejected/canceled)
   const voucherCode = regData.voucher_code?.trim().toUpperCase();
@@ -3917,7 +3363,6 @@ const ALLOWED_EVENT_DOC_KEYS = new Set<string>([
   "merchandise",
   "max_merchandise_per_person",
   "bundles",
-  "vouchers",
   "referral_discount_percentage",
   "referral_discount_type",
   "referral_discount_amount",
@@ -4216,13 +3661,12 @@ export async function syncPartnerVoucherReport(
 
     if (!baseEvent?.title) {
       try {
-        const evSnap = await getDoc(doc(db, "events", eventIdStr));
-        if (evSnap.exists()) {
-          const evData = evSnap.data();
-          eventTitle = (evData.title as string) || eventTitle;
-          eventStartDate = (evData.start_date as string) ?? eventStartDate;
-          eventEndDate = (evData.end_date as string) ?? eventEndDate;
-          eventBannerUrl = (evData.picture_url as string) || (evData.banner_url as string) || eventBannerUrl;
+        const evData = await getFirestoreEventById(eventIdStr);
+        if (evData) {
+          eventTitle = evData.title || eventTitle;
+          eventStartDate = evData.start_date ?? eventStartDate;
+          eventEndDate = evData.end_date ?? eventEndDate;
+          eventBannerUrl = evData.picture_url || evData.banner_url || eventBannerUrl;
         }
       } catch {
         // Ignored
@@ -4459,153 +3903,8 @@ export async function getPublicPartnerVoucherReport(
   }
 
   try {
-    // 1. Try reading pre-computed report
-    const reportRef = doc(db, "partner_voucher_reports", cleanToken);
-    const snap = await getDoc(reportRef);
-
-    if (snap.exists() && snap.data()) {
-      const docData = snap.data();
-      const storedAccessCode = String(docData.partner_access_code || "").trim();
-      const providedCode = (accessCode || "").trim();
-
-      if (storedAccessCode) {
-        if (!providedCode) {
-          return {
-            success: false,
-            error: "Access code is required to view this partner report.",
-            requiresCode: true,
-          };
-        }
-        if (providedCode.toUpperCase() !== storedAccessCode.toUpperCase()) {
-          return {
-            success: false,
-            error: "Incorrect access code. Please check with the organizer.",
-            requiresCode: true,
-          };
-        }
-      }
-
-      const report: import("./types").PublicPartnerVoucherReport = {
-        partner_name: (docData.partner_name as string) || undefined,
-        event_id: String(docData.event_id || ""),
-        event_title: String(docData.event_title || "GDG Jakarta Event"),
-        event_start_date: (docData.event_start_date as string) ?? null,
-        event_end_date: (docData.event_end_date as string) ?? null,
-        event_banner_url: (docData.event_banner_url as string) || undefined,
-        voucher_display_code: String(docData.voucher_display_code || "PROMO"),
-        is_code_masked: Boolean(docData.is_code_masked),
-        discount_display: String(docData.discount_display || ""),
-        discount_type: (docData.discount_type as "percentage" | "fixed") || "fixed",
-        discount_value: Number(docData.discount_value) || 0,
-        applies_to: (docData.applies_to as "all" | "ticket" | "bundle" | "merchandise") || "all",
-        status: (docData.status as "active" | "inactive" | "expired") || "active",
-        usage_limit: docData.usage_limit != null ? Number(docData.usage_limit) : null,
-        times_used: Number(docData.times_used) || 0,
-        percent_used: Number(docData.percent_used) || 0,
-        total_discount_given: Number(docData.total_discount_given) || 0,
-        redemptions: Array.isArray(docData.redemptions)
-          ? (docData.redemptions as import("./types").MaskedVoucherRedemption[])
-          : [],
-      };
-
-      return { success: true, report };
-    }
-
-    // 2. Direct fallback via partner_shares lookup doc
-    const shareRef = doc(db, "partner_shares", cleanToken);
-    const shareSnap = await getDoc(shareRef);
-    if (shareSnap.exists() && shareSnap.data()) {
-      const shareData = shareSnap.data();
-      const voucherDocId = String(shareData.voucher_doc_id || "").trim();
-      const eventIdStr = String(shareData.event_id || "").trim();
-
-      if (voucherDocId) {
-        const voucherRef = doc(db, "event_vouchers", voucherDocId);
-        const voucherSnap = await getDoc(voucherRef);
-
-        if (voucherSnap.exists() && voucherSnap.data()) {
-          const v = voucherSnap.data() as import("./types").EventVoucher;
-          if (v.partner_share_enabled && v.partner_share_token === cleanToken) {
-            const storedAccessCode = String(v.partner_access_code || "").trim();
-            const providedCode = (accessCode || "").trim();
-
-            if (storedAccessCode) {
-              if (!providedCode) {
-                return {
-                  success: false,
-                  error: "Access code is required to view this partner report.",
-                  requiresCode: true,
-                };
-              }
-              if (providedCode.toUpperCase() !== storedAccessCode.toUpperCase()) {
-                return {
-                  success: false,
-                  error: "Incorrect access code. Please check with the organizer.",
-                  requiresCode: true,
-                };
-              }
-            }
-
-            let eventTitle = "GDG Jakarta Event";
-            let eventStartDate: string | null = null;
-            let eventEndDate: string | null = null;
-            let eventBannerUrl: string | undefined;
-
-            if (eventIdStr) {
-              try {
-                const eventSnap = await getDoc(doc(db, "events", eventIdStr));
-                if (eventSnap.exists()) {
-                  const evData = eventSnap.data();
-                  eventTitle = (evData.title as string) || eventTitle;
-                  eventStartDate = (evData.start_date as string) ?? null;
-                  eventEndDate = (evData.end_date as string) ?? null;
-                  eventBannerUrl = (evData.picture_url as string) || (evData.banner_url as string) || undefined;
-                }
-              } catch {
-                // Non-critical fallback
-              }
-            }
-
-            const { maskVoucherCode } = await import("@/lib/security/pii-mask");
-            const isCodeMasked = !v.partner_show_voucher_code;
-            const voucherDisplayCode = isCodeMasked ? maskVoucherCode(v.code) : v.code.toUpperCase();
-            const discountDisplay =
-              v.discount_type === "percentage"
-                ? `${v.discount_value}% OFF`
-                : `Rp ${(v.discount_value || 0).toLocaleString("id-ID")} OFF`;
-
-            const usageLimit = typeof v.usage_limit === "number" && v.usage_limit > 0 ? v.usage_limit : null;
-            const timesUsed = Number(v.times_used) || 0;
-            const percentUsed = usageLimit ? Math.min(100, Math.round((timesUsed / usageLimit) * 100)) : 100;
-
-            const report: import("./types").PublicPartnerVoucherReport = {
-              partner_name: v.partner_name || undefined,
-              event_id: eventIdStr,
-              event_title: eventTitle,
-              event_start_date: eventStartDate,
-              event_end_date: eventEndDate,
-              event_banner_url: eventBannerUrl,
-              voucher_display_code: voucherDisplayCode,
-              is_code_masked: isCodeMasked,
-              discount_display: discountDisplay,
-              discount_type: v.discount_type,
-              discount_value: v.discount_value,
-              applies_to: v.applies_to,
-              status: v.status,
-              usage_limit: usageLimit,
-              times_used: timesUsed,
-              percent_used: percentUsed,
-              total_discount_given: 0,
-              redemptions: [],
-            };
-
-            return { success: true, report };
-          }
-        }
-      }
-    }
-
-    return { success: false, error: "Voucher report not found or link has expired." };
+    const { getPartnerVoucherReportAction } = await import("@/server/voucher-partner-actions");
+    return await getPartnerVoucherReportAction(cleanToken, accessCode);
   } catch (err) {
     console.warn("[getPublicPartnerVoucherReport] error:", err);
     return { success: false, error: "Failed to load partner report." };
@@ -4705,9 +4004,11 @@ export async function resetEventVoucherRedemptions(
       entity_type: "voucher",
       entity_id: docId,
       event_id: eventIdStr,
-      actor_id: actor.id,
+      actor_id: auth.currentUser?.uid || actor.id,
       actor_name: actor.name,
-      actor_email: actor.email,
+      actor_email: (auth.currentUser?.email || actor.email)?.includes("@")
+        ? (auth.currentUser?.email || actor.email)?.toLowerCase()
+        : undefined,
       previous_value: previousTimesUsed,
       new_value: 0,
       notes: reason?.trim()
@@ -4715,7 +4016,7 @@ export async function resetEventVoucherRedemptions(
         : `Voucher ${cleanCode} redemptions cleared (previously ${previousTimesUsed} used${vData.redeemed_by_name ? `, claimed by ${vData.redeemed_by_name}` : ""})`,
       timestamp: now,
     };
-    await addDoc(collection(db, "audit_logs"), sanitizeFirestoreData(auditEntry));
+    await addDoc(collection(db, "audit_logs"), sanitizeAuditLogFields(auditEntry));
     console.log(
       `[Audit Log] Organizer ${actor.name} (${actor.email ?? "unknown"}) reset voucher ${cleanCode} (was ${previousTimesUsed} used).`,
     );
@@ -5227,9 +4528,11 @@ export async function updateBreakoutSessionCheckIn(
       member_id: data.member_id,
       member_name: data.member_name,
       member_email: data.member_email?.includes("@") ? data.member_email : undefined,
-      actor_id: reviewer?.id ?? "organizer",
+      actor_id: auth.currentUser?.uid || reviewer?.id || "",
       actor_name: reviewer?.name ?? "Organizer",
-      actor_email: reviewer?.email?.includes("@") ? reviewer.email : undefined,
+      actor_email: (auth.currentUser?.email || reviewer?.email)?.includes("@")
+        ? (auth.currentUser?.email || reviewer?.email)?.toLowerCase()
+        : undefined,
       previous_value: data.session_check_ins?.[sessionId]?.is_checked_in
         ? "session_checked_in"
         : "session_not_checked_in",
@@ -5239,7 +4542,7 @@ export async function updateBreakoutSessionCheckIn(
         : `Session check-in reverted for "${sessionTitle}".`,
       timestamp: now,
     });
-    await addDoc(collection(db, "audit_logs"), auditEntry);
+    await addDoc(collection(db, "audit_logs"), sanitizeAuditLogFields(auditEntry));
   } catch (err) {
     console.warn("[Firestore] Failed to write session check-in audit log:", err);
   }
@@ -6070,6 +5373,7 @@ export function subscribeFirestoreEventDoc(
     };
   }
   const eventRef = doc(db, "events", String(eventId));
+  let didFallback = false;
   return onSnapshot(
     eventRef,
     (snap) => {
@@ -6078,6 +5382,23 @@ export function subscribeFirestoreEventDoc(
       }
     },
     (err) => {
+      if (isFirestorePermissionError(err) && !didFallback) {
+        didFallback = true;
+        void (async () => {
+          try {
+            const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+            const { getPublicEventByIdServerAction } = await import("@/server/event-registration-actions");
+            const fallbackEvent = await getPublicEventByIdServerAction(String(eventId), idToken);
+            if (fallbackEvent) {
+              onUpdate(fallbackEvent);
+            }
+          } catch (proxyErr) {
+            console.warn(`[Firestore] subscribeFirestoreEventDoc fallback error for ${eventId}:`, proxyErr);
+            onError?.(err);
+          }
+        })();
+        return;
+      }
       console.warn(`[Firestore] subscribeFirestoreEventDoc error for ${eventId}:`, err);
       onError?.(err);
     },
@@ -6430,6 +5751,19 @@ export async function enqueuePrintJob(
         ) {
           return;
         }
+        // Preserve immutable audit fields required by Firestore rules on overwrite update.
+        const retryJob = sanitizeFirestoreData<PrintJob>({
+          ...newJob,
+          created_at: existingData.created_at || newJob.created_at,
+          ...(existingData.triggered_by_name !== undefined
+            ? { triggered_by_name: existingData.triggered_by_name }
+            : {}),
+          ...(existingData.triggered_by_email !== undefined
+            ? { triggered_by_email: existingData.triggered_by_email }
+            : {}),
+        });
+        transaction.set(jobRef, retryJob);
+        return;
       }
       transaction.set(jobRef, newJob);
     });

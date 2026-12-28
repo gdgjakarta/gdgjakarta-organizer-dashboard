@@ -9,10 +9,12 @@ import {
   GDG_SESSION_CHECKIN_DEADLINE_MAP,
   GDG_SESSION_TIME_MAP,
 } from "@/lib/events/registration-defaults";
+import { isServiceAccountConfigured } from "@/lib/google-service-account";
 import { assertSafeWebhookUrl } from "@/lib/security/webhook-validator";
 
 import { isAuthorizedOrganizerOrSelfEmail, isAuthorizedOrganizerSession } from "./auth-guard";
 import { sendEmailDirectInternal, sendEmailWebhookAction } from "./email-template-actions";
+import { getFirestoreDoc, getFirestoreServiceToken } from "./firestore-admin";
 export interface RegistrationWebhookPayload {
   // Top-level compatibility fields for n8n workflows
   Session?: string;
@@ -128,7 +130,30 @@ function resolveWebhookUrl(eventWebhookUrl?: string): string | null {
 export async function dispatchRegistrationWebhookAction(
   payload: RegistrationWebhookPayload,
 ): Promise<WebhookDispatchResult> {
-  const webhookUrl = resolveWebhookUrl(payload.event.webhook_url);
+  // Never trust client-supplied payload.event.webhook_url when eventId is present;
+  // resolve the configured webhook_url strictly from Firestore via service account.
+  // Backward compatibility note (Step 3): if eventId is absent, only env-configured URLs are allowed.
+  let serverEventWebhookUrl: string | undefined;
+  const eventId = payload.event?.id != null ? String(payload.event.id).trim() : "";
+  if (eventId) {
+    if (isServiceAccountConfigured()) {
+      try {
+        const serviceToken = await getFirestoreServiceToken();
+        const eventDoc = await getFirestoreDoc("events", eventId, serviceToken);
+        if (typeof eventDoc?.webhook_url === "string" && eventDoc.webhook_url.trim()) {
+          serverEventWebhookUrl = eventDoc.webhook_url.trim();
+        }
+      } catch (err) {
+        console.warn(`[Registration Webhook] Failed to load events/${eventId}.webhook_url:`, err);
+      }
+    } else {
+      console.warn(
+        `[Registration Webhook] FIREBASE_SERVICE_ACCOUNT_JSON not configured; ignoring client webhook_url for event ${eventId}.`,
+      );
+    }
+  }
+
+  const webhookUrl = resolveWebhookUrl(serverEventWebhookUrl);
   const apiKey = process.env.EVENT_REGISTRATION_WEBHOOK_API_KEY || process.env.N8N_WEBHOOK_API_KEY || "";
 
   // 1. Resolve sessionKey matching n8n code logic

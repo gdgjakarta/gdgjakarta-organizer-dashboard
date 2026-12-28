@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 
-import { isAuthorizedOrganizerSession } from "@/server/auth-guard";
+import { isAuthorizedExecutiveOrganizerSession } from "@/server/auth-guard";
 import { getSystemHealthConfigServer } from "@/server/system-health-actions";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!(await isAuthorizedOrganizerSession())) {
+  if (!(await isAuthorizedExecutiveOrganizerSession())) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
@@ -27,6 +27,7 @@ export async function GET() {
         "X-Ops-Secret": secret,
       },
       cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(180000),
     });
 

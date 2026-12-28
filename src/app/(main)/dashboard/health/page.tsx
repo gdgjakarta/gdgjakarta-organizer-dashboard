@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 
 import { APP_CONFIG } from "@/config/app-config";
-import { isAuthorizedOrganizerSession } from "@/server/auth-guard";
+import { isAuthorizedExecutiveOrganizerSession } from "@/server/auth-guard";
 import { getSystemHealthConfigServer, getSystemHealthSnapshotAction } from "@/server/system-health-actions";
 
 import { SystemHealthDashboard } from "./_components/system-health-dashboard";
@@ -17,9 +17,9 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const isAuthorized = await isAuthorizedOrganizerSession();
+  const isAuthorized = await isAuthorizedExecutiveOrganizerSession();
   if (!isAuthorized) {
-    redirect("/dashboard/organizer");
+    redirect("/dashboard/member");
   }
 
   const [initialConfig, initialSnapshot] = await Promise.all([

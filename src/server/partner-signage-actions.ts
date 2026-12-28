@@ -17,7 +17,15 @@ import type {
 import { isAuthorizedExecutiveOrganizerSession } from "./auth-guard";
 import { sendEmailDirectInternal } from "./email-template-actions";
 import { finalizeEMeteraiDocument, readStagedEMeteraiManifest } from "./emeterai-finalizer";
-import { deleteFirestoreDoc, getFirestoreDoc, patchFirestoreDoc, queryFirestoreDocs } from "./firestore-admin";
+import {
+  deleteFirestoreDoc,
+  getFirestoreDoc,
+  getFirestoreServiceToken,
+  patchFirestoreDoc,
+  queryFirestoreDocs,
+} from "./firestore-admin";
+
+const PARTNER_SIGNED_TOKEN_REGEX = /^(?:psgn_)?[a-f0-9]{32}$/;
 
 function escapeHtml(input: string): string {
   return input
@@ -130,7 +138,8 @@ export async function retryPartnerEMeteraiStampAction(docId: string): Promise<{
       return { success: false, error: "RESMI_API_KEY is not configured." };
     }
 
-    const rawDoc = await getFirestoreDoc("partner_signed_documents", cleanId);
+    const serviceToken = await getFirestoreServiceToken();
+    const rawDoc = await getFirestoreDoc("partner_signed_documents", cleanId, serviceToken);
     if (!rawDoc) {
       return { success: false, error: "Signed document record not found." };
     }
@@ -183,7 +192,13 @@ export async function retryPartnerEMeteraiStampAction(docId: string): Promise<{
       updated_at: now,
     };
 
-    const ok = await patchFirestoreDoc("partner_signed_documents", cleanId, updates as Record<string, unknown>);
+    const ok = await patchFirestoreDoc(
+      "partner_signed_documents",
+      cleanId,
+      updates as Record<string, unknown>,
+      true,
+      serviceToken,
+    );
     if (!ok) {
       return { success: false, error: "Failed to save retry state in Firestore." };
     }
@@ -253,7 +268,14 @@ export async function getPartnerSignedDocumentsAction(filters?: { sponsorId?: st
       });
     }
 
-    const docs = (await queryFirestoreDocs<PartnerSignedDocument>("partner_signed_documents", queryFilters)) || [];
+    const serviceToken = await getFirestoreServiceToken();
+    const docs =
+      (await queryFirestoreDocs<PartnerSignedDocument>(
+        "partner_signed_documents",
+        queryFilters,
+        undefined,
+        serviceToken,
+      )) || [];
     docs.sort((a, b) => (b.signed_at || b.created_at || "").localeCompare(a.signed_at || a.created_at || ""));
 
     return { success: true, documents: docs };
@@ -274,16 +296,25 @@ export async function getPublicPartnerSignedDocumentByTokenAction(token: string)
   error?: string;
 }> {
   try {
-    if (!token?.trim()) {
-      return { success: false, error: "Missing verification token." };
+    const cleanToken = token?.trim() ?? "";
+    if (!PARTNER_SIGNED_TOKEN_REGEX.test(cleanToken)) {
+      return { success: false, error: "Invalid verification token." };
     }
 
-    const cleanToken = token.trim();
     const docId = cleanToken.startsWith("psgn_") ? cleanToken : `psgn_${cleanToken}`;
+    const serviceToken = await getFirestoreServiceToken();
 
-    let doc = (await getFirestoreDoc("partner_signed_documents", docId)) as unknown as PartnerSignedDocument | null;
+    let doc = (await getFirestoreDoc(
+      "partner_signed_documents",
+      docId,
+      serviceToken,
+    )) as unknown as PartnerSignedDocument | null;
     if (!doc) {
-      doc = (await getFirestoreDoc("partner_signed_documents", cleanToken)) as unknown as PartnerSignedDocument | null;
+      doc = (await getFirestoreDoc(
+        "partner_signed_documents",
+        cleanToken,
+        serviceToken,
+      )) as unknown as PartnerSignedDocument | null;
     }
 
     if (!doc || (doc.token !== cleanToken && doc.id !== cleanToken)) {
@@ -345,7 +376,8 @@ export async function sendPartnerSignedDocumentEmailAction(input: {
       return { success: false, error: "Document ID is required." };
     }
 
-    const rawDoc = await getFirestoreDoc("partner_signed_documents", docId);
+    const serviceToken = await getFirestoreServiceToken();
+    const rawDoc = await getFirestoreDoc("partner_signed_documents", docId, serviceToken);
     if (!rawDoc) {
       return { success: false, error: "Signed document record not found." };
     }
@@ -572,10 +604,16 @@ export async function sendPartnerSignedDocumentEmailAction(input: {
 
     const now = new Date().toISOString();
     if (!sendRes.success) {
-      await patchFirestoreDoc("partner_signed_documents", docId, {
-        email_status: "failed",
-        updated_at: now,
-      });
+      await patchFirestoreDoc(
+        "partner_signed_documents",
+        docId,
+        {
+          email_status: "failed",
+          updated_at: now,
+        },
+        true,
+        serviceToken,
+      );
       return { success: false, error: sendRes.error || "Failed to dispatch email via n8n." };
     }
 
@@ -588,7 +626,7 @@ export async function sendPartnerSignedDocumentEmailAction(input: {
       updated_at: now,
     };
 
-    await patchFirestoreDoc("partner_signed_documents", docId, updates);
+    await patchFirestoreDoc("partner_signed_documents", docId, updates, true, serviceToken);
     revalidatePath("/dashboard/partnership");
 
     return {
@@ -636,7 +674,8 @@ export async function updatePartnerSignedDocumentMetadataAction(input: {
       return { success: false, error: "Document ID is required." };
     }
 
-    const rawDoc = await getFirestoreDoc("partner_signed_documents", docId);
+    const serviceToken = await getFirestoreServiceToken();
+    const rawDoc = await getFirestoreDoc("partner_signed_documents", docId, serviceToken);
     if (!rawDoc) {
       return { success: false, error: "Signed document record not found." };
     }
@@ -667,7 +706,7 @@ export async function updatePartnerSignedDocumentMetadataAction(input: {
       updated_at: new Date().toISOString(),
     };
 
-    const ok = await patchFirestoreDoc("partner_signed_documents", docId, updates);
+    const ok = await patchFirestoreDoc("partner_signed_documents", docId, updates, true, serviceToken);
     if (!ok) {
       return { success: false, error: "Failed to update document metadata." };
     }
@@ -707,7 +746,8 @@ export async function deletePartnerSignedDocumentAction(docId: string): Promise<
       return { success: false, error: "Document ID is required." };
     }
 
-    const rawDoc = await getFirestoreDoc("partner_signed_documents", cleanId);
+    const serviceToken = await getFirestoreServiceToken();
+    const rawDoc = await getFirestoreDoc("partner_signed_documents", cleanId, serviceToken);
     const doc = rawDoc as unknown as PartnerSignedDocument | null;
 
     if (doc?.signed_pdf_key) {
@@ -716,7 +756,7 @@ export async function deletePartnerSignedDocumentAction(docId: string): Promise<
       });
     }
 
-    const deletedOk = await deleteFirestoreDoc("partner_signed_documents", cleanId);
+    const deletedOk = await deleteFirestoreDoc("partner_signed_documents", cleanId, serviceToken);
     if (!deletedOk) {
       return { success: false, error: "Failed to delete signed document record." };
     }

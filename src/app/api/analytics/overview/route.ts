@@ -11,8 +11,10 @@ import {
 } from "@/lib/analytics/providers/firestore-analytics";
 import { fetchGa4WebsiteAnalytics, isGa4Configured } from "@/lib/analytics/providers/ga4";
 import type { AnalyticsOverviewResponse, WebsiteAnalyticsPayload, WebsiteProviderId } from "@/lib/analytics/types";
+import { isServiceAccountConfigured } from "@/lib/google-service-account";
 import { fetchInstagramInsights, isInstagramConfigured } from "@/lib/instagram/client";
 import { isAuthorizedExecutiveOrganizerSession } from "@/server/auth-guard";
+import { getFirestoreServiceToken } from "@/server/firestore-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -210,21 +212,22 @@ export async function GET(req: NextRequest) {
   const bypassCache = input.refresh === "1";
   const ttlSeconds = window.isSettled ? 21_600 : 900; // 6h for settled months, 15m for recent windows
   const bearerToken = extractBearerToken(req) ?? req.cookies.get("auth_token")?.value?.trim();
+  const firestoreToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : bearerToken;
 
   let payload: AnalyticsOverviewResponse;
 
   switch (input.domain) {
     case "website": {
       if (isGa4Configured() || isCloudflareAnalyticsConfigured()) {
-        // Cache external GA4/Cloudflare data; loggedInDashboardUsers is fetched with caller token or cached
+        // Cache external GA4/Cloudflare data; loggedInDashboardUsers is fetched with service/caller token or cached
         payload = await fetchExternalWithR2Cache(
           ["analytics", "website", "v2", input.provider ?? "auto", window.sinceDate, window.apiUntilDate],
           ttlSeconds,
           bypassCache,
-          (cachedFlag) => computeWebsiteAnalytics(window, input.provider, bearerToken, cachedFlag),
+          (cachedFlag) => computeWebsiteAnalytics(window, input.provider, firestoreToken, cachedFlag),
         );
       } else {
-        payload = await computeWebsiteAnalytics(window, input.provider, bearerToken, false);
+        payload = await computeWebsiteAnalytics(window, input.provider, firestoreToken, false);
       }
       break;
     }
@@ -235,7 +238,7 @@ export async function GET(req: NextRequest) {
         ["analytics", "events", String(includeTest), window.sinceDate, window.untilDate],
         300,
         bypassCache,
-        (cachedFlag) => fetchEventAnalytics(window, { includeTest, token: bearerToken, cached: cachedFlag }),
+        (cachedFlag) => fetchEventAnalytics(window, { includeTest, token: firestoreToken, cached: cachedFlag }),
       );
       break;
     }
@@ -245,7 +248,7 @@ export async function GET(req: NextRequest) {
         ["analytics", "tickets", "v1", window.sinceDate, window.apiUntilDate],
         window.isSettled ? 21_600 : 300,
         bypassCache,
-        (cachedFlag) => fetchTicketAnalytics(window, { token: bearerToken, cached: cachedFlag }),
+        (cachedFlag) => fetchTicketAnalytics(window, { token: firestoreToken, cached: cachedFlag }),
       );
       break;
     }
@@ -255,7 +258,7 @@ export async function GET(req: NextRequest) {
         ["analytics", "members", window.sinceDate, window.apiUntilDate],
         ttlSeconds,
         bypassCache,
-        (cachedFlag) => fetchMemberAnalytics(window, { token: bearerToken, cached: cachedFlag }),
+        (cachedFlag) => fetchMemberAnalytics(window, { token: firestoreToken, cached: cachedFlag }),
       );
       break;
     }

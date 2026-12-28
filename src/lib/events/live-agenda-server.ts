@@ -7,7 +7,9 @@ import { getBevyChapterEvents, getPublicEventById } from "@/lib/bevy/client";
 import { getAllEventSpeakers } from "@/lib/bevy/speakers";
 import type { BevyEvent } from "@/lib/bevy/types";
 import type { EventFeedbackConfig } from "@/lib/firestore/types";
-import { getFirestoreDoc, getFirestoreEventByIdServer } from "@/server/firestore-admin";
+import { isServiceAccountConfigured } from "@/lib/google-service-account";
+import { isAuthorizedTeamSession } from "@/server/auth-guard";
+import { getFirestoreDoc, getFirestoreEventByIdServer, getFirestoreServiceToken } from "@/server/firestore-admin";
 
 import { hasActualAgendaActivities } from "./agenda-unification";
 import {
@@ -22,22 +24,44 @@ import type { ResolvedLiveAgendaEventContext } from "./live-agenda-types";
  * Loads combined Bevy + Firestore event data, unified live stages, normalized
  * `event_live_agenda/{eventId}` config, and safe fallback board defaults.
  */
-export async function loadEventLiveAgendaContext(eventId: string): Promise<ResolvedLiveAgendaEventContext | null> {
+export async function loadEventLiveAgendaContext(
+  eventId: string,
+  options?: { allowUnpublished?: boolean },
+): Promise<ResolvedLiveAgendaEventContext | null> {
   const cleanId = eventId.trim();
   // biome-ignore lint/suspicious/noControlCharactersInRegex: block control characters in Firestore document IDs
   if (!cleanId || cleanId.length > 128 || /[/\\]|\.\.|[\s\u0000-\u001f\u007f]/.test(cleanId)) {
     return null;
   }
 
+  const serviceToken = isServiceAccountConfigured()
+    ? await getFirestoreServiceToken().catch(() => undefined)
+    : undefined;
   const [bevy, firestore, rawLiveAgenda, rawFeedbackConfig] = await Promise.all([
     getPublicEventById(cleanId).catch(() => null),
     getFirestoreEventByIdServer(cleanId).catch(() => null),
-    getFirestoreDoc("event_live_agenda", cleanId).catch(() => null),
-    getFirestoreDoc("event_feedback_configs", cleanId).catch(() => null),
+    getFirestoreDoc("event_live_agenda", cleanId, serviceToken).catch(() => null),
+    getFirestoreDoc("event_feedback_configs", cleanId, serviceToken).catch(() => null),
   ]);
 
   if (!bevy && !firestore) {
     return null;
+  }
+
+  if (!options?.allowUnpublished && firestore) {
+    const statusLower = String(firestore.status ?? "")
+      .toLowerCase()
+      .trim();
+    const isUnpublished =
+      statusLower === "draft" ||
+      statusLower === "cancelled" ||
+      statusLower === "canceled" ||
+      firestore.is_hidden === true ||
+      (firestore as { hidden?: boolean }).hidden === true ||
+      firestore.is_test === true;
+    if (isUnpublished && !(await isAuthorizedTeamSession())) {
+      return null;
+    }
   }
 
   const eventName = bevy?.title || firestore?.title || "GDG Jakarta Event";

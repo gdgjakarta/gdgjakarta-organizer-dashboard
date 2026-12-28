@@ -67,12 +67,11 @@ export function normalizeRegistrationDoc(docData: Record<string, unknown>, id: s
     });
   }
 
-  // Ensure paid_and_registered status log exists if registration is paid
+  // Ensure paid_and_registered status log exists if registration is paid (never trust user-editable answers.payment_status)
   const isPaid =
     docData.status === "paid_and_registered" ||
     String(docData.payment_status).toLowerCase() === "paid" ||
-    Boolean(paidAtStr) ||
-    String((docData.answers as Record<string, unknown> | undefined)?.payment_status).toLowerCase() === "paid";
+    Boolean(paidAtStr);
 
   if (isPaid) {
     const hasPaidLog = statusLogs.some((l) => l.status === "paid_and_registered");
@@ -140,8 +139,7 @@ export function normalizeRegistrationDoc(docData: Record<string, unknown>, id: s
         (n): n is AccessibilityNeedOption => typeof n === "string" && validNeedValues.has(n),
       ) as AccessibilityNeedOption[])
     : undefined;
-  const accessibilityNotes =
-    typeof docData.accessibility_notes === "string" ? docData.accessibility_notes : undefined;
+  const accessibilityNotes = typeof docData.accessibility_notes === "string" ? docData.accessibility_notes : undefined;
 
   return {
     ...docData,
@@ -182,8 +180,7 @@ export function normalizeEventDoc(docData: Record<string, unknown>, id: string):
         (n): n is AccessibilityNeedOption => typeof n === "string" && validNeedValues.has(n),
       ) as AccessibilityNeedOption[])
     : undefined;
-  const accessibilityNotes =
-    typeof docData.accessibility_notes === "string" ? docData.accessibility_notes : undefined;
+  const accessibilityNotes = typeof docData.accessibility_notes === "string" ? docData.accessibility_notes : undefined;
 
   return {
     ...docData,

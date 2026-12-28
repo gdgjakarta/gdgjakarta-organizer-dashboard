@@ -1,7 +1,6 @@
 "use client";
 
 import type { AccessibilityFields } from "@/lib/accessibility/schema";
-import { DEFAULT_PAYMENT_HEADER_EMAIL_URL } from "@/lib/events/doku-payment";
 import { revalidateDashboardPath } from "@/server/server-actions";
 
 import type {
@@ -117,7 +116,10 @@ export async function updateRegistrationAnswersAction(
 /**
  * Register a member for an event.
  */
-export async function registerForEventAction(registration: Omit<FirestoreRegistration, "id">) {
+export async function registerForEventAction(
+  registration: Omit<FirestoreRegistration, "id">,
+  lateInviteToken?: string,
+) {
   try {
     if (!registration.member_id || !registration.member_email.trim()) {
       return {
@@ -126,7 +128,7 @@ export async function registerForEventAction(registration: Omit<FirestoreRegistr
       };
     }
     const { registerMemberForEvent } = await import("./client");
-    const regResult = await registerMemberForEvent(registration);
+    const regResult = await registerMemberForEvent(registration, lateInviteToken);
     await revalidateDashboardPath("/dashboard/events");
     await revalidateDashboardPath(`/dashboard/events/${registration.event_id}`);
     await revalidateDashboardPath("/dashboard/member");
@@ -697,11 +699,8 @@ export async function deleteEventRegistrationAction(
 
     // 4. Remove any bundle friend vouchers generated from this registration
     try {
-      const { deleteBundleVouchersForRegistrationServer } = await import("@/server/firestore-admin");
-      const knownCodes = Array.isArray(registrationData?.bundle_vouchers)
-        ? registrationData.bundle_vouchers.map((bv) => bv.code)
-        : undefined;
-      await deleteBundleVouchersForRegistrationServer(registrationId, eventId, knownCodes);
+      const { deleteBundleFriendVouchersForRegistration } = await import("./client");
+      await deleteBundleFriendVouchersForRegistration(eventId, registrationId, registrationData?.bundle_vouchers);
     } catch (voucherDelErr) {
       console.warn("[deleteEventRegistrationAction] Failed to delete bundle friend vouchers:", voucherDelErr);
     }
@@ -774,9 +773,9 @@ export async function deleteBatchEventRegistrationsAction(
 
     // 4. Remove any bundle friend vouchers generated from these deleted registrations
     try {
-      const { deleteBundleVouchersForRegistrationServer } = await import("@/server/firestore-admin");
+      const { deleteBundleFriendVouchersForRegistration } = await import("./client");
       for (const regId of registrationIds) {
-        await deleteBundleVouchersForRegistrationServer(regId, eventId);
+        await deleteBundleFriendVouchersForRegistration(eventId, regId);
       }
     } catch (batchVoucherErr) {
       console.warn("[deleteBatchEventRegistrationsAction] Error removing bundle vouchers in batch:", batchVoucherErr);
@@ -819,196 +818,32 @@ export interface SubmitMerchandiseDeliveryInput {
 
 export async function submitMerchandiseDeliveryRequestAction(input: SubmitMerchandiseDeliveryInput) {
   try {
-    const { generatePaymentLinkAction } = await import("@/server/payment-actions");
-    const { saveMerchandiseDeliveryRequest, getFirestoreEventById, getRegistrationById } = await import("./client");
-    const _typeModule = await import("./types");
-
-    let isProduction: boolean | undefined;
-    let paymentWebhookUrl: string | undefined;
-    let deliveryPaymentEnv: "production" | "sandbox" = "production";
-    let deliveryFee = 50000;
-    let eventDoc: Awaited<ReturnType<typeof getFirestoreEventById>> = null;
-    let regDoc: Awaited<ReturnType<typeof getRegistrationById>> = null;
-
-    try {
-      [eventDoc, regDoc] = await Promise.all([
-        getFirestoreEventById(String(input.eventId)),
-        getRegistrationById(input.registrationId),
-      ]);
-
-      const configuredEnv = eventDoc?.merchandise_delivery_payment_environment ?? eventDoc?.payment_environment;
-      if (configuredEnv === "sandbox" || (!configuredEnv && eventDoc?.is_test)) {
-        deliveryPaymentEnv = "sandbox";
-        isProduction = false;
-      } else {
-        deliveryPaymentEnv = "production";
-        isProduction = true;
-      }
-      if (typeof eventDoc?.merchandise_delivery_fee === "number") {
-        deliveryFee = eventDoc.merchandise_delivery_fee;
-      }
-      paymentWebhookUrl = eventDoc?.payment_webhook_url ?? undefined;
-    } catch {
-      // ignore fallback
+    const { auth } = await import("@/config/firebase");
+    const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+    if (!idToken) {
+      return { success: false as const, error: "Authentication required. Please sign in again." };
     }
-
-    // Check attendance: If attendee checked in or attended, delivery fee is waived (Rp 0)
-    // because uncollected merchandise is due to venue stock shortages/mismatches.
-    const isCheckedInAttendee = Boolean(regDoc?.is_checked_in) || regDoc?.status === "attended";
-    const effectiveFee = isCheckedInAttendee ? 0 : deliveryFee;
-
-    let payResult: {
-      success: boolean;
-      paymentUrl?: string;
-      invoiceNumber?: string;
-      requestId?: string;
-      error?: string;
-    } = { success: true };
-
-    // Generate payment link only if fee > 0 (no-show attendees)
-    if (effectiveFee > 0) {
-      const paymentPayload = {
-        customer: {
-          name: input.recipientName.trim(),
-          email: input.customerEmail.trim(),
-          phone: input.recipientPhone.trim(),
-        },
-        event: {
-          id: String(input.eventId),
-          title: input.eventTitle ?? "GDG Jakarta Event",
-          headerEmailUrl:
-            eventDoc?.headerEmailUrl?.trim() || eventDoc?.header_email_url?.trim() || DEFAULT_PAYMENT_HEADER_EMAIL_URL,
-          paymentDeadlineMinutes:
-            eventDoc?.paymentDeadlinesInMinutes ??
-            eventDoc?.paymentDeadlineMinutes ??
-            eventDoc?.payment_deadline_minutes ??
-            1440,
-        },
-        items: [
-          {
-            name: "Merchandise Delivery Fee (No-Show Commitment Cutting Fee)",
-            quantity: 1,
-            price: effectiveFee,
-            type: "Fee",
-            description: "Distribution delivery cost & non-commitment cutting fee for uncollected event merchandise.",
-          },
-        ],
-        fees: [],
-        payment: {
-          paymentMethodTypes: ["QRIS"],
-          sendEmail: true,
-          emailTemplate: eventDoc?.payment_email_template ?? eventDoc?.paymentEmailTemplate ?? "Ticketing",
-        },
-        referenceId: `DELIV-${input.registrationId}-${Date.now().toString(36).toUpperCase()}`,
-        isProduction,
-        webhookUrl: paymentWebhookUrl,
-      };
-
-      try {
-        payResult = await generatePaymentLinkAction(paymentPayload);
-      } catch (payErr) {
-        console.warn("[submitMerchandiseDeliveryRequestAction] Payment generation error:", payErr);
-        payResult = {
-          success: false,
-          error: payErr instanceof Error ? payErr.message : "Payment generation failed",
-        };
-      }
-    }
-
-    const now = new Date().toISOString();
-    const finalItems = input.items && input.items.length > 0 ? input.items : regDoc?.selected_merchandise;
-
-    const deliveryRequest: import("./types").MerchandiseDeliveryRequest = {
-      id: `del_${input.registrationId}_${Date.now()}`,
-      status: effectiveFee === 0 ? "pending_review" : "pending_payment",
-      recipient_name: input.recipientName.trim(),
-      recipient_phone: input.recipientPhone.trim(),
-      shipping_address: input.shippingAddress.trim(),
-      city: input.city.trim(),
-      postal_code: input.postalCode.trim(),
-      notes: input.notes?.trim() ? input.notes.trim() : undefined,
-      maps_url: input.mapsUrl?.trim() ? input.mapsUrl.trim() : undefined,
-      latitude: typeof input.latitude === "number" && !Number.isNaN(input.latitude) ? input.latitude : undefined,
-      longitude: typeof input.longitude === "number" && !Number.isNaN(input.longitude) ? input.longitude : undefined,
-      requested_at: now,
-      fee_amount: effectiveFee,
-      payment_status: effectiveFee === 0 ? "paid" : payResult.success && payResult.paymentUrl ? "pending" : "unpaid",
-      payment_environment: deliveryPaymentEnv,
-      payment_url: payResult.paymentUrl,
-      payment_invoice_number: payResult.invoiceNumber,
-      payment_request_id: payResult.requestId,
-      items: finalItems,
-      updated_at: now,
-    };
-
-    await saveMerchandiseDeliveryRequest(input.registrationId, deliveryRequest, input.items);
-
-    await revalidateDashboardPath("/dashboard/member/my-events");
-    await revalidateDashboardPath("/dashboard/my-events");
-    await revalidateDashboardPath(`/dashboard/events/${input.eventId}`);
-    await revalidateDashboardPath(`/dashboard/member/events/${input.eventId}`);
-
-    return {
-      success: true,
-      deliveryRequest,
-      paymentUrl: payResult.paymentUrl,
-      invoiceNumber: payResult.invoiceNumber,
-      paymentEnvironment: deliveryPaymentEnv,
-    };
+    const { submitMerchandiseDeliveryRequestServerAction } = await import("@/server/event-registration-actions");
+    return await submitMerchandiseDeliveryRequestServerAction(input, idToken);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to submit merchandise delivery request.";
     console.error("[submitMerchandiseDeliveryRequestAction] error:", message);
-    return { success: false, error: message };
+    return { success: false as const, error: message };
   }
 }
 
 /**
- * Confirms or simulates delivery fee payment, moving status to pending_review.
+ * Confirms delivery fee payment server-side via DOKU gateway verification, moving status to pending_review.
  */
 export async function confirmMerchandiseDeliveryPaymentAction(registrationId: string, eventId: string) {
   try {
-    const { updateMerchandiseDeliveryStatus, getRegistrationById } = await import("./client");
-    const reg = await getRegistrationById(registrationId);
-    if (!reg?.delivery_request) {
-      return { success: false, error: "No delivery request found for this registration." };
+    const { auth } = await import("@/config/firebase");
+    const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+    if (!idToken) {
+      return { success: false, error: "Authentication required. Please sign in again." };
     }
-
-    const deliveryInvoice = reg.delivery_request.payment_invoice_number;
-    if (deliveryInvoice) {
-      const { checkMemberEventPaymentStatusAction } = await import("@/server/payment-actions");
-      const checkRes = await checkMemberEventPaymentStatusAction({
-        eventId,
-        registrationId,
-      });
-      if (!checkRes.isPaid && checkRes.dokuStatus !== "SUCCESS") {
-        return {
-          success: false,
-          error: "Delivery fee payment is not yet confirmed by the payment gateway.",
-        };
-      }
-    }
-
-    const now = new Date().toISOString();
-
-    await updateMerchandiseDeliveryStatus(
-      registrationId,
-      "pending_review",
-      {
-        payment_status: "paid",
-        paid_at: now,
-      },
-      {
-        id: reg.member_id || "attendee",
-        name: reg.member_name || reg.delivery_request.recipient_name,
-        email: reg.member_email,
-      },
-    );
-
-    await revalidateDashboardPath("/dashboard/member/my-events");
-    await revalidateDashboardPath("/dashboard/my-events");
-    await revalidateDashboardPath(`/dashboard/events/${eventId}`);
-    await revalidateDashboardPath(`/dashboard/member/events/${eventId}`);
-    return { success: true };
+    const { confirmMerchandiseDeliveryPaymentServerAction } = await import("@/server/event-registration-actions");
+    return await confirmMerchandiseDeliveryPaymentServerAction(registrationId, eventId, idToken);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to confirm payment.";
     console.error("[confirmMerchandiseDeliveryPaymentAction] error:", message);
@@ -1230,33 +1065,13 @@ export interface SubmitRefundRequestInput {
  */
 export async function submitRefundRequestAction(input: SubmitRefundRequestInput) {
   try {
-    const { saveRefundRequest } = await import("./client");
-    const now = new Date().toISOString();
-
-    const refundRequest: import("./types").RefundRequest = {
-      id: input.refundRequestId || `ref_${input.registrationId}_${Date.now()}`,
-      status: "waiting_for_approval",
-      refund_type: input.refundType ?? "ticket_deposit",
-      merchandise_items: input.merchandiseItems,
-      bank_name: input.bankName.trim(),
-      bank_account_name: input.bankAccountName.trim(),
-      bank_account_number: input.bankAccountNumber.trim(),
-      cancellation_reason: input.cancellationReason.trim(),
-      proof_media_url: input.proofMediaUrl?.trim() || undefined,
-      proof_media_name: input.proofMediaName?.trim() || undefined,
-      refund_amount: input.refundAmount,
-      requested_at: input.requestedAt || now,
-      ...(input.isResubmission ? { resubmitted_at: now } : {}),
-      updated_at: now,
-    };
-
-    await saveRefundRequest(input.registrationId, refundRequest);
-
-    await revalidateDashboardPath("/dashboard/member/my-events");
-    await revalidateDashboardPath("/dashboard/my-events");
-    await revalidateDashboardPath(`/dashboard/events/${input.eventId}`);
-    await revalidateDashboardPath(`/dashboard/member/events/${input.eventId}`);
-    return { success: true };
+    const { auth } = await import("@/config/firebase");
+    const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+    if (!idToken) {
+      return { success: false, error: "Authentication required. Please sign in again." };
+    }
+    const { submitRefundRequestServerAction } = await import("@/server/event-registration-actions");
+    return await submitRefundRequestServerAction(input, idToken);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to submit refund request.";
     console.error("[submitRefundRequestAction] error:", message);
@@ -1278,10 +1093,10 @@ export interface ApproveRefundInput {
  */
 export async function approveAndCompleteRefundAction(input: ApproveRefundInput) {
   try {
-    const { updateRefundStatusServer } = await import("@/server/firestore-admin");
+    const { updateRefundStatus } = await import("./client");
     const now = new Date().toISOString();
 
-    const ok = await updateRefundStatusServer(
+    await updateRefundStatus(
       input.registrationId,
       "refund_completed",
       {
@@ -1295,10 +1110,6 @@ export async function approveAndCompleteRefundAction(input: ApproveRefundInput) 
       },
       input.reviewer,
     );
-
-    if (!ok) {
-      console.warn("[approveAndCompleteRefundAction] updateRefundStatusServer returned false");
-    }
 
     await revalidateDashboardPath(`/dashboard/events/${input.eventId}`);
     await revalidateDashboardPath("/dashboard/member/my-events");
@@ -1324,10 +1135,10 @@ export interface RejectRefundInput {
  */
 export async function rejectRefundAction(input: RejectRefundInput) {
   try {
-    const { updateRefundStatusServer } = await import("@/server/firestore-admin");
+    const { updateRefundStatus } = await import("./client");
     const now = new Date().toISOString();
 
-    const ok = await updateRefundStatusServer(
+    await updateRefundStatus(
       input.registrationId,
       "rejected",
       {
@@ -1339,10 +1150,6 @@ export async function rejectRefundAction(input: RejectRefundInput) {
       },
       input.reviewer,
     );
-
-    if (!ok) {
-      console.warn("[rejectRefundAction] updateRefundStatusServer returned false");
-    }
 
     await revalidateDashboardPath(`/dashboard/events/${input.eventId}`);
     await revalidateDashboardPath("/dashboard/member/my-events");

@@ -15,8 +15,27 @@ import type {
 
 import { isAuthorizedOrganizerSession } from "./auth-guard";
 import { sendEmailDirectInternal } from "./email-template-actions";
-import { deleteFirestoreDoc, getFirestoreDoc, patchFirestoreDoc, queryFirestoreDocs } from "./firestore-admin";
-import { randomBytes } from "node:crypto";
+import {
+  deleteFirestoreDoc,
+  getFirestoreDoc,
+  getFirestoreServiceToken,
+  patchFirestoreDoc,
+  queryFirestoreDocs,
+} from "./firestore-admin";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+
+function tokensMatch(expected?: string | null, provided?: string | null): boolean {
+  const a = expected?.trim() ?? "";
+  const b = provided?.trim() ?? "";
+  if (!a || !b) return false;
+  const bufA = Buffer.from(a, "utf-8");
+  const bufB = Buffer.from(b, "utf-8");
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
+}
+
+function isSafeDocToken(token: string): boolean {
+  return token.length > 0 && !token.includes("/") && token !== "." && token !== "..";
+}
 
 const ROMAN_MONTHS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 
@@ -174,8 +193,51 @@ function formatDocumentNumber(pattern: string, seqNumber: number, dateObj = new 
     .replace(/\{\{seq\}\}/g, seq);
 }
 
+async function loadSponsorDocumentTemplatesConfigWithServiceToken(
+  serviceToken: string,
+): Promise<SponsorDocumentTemplatesConfig> {
+  const raw = await getFirestoreDoc("site_config", "sponsor_document_templates", serviceToken);
+  const defaults = await getDefaultSponsorDocumentTemplatesConfig();
+  if (!raw) {
+    return defaults;
+  }
+  const existing = raw as unknown as Partial<SponsorDocumentTemplatesConfig>;
+  if (existing.invoice_number_pattern === "{{year}}/DF/{{seq}}") {
+    existing.invoice_number_pattern = "{{year}}/INV/{{seq}}";
+  }
+  if (existing.bank_name === "Bank Central Asia") existing.bank_name = "Bank Jago";
+  if (existing.bank_account_number === "5271522330") existing.bank_account_number = "509332739966";
+  if (existing.bank_account_name === "Anggi Maisa Hadaya" || existing.bank_account_name === "Fachridan Tio Mu'afa")
+    existing.bank_account_name = "FACHRIDAN TIO MUAFA";
+  if (existing.bank_swift_code === "CENAIDJA") existing.bank_swift_code = "JAGBIDJAXXX";
+  if (existing.invoice_signer_name === "Anggi Maisa Hadaya") existing.invoice_signer_name = "Fachridan Tio M.";
+  if (existing.invoice_signer_title === "Organizer GDG Jakarta")
+    existing.invoice_signer_title = "GDG Jakarta Organizer";
+  if (existing.quotation_signer_name === "Putranto Adhi N") existing.quotation_signer_name = "Fachridan Tio M.";
+  if (existing.quotation_signer_title === "Lead Organizer : GDG Jakarta")
+    existing.quotation_signer_title = "GDG Jakarta Organizer";
+  if (existing.loa_signer_name === "Anggi Maisa") existing.loa_signer_name = "Fachridan Tio M.";
+  if (existing.loa_signer_title === "GDG Jakarta") existing.loa_signer_title = "GDG Jakarta Organizer";
+  return {
+    ...defaults,
+    ...existing,
+    default_tier_deliverables: {
+      ...defaults.default_tier_deliverables,
+      ...(existing.default_tier_deliverables || {}),
+    },
+    default_mou_organizer_commitments: {
+      ...defaults.default_mou_organizer_commitments,
+      ...(existing.default_mou_organizer_commitments || {}),
+    },
+    default_tier_prices: {
+      ...defaults.default_tier_prices,
+      ...(existing.default_tier_prices || {}),
+    },
+  };
+}
+
 /**
- * Get global sponsor document templates configuration (stored in site_config/sponsor_document_templates)
+ * Get global sponsor document templates configuration (stored in site_config/sponsor_document_templates, organizer only)
  */
 export async function getSponsorDocumentTemplatesConfigAction(): Promise<{
   success: boolean;
@@ -183,47 +245,14 @@ export async function getSponsorDocumentTemplatesConfigAction(): Promise<{
   error?: string;
 }> {
   try {
-    const raw = await getFirestoreDoc("site_config", "sponsor_document_templates");
-    const defaults = await getDefaultSponsorDocumentTemplatesConfig();
-    if (!raw) {
-      return { success: true, config: defaults };
+    const isAuth = await isAuthorizedOrganizerSession();
+    if (!isAuth) {
+      return { success: false, error: "Unauthorized." };
     }
-    const existing = raw as unknown as Partial<SponsorDocumentTemplatesConfig>;
-    if (existing.invoice_number_pattern === "{{year}}/DF/{{seq}}") {
-      existing.invoice_number_pattern = "{{year}}/INV/{{seq}}";
-    }
-    if (existing.bank_name === "Bank Central Asia") existing.bank_name = "Bank Jago";
-    if (existing.bank_account_number === "5271522330") existing.bank_account_number = "509332739966";
-    if (existing.bank_account_name === "Anggi Maisa Hadaya" || existing.bank_account_name === "Fachridan Tio Mu'afa")
-      existing.bank_account_name = "FACHRIDAN TIO MUAFA";
-    if (existing.bank_swift_code === "CENAIDJA") existing.bank_swift_code = "JAGBIDJAXXX";
-    if (existing.invoice_signer_name === "Anggi Maisa Hadaya") existing.invoice_signer_name = "Fachridan Tio M.";
-    if (existing.invoice_signer_title === "Organizer GDG Jakarta")
-      existing.invoice_signer_title = "GDG Jakarta Organizer";
-    if (existing.quotation_signer_name === "Putranto Adhi N") existing.quotation_signer_name = "Fachridan Tio M.";
-    if (existing.quotation_signer_title === "Lead Organizer : GDG Jakarta")
-      existing.quotation_signer_title = "GDG Jakarta Organizer";
-    if (existing.loa_signer_name === "Anggi Maisa") existing.loa_signer_name = "Fachridan Tio M.";
-    if (existing.loa_signer_title === "GDG Jakarta") existing.loa_signer_title = "GDG Jakarta Organizer";
-    return {
-      success: true,
-      config: {
-        ...defaults,
-        ...existing,
-        default_tier_deliverables: {
-          ...defaults.default_tier_deliverables,
-          ...(existing.default_tier_deliverables || {}),
-        },
-        default_mou_organizer_commitments: {
-          ...defaults.default_mou_organizer_commitments,
-          ...(existing.default_mou_organizer_commitments || {}),
-        },
-        default_tier_prices: {
-          ...defaults.default_tier_prices,
-          ...(existing.default_tier_prices || {}),
-        },
-      },
-    };
+
+    const serviceToken = await getFirestoreServiceToken();
+    const config = await loadSponsorDocumentTemplatesConfigWithServiceToken(serviceToken);
+    return { success: true, config };
   } catch (err) {
     return {
       success: false,
@@ -248,10 +277,10 @@ export async function saveSponsorDocumentTemplatesConfigAction(
       return { success: false, error: "Unauthorized." };
     }
 
-    const currentRes = await getSponsorDocumentTemplatesConfigAction();
-    const defaults = await getDefaultSponsorDocumentTemplatesConfig();
+    const serviceToken = await getFirestoreServiceToken();
+    const current = await loadSponsorDocumentTemplatesConfigWithServiceToken(serviceToken);
     const merged: SponsorDocumentTemplatesConfig = {
-      ...(currentRes.config || defaults),
+      ...current,
       ...config,
       updated_at: new Date().toISOString(),
     };
@@ -260,6 +289,8 @@ export async function saveSponsorDocumentTemplatesConfigAction(
       "site_config",
       "sponsor_document_templates",
       merged as unknown as Record<string, unknown>,
+      true,
+      serviceToken,
     );
 
     if (!ok) {
@@ -318,7 +349,9 @@ export async function getSponsorDocumentsAction(filters?: { eventId?: string; sp
       });
     }
 
-    const docs = (await queryFirestoreDocs<SponsorDocument>("sponsor_documents", queryFilters)) || [];
+    const serviceToken = await getFirestoreServiceToken();
+    const docs =
+      (await queryFirestoreDocs<SponsorDocument>("sponsor_documents", queryFilters, undefined, serviceToken)) || [];
 
     docs.sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
 
@@ -341,28 +374,29 @@ export async function getPublicSponsorDocumentByTokenAction(token: string): Prom
   error?: string;
 }> {
   try {
-    if (!token?.trim()) {
+    const cleanToken = token?.trim() ?? "";
+    if (!isSafeDocToken(cleanToken)) {
       return { success: false, error: "Missing document token." };
     }
 
-    const cleanToken = token.trim();
     const docId = cleanToken.startsWith("spdoc_") ? cleanToken : `spdoc_${cleanToken}`;
+    const serviceToken = await getFirestoreServiceToken();
 
-    let doc = (await getFirestoreDoc("sponsor_documents", docId)) as unknown as SponsorDocument | null;
+    let doc = (await getFirestoreDoc("sponsor_documents", docId, serviceToken)) as unknown as SponsorDocument | null;
     if (!doc) {
-      doc = (await getFirestoreDoc("sponsor_documents", cleanToken)) as unknown as SponsorDocument | null;
+      doc = (await getFirestoreDoc("sponsor_documents", cleanToken, serviceToken)) as unknown as SponsorDocument | null;
     }
 
-    if (!doc || (doc.token !== cleanToken && doc.id !== cleanToken)) {
+    if (!doc || (!tokensMatch(doc.token, cleanToken) && !tokensMatch(doc.id, cleanToken))) {
       return { success: false, error: "Document not found or invalid link." };
     }
 
-    const cfgRes = await getSponsorDocumentTemplatesConfigAction();
+    const templatesConfig = await loadSponsorDocumentTemplatesConfigWithServiceToken(serviceToken);
 
     return {
       success: true,
       document: doc,
-      templatesConfig: cfgRes.config,
+      templatesConfig,
     };
   } catch (err) {
     return {
@@ -393,8 +427,8 @@ export async function saveSponsorDocumentAction(
       return { success: false, error: "Unauthorized." };
     }
 
-    const cfgRes = await getSponsorDocumentTemplatesConfigAction();
-    const templates = cfgRes.config || (await getDefaultSponsorDocumentTemplatesConfig());
+    const serviceToken = await getFirestoreServiceToken();
+    const templates = await loadSponsorDocumentTemplatesConfigWithServiceToken(serviceToken);
 
     const now = new Date().toISOString();
 
@@ -408,12 +442,17 @@ export async function saveSponsorDocumentAction(
       docId = `spdoc_${token}`;
     }
 
-    const existing = (await getFirestoreDoc("sponsor_documents", docId)) as unknown as SponsorDocument | null;
+    const existing = (await getFirestoreDoc(
+      "sponsor_documents",
+      docId,
+      serviceToken,
+    )) as unknown as SponsorDocument | null;
 
     // Auto-generate document number if empty
     let docNumber = docInput.doc_number?.trim() || existing?.doc_number || "";
     if (!docNumber) {
-      const allDocs = (await queryFirestoreDocs<SponsorDocument>("sponsor_documents", [])) || [];
+      const allDocs =
+        (await queryFirestoreDocs<SponsorDocument>("sponsor_documents", [], undefined, serviceToken)) || [];
       const sameTypeCount = allDocs.filter((d) => d.doc_type === docInput.doc_type).length;
       const nextSeq = sameTypeCount + 1;
       const pattern =
@@ -538,6 +577,8 @@ export async function saveSponsorDocumentAction(
       "sponsor_documents",
       docId,
       documentToSave as unknown as Record<string, unknown>,
+      true,
+      serviceToken,
     );
 
     if (!ok) {
@@ -576,7 +617,8 @@ export async function deleteSponsorDocumentAction(docId: string): Promise<{
       return { success: false, error: "Document ID is required." };
     }
 
-    const ok = await deleteFirestoreDoc("sponsor_documents", docId.trim());
+    const serviceToken = await getFirestoreServiceToken();
+    const ok = await deleteFirestoreDoc("sponsor_documents", docId.trim(), serviceToken);
     if (!ok) {
       return { success: false, error: "Failed to delete sponsor document." };
     }
@@ -591,10 +633,10 @@ export async function deleteSponsorDocumentAction(docId: string): Promise<{
   }
 }
 
-async function notifyOrganizerDocumentSigned(doc: SponsorDocument): Promise<void> {
+async function notifyOrganizerDocumentSigned(doc: SponsorDocument, serviceToken: string): Promise<void> {
   try {
-    const configRes = await getSponsorDocumentTemplatesConfigAction();
-    const orgEmail = configRes.config?.org_email || "info@gdgjakarta.org";
+    const config = await loadSponsorDocumentTemplatesConfigWithServiceToken(serviceToken);
+    const orgEmail = config.org_email || "info@gdgjakarta.org";
     const toValidation = validateEmailRecipients(orgEmail, { required: true, label: "Organizer email" });
     if (!toValidation.valid) {
       console.error("[SponsorDocument] Skipping signed notification — invalid org_email:", orgEmail);
@@ -721,19 +763,31 @@ export async function signSponsorDocumentPublicAction(input: {
   error?: string;
 }> {
   try {
-    if (!input.token?.trim()) {
+    const cleanToken = input.token?.trim() ?? "";
+    if (!isSafeDocToken(cleanToken)) {
       return { success: false, error: "Missing document token." };
     }
     if (!input.signedName?.trim()) {
       return { success: false, error: "Printed name is required to sign." };
     }
 
-    const cleanToken = input.token.trim();
     const docId = cleanToken.startsWith("spdoc_") ? cleanToken : `spdoc_${cleanToken}`;
+    const serviceToken = await getFirestoreServiceToken();
 
-    const existing = (await getFirestoreDoc("sponsor_documents", docId)) as unknown as SponsorDocument | null;
-    if (!existing || existing.token !== cleanToken) {
+    const existing = (await getFirestoreDoc(
+      "sponsor_documents",
+      docId,
+      serviceToken,
+    )) as unknown as SponsorDocument | null;
+    if (!existing || !tokensMatch(existing.token, cleanToken)) {
       return { success: false, error: "Document not found or invalid link." };
+    }
+
+    if (existing.status === "signed" || existing.status === "paid" || existing.status === "cancelled") {
+      return {
+        success: false,
+        error: `Document cannot be signed because it is already ${existing.status}.`,
+      };
     }
 
     const now = new Date().toISOString();
@@ -741,12 +795,12 @@ export async function signSponsorDocumentPublicAction(input: {
       sponsor_signed_name: input.signedName.trim().slice(0, 150),
       sponsor_signed_title: (input.signedTitle || "").trim().slice(0, 150),
       sponsor_signed_at: now,
-      sponsor_signature_data_url: input.signatureDataUrl || "",
+      sponsor_signature_data_url: typeof input.signatureDataUrl === "string" ? input.signatureDataUrl : "",
       status: "signed" as SponsorDocumentStatus,
       updated_at: now,
     };
 
-    const ok = await patchFirestoreDoc("sponsor_documents", docId, updates);
+    const ok = await patchFirestoreDoc("sponsor_documents", docId, updates, true, serviceToken);
     if (!ok) {
       return { success: false, error: "Failed to record signature." };
     }
@@ -757,7 +811,7 @@ export async function signSponsorDocumentPublicAction(input: {
     };
 
     // Await inside try/catch so Cloudflare Workers doesn't drop the webhook before completion
-    await notifyOrganizerDocumentSigned(signedDocument);
+    await notifyOrganizerDocumentSigned(signedDocument, serviceToken);
 
     revalidatePath(`/partnership/documents/${cleanToken}`);
     revalidatePath("/dashboard/partnership");
@@ -795,7 +849,8 @@ export async function sendSponsorDocumentEmailAction(
       return { success: false, error: "Unauthorized." };
     }
 
-    const rawDoc = await getFirestoreDoc("sponsor_documents", docId);
+    const serviceToken = await getFirestoreServiceToken();
+    const rawDoc = await getFirestoreDoc("sponsor_documents", docId, serviceToken);
     if (!rawDoc) {
       return { success: false, error: "Document not found." };
     }
@@ -942,10 +997,16 @@ export async function sendSponsorDocumentEmailAction(
 
     const now = new Date().toISOString();
     if (!sendRes.success) {
-      await patchFirestoreDoc("sponsor_documents", docId, {
-        email_status: "failed",
-        updated_at: now,
-      });
+      await patchFirestoreDoc(
+        "sponsor_documents",
+        docId,
+        {
+          email_status: "failed",
+          updated_at: now,
+        },
+        true,
+        serviceToken,
+      );
       return { success: false, error: sendRes.error || "Failed to dispatch email via n8n." };
     }
 
@@ -958,7 +1019,7 @@ export async function sendSponsorDocumentEmailAction(
       updated_at: now,
     };
 
-    await patchFirestoreDoc("sponsor_documents", docId, updates);
+    await patchFirestoreDoc("sponsor_documents", docId, updates, true, serviceToken);
 
     revalidatePath("/dashboard/partnership");
     if (doc.event_id) {

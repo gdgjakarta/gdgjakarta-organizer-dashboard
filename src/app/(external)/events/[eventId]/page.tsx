@@ -4,8 +4,7 @@ import type { Metadata } from "next";
 
 import { getPublicEventById } from "@/lib/bevy/client";
 import { registrationInviteScope, verifyInviteTokenHash } from "@/lib/cfp/token-crypto";
-import { sanitizePublicCfpConfig } from "@/lib/cfp/validation";
-import { sanitizePublicVolunteerConfig } from "@/lib/volunteers/validation";
+import { sanitizePublicEventForClient } from "@/lib/firestore/event-sanitizer";
 import { getFirestoreEventByIdServer } from "@/server/firestore-admin";
 import { getEventSpeakerEcosystemPublicAction } from "@/server/speaker-confirmation-actions";
 
@@ -102,34 +101,10 @@ export default async function PublicEventDetailPage({ params, searchParams }: Pu
     firestoreEvent?.registration_late_invite_token_hash,
   );
 
-  // Strip private vouchers, registration invite hash, volunteer invite hash, CFP invite hash, and speaker secret tokens before serializing into public client props
-  let safeFirestoreEvent = firestoreEvent;
-  if (safeFirestoreEvent) {
-    const {
-      vouchers: _stripped,
-      registration_late_invite_token_hash: _inviteHash,
-      speaker_config: rawSpeakerConfig,
-      volunteer_config: rawVolunteerConfig,
-      cfp_config: rawCfpConfig,
-      ...rest
-    } = safeFirestoreEvent;
-    // Strip speaker_config.share_token so secret tokens are never exposed in public HTML props
-    const sanitizedSpeakerConfig = rawSpeakerConfig
-      ? {
-          ...rawSpeakerConfig,
-          share_token: "",
-        }
-      : undefined;
-    const sanitizedVolunteerConfig = rawVolunteerConfig ? sanitizePublicVolunteerConfig(rawVolunteerConfig) : undefined;
-    const sanitizedCfpConfig = rawCfpConfig ? sanitizePublicCfpConfig(rawCfpConfig) : undefined;
-
-    safeFirestoreEvent = {
-      ...rest,
-      ...(sanitizedSpeakerConfig ? { speaker_config: sanitizedSpeakerConfig } : {}),
-      ...(sanitizedVolunteerConfig ? { volunteer_config: sanitizedVolunteerConfig } : {}),
-      ...(sanitizedCfpConfig ? { cfp_config: sanitizedCfpConfig } : {}),
-    } as typeof firestoreEvent;
-  }
+  // Strip private vouchers, webhooks, printer/Drive configs, email templates, invite hashes, share tokens, and virtual venue links before serializing into public client props
+  const safeFirestoreEvent = firestoreEvent
+    ? sanitizePublicEventForClient(firestoreEvent, { includeVirtualLinks: false })
+    : null;
 
   return (
     <PublicEventDetailView

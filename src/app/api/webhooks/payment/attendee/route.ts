@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { getAttendeeByInvoiceNumber } from "@/server/firestore-admin";
+import { getAttendeeByInvoiceNumber, getFirestoreServiceToken } from "@/server/firestore-admin";
 
 function isAuthorized(req: Request): boolean {
   const apiKey =
@@ -36,7 +36,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Query parameter 'invoiceNumber' is required." }, { status: 400 });
     }
 
-    const result = await getAttendeeByInvoiceNumber(invoiceNumber);
+    const serviceToken = await getFirestoreServiceToken();
+    const result = await getAttendeeByInvoiceNumber(invoiceNumber, serviceToken);
 
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 404 });

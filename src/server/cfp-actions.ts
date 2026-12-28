@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 
 import { sendEmailBlast } from "@/app/(main)/dashboard/email-manager/_actions/send-email-blast";
 import type { BevyAgenda, BevyAgendaDay } from "@/lib/bevy/types";
@@ -47,11 +48,13 @@ import {
   interpolateTemplateHtml,
   splitFullName,
 } from "@/lib/events/email-templates";
+import { sanitizePublicEventForClient } from "@/lib/firestore/event-sanitizer";
 import type { EmailTemplateKey, EventPresentationSlide, EventSession, FirestoreEvent } from "@/lib/firestore/types";
-import { getServiceAccountAccessToken, isServiceAccountConfigured } from "@/lib/google-service-account";
+import { isServiceAccountConfigured } from "@/lib/google-service-account";
 import { extractApiMessage } from "@/lib/utils";
 import { generateGeminiContent } from "@/server/gemini";
 
+import { verifyFirebaseIdToken } from "./auth-actions";
 import {
   getAuthenticatedSessionUser,
   isAuthorizedExecutiveOrganizerSession,
@@ -63,6 +66,7 @@ import {
   deleteFirestoreDoc,
   getFirestoreDoc,
   getFirestoreEventByIdServer,
+  getFirestoreServiceToken,
   patchFirestoreDoc,
   patchFirestoreDocDetailed,
   queryFirestoreDocs,
@@ -70,13 +74,36 @@ import {
 import { deleteFirestoreDocAsService, queryFirestoreDocsAsService } from "./firestore-service";
 import { randomBytes } from "node:crypto";
 
-const DATASTORE_SCOPE = "https://www.googleapis.com/auth/datastore";
-
 const generateCfpId = (prefix: string, bytes = 12) => `${prefix}_${randomBytes(bytes).toString("hex")}`;
+
+async function getVerifiedSessionIdentity(): Promise<{ uid: string; email?: string; emailVerified: boolean } | null> {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get("auth_token")?.value?.trim();
+    if (!token) return null;
+    const verified = await verifyFirebaseIdToken(token);
+    if (!verified.valid || !verified.uid) return null;
+    return { uid: verified.uid, email: verified.email, emailVerified: verified.emailVerified === true };
+  } catch {
+    return null;
+  }
+}
 
 function stripPrivateHashFromConfig(config: EventCfpConfig): Omit<EventCfpConfig, "late_invite_token_hash"> {
   const { late_invite_token_hash: _omitted, ...publicConfig } = config;
   return publicConfig;
+}
+
+function stripInternalCfpReviewFields(submission: CfpJoinedSubmission): CfpJoinedSubmission {
+  const {
+    avg_score: _avgScore,
+    review_count: _reviewCount,
+    decision_notes: _decisionNotes,
+    decision_by_id: _decisionById,
+    decision_by_name: _decisionByName,
+    ...speakerSafe
+  } = submission;
+  return speakerSafe;
 }
 
 // ---------------------------------------------------------------------------
@@ -91,6 +118,7 @@ export async function listPublicCfpDirectoryAction(): Promise<{
   error?: string;
 }> {
   try {
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const events = await queryFirestoreDocs<FirestoreEvent>(
       "events",
       [
@@ -103,9 +131,11 @@ export async function listPublicCfpDirectoryAction(): Promise<{
         },
       ],
       100,
+      serviceToken,
     );
 
-    const { active, upcoming, completed } = classifyPublicCfpDirectoryItems(events);
+    const safeEvents = events.map((ev) => sanitizePublicEventForClient(ev, { includeVirtualLinks: false }));
+    const { active, upcoming, completed } = classifyPublicCfpDirectoryItems(safeEvents);
     return { success: true, active, upcoming, completed };
   } catch (err) {
     return {
@@ -149,42 +179,65 @@ export async function getEventCfpPublicAction(
     if (!event) {
       return { success: false, error: "Event not found." };
     }
+    const isRestrictedEvent =
+      String(event.status ?? "").toLowerCase() === "draft" ||
+      event.is_hidden === true ||
+      (event as { hidden?: boolean }).hidden === true ||
+      event.is_test === true;
+    if (isRestrictedEvent && !(await isAuthorizedExecutiveOrganizerSession())) {
+      return { success: false, error: "Event not found." };
+    }
 
     const config = event.cfp_config ?? buildDefaultEventCfpConfig(event.title);
     const hasValidLateInvite = verifyInviteTokenHash(eventId, inviteToken, config.late_invite_token_hash);
     const windowCheck = isCfpWindowOpen(config, new Date(), hasValidLateInvite);
 
-    const authUser = await getAuthenticatedSessionUser();
+    const identity = await getVerifiedSessionIdentity();
     let mySubmissions: CfpJoinedSubmission[] = [];
     let memberPrefill = null;
 
-    if (authUser?.id) {
+    if (identity?.uid) {
+      const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
       const [subs, ids, memberDoc] = await Promise.all([
-        queryFirestoreDocs<CfpSubmission>("cfp_submissions", [
-          { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } },
-          { fieldFilter: { field: { fieldPath: "speaker_uid" }, op: "EQUAL", value: { stringValue: authUser.id } } },
-        ]),
-        queryFirestoreDocs<CfpSubmissionIdentity>("cfp_submission_identities", [
-          { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } },
-          { fieldFilter: { field: { fieldPath: "speaker_uid" }, op: "EQUAL", value: { stringValue: authUser.id } } },
-        ]),
-        getFirestoreDoc("members", authUser.id),
+        queryFirestoreDocs<CfpSubmission>(
+          "cfp_submissions",
+          [
+            { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } },
+            { fieldFilter: { field: { fieldPath: "speaker_uid" }, op: "EQUAL", value: { stringValue: identity.uid } } },
+          ],
+          undefined,
+          serviceToken,
+        ),
+        queryFirestoreDocs<CfpSubmissionIdentity>(
+          "cfp_submission_identities",
+          [
+            { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } },
+            { fieldFilter: { field: { fieldPath: "speaker_uid" }, op: "EQUAL", value: { stringValue: identity.uid } } },
+          ],
+          undefined,
+          serviceToken,
+        ),
+        getFirestoreDoc("members", identity.uid, serviceToken),
       ]);
 
       const identityMap = new Map(ids.map((idDoc) => [idDoc.id, idDoc]));
       mySubmissions = subs
         .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
         .map((sub) =>
-          projectCfpSubmission(sub, identityMap.get(sub.id) ?? null, false, {
-            event_title: event.title,
-            event_start_date: event.start_date,
-          }),
+          stripInternalCfpReviewFields(
+            projectCfpSubmission(sub, identityMap.get(sub.id) ?? null, false, {
+              event_title: event.title,
+              event_start_date: event.start_date,
+            }),
+          ),
         );
 
+      const authUser = !memberDoc?.name ? await getAuthenticatedSessionUser() : null;
+      const fallbackName = authUser?.id === identity.uid ? authUser.name : undefined;
       if (memberDoc) {
         memberPrefill = {
-          name: (memberDoc.name as string) || authUser.name,
-          email: (memberDoc.email as string) || authUser.email,
+          name: (memberDoc.name as string) || fallbackName,
+          email: (memberDoc.email as string) || identity.email,
           phone: (memberDoc.phone as string) || undefined,
           job_title: (memberDoc.title as string) || undefined,
           company: ((memberDoc.company || memberDoc.company_or_institution) as string) || undefined,
@@ -196,13 +249,13 @@ export async function getEventCfpPublicAction(
           portfolio_url: (memberDoc.website as string) || undefined,
         };
       } else {
-        memberPrefill = { name: authUser.name, email: authUser.email };
+        memberPrefill = { name: fallbackName, email: identity.email };
       }
     }
 
     return {
       success: true,
-      event,
+      event: sanitizePublicEventForClient(event, { includeVirtualLinks: false }),
       config: stripPrivateHashFromConfig(config),
       windowState: windowCheck.state,
       canSubmit: windowCheck.open,
@@ -296,11 +349,13 @@ export async function updateEventCfpConfigAction(
       updated_at: new Date().toISOString(),
     };
 
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const res = await patchFirestoreDocDetailed(
       "events",
       String(eventId),
       { cfp_config: mergedConfig as unknown as Record<string, unknown> },
       true,
+      serviceToken,
     );
     if (!res.ok) {
       return { success: false, error: res.error || "Failed to save CFP configuration." };
@@ -325,9 +380,11 @@ export async function getEventCfpPrivateTokenAction(
   }
 
   try {
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const doc = (await getFirestoreDoc(
       "event_cfp_private",
       String(eventId),
+      serviceToken,
     )) as unknown as EventCfpPrivateConfig | null;
     return { success: true, late_invite_token: doc?.late_invite_token ?? null };
   } catch (err) {
@@ -348,6 +405,7 @@ export async function regenerateCfpLateInviteTokenAction(
       return { success: false, error: "Event not found." };
     }
 
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const rawToken = generateCfpId("cfpinv", 16);
     const tokenHash = hashInviteToken(eventId, rawToken);
     const now = new Date().toISOString();
@@ -357,6 +415,7 @@ export async function regenerateCfpLateInviteTokenAction(
       String(eventId),
       { event_id: String(eventId), late_invite_token: rawToken, updated_at: now },
       false,
+      serviceToken,
     );
     if (!privateSaved.ok) {
       return { success: false, error: privateSaved.error || "Failed to save private CFP invite token." };
@@ -373,6 +432,7 @@ export async function regenerateCfpLateInviteTokenAction(
       String(eventId),
       { cfp_config: updatedConfig as unknown as Record<string, unknown> },
       true,
+      serviceToken,
     );
     if (!publicSaved.ok) {
       return { success: false, error: publicSaved.error || "Failed to update CFP invite token hash." };
@@ -433,11 +493,13 @@ export async function cloneCfpConfigFromEventAction(
       updated_at: new Date().toISOString(),
     };
 
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const res = await patchFirestoreDocDetailed(
       "events",
       String(targetEventId),
       { cfp_config: cloned as unknown as Record<string, unknown> },
       true,
+      serviceToken,
     );
     if (!res.ok) {
       return { success: false, error: res.error || "Failed to clone CFP configuration." };
@@ -459,19 +521,35 @@ export async function submitCfpProposalAction(
   input: CfpSubmitInput,
   inviteToken?: string | null,
 ): Promise<{ success: boolean; submissionId?: string; emailSent?: boolean; error?: string }> {
-  const authUser = await getAuthenticatedSessionUser();
-  if (!authUser?.id || !authUser.email) {
+  const identity = await getVerifiedSessionIdentity();
+  if (!identity?.email) {
     return { success: false, error: "Please sign in with Google to submit a talk proposal." };
+  }
+  if (!identity.emailVerified) {
+    return { success: false, error: "Please verify your email address before submitting a talk proposal." };
+  }
+
+  const eventIdStr = String(eventId).trim();
+  if (!eventIdStr || eventIdStr.includes("/")) {
+    return { success: false, error: "Invalid event ID." };
   }
 
   try {
-    const event = await getFirestoreEventByIdServer(String(eventId));
+    const event = await getFirestoreEventByIdServer(eventIdStr);
     if (!event?.cfp_config) {
       return { success: false, error: "Call for Speakers is not configured for this event." };
     }
 
+    const isRestrictedEvent =
+      String(event.status ?? "").toLowerCase() === "draft" ||
+      event.is_hidden === true ||
+      (event as { hidden?: boolean }).hidden === true ||
+      event.is_test === true;
     const config = event.cfp_config;
-    const hasValidLateInvite = verifyInviteTokenHash(eventId, inviteToken, config.late_invite_token_hash);
+    const hasValidLateInvite = verifyInviteTokenHash(eventIdStr, inviteToken, config.late_invite_token_hash);
+    if (isRestrictedEvent && !hasValidLateInvite && !(await isAuthorizedExecutiveOrganizerSession())) {
+      return { success: false, error: "Event not found." };
+    }
     const windowCheck = isCfpWindowOpen(config, new Date(), hasValidLateInvite);
     if (!windowCheck.open) {
       return { success: false, error: "Call for Speakers is currently closed for this event." };
@@ -485,11 +563,20 @@ export async function submitCfpProposalAction(
     const data = parsed.data;
     const coSpeakers = config.allow_co_speakers ? data.co_speakers.slice(0, config.max_co_speakers ?? 2) : [];
 
-    // Enforce max submissions per speaker (excluding withdrawn)
-    const existingSubs = await queryFirestoreDocs<CfpSubmission>("cfp_submissions", [
-      { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } },
-      { fieldFilter: { field: { fieldPath: "speaker_uid" }, op: "EQUAL", value: { stringValue: authUser.id } } },
-    ]);
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    // Enforce max submissions per speaker (excluding withdrawn); fail closed on query errors when serviceToken is configured.
+    const quotaFilters = [
+      { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: eventIdStr } } },
+      { fieldFilter: { field: { fieldPath: "speaker_uid" }, op: "EQUAL", value: { stringValue: identity.uid } } },
+    ];
+    const existingSubs = serviceToken
+      ? ((await queryFirestoreDocsAsService(
+          "cfp_submissions",
+          quotaFilters,
+          100,
+          serviceToken,
+        )) as unknown as CfpSubmission[])
+      : await queryFirestoreDocs<CfpSubmission>("cfp_submissions", quotaFilters, 100);
     const activeCount = existingSubs.filter((s) => s.status !== "withdrawn").length;
     if (activeCount >= (config.max_submissions_per_speaker || 3)) {
       return {
@@ -503,8 +590,8 @@ export async function submitCfpProposalAction(
 
     const submissionDoc: CfpSubmission = {
       id: submissionId,
-      event_id: String(eventId),
-      speaker_uid: authUser.id,
+      event_id: eventIdStr,
+      speaker_uid: identity.uid,
       title: data.title,
       abstract: data.abstract,
       outline: data.outline || null,
@@ -531,10 +618,10 @@ export async function submitCfpProposalAction(
 
     const identityDoc: CfpSubmissionIdentity = {
       id: submissionId,
-      event_id: String(eventId),
-      speaker_uid: authUser.id,
+      event_id: eventIdStr,
+      speaker_uid: identity.uid,
       speaker_name: data.speaker_name,
-      speaker_email: data.speaker_email.toLowerCase(),
+      speaker_email: identity.email.toLowerCase().trim(),
       speaker_phone: data.speaker_phone || null,
       speaker_job_title: data.speaker_job_title || null,
       speaker_company: data.speaker_company || null,
@@ -553,18 +640,21 @@ export async function submitCfpProposalAction(
       updated_at: now,
     };
 
-    const commitRes = await batchCommitFirestoreWrites([
-      {
-        type: "set",
-        docPath: `cfp_submissions/${submissionId}`,
-        data: submissionDoc as unknown as Record<string, unknown>,
-      },
-      {
-        type: "set",
-        docPath: `cfp_submission_identities/${submissionId}`,
-        data: identityDoc as unknown as Record<string, unknown>,
-      },
-    ]);
+    const commitRes = await batchCommitFirestoreWrites(
+      [
+        {
+          type: "set",
+          docPath: `cfp_submissions/${submissionId}`,
+          data: submissionDoc as unknown as Record<string, unknown>,
+        },
+        {
+          type: "set",
+          docPath: `cfp_submission_identities/${submissionId}`,
+          data: identityDoc as unknown as Record<string, unknown>,
+        },
+      ],
+      serviceToken,
+    );
 
     if (!commitRes.ok) {
       return { success: false, error: commitRes.error || "Failed to save proposal." };
@@ -573,11 +663,12 @@ export async function submitCfpProposalAction(
     // Auto-send submission receipt (best-effort; never blocks submission)
     let emailSent = false;
     try {
+      const recipientEmail = identity.email.toLowerCase().trim();
       const templateHtml = event.email_templates?.cfp_received || getDefaultTemplateByKey("cfp_received");
       const baseData = getCleanDefaultTemplateDataForType("cfp_received", event);
       const renderedHtml = interpolateTemplateHtml(templateHtml, {
         ...baseData,
-        attendee: { name: data.speaker_name, email: data.speaker_email.toLowerCase() },
+        attendee: { name: data.speaker_name, email: recipientEmail },
         talkTitle: data.title,
         cfpTrack: data.track,
         myProposalsUrl: "https://gdgjakarta.com/dashboard/member/my-events#proposals",
@@ -586,7 +677,7 @@ export async function submitCfpProposalAction(
       const mailRes = await sendEmailDirectInternal({
         first_name: firstName,
         last_name: lastName,
-        email: data.speaker_email.toLowerCase(),
+        email: recipientEmail,
         subjectEmail: `Proposal Received: ${data.title} — ${event.title}`,
         bodyEmail: renderedHtml,
       });
@@ -595,8 +686,8 @@ export async function submitCfpProposalAction(
       console.warn("[CFP] Auto-receipt email failed:", mailErr);
     }
 
-    revalidatePath(`/events/${eventId}/cfp`);
-    revalidatePath(`/dashboard/events/${eventId}`);
+    revalidatePath(`/events/${eventIdStr}/cfp`);
+    revalidatePath(`/dashboard/events/${eventIdStr}`);
     revalidatePath("/dashboard/member/my-events");
     return { success: true, submissionId, emailSent };
   } catch (err) {
@@ -608,15 +699,28 @@ export async function updateOwnCfpProposalAction(
   submissionId: string,
   input: CfpSubmitInput,
 ): Promise<{ success: boolean; error?: string }> {
-  const authUser = await getAuthenticatedSessionUser();
-  if (!authUser?.id) {
+  const identity = await getVerifiedSessionIdentity();
+  if (!identity?.email) {
     return { success: false, error: "Authentication required." };
+  }
+  if (!identity.emailVerified) {
+    return { success: false, error: "Please verify your email address before editing your proposal." };
+  }
+
+  const cleanSubmissionId = submissionId.trim();
+  if (!cleanSubmissionId || cleanSubmissionId.includes("/")) {
+    return { success: false, error: "Invalid submission ID." };
   }
 
   try {
-    const existing = (await getFirestoreDoc("cfp_submissions", submissionId)) as unknown as CfpSubmission | null;
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const existing = (await getFirestoreDoc(
+      "cfp_submissions",
+      cleanSubmissionId,
+      serviceToken,
+    )) as unknown as CfpSubmission | null;
     if (!existing) return { success: false, error: "Proposal not found." };
-    if (existing.speaker_uid !== authUser.id) {
+    if (existing.speaker_uid !== identity.uid) {
       return { success: false, error: "Unauthorized: You can only edit your own proposal." };
     }
     if (existing.status !== "submitted" && existing.status !== "under_review") {
@@ -642,7 +746,7 @@ export async function updateOwnCfpProposalAction(
     const [subRes, idRes] = await Promise.all([
       patchFirestoreDocDetailed(
         "cfp_submissions",
-        submissionId,
+        cleanSubmissionId,
         {
           title: data.title,
           abstract: data.abstract,
@@ -660,13 +764,14 @@ export async function updateOwnCfpProposalAction(
           updated_at: now,
         },
         true,
+        serviceToken,
       ),
       patchFirestoreDocDetailed(
         "cfp_submission_identities",
-        submissionId,
+        cleanSubmissionId,
         {
           speaker_name: data.speaker_name,
-          speaker_email: data.speaker_email.toLowerCase(),
+          speaker_email: identity.email.toLowerCase().trim(),
           speaker_phone: data.speaker_phone || null,
           speaker_job_title: data.speaker_job_title || null,
           speaker_company: data.speaker_company || null,
@@ -684,6 +789,7 @@ export async function updateOwnCfpProposalAction(
           updated_at: now,
         },
         true,
+        serviceToken,
       ),
     ]);
 
@@ -703,15 +809,28 @@ export async function updateOwnCfpProposalAction(
 export async function withdrawOwnCfpProposalAction(
   submissionId: string,
 ): Promise<{ success: boolean; error?: string }> {
-  const authUser = await getAuthenticatedSessionUser();
-  if (!authUser?.id) {
+  const identity = await getVerifiedSessionIdentity();
+  if (!identity) {
     return { success: false, error: "Authentication required." };
+  }
+  if (!identity.emailVerified) {
+    return { success: false, error: "Please verify your email address before withdrawing your proposal." };
+  }
+
+  const cleanSubmissionId = submissionId.trim();
+  if (!cleanSubmissionId || cleanSubmissionId.includes("/")) {
+    return { success: false, error: "Invalid submission ID." };
   }
 
   try {
-    const existing = (await getFirestoreDoc("cfp_submissions", submissionId)) as unknown as CfpSubmission | null;
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const existing = (await getFirestoreDoc(
+      "cfp_submissions",
+      cleanSubmissionId,
+      serviceToken,
+    )) as unknown as CfpSubmission | null;
     if (!existing) return { success: false, error: "Proposal not found." };
-    if (existing.speaker_uid !== authUser.id) {
+    if (existing.speaker_uid !== identity.uid) {
       return { success: false, error: "Unauthorized: You can only withdraw your own proposal." };
     }
     if (existing.status !== "submitted" && existing.status !== "under_review") {
@@ -720,9 +839,10 @@ export async function withdrawOwnCfpProposalAction(
 
     const res = await patchFirestoreDocDetailed(
       "cfp_submissions",
-      submissionId,
+      cleanSubmissionId,
       { status: "withdrawn", updated_at: new Date().toISOString() },
       true,
+      serviceToken,
     );
     if (!res.ok) {
       return { success: false, error: res.error || "Failed to withdraw proposal." };
@@ -742,19 +862,26 @@ export async function listMyCfpSubmissionsAction(): Promise<{
   submissions?: CfpJoinedSubmission[];
   error?: string;
 }> {
-  const authUser = await getAuthenticatedSessionUser();
-  if (!authUser?.id) {
+  const identity = await getVerifiedSessionIdentity();
+  if (!identity?.uid) {
     return { success: false, error: "Authentication required." };
   }
 
   try {
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [subs, ids] = await Promise.all([
-      queryFirestoreDocs<CfpSubmission>("cfp_submissions", [
-        { fieldFilter: { field: { fieldPath: "speaker_uid" }, op: "EQUAL", value: { stringValue: authUser.id } } },
-      ]),
-      queryFirestoreDocs<CfpSubmissionIdentity>("cfp_submission_identities", [
-        { fieldFilter: { field: { fieldPath: "speaker_uid" }, op: "EQUAL", value: { stringValue: authUser.id } } },
-      ]),
+      queryFirestoreDocs<CfpSubmission>(
+        "cfp_submissions",
+        [{ fieldFilter: { field: { fieldPath: "speaker_uid" }, op: "EQUAL", value: { stringValue: identity.uid } } }],
+        undefined,
+        serviceToken,
+      ),
+      queryFirestoreDocs<CfpSubmissionIdentity>(
+        "cfp_submission_identities",
+        [{ fieldFilter: { field: { fieldPath: "speaker_uid" }, op: "EQUAL", value: { stringValue: identity.uid } } }],
+        undefined,
+        serviceToken,
+      ),
     ]);
 
     const identityMap = new Map(ids.map((idDoc) => [idDoc.id, idDoc]));
@@ -766,11 +893,13 @@ export async function listMyCfpSubmissionsAction(): Promise<{
       .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
       .map((sub) => {
         const ev = eventMap.get(String(sub.event_id));
-        return projectCfpSubmission(sub, identityMap.get(sub.id) ?? null, false, {
-          event_title: ev?.title,
-          event_start_date: ev?.start_date,
-          canViewAccessibility: true,
-        });
+        return stripInternalCfpReviewFields(
+          projectCfpSubmission(sub, identityMap.get(sub.id) ?? null, false, {
+            event_title: ev?.title,
+            event_start_date: ev?.start_date,
+            canViewAccessibility: true,
+          }),
+        );
       });
 
     return { success: true, submissions: joined };
@@ -798,12 +927,17 @@ export async function listEventCfpSubmissionsAction(
   }
 
   try {
-    const [event, isExecutive, authUser] = await Promise.all([
+    const [event, isExecutive, authUser, verifiedIdentity] = await Promise.all([
       getFirestoreEventByIdServer(String(eventId)),
       isAuthorizedExecutiveOrganizerSession(),
       getAuthenticatedSessionUser(),
+      getVerifiedSessionIdentity(),
     ]);
     if (!event) return { success: false, error: "Event not found." };
+    if (!isExecutive && !verifiedIdentity) {
+      return { success: false, error: "Authentication required." };
+    }
+    const callerUid = verifiedIdentity?.uid ?? authUser?.id;
 
     const eventBlindOn = event.cfp_config?.blind_mode === true;
     // Non-executive Core Team reviewers are strictly locked into Blind Mode when enabled
@@ -813,21 +947,27 @@ export async function listEventCfpSubmissionsAction(
       fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } },
     };
 
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+
     const [subs, reviews, identities] = await Promise.all([
-      queryFirestoreDocs<CfpSubmission>("cfp_submissions", [eventIdFilter]),
-      queryFirestoreDocs<CfpReview>("cfp_reviews", [eventIdFilter]),
+      queryFirestoreDocs<CfpSubmission>("cfp_submissions", [eventIdFilter], undefined, serviceToken),
+      queryFirestoreDocs<CfpReview>("cfp_reviews", [eventIdFilter], undefined, serviceToken),
       blindActive
         ? Promise.resolve([] as CfpSubmissionIdentity[])
-        : queryFirestoreDocs<CfpSubmissionIdentity>("cfp_submission_identities", [eventIdFilter]),
+        : queryFirestoreDocs<CfpSubmissionIdentity>(
+            "cfp_submission_identities",
+            [eventIdFilter],
+            undefined,
+            serviceToken,
+          ),
     ]);
 
     let hasPublicStats = false;
     let voteCounts: Record<string, number> = {};
     const visibleCommentCounts = new Map<string, number>();
 
-    if (isExecutive && isServiceAccountConfigured()) {
+    if (isExecutive && serviceToken) {
       try {
-        const serviceToken = await getServiceAccountAccessToken(DATASTORE_SCOPE);
         const [voteDocs, commentDocs] = await Promise.all([
           queryFirestoreDocsAsService("cfp_public_votes", [eventIdFilter], 5000, serviceToken),
           queryFirestoreDocsAsService("cfp_public_comments", [eventIdFilter], 2000, serviceToken),
@@ -854,9 +994,13 @@ export async function listEventCfpSubmissionsAction(
     const joined = subs
       .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
       .map((sub) => {
-        const subReviews = reviewsBySub.get(sub.id) ?? [];
-        const myReview = authUser?.id ? (subReviews.find((r) => r.reviewer_uid === authUser.id) ?? null) : null;
-        const projected = projectCfpSubmission(sub, identityMap.get(sub.id) ?? null, blindActive, {
+        // Hide peer reviews and score aggregates on a Core Team speaker's own proposal (F-13).
+        const isOwnProposalAsNonExec = !isExecutive && Boolean(callerUid && sub.speaker_uid === callerUid);
+        const subReviews = isOwnProposalAsNonExec ? [] : (reviewsBySub.get(sub.id) ?? []);
+        const myReview =
+          !isOwnProposalAsNonExec && callerUid ? (subReviews.find((r) => r.reviewer_uid === callerUid) ?? null) : null;
+        const projectedSub = isOwnProposalAsNonExec ? { ...sub, avg_score: 0, review_count: 0 } : sub;
+        const projected = projectCfpSubmission(projectedSub, identityMap.get(sub.id) ?? null, blindActive, {
           reviews: subReviews,
           my_review: myReview,
           event_title: event.title,
@@ -890,9 +1034,17 @@ export async function upsertCfpReviewAction(
     return { success: false, error: "Unauthorized: Team access required to review proposals." };
   }
 
-  const authUser = await getAuthenticatedSessionUser();
-  if (!authUser?.id) {
+  const [identity, authUser] = await Promise.all([getVerifiedSessionIdentity(), getAuthenticatedSessionUser()]);
+  if (!identity) {
     return { success: false, error: "Authentication required." };
+  }
+  if (!identity.emailVerified) {
+    return { success: false, error: "Please verify your email address before submitting a review." };
+  }
+
+  const cleanSubmissionId = submissionId.trim();
+  if (!cleanSubmissionId || cleanSubmissionId.includes("/")) {
+    return { success: false, error: "Invalid submission ID." };
   }
 
   const parsed = cfpReviewSchema.safeParse(input);
@@ -901,20 +1053,32 @@ export async function upsertCfpReviewAction(
   }
 
   try {
-    const submission = (await getFirestoreDoc("cfp_submissions", submissionId)) as unknown as CfpSubmission | null;
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const submission = (await getFirestoreDoc(
+      "cfp_submissions",
+      cleanSubmissionId,
+      serviceToken,
+    )) as unknown as CfpSubmission | null;
     if (!submission) return { success: false, error: "Proposal not found." };
+    if (submission.speaker_uid === identity.uid) {
+      return { success: false, error: "You cannot review your own proposal." };
+    }
 
-    const reviewId = `${submissionId}_${authUser.id}`;
-    const existingReview = (await getFirestoreDoc("cfp_reviews", reviewId)) as unknown as CfpReview | null;
+    const reviewId = `${cleanSubmissionId}_${identity.uid}`;
+    const existingReview = (await getFirestoreDoc(
+      "cfp_reviews",
+      reviewId,
+      serviceToken,
+    )) as unknown as CfpReview | null;
     const now = new Date().toISOString();
 
     const reviewDoc: CfpReview = {
       id: reviewId,
       event_id: submission.event_id,
-      submission_id: submissionId,
-      reviewer_uid: authUser.id,
-      reviewer_name: authUser.name || "Reviewer",
-      reviewer_email: authUser.email || null,
+      submission_id: cleanSubmissionId,
+      reviewer_uid: identity.uid,
+      reviewer_name: authUser?.name || "Reviewer",
+      reviewer_email: identity.email || null,
       score: parsed.data.score,
       comment: parsed.data.comment || null,
       created_at: existingReview?.created_at ?? now,
@@ -926,22 +1090,38 @@ export async function upsertCfpReviewAction(
       reviewId,
       reviewDoc as unknown as Record<string, unknown>,
       false,
+      serviceToken,
     );
     if (!writeRes.ok) {
       return { success: false, error: writeRes.error || "Failed to save review." };
     }
 
-    // Recompute aggregate score cache on submission (allowed for hasTeamAccess via narrow rule)
-    const allReviews = await queryFirestoreDocs<CfpReview>("cfp_reviews", [
-      { fieldFilter: { field: { fieldPath: "submission_id" }, op: "EQUAL", value: { stringValue: submissionId } } },
-    ]);
+    // Recompute aggregate score cache on submission via service token
+    const allReviews = await queryFirestoreDocs<CfpReview>(
+      "cfp_reviews",
+      [
+        {
+          fieldFilter: {
+            field: { fieldPath: "submission_id" },
+            op: "EQUAL",
+            value: { stringValue: cleanSubmissionId },
+          },
+        },
+      ],
+      undefined,
+      serviceToken,
+    );
     const stats = computeReviewStats(allReviews);
-    await patchFirestoreDoc(
+    const cachePatched = await patchFirestoreDoc(
       "cfp_submissions",
-      submissionId,
+      cleanSubmissionId,
       { avg_score: stats.avg_score, review_count: stats.review_count, updated_at: now },
       true,
+      serviceToken,
     );
+    if (!cachePatched) {
+      console.warn(`[CFP] Failed updating review score cache on cfp_submissions/${cleanSubmissionId}.`);
+    }
 
     revalidatePath(`/dashboard/events/${submission.event_id}`);
     return { success: true, ...stats };
@@ -968,8 +1148,9 @@ export async function updateCfpDecisionAction(
   }
 
   try {
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [existing, authUser] = await Promise.all([
-      getFirestoreDoc("cfp_submissions", submissionId) as Promise<CfpSubmission | null>,
+      getFirestoreDoc("cfp_submissions", submissionId, serviceToken) as Promise<CfpSubmission | null>,
       getAuthenticatedSessionUser(),
     ]);
     if (!existing) return { success: false, error: "Proposal not found." };
@@ -990,6 +1171,7 @@ export async function updateCfpDecisionAction(
         updated_at: now,
       },
       true,
+      serviceToken,
     );
 
     if (!res.ok) {
@@ -1011,9 +1193,10 @@ export async function promoteCfpToSpeakerAction(
   }
 
   try {
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [submission, identity] = await Promise.all([
-      getFirestoreDoc("cfp_submissions", submissionId) as Promise<CfpSubmission | null>,
-      getFirestoreDoc("cfp_submission_identities", submissionId) as Promise<CfpSubmissionIdentity | null>,
+      getFirestoreDoc("cfp_submissions", submissionId, serviceToken) as Promise<CfpSubmission | null>,
+      getFirestoreDoc("cfp_submission_identities", submissionId, serviceToken) as Promise<CfpSubmissionIdentity | null>,
     ]);
     if (!submission || !identity) {
       return { success: false, error: "Proposal or speaker identity not found." };
@@ -1041,6 +1224,7 @@ export async function promoteCfpToSpeakerAction(
           },
         },
         true,
+        serviceToken,
       );
     }
 
@@ -1089,7 +1273,7 @@ export async function promoteCfpToSpeakerAction(
       }
     }
 
-    const batchRes = await batchCommitFirestoreWrites(writes);
+    const batchRes = await batchCommitFirestoreWrites(writes, serviceToken);
     if (!batchRes.ok) {
       return { success: false, error: batchRes.error || "Failed to create speaker confirmation record." };
     }
@@ -1099,6 +1283,7 @@ export async function promoteCfpToSpeakerAction(
       submissionId,
       { promoted_confirmation_id: primaryConfirmation.id, updated_at: now },
       true,
+      serviceToken,
     );
 
     const confirmationUrl = `https://gdgjakarta.com/events/${submission.event_id}/speaker-confirmation?token=${encodeURIComponent(shareToken)}`;
@@ -1127,9 +1312,10 @@ export async function assignCfpScheduleSlotAction(
   }
 
   try {
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [submission, identity] = await Promise.all([
-      getFirestoreDoc("cfp_submissions", submissionId) as Promise<CfpSubmission | null>,
-      getFirestoreDoc("cfp_submission_identities", submissionId) as Promise<CfpSubmissionIdentity | null>,
+      getFirestoreDoc("cfp_submissions", submissionId, serviceToken) as Promise<CfpSubmission | null>,
+      getFirestoreDoc("cfp_submission_identities", submissionId, serviceToken) as Promise<CfpSubmissionIdentity | null>,
     ]);
     if (!submission || !identity) {
       return { success: false, error: "Proposal not found." };
@@ -1241,7 +1427,7 @@ export async function assignCfpScheduleSlotAction(
       assignedSessionId = sessId;
     }
 
-    const eventRes = await patchFirestoreDocDetailed("events", submission.event_id, eventPatch, true);
+    const eventRes = await patchFirestoreDocDetailed("events", submission.event_id, eventPatch, true, serviceToken);
     if (!eventRes.ok) {
       return { success: false, error: eventRes.error || "Failed to update event agenda." };
     }
@@ -1251,6 +1437,7 @@ export async function assignCfpScheduleSlotAction(
       submissionId,
       { assigned_session_id: assignedSessionId, updated_at: new Date().toISOString() },
       true,
+      serviceToken,
     );
 
     revalidatePath(`/dashboard/events/${submission.event_id}`);
@@ -1282,13 +1469,20 @@ export async function dispatchCfpBulkEmailsAction(
     const event = await getFirestoreEventByIdServer(String(eventId));
     if (!event) return { success: false, error: "Event not found." };
 
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [subs, ids] = await Promise.all([
-      queryFirestoreDocs<CfpSubmission>("cfp_submissions", [
-        { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } },
-      ]),
-      queryFirestoreDocs<CfpSubmissionIdentity>("cfp_submission_identities", [
-        { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } },
-      ]),
+      queryFirestoreDocs<CfpSubmission>(
+        "cfp_submissions",
+        [{ fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } }],
+        undefined,
+        serviceToken,
+      ),
+      queryFirestoreDocs<CfpSubmissionIdentity>(
+        "cfp_submission_identities",
+        [{ fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } }],
+        undefined,
+        serviceToken,
+      ),
     ]);
 
     const selectedSet = new Set(input.submissionIds);
@@ -1363,6 +1557,7 @@ export async function dispatchCfpBulkEmailsAction(
             updated_at: now,
           },
           true,
+          serviceToken,
         ),
       ),
     );
@@ -1383,27 +1578,34 @@ export async function deleteCfpSubmissionAction(submissionId: string): Promise<{
   }
 
   try {
-    const existing = (await getFirestoreDoc("cfp_submissions", submissionId)) as unknown as CfpSubmission | null;
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const existing = (await getFirestoreDoc(
+      "cfp_submissions",
+      submissionId,
+      serviceToken,
+    )) as unknown as CfpSubmission | null;
     if (!existing) return { success: true };
 
     const eventIdFilter = {
       fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: existing.event_id } },
     };
 
-    const reviews = await queryFirestoreDocs<CfpReview>("cfp_reviews", [
-      { fieldFilter: { field: { fieldPath: "submission_id" }, op: "EQUAL", value: { stringValue: submissionId } } },
-    ]);
+    const reviews = await queryFirestoreDocs<CfpReview>(
+      "cfp_reviews",
+      [{ fieldFilter: { field: { fieldPath: "submission_id" }, op: "EQUAL", value: { stringValue: submissionId } } }],
+      undefined,
+      serviceToken,
+    );
 
     await Promise.all([
-      deleteFirestoreDoc("cfp_submissions", submissionId),
-      deleteFirestoreDoc("cfp_submission_identities", submissionId),
-      deleteFirestoreDoc("cfp_public_showcase", submissionId),
-      ...reviews.map((r) => deleteFirestoreDoc("cfp_reviews", r.id)),
+      deleteFirestoreDoc("cfp_submissions", submissionId, serviceToken),
+      deleteFirestoreDoc("cfp_submission_identities", submissionId, serviceToken),
+      deleteFirestoreDoc("cfp_public_showcase", submissionId, serviceToken),
+      ...reviews.map((r) => deleteFirestoreDoc("cfp_reviews", r.id, serviceToken)),
     ]);
 
-    if (isServiceAccountConfigured()) {
+    if (serviceToken) {
       try {
-        const serviceToken = await getServiceAccountAccessToken(DATASTORE_SCOPE);
         const [voteDocs, commentDocs] = await Promise.all([
           queryFirestoreDocsAsService("cfp_public_votes", [eventIdFilter], 5000, serviceToken),
           queryFirestoreDocsAsService("cfp_public_comments", [eventIdFilter], 2000, serviceToken),
@@ -1480,15 +1682,30 @@ export async function summarizeCfpProposalReviewsAction(
   }
 
   try {
+    const [isExecutive, verifiedIdentity, serviceToken] = await Promise.all([
+      isAuthorizedExecutiveOrganizerSession(),
+      getVerifiedSessionIdentity(),
+      isServiceAccountConfigured() ? getFirestoreServiceToken() : Promise.resolve(undefined),
+    ]);
+    if (!isExecutive && !verifiedIdentity) {
+      return { success: false, error: "Authentication required." };
+    }
+
     const [submission, reviews] = await Promise.all([
-      getFirestoreDoc("cfp_submissions", submissionId) as Promise<CfpSubmission | null>,
-      queryFirestoreDocs<CfpReview>("cfp_reviews", [
-        { fieldFilter: { field: { fieldPath: "submission_id" }, op: "EQUAL", value: { stringValue: submissionId } } },
-      ]),
+      getFirestoreDoc("cfp_submissions", submissionId, serviceToken) as Promise<CfpSubmission | null>,
+      queryFirestoreDocs<CfpReview>(
+        "cfp_reviews",
+        [{ fieldFilter: { field: { fieldPath: "submission_id" }, op: "EQUAL", value: { stringValue: submissionId } } }],
+        undefined,
+        serviceToken,
+      ),
     ]);
 
     if (!submission) {
       return { success: false, error: "Proposal not found." };
+    }
+    if (!isExecutive && verifiedIdentity && submission.speaker_uid === verifiedIdentity.uid) {
+      return { success: false, error: "You cannot view review summaries for your own proposal." };
     }
 
     const stats = computeReviewStats(reviews);
@@ -1561,14 +1778,21 @@ export async function generateCfpCurationRecommendationsAction(
   }
 
   try {
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [event, subs, reviews] = await Promise.all([
       getFirestoreEventByIdServer(String(eventId)),
-      queryFirestoreDocs<CfpSubmission>("cfp_submissions", [
-        { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } },
-      ]),
-      queryFirestoreDocs<CfpReview>("cfp_reviews", [
-        { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } },
-      ]),
+      queryFirestoreDocs<CfpSubmission>(
+        "cfp_submissions",
+        [{ fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } }],
+        undefined,
+        serviceToken,
+      ),
+      queryFirestoreDocs<CfpReview>(
+        "cfp_reviews",
+        [{ fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } }],
+        undefined,
+        serviceToken,
+      ),
     ]);
 
     if (!event) return { success: false, error: "Event not found." };

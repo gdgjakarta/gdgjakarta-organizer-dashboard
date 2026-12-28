@@ -18,6 +18,7 @@ import type {
   RegistrationStatus,
   RegistrationStatusLog,
 } from "@/lib/firestore/types";
+import { getServiceAccountAccessToken, isServiceAccountConfigured } from "@/lib/google-service-account";
 
 /**
  * Cloud Firestore REST API configuration.
@@ -139,13 +140,31 @@ function encodeFirestoreFields(data: Record<string, unknown>): Record<string, un
   return fields;
 }
 
+const DATASTORE_SCOPE = "https://www.googleapis.com/auth/datastore";
+
 /**
- * Checks if a JWT string is expired (or near expiration within 10s).
+ * Returns true when a token is a Google OAuth2 access token (e.g. `ya29.*`) rather than a Firebase JWT.
  */
-function isJwtExpired(token: string): boolean {
+export function isServiceAccessToken(token?: string): boolean {
+  const trimmed = token?.trim() ?? "";
+  return trimmed.startsWith("ya29.") || (trimmed.length > 0 && trimmed.split(".").length !== 3);
+}
+
+/**
+ * Mints a Firestore datastore OAuth2 access token for trusted server-side operations.
+ */
+export async function getFirestoreServiceToken(): Promise<string> {
+  return getServiceAccountAccessToken(DATASTORE_SCOPE);
+}
+
+/**
+ * Checks if a 3-part JWT string is expired (or near expiration within 10s).
+ * Non-JWT OAuth2 access tokens (e.g. Google service-account `ya29.*` tokens) return false.
+ */
+export function isJwtExpired(token: string): boolean {
   try {
     const parts = token.split(".");
-    if (parts.length < 2) return true;
+    if (parts.length !== 3) return false;
     const payload = JSON.parse(Buffer.from(parts[1], "base64").toString("utf-8"));
     if (typeof payload.exp === "number") {
       return payload.exp * 1000 <= Date.now() + 10_000;
@@ -201,7 +220,7 @@ export async function getFirestoreDoc(
       signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(6_000) : undefined,
     });
     if (res.status === 404) return null;
-    if (res.status === 401 && authToken) {
+    if (res.status === 401 && authToken && !isServiceAccessToken(token)) {
       // The passed/cookie auth token may be expired or invalid. Retry without Authorization header for public collections.
       const retryRes = await fetch(url, {
         method: "GET",
@@ -282,7 +301,7 @@ export async function getFirestoreDocWithMeta(
       signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(6_000) : undefined,
     });
     if (res.status === 404) return { data: null, updateTime: null };
-    if (res.status === 401 && authToken) {
+    if (res.status === 401 && authToken && !isServiceAccessToken(token)) {
       const retryRes = await fetch(url, {
         method: "GET",
         headers: { Accept: "application/json" },
@@ -340,7 +359,7 @@ export async function commitFirestoreDocIfMatch(
     }
     const body = JSON.stringify({ fields: encodeFirestoreFields(data) });
     let res = await fetch(url, { method: "PATCH", headers, body });
-    if (res.status === 401 && authToken) {
+    if (res.status === 401 && authToken && !isServiceAccessToken(token)) {
       res = await fetch(url, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -450,7 +469,7 @@ export async function patchFirestoreDocDetailed(
       headers,
       body,
     });
-    if (res.status === 401 && authToken) {
+    if (res.status === 401 && authToken && !isServiceAccessToken(token)) {
       // Retry without Authorization header if cookie token is stale/revoked on public-writable collections
       const retryRes = await fetch(url, {
         method: "PATCH",
@@ -501,6 +520,12 @@ export async function incrementFirestoreField(
   token?: string,
 ): Promise<boolean> {
   try {
+    if (!docId || docId.length > 128 || docId === "." || docId.includes("/") || docId.includes("..")) {
+      return false;
+    }
+    if (!Number.isFinite(delta)) {
+      return false;
+    }
     const projectId = getFirebaseProjectId();
     const url = `${getFirestoreBaseUrl()}:commit?key=${getFirebaseApiKey()}`;
     const headers: Record<string, string> = {
@@ -511,7 +536,7 @@ export async function incrementFirestoreField(
     if (authToken) {
       headers.Authorization = `Bearer ${authToken}`;
     }
-    const documentName = `projects/${projectId}/databases/(default)/documents/${collectionName}/${docId}`;
+    const documentName = `projects/${projectId}/databases/(default)/documents/${collectionName}/${encodeURIComponent(docId)}`;
     const res = await fetch(url, {
       method: "POST",
       headers,
@@ -623,9 +648,9 @@ async function queryRegistrationDoc(
 }
 
 /**
- * Queries documents from a collection using Firestore REST runQuery.
+ * Queries documents from a collection via Firestore REST runQuery while preserving HTTP/error failures.
  */
-export async function queryFirestoreDocs<T = Record<string, unknown>>(
+export async function queryFirestoreDocsDetailed<T = Record<string, unknown>>(
   collectionId: string,
   filters?: Array<{
     fieldFilter: {
@@ -641,7 +666,7 @@ export async function queryFirestoreDocs<T = Record<string, unknown>>(
     offset?: number;
     parentPath?: string;
   },
-): Promise<T[]> {
+): Promise<{ ok: true; docs: T[] } | { ok: false; status?: number; error: string }> {
   try {
     const baseUrl = options?.parentPath ? `${getFirestoreBaseUrl()}/${options.parentPath}` : getFirestoreBaseUrl();
     const url = `${baseUrl}:runQuery?key=${getFirebaseApiKey()}`;
@@ -689,26 +714,55 @@ export async function queryFirestoreDocs<T = Record<string, unknown>>(
       method: "POST",
       headers,
       body: JSON.stringify({ structuredQuery }),
+      cache: "no-store",
+      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(6_000) : undefined,
     });
 
-    if (!res.ok) return [];
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      return { ok: false, status: res.status, error: errText || `HTTP ${res.status}` };
+    }
     const items = (await res.json()) as Array<{ document?: { name?: string; fields?: Record<string, unknown> } }>;
-    if (!Array.isArray(items)) return [];
+    if (!Array.isArray(items)) return { ok: true, docs: [] };
 
-    const results: T[] = [];
+    const docs: T[] = [];
     for (const item of items) {
       if (!item.document) continue;
       const id = item.document.name?.split("/").pop() ?? "";
       const decoded = decodeFirestoreDoc(item.document);
       if (decoded) {
-        results.push({ id, ...decoded } as T);
+        docs.push({ id, ...decoded } as T);
       }
     }
-    return results;
+    return { ok: true, docs };
   } catch (err) {
-    console.error(`[queryFirestoreDocs] Failed to query ${collectionId}:`, err);
-    return [];
+    console.error(`[queryFirestoreDocsDetailed] Failed to query ${collectionId}:`, err);
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
+}
+
+/**
+ * Queries documents from a collection using Firestore REST runQuery.
+ */
+export async function queryFirestoreDocs<T = Record<string, unknown>>(
+  collectionId: string,
+  filters?: Array<{
+    fieldFilter: {
+      field: { fieldPath: string };
+      op: string;
+      value: Record<string, unknown>;
+    };
+  }>,
+  limit?: number,
+  token?: string,
+  options?: {
+    selectFields?: string[];
+    offset?: number;
+    parentPath?: string;
+  },
+): Promise<T[]> {
+  const res = await queryFirestoreDocsDetailed<T>(collectionId, filters, limit, token, options);
+  return res.ok ? res.docs : [];
 }
 
 export interface AttendeeLookupResult {
@@ -776,9 +830,7 @@ function splitName(fullName: string): { firstName: string; lastName: string } {
  * Finds an event registration document by invoice number, checking:
  * 1. Direct document ID (e.g. without "INV-" prefix or exact)
  * 2. payment_invoice_number field
- * 3. answers.invoice_number field
- * 4. answers.payment_invoice_number field
- * 5. top-level invoice_number field
+ * 3. top-level invoice_number field
  */
 export async function findRegistrationDoc(
   invoiceNumber: string,
@@ -801,12 +853,6 @@ export async function findRegistrationDoc(
 
   const matchPayment = await queryRegistrationDoc("payment_invoice_number", invoiceNumber, token);
   if (matchPayment) return matchPayment;
-
-  const matchAnswers = await queryRegistrationDoc("answers.invoice_number", invoiceNumber, token);
-  if (matchAnswers) return matchAnswers;
-
-  const matchAnswersPayment = await queryRegistrationDoc("answers.payment_invoice_number", invoiceNumber, token);
-  if (matchAnswersPayment) return matchAnswersPayment;
 
   const matchTop = await queryRegistrationDoc("invoice_number", invoiceNumber, token);
   if (matchTop) return matchTop;
@@ -1320,12 +1366,16 @@ export async function updateRegistrationFromPayment(input: UpdateRegistrationFro
   const wasApproved =
     regData.status === "approved" || regData.status === "paid_and_registered" || regData.status === "registered";
 
+  let resolvedEventTitle = regData.event_title;
   if (
     isNowApproved &&
     (!wasApproved || !Array.isArray(regData.bundle_vouchers) || regData.bundle_vouchers.length === 0)
   ) {
     try {
       const evData = await getFirestoreEventByIdServer(eventIdStr);
+      if (evData?.title) {
+        resolvedEventTitle = evData.title;
+      }
 
       // Handle bundle friend voucher generation upon confirmed payment/approval
       let vouchersToIssue: BundleIssuedVoucher[] = Array.isArray(regData.bundle_vouchers)
@@ -1428,6 +1478,90 @@ export async function updateRegistrationFromPayment(input: UpdateRegistrationFro
     }
   }
 
+  // Settle deferred referral atomically when transitioning to paid_and_registered
+  if (
+    resolvedStatus === "paid_and_registered" &&
+    regData.status !== "paid_and_registered" &&
+    regData.referrer_member_id &&
+    regData.member_id
+  ) {
+    try {
+      const refereeId = String(regData.member_id).trim();
+      const referrerId = String(regData.referrer_member_id).trim();
+      if (refereeId && referrerId && refereeId !== referrerId) {
+        const referralToken = isServiceAccessToken(token)
+          ? token
+          : isServiceAccountConfigured()
+            ? await getFirestoreServiceToken()
+            : token;
+        const redemptionId = `${refereeId}_${targetDoc.id}`;
+        const existingRedemption = await getFirestoreDoc("referral_redemptions", redemptionId, referralToken);
+        if (!existingRedemption) {
+          const { data: refereeDoc, updateTime: refereeUpdateTime } = await getFirestoreDocWithMeta(
+            "members",
+            refereeId,
+            referralToken,
+          );
+          if (refereeDoc && refereeUpdateTime && refereeDoc.has_used_referral !== true) {
+            const casRes = await commitFirestoreDocIfMatch(
+              "members",
+              refereeId,
+              {
+                has_used_referral: true,
+                ...(regData.referral_code ? { referred_by_code: regData.referral_code } : {}),
+                updated_at: now,
+              },
+              refereeUpdateTime,
+              true,
+              referralToken,
+            );
+            if (casRes.ok) {
+              const rawPoints = (regData as unknown as Record<string, unknown>).referral_points_awarded;
+              const pointsAwarded = typeof rawPoints === "number" && rawPoints > 0 ? rawPoints : 10;
+              // Intentionally omit referrer_email and referee_email to avoid persisting PII in referral_redemptions
+              const redemptionPayload = sanitizePayload<Record<string, unknown>>({
+                id: redemptionId,
+                referrer_id: referrerId,
+                referrer_name: regData.referrer_name || "",
+                referrer_code: regData.referral_code || "",
+                referee_id: refereeId,
+                referee_name: regData.member_name || "Applicant",
+                event_id: eventIdStr,
+                event_title: resolvedEventTitle || "GDG Event",
+                ticket_id: regData.ticket_id ?? undefined,
+                ticket_name: regData.ticket_name ?? undefined,
+                ticket_type: regData.ticket_type ?? "paid",
+                ticket_price: regData.ticket_price ?? regData.payment_amount ?? 0,
+                discount_type: regData.referral_discount_type ?? undefined,
+                discount_percentage: regData.referral_discount_percent ?? 0,
+                discount_amount: regData.referral_discount_amount ?? 0,
+                points_awarded: pointsAwarded,
+                created_at: now,
+              });
+              const createRes = await commitFirestoreDocIfMatch(
+                "referral_redemptions",
+                redemptionId,
+                redemptionPayload,
+                null,
+                false,
+                referralToken,
+              );
+              if (createRes.ok) {
+                await Promise.all([
+                  incrementFirestoreField("members", referrerId, "referral_points", pointsAwarded, referralToken),
+                  incrementFirestoreField("members", referrerId, "referrals_count", 1, referralToken),
+                  patchFirestoreDoc("members", referrerId, { updated_at: now }, true, referralToken),
+                ]);
+              }
+            }
+          }
+        }
+      }
+    } catch (refErr) {
+      console.warn("[updateRegistrationFromPayment] Failed settling deferred referral:", refErr);
+    }
+  }
+
   return {
     success: true,
     registrationId: targetDoc.id,
@@ -1443,7 +1577,8 @@ export async function updateRegistrationFromPayment(input: UpdateRegistrationFro
  */
 export const getFirestoreEventByIdServer = cache(async (eventId: string): Promise<FirestoreEvent | null> => {
   try {
-    const data = await getFirestoreDoc("events", String(eventId));
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const data = await getFirestoreDoc("events", String(eventId), serviceToken);
     let fsEvent: FirestoreEvent | null = null;
     if (data) {
       const normalized = normalizeEventDoc(data, String(eventId));
@@ -1751,8 +1886,8 @@ export async function recordPaymentTransaction(
     const now = new Date().toISOString();
     const docId = invoiceNumber;
 
-    const existing = await getFirestoreDoc("payment_transactions", docId, token);
-    const existingDecoded = existing ? decodeFirestoreDoc(existing) : null;
+    const resolvedToken = token ?? (isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined);
+    const existingDecoded = await getFirestoreDoc("payment_transactions", docId, resolvedToken);
 
     const payload: PaymentTransactionRecord = {
       id: docId,
@@ -1798,7 +1933,7 @@ export async function recordPaymentTransaction(
       docId,
       sanitizePayload(payload as unknown as Record<string, unknown>),
       true,
-      token,
+      resolvedToken,
     );
     return { success: true, id: docId };
   } catch (err) {

@@ -33,6 +33,7 @@ import {
   commitFirestoreDocIfMatch,
   getFirestoreDoc,
   getFirestoreDocWithMeta,
+  getFirestoreServiceToken,
   patchFirestoreDocDetailed,
   queryFirestoreDocs,
 } from "@/server/firestore-admin";
@@ -92,9 +93,10 @@ async function isEmailHashWhitelisted(
   eventId: string,
   emailHash: string,
   streamDoc: EventStreamPublicDoc,
+  token?: string,
 ): Promise<boolean> {
   if (streamDoc.whitelist_storage === "subcollection") {
-    const doc = await getFirestoreDoc(`event_streams/${encodeURIComponent(eventId)}/whitelist`, emailHash);
+    const doc = await getFirestoreDoc(`event_streams/${encodeURIComponent(eventId)}/whitelist`, emailHash, token);
     return Boolean(doc && doc.email_hash === emailHash);
   }
   const inline = Array.isArray(streamDoc.whitelist_email_hashes) ? streamDoc.whitelist_email_hashes : [];
@@ -458,7 +460,8 @@ export async function revokeStreamSessionAction(
 export async function getPublicEventStreamMetaAction(eventId: string): Promise<PublicEventStreamMeta | null> {
   if (!isValidStreamEventId(eventId)) return null;
   try {
-    const doc = (await getFirestoreDoc("event_streams", eventId)) as EventStreamPublicDoc | null;
+    const serviceToken = await getFirestoreServiceToken();
+    const doc = (await getFirestoreDoc("event_streams", eventId, serviceToken)) as EventStreamPublicDoc | null;
     if (!doc || !doc.enabled) return null;
 
     return {
@@ -494,8 +497,9 @@ export async function requestStreamAccessCodeAction(
     }
 
     const secret = getStreamServerSecret();
+    const serviceToken = await getFirestoreServiceToken();
     const [streamDoc, emailHash, codeDocId] = await Promise.all([
-      getFirestoreDoc("event_streams", eventId) as Promise<EventStreamPublicDoc | null>,
+      getFirestoreDoc("event_streams", eventId, serviceToken) as Promise<EventStreamPublicDoc | null>,
       hashStreamEmail(secret, eventId, email),
       deriveStreamCodeDocId(secret, eventId, email),
     ]);
@@ -505,8 +509,8 @@ export async function requestStreamAccessCodeAction(
     }
 
     const [whitelisted, existingMeta] = await Promise.all([
-      isEmailHashWhitelisted(eventId, emailHash, streamDoc),
-      getFirestoreDocWithMeta("event_stream_codes", codeDocId),
+      isEmailHashWhitelisted(eventId, emailHash, streamDoc, serviceToken),
+      getFirestoreDocWithMeta("event_stream_codes", codeDocId, serviceToken),
     ]);
 
     if (!whitelisted) {
@@ -556,6 +560,7 @@ export async function requestStreamAccessCodeAction(
       newCodeDoc as unknown as Record<string, unknown>,
       existingMeta.updateTime,
       false,
+      serviceToken,
     );
     if (!writeRes.ok) {
       if (writeRes.conflict) {
@@ -608,6 +613,7 @@ export async function requestStreamAccessCodeAction(
             : [],
         } as unknown as Record<string, unknown>,
         false,
+        serviceToken,
       );
       return {
         success: false,
@@ -616,12 +622,13 @@ export async function requestStreamAccessCodeAction(
     }
 
     // Revoke any previously active session now that the replacement code has been delivered
-    if (priorSessionId) {
+    if (priorSessionId && /^strm_[a-f0-9]{32}$/.test(priorSessionId)) {
       const prevSession = (await getFirestoreDoc(
         "event_stream_sessions",
         priorSessionId,
+        serviceToken,
       )) as EventStreamSessionDoc | null;
-      if (prevSession?.status === "active") {
+      if (prevSession?.event_id === eventId && prevSession.status === "active") {
         await patchFirestoreDocDetailed(
           "event_stream_sessions",
           priorSessionId,
@@ -631,6 +638,7 @@ export async function requestStreamAccessCodeAction(
             ended_at: now,
           },
           true,
+          serviceToken,
         );
       }
     }
@@ -679,8 +687,9 @@ export async function redeemStreamAccessCodeAction(
     }
 
     const secret = getStreamServerSecret();
+    const serviceToken = await getFirestoreServiceToken();
     const [streamDoc, emailHash, codeDocId] = await Promise.all([
-      getFirestoreDoc("event_streams", eventId) as Promise<EventStreamPublicDoc | null>,
+      getFirestoreDoc("event_streams", eventId, serviceToken) as Promise<EventStreamPublicDoc | null>,
       hashStreamEmail(secret, eventId, email),
       deriveStreamCodeDocId(secret, eventId, email),
     ]);
@@ -691,8 +700,8 @@ export async function redeemStreamAccessCodeAction(
 
     // Re-verify whitelist membership on redemption so removed users cannot use previously issued OTPs (CHAL-3)
     const [whitelisted, codeMeta] = await Promise.all([
-      isEmailHashWhitelisted(eventId, emailHash, streamDoc),
-      getFirestoreDocWithMeta("event_stream_codes", codeDocId),
+      isEmailHashWhitelisted(eventId, emailHash, streamDoc, serviceToken),
+      getFirestoreDocWithMeta("event_stream_codes", codeDocId, serviceToken),
     ]);
 
     if (!whitelisted) {
@@ -724,6 +733,7 @@ export async function redeemStreamAccessCodeAction(
         { ...codeDoc, status: "expired" } as unknown as Record<string, unknown>,
         codeMeta.updateTime,
         false,
+        serviceToken,
       );
       return { success: false, error: "This access code has expired. Please request a new code." };
     }
@@ -746,6 +756,7 @@ export async function redeemStreamAccessCodeAction(
         } as unknown as Record<string, unknown>,
         codeMeta.updateTime,
         false,
+        serviceToken,
       );
       if (!attemptRes.ok && attemptRes.conflict) {
         return { success: false, error: "Please submit one verification attempt at a time." };
@@ -779,6 +790,7 @@ export async function redeemStreamAccessCodeAction(
       } as unknown as Record<string, unknown>,
       codeMeta.updateTime,
       false,
+      serviceToken,
     );
 
     if (!codeBurnRes.ok) {
@@ -806,6 +818,7 @@ export async function redeemStreamAccessCodeAction(
       sessionId,
       sessionDoc as unknown as Record<string, unknown>,
       false,
+      serviceToken,
     );
 
     if (!sessionCreateRes.ok) {
@@ -836,19 +849,21 @@ export async function heartbeatStreamSessionAction(
     if (!isValidStreamEventId(eventId) || !/^strm_[a-f0-9]{32}$/.test(sessionId)) {
       return { active: false, reason: "Invalid session." };
     }
+    const serviceToken = await getFirestoreServiceToken();
     const [doc, streamDoc] = await Promise.all([
-      getFirestoreDoc("event_stream_sessions", sessionId) as Promise<EventStreamSessionDoc | null>,
-      getFirestoreDoc("event_streams", eventId) as Promise<EventStreamPublicDoc | null>,
+      getFirestoreDoc("event_stream_sessions", sessionId, serviceToken) as Promise<EventStreamSessionDoc | null>,
+      getFirestoreDoc("event_streams", eventId, serviceToken) as Promise<EventStreamPublicDoc | null>,
     ]);
 
     if (!streamDoc || !streamDoc.enabled) {
-      if (doc?.status === "active") {
+      if (doc?.event_id === eventId && doc.status === "active") {
         const now = Date.now();
         await patchFirestoreDocDetailed(
           "event_stream_sessions",
           sessionId,
           { status: "expired", last_heartbeat_at: now, ended_at: now },
           true,
+          serviceToken,
         );
       }
       return { active: false, reason: "This stream has been disabled by the event organizer." };
@@ -872,6 +887,7 @@ export async function heartbeatStreamSessionAction(
         last_heartbeat_at: Date.now(),
       },
       true,
+      serviceToken,
     );
     return { active: true };
   } catch {

@@ -25,12 +25,22 @@ import {
   deleteFirestoreDoc,
   getFirestoreDoc,
   getFirestoreEventByIdServer,
+  getFirestoreServiceToken,
   patchFirestoreDoc,
   queryFirestoreDocs,
 } from "./firestore-admin";
-import { randomBytes } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const generateToken = (prefix: string, bytes = 12) => `${prefix}_${randomBytes(bytes).toString("hex")}`;
+
+function tokensMatch(expected?: string | null, provided?: string | null): boolean {
+  const a = expected?.trim() ?? "";
+  const b = provided?.trim() ?? "";
+  if (!a || !b) return false;
+  const bufA = Buffer.from(a, "utf-8");
+  const bufB = Buffer.from(b, "utf-8");
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
+}
 
 function buildSponsorConfirmationDocId(eventId: string | number, email: string): string {
   const sanitized = email
@@ -71,10 +81,17 @@ export async function getOrInitEventSponsorConfigAction(
       default_tier: "community",
     };
 
-    await patchFirestoreDoc("events", String(event.id), {
-      sponsor_config: initialConfig,
-      updated_at: new Date().toISOString(),
-    });
+    const serviceToken = await getFirestoreServiceToken();
+    await patchFirestoreDoc(
+      "events",
+      String(event.id),
+      {
+        sponsor_config: initialConfig,
+        updated_at: new Date().toISOString(),
+      },
+      true,
+      serviceToken,
+    );
 
     return { success: true, config: initialConfig };
   } catch (err) {
@@ -109,10 +126,17 @@ export async function updateEventSponsorConfigAction(
       ...config,
     };
 
-    await patchFirestoreDoc("events", String(event.id), {
-      sponsor_config: mergedConfig,
-      updated_at: new Date().toISOString(),
-    });
+    const serviceToken = await getFirestoreServiceToken();
+    await patchFirestoreDoc(
+      "events",
+      String(event.id),
+      {
+        sponsor_config: mergedConfig,
+        updated_at: new Date().toISOString(),
+      },
+      true,
+      serviceToken,
+    );
 
     revalidatePath(`/dashboard/events/${eventId}`);
     return { success: true, config: mergedConfig };
@@ -147,10 +171,17 @@ export async function regenerateSponsorShareTokenAction(
       share_token: newToken,
     };
 
-    await patchFirestoreDoc("events", String(event.id), {
-      sponsor_config: updatedConfig,
-      updated_at: new Date().toISOString(),
-    });
+    const serviceToken = await getFirestoreServiceToken();
+    await patchFirestoreDoc(
+      "events",
+      String(event.id),
+      {
+        sponsor_config: updatedConfig,
+        updated_at: new Date().toISOString(),
+      },
+      true,
+      serviceToken,
+    );
 
     revalidatePath(`/dashboard/events/${eventId}`);
     return { success: true, share_token: newToken };
@@ -168,20 +199,31 @@ export async function lookupSponsorConfirmationByEmailAction(
   token: string,
 ): Promise<{ success: boolean; confirmation?: EventSponsorConfirmation | null; error?: string }> {
   try {
-    const event = await getFirestoreEventByIdServer(String(eventId));
-    if (!event) {
+    const cleanEmail = email?.trim() ?? "";
+    if (!cleanEmail) {
+      return { success: false, error: "Email address is required." };
+    }
+
+    const serviceToken = await getFirestoreServiceToken();
+    const rawEvent = await getFirestoreDoc("events", String(eventId), serviceToken);
+    if (!rawEvent) {
       return { success: false, error: "Event not found." };
     }
 
-    if (!event.sponsor_config?.share_token || event.sponsor_config.share_token !== token) {
+    const sponsorConfig = rawEvent.sponsor_config as EventSponsorConfig | undefined;
+    if (!tokensMatch(sponsorConfig?.share_token, token)) {
       return { success: false, error: "Invalid sponsor confirmation link token." };
     }
 
-    const docId = buildSponsorConfirmationDocId(eventId, email);
-    const raw = await getFirestoreDoc("event_sponsor_confirmations", docId);
+    if (sponsorConfig?.enabled !== true) {
+      return { success: false, error: "Sponsor confirmation submissions are currently closed." };
+    }
+
+    const docId = buildSponsorConfirmationDocId(eventId, cleanEmail);
+    const raw = await getFirestoreDoc("event_sponsor_confirmations", docId, serviceToken);
     const doc = raw as unknown as EventSponsorConfirmation | null;
 
-    return { success: true, confirmation: doc };
+    return { success: true, confirmation: doc && String(doc.event_id) === String(eventId) ? doc : null };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to lookup sponsor confirmation.") };
   }
@@ -209,16 +251,18 @@ export async function submitSponsorConfirmationAction(
   },
 ): Promise<{ success: boolean; confirmation?: EventSponsorConfirmation; error?: string }> {
   try {
-    const event = await getFirestoreEventByIdServer(String(eventId));
-    if (!event) {
+    const serviceToken = await getFirestoreServiceToken();
+    const rawEvent = await getFirestoreDoc("events", String(eventId), serviceToken);
+    if (!rawEvent) {
       return { success: false, error: "Event not found." };
     }
 
-    if (!event.sponsor_config?.share_token || event.sponsor_config.share_token !== token) {
+    const sponsorConfig = rawEvent.sponsor_config as EventSponsorConfig | undefined;
+    if (!tokensMatch(sponsorConfig?.share_token, token)) {
       return { success: false, error: "Invalid sponsor confirmation link token." };
     }
 
-    if (event.sponsor_config.enabled === false) {
+    if (sponsorConfig?.enabled !== true) {
       return { success: false, error: "Sponsor confirmation submissions are currently closed." };
     }
 
@@ -227,7 +271,7 @@ export async function submitSponsorConfirmationAction(
     }
 
     const docId = buildSponsorConfirmationDocId(eventId, data.email);
-    const rawExisting = await getFirestoreDoc("event_sponsor_confirmations", docId);
+    const rawExisting = await getFirestoreDoc("event_sponsor_confirmations", docId, serviceToken);
     const existing = rawExisting as unknown as EventSponsorConfirmation | null;
 
     const now = new Date().toISOString();
@@ -244,7 +288,7 @@ export async function submitSponsorConfirmationAction(
       contact_title: data.contact_title?.trim() || existing?.contact_title || "",
       contact_email: (data.contact_email?.trim() || data.email.trim()).toLowerCase(),
       contact_phone: data.contact_phone?.trim() || "",
-      selected_tier: data.selected_tier || event.sponsor_config.default_tier || "community",
+      selected_tier: data.selected_tier || sponsorConfig.default_tier || "community",
       status: existing?.status || "confirmed",
       submitted_at: existing?.submitted_at || now,
       updated_at: now,
@@ -256,6 +300,8 @@ export async function submitSponsorConfirmationAction(
       "event_sponsor_confirmations",
       docId,
       confirmation as unknown as Record<string, unknown>,
+      true,
+      serviceToken,
     );
     if (!savedConfirmation) {
       return {
@@ -270,23 +316,29 @@ export async function submitSponsorConfirmationAction(
       .toLowerCase()
       .replace(/[^a-z0-9]/g, "_")
       .slice(0, 60)}`;
-    const savedChapterSponsor = await patchFirestoreDoc("chapter_sponsors", sponsorDocId, {
-      id: sponsorDocId,
-      company: confirmation.company_name,
-      company_legal_name: confirmation.company_legal_name,
-      company_address: confirmation.company_address,
-      url: confirmation.company_url,
-      description: confirmation.company_description,
-      logo: confirmation.company_logo_url,
-      contact_name: confirmation.contact_name,
-      contact_title: confirmation.contact_title,
-      contact_email: confirmation.contact_email,
-      contact_phone: confirmation.contact_phone,
-      tier: confirmation.selected_tier,
-      status: "confirmed",
-      created_at: now,
-      updated_at: now,
-    });
+    const savedChapterSponsor = await patchFirestoreDoc(
+      "chapter_sponsors",
+      sponsorDocId,
+      {
+        id: sponsorDocId,
+        company: confirmation.company_name,
+        company_legal_name: confirmation.company_legal_name,
+        company_address: confirmation.company_address,
+        url: confirmation.company_url,
+        description: confirmation.company_description,
+        logo: confirmation.company_logo_url,
+        contact_name: confirmation.contact_name,
+        contact_title: confirmation.contact_title,
+        contact_email: confirmation.contact_email,
+        contact_phone: confirmation.contact_phone,
+        tier: confirmation.selected_tier,
+        status: "confirmed",
+        created_at: now,
+        updated_at: now,
+      },
+      true,
+      serviceToken,
+    );
     if (!savedChapterSponsor) {
       console.warn(`[submitSponsorConfirmationAction] Failed to upsert chapter_sponsors/${sponsorDocId}`);
     }
@@ -295,19 +347,33 @@ export async function submitSponsorConfirmationAction(
     const recipientEmail = confirmation.contact_email || data.email.trim();
     if (recipientEmail) {
       try {
+        const event = await getFirestoreEventByIdServer(String(eventId));
         const rawTemplateHtml =
-          event.email_templates?.partner_confirmation || getDefaultTemplateByKey("partner_confirmation");
+          event?.email_templates?.partner_confirmation || getDefaultTemplateByKey("partner_confirmation");
         const defaultMeta = EMAIL_TEMPLATES_CONFIG.find((m) => m.key === "partner_confirmation");
         const rawSubject =
-          event.email_templates?.partner_confirmation_subject ||
+          event?.email_templates?.partner_confirmation_subject ||
           defaultMeta?.subjectDefault ||
           "Thank You for Supporting {{ $('event-params').item.json.eventName }}!";
 
-        const baseSimData = getDefaultTemplateDataForType("partner_confirmation", event);
-        const confirmationShareUrl = `https://gdgjakarta.com/events/${event.id}/partner-confirmation?token=${token}`;
+        const fallbackEvent = {
+          id: String(eventId),
+          title: confirmation.event_title || "GDG Jakarta Event",
+          status: "Published" as const,
+          start_date: new Date().toISOString(),
+          end_date: new Date().toISOString(),
+          requires_approval: false,
+          total_registrations: 0,
+          total_approved: 0,
+          total_checked_in: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        };
+        const baseSimData = getDefaultTemplateDataForType("partner_confirmation", event ?? fallbackEvent);
+        const confirmationShareUrl = `https://gdgjakarta.com/events/${eventId}/partner-confirmation?token=${encodeURIComponent(token.trim())}`;
         const configuredBrandGuideUrl =
-          event.email_templates?.templates_data?.partner_confirmation?.brandGuideUrl ||
-          event.sponsor_config?.brand_guide_url ||
+          event?.email_templates?.templates_data?.partner_confirmation?.brandGuideUrl ||
+          sponsorConfig.brand_guide_url ||
           "https://gdgjakarta.org/brand-guide";
 
         const simData = {
@@ -318,7 +384,7 @@ export async function submitSponsorConfirmationAction(
           },
           event: {
             ...baseSimData.event,
-            eventName: event.title?.trim() || "GDG Jakarta",
+            eventName: event?.title?.trim() || "GDG Jakarta",
           },
           companyName: confirmation.company_name,
           sponsorTier: confirmation.selected_tier,
@@ -362,16 +428,22 @@ export async function getEventSponsorConfirmationsAction(
       return { success: false, error: "Unauthorized." };
     }
 
+    const serviceToken = await getFirestoreServiceToken();
     const docs =
-      (await queryFirestoreDocs<EventSponsorConfirmation>("event_sponsor_confirmations", [
-        {
-          fieldFilter: {
-            field: { fieldPath: "event_id" },
-            op: "EQUAL",
-            value: { stringValue: String(eventId) },
+      (await queryFirestoreDocs<EventSponsorConfirmation>(
+        "event_sponsor_confirmations",
+        [
+          {
+            fieldFilter: {
+              field: { fieldPath: "event_id" },
+              op: "EQUAL",
+              value: { stringValue: String(eventId) },
+            },
           },
-        },
-      ])) || [];
+        ],
+        undefined,
+        serviceToken,
+      )) || [];
 
     // Also fetch live event partners mapped in Bevy
     const bevyMapping = await getBevyEventSponsorsMapping(eventId);
@@ -455,7 +527,13 @@ export async function getEventSponsorConfirmationsAction(
     if (newConfirmationsToPersist.length > 0) {
       Promise.allSettled(
         newConfirmationsToPersist.map((conf) =>
-          patchFirestoreDoc("event_sponsor_confirmations", conf.id, conf as unknown as Record<string, unknown>),
+          patchFirestoreDoc(
+            "event_sponsor_confirmations",
+            conf.id,
+            conf as unknown as Record<string, unknown>,
+            true,
+            serviceToken,
+          ),
         ),
       ).catch((err) => {
         console.warn("[getEventSponsorConfirmationsAction] Error caching event sponsors:", err);
@@ -574,7 +652,8 @@ export async function updateSponsorConfirmationDetailsAction(
       return { success: false, error: "Unauthorized." };
     }
 
-    const rawExisting = await getFirestoreDoc("event_sponsor_confirmations", docId);
+    const serviceToken = await getFirestoreServiceToken();
+    const rawExisting = await getFirestoreDoc("event_sponsor_confirmations", docId, serviceToken);
     if (!rawExisting) {
       return { success: false, error: "Confirmation record not found." };
     }
@@ -597,7 +676,13 @@ export async function updateSponsorConfirmationDetailsAction(
       updated_at: new Date().toISOString(),
     };
 
-    await patchFirestoreDoc("event_sponsor_confirmations", docId, payload as unknown as Record<string, unknown>);
+    await patchFirestoreDoc(
+      "event_sponsor_confirmations",
+      docId,
+      payload as unknown as Record<string, unknown>,
+      true,
+      serviceToken,
+    );
 
     const updatedConf = {
       ...existingConf,
@@ -629,7 +714,8 @@ export async function updateSponsorConfirmationStatusAction(
       return { success: false, error: "Unauthorized." };
     }
 
-    const rawExisting = await getFirestoreDoc("event_sponsor_confirmations", docId);
+    const serviceToken = await getFirestoreServiceToken();
+    const rawExisting = await getFirestoreDoc("event_sponsor_confirmations", docId, serviceToken);
     if (rawExisting && updates.selected_tier) {
       const existingConf = rawExisting as unknown as EventSponsorConfirmation;
       if (existingConf.bevy_sponsor_id && existingConf.selected_tier !== updates.selected_tier) {
@@ -639,10 +725,16 @@ export async function updateSponsorConfirmationStatusAction(
       }
     }
 
-    await patchFirestoreDoc("event_sponsor_confirmations", docId, {
-      ...updates,
-      updated_at: new Date().toISOString(),
-    });
+    await patchFirestoreDoc(
+      "event_sponsor_confirmations",
+      docId,
+      {
+        ...updates,
+        updated_at: new Date().toISOString(),
+      },
+      true,
+      serviceToken,
+    );
 
     revalidatePath(`/dashboard/events/${eventId}`);
     revalidatePath(`/events/${eventId}`);
@@ -667,7 +759,8 @@ export async function syncSponsorConfirmationToBevyAction(
       return { success: false, error: "Unauthorized." };
     }
 
-    const rawConfirmation = await getFirestoreDoc("event_sponsor_confirmations", confirmationId);
+    const serviceToken = await getFirestoreServiceToken();
+    const rawConfirmation = await getFirestoreDoc("event_sponsor_confirmations", confirmationId, serviceToken);
     if (!rawConfirmation) {
       return { success: false, error: "Confirmation record not found." };
     }
@@ -706,11 +799,17 @@ export async function syncSponsorConfirmationToBevyAction(
     }
 
     // 3. Mark synced in Firestore
-    await patchFirestoreDoc("event_sponsor_confirmations", confirmationId, {
-      bevy_synced: true,
-      bevy_sponsor_id: sponsorId,
-      updated_at: new Date().toISOString(),
-    });
+    await patchFirestoreDoc(
+      "event_sponsor_confirmations",
+      confirmationId,
+      {
+        bevy_synced: true,
+        bevy_sponsor_id: sponsorId,
+        updated_at: new Date().toISOString(),
+      },
+      true,
+      serviceToken,
+    );
 
     revalidatePath(`/dashboard/events/${eventId}`);
     revalidatePath(`/events/${eventId}`);
@@ -844,10 +943,13 @@ export async function addSponsorToEventAction(
       updated_at: now,
     };
 
+    const serviceToken = await getFirestoreServiceToken();
     await patchFirestoreDoc(
       "event_sponsor_confirmations",
       docId,
       confirmationDoc as unknown as Record<string, unknown>,
+      true,
+      serviceToken,
     );
 
     revalidatePath(`/dashboard/events/${eventId}`);
@@ -928,7 +1030,8 @@ export async function removeSponsorFromEventAction(
     }
 
     // 2. Delete Firestore record
-    await deleteFirestoreDoc("event_sponsor_confirmations", confirmationId);
+    const serviceToken = await getFirestoreServiceToken();
+    await deleteFirestoreDoc("event_sponsor_confirmations", confirmationId, serviceToken);
 
     revalidatePath(`/dashboard/events/${eventId}`);
     return { success: true };

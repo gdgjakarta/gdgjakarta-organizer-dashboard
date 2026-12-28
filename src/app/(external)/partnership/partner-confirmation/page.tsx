@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { getOrInitChapterSponsorConfigAction } from "@/server/sponsor-actions";
+import { verifyChapterSponsorShareToken } from "@/server/sponsor-actions";
 
 import { ChapterSponsorConfirmationForm } from "./_components/chapter-sponsor-confirmation-form";
 
@@ -18,13 +18,10 @@ interface PageProps {
 export default async function ChapterSponsorConfirmationPage({ searchParams }: PageProps) {
   const { token } = await searchParams;
 
-  const configRes = await getOrInitChapterSponsorConfigAction();
-  const config = configRes.config;
+  const verifyRes = token ? await verifyChapterSponsorShareToken(token) : null;
+  const config = verifyRes?.config;
 
-  const expectedToken = config?.share_token;
-  const isEnabled = config?.enabled !== false;
-
-  if (!token || !expectedToken || token !== expectedToken || !isEnabled) {
+  if (!token || !verifyRes?.valid || !config) {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
         <div className="max-w-md rounded-lg border border-destructive/30 bg-destructive/5 p-6">
@@ -44,7 +41,7 @@ export default async function ChapterSponsorConfirmationPage({ searchParams }: P
 
   return (
     <div className="mx-auto max-w-4xl py-8 px-4 sm:px-6 lg:px-8">
-      <ChapterSponsorConfirmationForm token={token} config={config} />
+      <ChapterSponsorConfirmationForm token={token} config={{ ...config, share_token: "" }} />
     </div>
   );
 }

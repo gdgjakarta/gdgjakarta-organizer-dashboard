@@ -177,7 +177,7 @@ export async function getEventLiveAgendaConfigAction(eventId: string): Promise<{
     return { success: false, error: "Invalid event ID" };
   }
 
-  const context = await loadEventLiveAgendaContext(cleanEventId);
+  const context = await loadEventLiveAgendaContext(cleanEventId, { allowUnpublished: true });
   if (!context) {
     return { success: false, error: "Event not found" };
   }

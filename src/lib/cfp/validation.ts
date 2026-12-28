@@ -79,22 +79,25 @@ export const cfpConfigSchema = z.object({
   public_voting: cfpPublicVotingConfigSchema.nullable().optional(),
 });
 
+const optionalHttpUrlSchema = z
+  .string()
+  .trim()
+  .max(2000)
+  .refine((val) => !val || /^https?:\/\/[^\s]+$/i.test(val), "Must be a valid http(s) URL")
+  .optional()
+  .or(z.literal(""))
+  .nullable();
+
 export const cfpCoSpeakerSchema = z.object({
   name: z.string().trim().min(1, "Co-speaker name is required").max(150),
   email: z.string().trim().email("Valid co-speaker email is required").max(150),
   job_title: z.string().trim().max(150).optional().default(""),
   company: z.string().trim().max(150).optional().default(""),
   bio: z.string().trim().max(2000).optional().default(""),
-  avatar_url: z.string().trim().max(2000).optional().default(""),
+  avatar_url: optionalHttpUrlSchema.transform((val) => val ?? ""),
 });
 
-const optionalUrlSchema = z
-  .string()
-  .trim()
-  .max(2000)
-  .refine((val) => !val || /^https?:\/\//i.test(val), "Must be a valid http(s) URL")
-  .optional()
-  .nullable();
+const optionalUrlSchema = optionalHttpUrlSchema;
 
 export const cfpSubmitSchema = z
   .object({
@@ -110,7 +113,8 @@ export const cfpSubmitSchema = z
     tags: z.array(z.string().trim().min(1).max(40)).max(20).optional().default([]),
     slides_url: optionalUrlSchema,
     custom_answers: z
-      .record(z.string(), z.union([z.string(), z.array(z.string())]))
+      .record(z.string().max(128), z.union([z.string().max(5000), z.array(z.string().max(5000)).max(50)]))
+      .refine((obj) => Object.keys(obj).length <= 50, "Maximum of 50 custom answers allowed")
       .optional()
       .default({}),
     // Speaker identity fields
@@ -120,10 +124,10 @@ export const cfpSubmitSchema = z
     speaker_job_title: z.string().trim().max(150).nullable().optional(),
     speaker_company: z.string().trim().max(150).nullable().optional(),
     speaker_bio: z.string().trim().min(10, "Speaker bio must be at least 10 characters").max(5000),
-    speaker_avatar_url: z.string().trim().max(3000).nullable().optional(),
-    speaker_linkedin_url: z.string().trim().max(2000).nullable().optional(),
-    speaker_twitter_url: z.string().trim().max(2000).nullable().optional(),
-    speaker_github_url: z.string().trim().max(2000).nullable().optional(),
+    speaker_avatar_url: optionalHttpUrlSchema,
+    speaker_linkedin_url: optionalHttpUrlSchema,
+    speaker_twitter_url: optionalHttpUrlSchema,
+    speaker_github_url: optionalHttpUrlSchema,
     speaker_portfolio_url: optionalUrlSchema,
     speaker_google_ecosystem: z.string().trim().max(100).nullable().optional(),
     co_speakers: z.array(cfpCoSpeakerSchema).max(2).optional().default([]),

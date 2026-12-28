@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { isCoreTeamOrStaff, isExecutiveOrganizer } from "@/lib/auth-roles";
+import { isCoreTeamOnly, isCoreTeamOrStaff, isExecutiveOrganizer } from "@/lib/auth-roles";
 import {
   getMemberById,
   getUserById,
@@ -15,6 +15,11 @@ import {
 import { type BevyUser, ChapterRole, type OrganizerValidationResult } from "@/lib/bevy/types";
 import { signRoleCookie } from "@/lib/security/session-cookie";
 import { splitFullName } from "@/lib/utils";
+import {
+  isAuthorizedExecutiveOrganizerSession,
+  isAuthorizedOrganizerSession,
+  verifyFirebaseIdTokenInternal,
+} from "@/server/auth-guard";
 import { removeEmailSuppressionByEmail } from "@/server/email-suppression";
 
 const AUTH_COOKIE = "auth_token";
@@ -46,6 +51,18 @@ export async function validateOrganizerAction(
   firstName?: string,
   lastName?: string,
 ): Promise<OrganizerValidationResult> {
+  if (!(await isAuthorizedExecutiveOrganizerSession())) {
+    return {
+      isValidOrganizer: false,
+      role: "member",
+      bevyUserId: null,
+      chapterRole: "Member",
+      chapterRoleType: ChapterRole.MEMBER,
+      roleId: null,
+      roleTitle: "Member",
+      error: "Unauthorized: Executive Organizer access required.",
+    };
+  }
   return await validateBevyOrganizer(email, name, firstName, lastName);
 }
 
@@ -53,6 +70,9 @@ export async function validateOrganizerAction(
  * Server action to import a new member into Bevy via the GDG Jakarta n8n API webhook.
  */
 export async function importMemberAction(params: { firstName: string; lastName?: string; email: string }) {
+  if (!(await isAuthorizedExecutiveOrganizerSession())) {
+    return { success: false, error: "Unauthorized: Executive Organizer access required." };
+  }
   return await importMemberToBevy(params);
 }
 
@@ -65,12 +85,27 @@ export async function syncMemberBevyUserAction(
   email: string,
   maxAttempts = 4,
   delayMs = 1500,
+  idToken?: string,
 ): Promise<{ success: boolean; bevyUserId?: string; error?: string }> {
   if (!email) {
     return { success: false, error: "Email is required." };
   }
 
   const normalizedEmail = email.toLowerCase().trim();
+  let verifiedUidForPersist: string | null = null;
+  if (idToken?.trim()) {
+    const verified = await verifyFirebaseIdToken(idToken.trim());
+    if (!verified.valid || !verified.emailVerified || verified.email !== normalizedEmail) {
+      return { success: false, error: "Unauthorized Bevy sync request." };
+    }
+    verifiedUidForPersist = verified.uid ?? null;
+  } else {
+    const isOrg = await isAuthorizedOrganizerSession();
+    if (!isOrg) {
+      return { success: false, error: "Unauthorized Bevy sync request." };
+    }
+  }
+
   console.log(`[Sync Member to Bevy] Attempting to resolve Bevy user by email: ${normalizedEmail}`);
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -79,6 +114,21 @@ export async function syncMemberBevyUserAction(
       if (memberResponse.data?.id !== undefined && memberResponse.data?.id !== null) {
         const bevyUserId = String(memberResponse.data.id);
         console.log(`[Sync Member to Bevy] Successfully resolved Bevy User ID: ${bevyUserId} on attempt ${attempt}`);
+        if (verifiedUidForPersist) {
+          try {
+            const { getFirestoreServiceToken, patchFirestoreDoc } = await import("@/server/firestore-admin");
+            const serviceToken = await getFirestoreServiceToken();
+            await patchFirestoreDoc(
+              "members",
+              verifiedUidForPersist,
+              { bevy_user_id: bevyUserId, updated_at: new Date().toISOString() },
+              true,
+              serviceToken,
+            );
+          } catch (persistErr) {
+            console.warn("[Sync Member to Bevy] Failed persisting bevy_user_id via service account:", persistErr);
+          }
+        }
         return { success: true, bevyUserId };
       }
 
@@ -115,6 +165,9 @@ export async function syncMemberBevyUserAction(
 export async function checkBevyMemberStatusAction(
   email: string,
 ): Promise<{ isBevyMember: boolean; bevyUserId?: string; bevyUser?: BevyUser | null }> {
+  if (!(await isAuthorizedExecutiveOrganizerSession())) {
+    return { isBevyMember: false };
+  }
   if (!email) {
     return { isBevyMember: false };
   }
@@ -142,6 +195,9 @@ export async function syncSingleMemberToBevyAction(params: {
   firstName?: string;
   lastName?: string;
 }): Promise<{ success: boolean; bevyUserId?: string; isAlreadyMember?: boolean; error?: string }> {
+  if (!(await isAuthorizedExecutiveOrganizerSession())) {
+    return { success: false, error: "Unauthorized: Executive Organizer access required." };
+  }
   const { email, name, firstName, lastName } = params;
   if (!email) {
     return { success: false, error: "Email is required." };
@@ -227,36 +283,118 @@ export async function syncSingleMemberToBevyAction(params: {
  */
 export async function verifyFirebaseIdToken(
   idToken: string,
-): Promise<{ valid: boolean; email?: string; uid?: string }> {
-  if (!idToken) return { valid: false };
-  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-  if (!apiKey) {
-    console.error(
-      "[Auth Token Verification] Configuration error: Missing NEXT_PUBLIC_FIREBASE_API_KEY environment variable.",
-    );
-    return { valid: false };
+): Promise<{ valid: boolean; email?: string; uid?: string; emailVerified?: boolean }> {
+  return verifyFirebaseIdTokenInternal(idToken);
+}
+
+function buildReferralCodeFallback(uid: string): string {
+  let hash = 0;
+  for (let i = 0; i < uid.length; i++) {
+    hash = (hash * 31 + uid.charCodeAt(i)) >>> 0;
   }
+  return `GDG-${hash.toString(36).toUpperCase().padStart(6, "0").slice(0, 6)}`;
+}
+
+async function upsertVerifiedMemberDocAsService(params: {
+  uid: string;
+  email: string;
+  name?: string;
+  avatar?: string;
+  role: string;
+  chapterRole: string;
+  team: "Core Team" | "Check-in Staff" | "Community";
+  bevyUserId?: string | null;
+}): Promise<void> {
   try {
-    const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${apiKey}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idToken }),
-    });
+    const { isServiceAccountConfigured } = await import("@/lib/google-service-account");
+    if (!isServiceAccountConfigured()) return;
+    const { getFirestoreDoc, getFirestoreServiceToken, patchFirestoreDoc } = await import("@/server/firestore-admin");
+    const serviceToken = await getFirestoreServiceToken();
+    const existing = await getFirestoreDoc("members", params.uid, serviceToken);
+    const now = new Date().toISOString();
 
-    if (!res.ok) {
-      console.warn(`[Auth Token Verification] Verification failed with status ${res.status}`);
-      return { valid: false };
+    if (existing) {
+      await patchFirestoreDoc(
+        "members",
+        params.uid,
+        {
+          id: params.uid,
+          uid: params.uid,
+          email: params.email,
+          role: params.role,
+          chapter_role: params.chapterRole,
+          team: params.team,
+          ...(params.bevyUserId ? { bevy_user_id: String(params.bevyUserId) } : {}),
+          ...(existing.referral_code ? {} : { referral_code: buildReferralCodeFallback(params.uid) }),
+          last_active: now,
+          updated_at: now,
+        },
+        true,
+        serviceToken,
+      );
+
+      const isNonActive =
+        typeof existing.status === "string" &&
+        existing.status.trim() !== "" &&
+        existing.status.trim().toLowerCase() !== "active";
+      const isDowngraded = params.role.toLowerCase() !== "organizer";
+      const legacyBevyId = String(params.bevyUserId || existing.bevy_user_id || "").trim();
+      const isSafeLegacyId =
+        Boolean(legacyBevyId) &&
+        legacyBevyId.length <= 128 &&
+        legacyBevyId !== "." &&
+        !legacyBevyId.includes("/") &&
+        !legacyBevyId.includes("..");
+      if ((isDowngraded || isNonActive) && isSafeLegacyId && legacyBevyId !== params.uid) {
+        const legacyDoc = await getFirestoreDoc("members", legacyBevyId, serviceToken);
+        if (legacyDoc) {
+          await patchFirestoreDoc(
+            "members",
+            legacyBevyId,
+            {
+              role: isNonActive ? "member" : params.role,
+              chapter_role: isNonActive ? "Member" : params.chapterRole,
+              team: isNonActive ? "Community" : params.team,
+              ...(isNonActive ? { status: existing.status } : {}),
+              updated_at: now,
+            },
+            true,
+            serviceToken,
+          );
+        }
+      }
+      return;
     }
 
-    const data = (await res.json()) as { users?: Array<{ localId: string; email?: string }> };
-    const user = data.users?.[0];
-    if (user?.localId && user?.email) {
-      return { valid: true, email: user.email.toLowerCase().trim(), uid: user.localId };
-    }
-    return { valid: false };
+    await patchFirestoreDoc(
+      "members",
+      params.uid,
+      {
+        id: params.uid,
+        uid: params.uid,
+        name: params.name?.trim() || params.email.split("@")[0] || "Community Member",
+        email: params.email,
+        avatar_url: params.avatar ?? "",
+        role: params.role,
+        chapter_role: params.chapterRole,
+        team: params.team,
+        ...(params.bevyUserId ? { bevy_user_id: String(params.bevyUserId) } : {}),
+        status: "Active",
+        joined_date: now,
+        referral_code: buildReferralCodeFallback(params.uid),
+        referral_points: 0,
+        referrals_count: 0,
+        has_used_referral: false,
+        events_registered_count: 0,
+        events_attended_count: 0,
+        last_active: now,
+        updated_at: now,
+      },
+      true,
+      serviceToken,
+    );
   } catch (err) {
-    console.error("[Auth Token Verification] Network error verifying token:", err);
-    return { valid: false };
+    console.warn("[Auth Server] Failed upserting authoritative member role via service account:", err);
   }
 }
 
@@ -264,13 +402,12 @@ export async function verifyFirebaseIdToken(
  * Handles user post-login sync:
  * 1. Cryptographically validates Firebase ID token.
  * 2. Validates strictly against Authorized Organizer list & exact Bevy Chapter Team via session spoofing.
- * 3. Sets the session cookies (auth_token & auth_role).
- * Note: Firestore member profile persistence is handled on the authenticated browser client
- * to prevent Protobuf/V8 EvalError in Cloudflare Workers.
+ * 3. Persists authoritative role fields onto `members/{uid}` via service account.
+ * 4. Sets the session cookies (auth_token & auth_role).
  */
 export async function handleUserPostLoginAction(params: UserAuthSyncParams): Promise<OrganizerValidationResult> {
   try {
-    const { uid, email, name, token, firstName, lastName } = params;
+    const { uid, email, name, avatar, token, firstName, lastName } = params;
     console.log(`[Auth Step 1 - Server] Received handleUserPostLoginAction for UID: ${uid}, Email: ${email}`);
 
     // Security check: Validate the Firebase ID token cryptographically to prevent email spoofing
@@ -280,13 +417,13 @@ export async function handleUserPostLoginAction(params: UserAuthSyncParams): Pro
 
     if (token) {
       const tokenVerification = await verifyFirebaseIdToken(token);
-      if (tokenVerification.valid && tokenVerification.email) {
+      if (tokenVerification.valid && tokenVerification.email && tokenVerification.emailVerified) {
         verifiedEmail = tokenVerification.email;
         verifiedUid = tokenVerification.uid || uid;
         isTokenVerified = true;
         console.log(`[Auth Step 1.5 - Server] Successfully verified ID token for email: ${verifiedEmail}`);
       } else {
-        console.warn(`[Auth Step 1.5 - Server] Token verification failed for email: ${email}`);
+        console.warn(`[Auth Step 1.5 - Server] Token verification failed or email unverified for email: ${email}`);
       }
     }
 
@@ -335,23 +472,47 @@ export async function handleUserPostLoginAction(params: UserAuthSyncParams): Pro
       chapterRoleType: validation.chapterRoleType,
       roleId: validation.roleId,
     });
-    const isCoreStaff = isCoreTeamOrStaff({
-      role: validation.role,
-      chapterRole: validation.chapterRole,
-      chapterRoleType: validation.chapterRoleType,
-      roleId: validation.roleId,
-    });
+    const isCoreTeam =
+      !isExecutive &&
+      isCoreTeamOnly({
+        role: validation.role,
+        chapterRole: validation.chapterRole,
+        chapterRoleType: validation.chapterRoleType,
+        roleId: validation.roleId,
+      });
+    const isAnyStaff =
+      !isExecutive &&
+      isCoreTeamOrStaff({
+        role: validation.role,
+        chapterRole: validation.chapterRole,
+        chapterRoleType: validation.chapterRoleType,
+        roleId: validation.roleId,
+      });
+    const isCheckInStaff =
+      !isExecutive && !isCoreTeam && (isAnyStaff || validation.role === "check_in_staff" || validation.roleId === 3);
 
-    const isAuthorizedTeam = validation.isValidOrganizer || isExecutive || isCoreStaff;
-    const isCheckInStaff = validation.role === "check_in_staff" || validation.roleId === 3;
-    const role = isExecutive ? "organizer" : isCheckInStaff ? "check_in_staff" : isCoreStaff ? "core_team" : "member";
+    const isAuthorizedTeam = validation.isValidOrganizer || isExecutive || isCoreTeam || isCheckInStaff;
+    const role = isExecutive ? "organizer" : isCheckInStaff ? "check_in_staff" : isCoreTeam ? "core_team" : "member";
     const chapterRole = isAuthorizedTeam
       ? (validation.chapterRole ?? (isExecutive ? "Organizer" : isCheckInStaff ? "Check-in Staff" : "Core Team"))
       : "Member";
-    const team = isAuthorizedTeam ? "Core Team" : "Community";
+    const team: "Core Team" | "Check-in Staff" | "Community" =
+      isExecutive || isCoreTeam ? "Core Team" : isCheckInStaff ? "Check-in Staff" : "Community";
     console.log(
       `[Auth Step 2 - Server] Role resolved for ${verifiedEmail} -> role: "${role}", chapterRole: "${chapterRole}", team: "${team}"`,
     );
+
+    // Persist authoritative role and Bevy ID via service account so clients cannot self-escalate
+    await upsertVerifiedMemberDocAsService({
+      uid: verifiedUid,
+      email: verifiedEmail,
+      name,
+      avatar,
+      role,
+      chapterRole,
+      team,
+      bevyUserId: validation.bevyUserId ? String(validation.bevyUserId) : null,
+    });
 
     // 2. Set Session Cookie if token verified
     let cookieRes: { ok: boolean; error?: string } = { ok: false, error: "Missing auth token." };
@@ -359,7 +520,7 @@ export async function handleUserPostLoginAction(params: UserAuthSyncParams): Pro
       console.log(
         `[Auth Step 3 - Server] Setting session cookies (auth_token & auth_role="${role}") for ${verifiedEmail}`,
       );
-      cookieRes = await setAuthSessionCookie(token, role, true);
+      cookieRes = await setAuthSessionCookie(token, role, true, verifiedUid);
     }
 
     console.log(`[Auth Step 4 - Server] Completed post-login sync for ${verifiedEmail}`);
@@ -367,7 +528,7 @@ export async function handleUserPostLoginAction(params: UserAuthSyncParams): Pro
     let resolvedRoleType: ChapterRole = ChapterRole.MEMBER;
     if (isExecutive) {
       resolvedRoleType = ChapterRole.ORGANIZER;
-    } else if (isCoreStaff) {
+    } else if (isCoreTeam || isCheckInStaff) {
       resolvedRoleType = ChapterRole.CORE_TEAM;
     }
 
@@ -407,10 +568,11 @@ async function setAuthSessionCookie(
   token: string,
   role: string,
   remember = true,
+  uid?: string,
 ): Promise<{ ok: boolean; error?: string }> {
   try {
     const cookieStore = await cookies();
-    const signedRole = await signRoleCookie(role);
+    const signedRole = await signRoleCookie(role, uid);
 
     // Prevent redundant cookie writes if tokens and roles haven't changed.
     // Avoids triggering automatic Next.js router cache invalidation and page RSC re-render!
@@ -484,39 +646,19 @@ export async function restoreSessionCookieAction(token: string, cachedRole?: str
     }
 
     const cookieStore = await cookies();
-    const existingToken = cookieStore.get(AUTH_COOKIE)?.value;
     const existingRoleCookie = cookieStore.get(ROLE_COOKIE)?.value;
 
-    const { verifyRoleCookie } = await import("@/lib/security/session-cookie");
-    const verifiedExistingRole = await verifyRoleCookie(existingRoleCookie);
-
-    // Fast-path ONLY when existing signed role is ALREADY an organizer, core_team, or check_in_staff
-    // and either cachedRole is not yet loaded or matches verifiedExistingRole.
-    if (
-      existingToken === token &&
-      verifiedExistingRole &&
-      (verifiedExistingRole === "organizer" ||
-        verifiedExistingRole === "core_team" ||
-        verifiedExistingRole === "check_in_staff") &&
-      (!cachedRole || cachedRole.toLowerCase() === verifiedExistingRole.toLowerCase())
-    ) {
-      const isExecutive = verifiedExistingRole === "organizer";
-      const isStaff = verifiedExistingRole === "check_in_staff";
-      return {
-        success: true,
-        cookieSet: true,
-        role: verifiedExistingRole,
-        chapterRole: isExecutive ? "Organizer" : isStaff ? "Check-in Staff" : "Core Team",
-        chapterRoleType: isExecutive ? ChapterRole.ORGANIZER : ChapterRole.CORE_TEAM,
-        roleId: isExecutive ? 1 : isStaff ? 3 : 2,
-        roleTitle: isExecutive ? "Organizer" : isStaff ? "Check-in Staff" : "Core Team",
-        bevyUserId: null,
-        isValidOrganizer: true,
-      };
-    }
+    const { verifyRoleCookieWithMeta } = await import("@/lib/security/session-cookie");
+    const verifiedExistingRoleMeta = await verifyRoleCookieWithMeta(existingRoleCookie);
+    const verifiedExistingRole = verifiedExistingRoleMeta?.role ?? null;
 
     const tokenVerification = await verifyFirebaseIdToken(token);
-    if (!tokenVerification.valid || !tokenVerification.email) {
+    if (
+      !tokenVerification.valid ||
+      !tokenVerification.email ||
+      !tokenVerification.emailVerified ||
+      !tokenVerification.uid
+    ) {
       console.warn("[Auth Restore] Invalid or unverified token supplied to restoreSessionCookieAction");
       return {
         success: false,
@@ -535,84 +677,100 @@ export async function restoreSessionCookieAction(token: string, cachedRole?: str
     const verifiedEmail = tokenVerification.email.toLowerCase().trim();
     const uid = tokenVerification.uid;
 
-    // O(1) UID-first Firestore lookup with explicit bearer token (Bevy API is only queried on sign-in, sync role, and sync chapter team)
-    const { getFirestoreDoc, queryFirestoreDocs } = await import("@/server/firestore-admin");
+    // O(1) UID-only Firestore lookup via service account token (no email-based role inheritance)
+    const { getFirestoreDocDetailed, getFirestoreServiceToken } = await import("@/server/firestore-admin");
+    const { isServiceAccountConfigured } = await import("@/lib/google-service-account");
+    const hasServiceAccount = isServiceAccountConfigured();
     type MemberDocShape = {
       role?: string;
       chapter_role?: string;
+      team?: string;
       bevy_user_id?: string | number;
+      status?: string;
     };
+    const isActiveMemberStatus = (status?: string | null): boolean =>
+      !status || status.trim().toLowerCase() === "active";
 
-    const docHasTeamRole = (doc: MemberDocShape | null): boolean =>
-      Boolean(
-        doc &&
-          (isExecutiveOrganizer({ role: doc.role, chapterRole: doc.chapter_role }) ||
-            isCoreTeamOrStaff({ role: doc.role, chapterRole: doc.chapter_role })),
-      );
-
-    const uidDoc = uid ? ((await getFirestoreDoc("members", uid, token)) as MemberDocShape | null) : null;
-    let memberDoc: MemberDocShape | null = uidDoc;
-
-    if (memberDoc?.bevy_user_id && !docHasTeamRole(memberDoc)) {
-      const linkedBevyDoc = (await getFirestoreDoc(
-        "members",
-        String(memberDoc.bevy_user_id),
-        token,
-      )) as MemberDocShape | null;
-      if (docHasTeamRole(linkedBevyDoc)) {
-        memberDoc = {
-          ...memberDoc,
-          role: linkedBevyDoc?.role ?? memberDoc.role,
-          chapter_role: linkedBevyDoc?.chapter_role ?? memberDoc.chapter_role,
-          bevy_user_id: linkedBevyDoc?.bevy_user_id ?? memberDoc.bevy_user_id,
-        };
+    let memberDoc: MemberDocShape | null = null;
+    let firestoreReadFailed = false;
+    try {
+      const lookupToken = hasServiceAccount ? await getFirestoreServiceToken() : token;
+      const uidRes = await getFirestoreDocDetailed("members", uid, lookupToken);
+      if (!uidRes.ok) {
+        throw Object.assign(
+          new Error(`members/${uid} lookup failed (${uidRes.status ?? "network"}): ${uidRes.error}`),
+          { status: uidRes.status },
+        );
+      }
+      memberDoc = uidRes.data as MemberDocShape | null;
+    } catch (fsErr) {
+      const explicitStatus =
+        typeof fsErr === "object" &&
+        fsErr !== null &&
+        "status" in fsErr &&
+        typeof (fsErr as { status?: unknown }).status === "number"
+          ? (fsErr as { status: number }).status
+          : undefined;
+      const errMsg = fsErr instanceof Error ? fsErr.message : String(fsErr);
+      const statusMatch = errMsg.match(/\bfailed \((\d{3})\):/);
+      const matchedStatus = explicitStatus ?? (statusMatch ? Number(statusMatch[1]) : undefined);
+      if (matchedStatus === undefined || matchedStatus === 429 || matchedStatus >= 500) {
+        firestoreReadFailed = true;
+        console.warn("[Auth Restore] Transient Firestore member lookup failure:", fsErr);
+      } else {
+        console.warn("[Auth Restore] Non-transient Firestore member lookup failure (not preserving role):", fsErr);
       }
     }
 
-    if (!memberDoc) {
-      const matchedMembers = await queryFirestoreDocs<MemberDocShape>(
-        "members",
-        [
-          {
-            fieldFilter: {
-              field: { fieldPath: "email" },
-              op: "EQUAL",
-              value: { stringValue: verifiedEmail },
-            },
-          },
-        ],
-        5,
-        token,
-      );
-      memberDoc = matchedMembers.find(docHasTeamRole) ?? matchedMembers[0] ?? null;
-    }
+    const norm = (val?: string | null) => (typeof val === "string" ? val.toLowerCase().trim() : "");
+    const rawRole = norm(memberDoc?.role);
+    const rawChapterRole = norm(memberDoc?.chapter_role);
+    const isExplicitStaffValue = (v: string) =>
+      v !== "google staff" && /(check[ _-]?in|team[ _-]?member|(?:^|[^a-z])staff(?:[^a-z]|$))/.test(v);
+    const isExplicitStaff = isExplicitStaffValue(rawRole) || isExplicitStaffValue(rawChapterRole);
 
-    let isExecutive = isExecutiveOrganizer({
-      role: memberDoc?.role,
-      chapterRole: memberDoc?.chapter_role,
-    });
-    let isCoreStaff = isCoreTeamOrStaff({
-      role: memberDoc?.role,
-      chapterRole: memberDoc?.chapter_role,
-    });
-
-    let isAuthorizedTeam = isExecutive || isCoreStaff;
+    const isMemberActive = isActiveMemberStatus(memberDoc?.status);
+    let isExecutive =
+      isMemberActive &&
+      !isExplicitStaff &&
+      isExecutiveOrganizer({
+        role: memberDoc?.role,
+        chapterRole: memberDoc?.chapter_role,
+      });
+    let isCoreTeam =
+      isMemberActive &&
+      !isExecutive &&
+      !isExplicitStaff &&
+      (isCoreTeamOnly({
+        role: memberDoc?.role,
+        chapterRole: memberDoc?.chapter_role,
+      }) ||
+        isCoreTeamOnly(memberDoc?.team));
     let isCheckInStaff =
-      memberDoc?.role === "check_in_staff" ||
-      (typeof memberDoc?.chapter_role === "string" && memberDoc.chapter_role.toLowerCase().includes("check-in"));
-    let role = isExecutive ? "organizer" : isCheckInStaff ? "check_in_staff" : isCoreStaff ? "core_team" : "member";
+      isMemberActive &&
+      !isExecutive &&
+      !isCoreTeam &&
+      (isExplicitStaff ||
+        isCoreTeamOrStaff({
+          role: memberDoc?.role,
+          chapterRole: memberDoc?.chapter_role,
+        }));
+    let isAuthorizedTeam = isExecutive || isCoreTeam || isCheckInStaff;
+    let role = isExecutive ? "organizer" : isCheckInStaff ? "check_in_staff" : isCoreTeam ? "core_team" : "member";
 
-    // Invariant #2: Never silently downgrade a verified existing team/organizer auth_role cookie on missing/member Firestore read
+    // Only preserve a UID-bound verified team cookie on transient Firestore read failure (network/429/5xx).
     if (
+      firestoreReadFailed &&
       !isAuthorizedTeam &&
+      verifiedExistingRoleMeta?.uid === uid &&
       (verifiedExistingRole === "organizer" ||
         verifiedExistingRole === "core_team" ||
         verifiedExistingRole === "check_in_staff")
     ) {
       role = verifiedExistingRole;
       isExecutive = verifiedExistingRole === "organizer";
+      isCoreTeam = verifiedExistingRole === "core_team";
       isCheckInStaff = verifiedExistingRole === "check_in_staff";
-      isCoreStaff = verifiedExistingRole === "core_team" || verifiedExistingRole === "check_in_staff";
       isAuthorizedTeam = true;
     }
 
@@ -629,11 +787,11 @@ export async function restoreSessionCookieAction(token: string, cachedRole?: str
     let resolvedRoleType: ChapterRole = ChapterRole.MEMBER;
     if (isExecutive) {
       resolvedRoleType = ChapterRole.ORGANIZER;
-    } else if (isCoreStaff) {
+    } else if (isCoreTeam || isCheckInStaff) {
       resolvedRoleType = ChapterRole.CORE_TEAM;
     }
 
-    const cookieRes = await setAuthSessionCookie(token, role, true);
+    const cookieRes = await setAuthSessionCookie(token, role, true, uid);
     return {
       success: cookieRes.ok,
       cookieSet: cookieRes.ok,
@@ -641,7 +799,7 @@ export async function restoreSessionCookieAction(token: string, cachedRole?: str
       role,
       chapterRole,
       chapterRoleType: resolvedRoleType,
-      roleId: isExecutive ? 1 : isCheckInStaff ? 3 : isCoreStaff ? 2 : null,
+      roleId: isExecutive ? 1 : isCheckInStaff ? 3 : isCoreTeam ? 2 : null,
       roleTitle: chapterRole,
       bevyUserId: memberDoc?.bevy_user_id ? String(memberDoc.bevy_user_id) : null,
       isValidOrganizer: isAuthorizedTeam,
@@ -683,7 +841,7 @@ export async function refreshUserRoleAction(params: {
 }> {
   try {
     const { email, token, displayName } = params;
-    if (!email) {
+    if (!email || !token) {
       return {
         success: false,
         role: "member",
@@ -691,20 +849,27 @@ export async function refreshUserRoleAction(params: {
         bevyUserId: null,
         isValidOrganizer: false,
         roleTitle: "Member",
-        message: "Email is required.",
+        message: "Valid authentication token and email are required.",
       };
     }
 
     const normalizedEmail = email.toLowerCase().trim();
     console.log(`[Clear Cache] Forcing fresh Bevy API evaluation for: ${normalizedEmail}...`);
 
-    let verifiedEmail = normalizedEmail;
-    if (token) {
-      const tokenVerification = await verifyFirebaseIdToken(token);
-      if (tokenVerification.valid && tokenVerification.email) {
-        verifiedEmail = tokenVerification.email.toLowerCase().trim();
-      }
+    const tokenVerification = await verifyFirebaseIdToken(token);
+    if (!tokenVerification.valid || !tokenVerification.email || !tokenVerification.emailVerified) {
+      return {
+        success: false,
+        role: "member",
+        chapterRole: "Member",
+        bevyUserId: null,
+        isValidOrganizer: false,
+        roleTitle: "Member",
+        message: "Invalid or unverified authentication token.",
+      };
     }
+    const verifiedEmail = tokenVerification.email.toLowerCase().trim();
+    const verifiedUid = tokenVerification.uid || params.uid;
 
     const { firstName, lastName } = splitFullName(displayName);
     const validation = await validateBevyOrganizer(
@@ -712,7 +877,7 @@ export async function refreshUserRoleAction(params: {
       displayName,
       firstName.trim() ? firstName : undefined,
       lastName.trim() ? lastName : undefined,
-      token ? { uid: params.uid, token } : undefined,
+      { uid: verifiedUid, token },
     );
 
     const isExecutive = isExecutiveOrganizer({
@@ -721,21 +886,32 @@ export async function refreshUserRoleAction(params: {
       chapterRoleType: validation.chapterRoleType,
       roleId: validation.roleId,
     });
-    const isCoreStaff = isCoreTeamOrStaff({
-      role: validation.role,
-      chapterRole: validation.chapterRole,
-      chapterRoleType: validation.chapterRoleType,
-      roleId: validation.roleId,
-    });
-    const isAuthorizedTeam = isExecutive || isCoreStaff;
-    const isCheckInStaff = validation.role === "check_in_staff" || validation.roleId === 3;
+    const isCoreTeam =
+      !isExecutive &&
+      isCoreTeamOnly({
+        role: validation.role,
+        chapterRole: validation.chapterRole,
+        chapterRoleType: validation.chapterRoleType,
+        roleId: validation.roleId,
+      });
+    const isAnyStaff =
+      !isExecutive &&
+      isCoreTeamOrStaff({
+        role: validation.role,
+        chapterRole: validation.chapterRole,
+        chapterRoleType: validation.chapterRoleType,
+        roleId: validation.roleId,
+      });
+    const isCheckInStaff =
+      !isExecutive && !isCoreTeam && (isAnyStaff || validation.role === "check_in_staff" || validation.roleId === 3);
+    const isAuthorizedTeam = isExecutive || isCoreTeam || isCheckInStaff;
 
     let role = "member";
     if (isExecutive) {
       role = "organizer";
     } else if (isCheckInStaff) {
       role = "check_in_staff";
-    } else if (isCoreStaff) {
+    } else if (isCoreTeam) {
       role = "core_team";
     }
 
@@ -744,25 +920,35 @@ export async function refreshUserRoleAction(params: {
       defaultChapterRole = "Organizer";
     } else if (isCheckInStaff) {
       defaultChapterRole = "Check-in Staff";
-    } else if (isCoreStaff) {
+    } else if (isCoreTeam) {
       defaultChapterRole = "Core Team";
     }
     const chapterRole = validation.chapterRole ?? defaultChapterRole;
+    const team: "Core Team" | "Check-in Staff" | "Community" =
+      isExecutive || isCoreTeam ? "Core Team" : isCheckInStaff ? "Check-in Staff" : "Community";
 
-    if (token) {
-      console.log(`[Clear Cache] Updating session cookies with fresh role "${role}" for ${verifiedEmail}`);
-      const cookieRes = await setAuthSessionCookie(token, role, true);
-      if (!cookieRes.ok) {
-        return {
-          success: false,
-          role,
-          chapterRole,
-          bevyUserId: validation.bevyUserId ? String(validation.bevyUserId) : null,
-          isValidOrganizer: isAuthorizedTeam,
-          roleTitle: validation.roleTitle ?? chapterRole,
-          message: cookieRes.error ?? "Failed to update session cookie.",
-        };
-      }
+    await upsertVerifiedMemberDocAsService({
+      uid: verifiedUid,
+      email: verifiedEmail,
+      name: displayName,
+      role,
+      chapterRole,
+      team,
+      bevyUserId: validation.bevyUserId ? String(validation.bevyUserId) : null,
+    });
+
+    console.log(`[Clear Cache] Updating session cookies with fresh role "${role}" for ${verifiedEmail}`);
+    const cookieRes = await setAuthSessionCookie(token, role, true, verifiedUid);
+    if (!cookieRes.ok) {
+      return {
+        success: false,
+        role,
+        chapterRole,
+        bevyUserId: validation.bevyUserId ? String(validation.bevyUserId) : null,
+        isValidOrganizer: isAuthorizedTeam,
+        roleTitle: validation.roleTitle ?? chapterRole,
+        message: cookieRes.error ?? "Failed to update session cookie.",
+      };
     }
 
     return {

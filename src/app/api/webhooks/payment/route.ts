@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import {
+  getFirestoreServiceToken,
   recordPaymentTransaction,
   updateMerchandiseOrderFromPayment,
   updateRegistrationFromPayment,
@@ -148,37 +149,45 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Validation failed", issues: parsed.error.issues }, { status: 400 });
     }
 
-    // Persist to unified payment_transactions collection
-    await recordPaymentTransaction({
-      invoice_number: parsed.data.invoiceNumber,
-      customer_name: parsed.data.customerName || "Customer",
-      customer_email: parsed.data.customerEmail || "",
-      customer_phone: parsed.data.customerPhone || null,
-      amount: parsed.data.amount || 0,
-      issuer: parsed.data.issuer || "QRIS",
-      payment_channel: parsed.data.paymentChannel || "QRIS",
-      payment_status: parsed.data.errorReason ? "failed" : "paid",
-      email_status: parsed.data.emailStatus || "sent",
-      email_recipient: parsed.data.emailRecipient || "payment@gdgjakarta.org",
-      email_sent_at: parsed.data.emailSentAt || new Date().toISOString(),
-      transaction_date: parsed.data.paidAt || new Date().toISOString(),
-      raw_payload: parsed.data.rawPayload || rawBody,
-    });
+    const serviceToken = await getFirestoreServiceToken();
 
-    const result = await updateRegistrationFromPayment(parsed.data);
+    // Persist to unified payment_transactions collection
+    await recordPaymentTransaction(
+      {
+        invoice_number: parsed.data.invoiceNumber,
+        customer_name: parsed.data.customerName || "Customer",
+        customer_email: parsed.data.customerEmail || "",
+        customer_phone: parsed.data.customerPhone || null,
+        amount: parsed.data.amount || 0,
+        issuer: parsed.data.issuer || "QRIS",
+        payment_channel: parsed.data.paymentChannel || "QRIS",
+        payment_status: parsed.data.errorReason ? "failed" : "paid",
+        email_status: parsed.data.emailStatus || "sent",
+        email_recipient: parsed.data.emailRecipient || "payment@gdgjakarta.org",
+        email_sent_at: parsed.data.emailSentAt || new Date().toISOString(),
+        transaction_date: parsed.data.paidAt || new Date().toISOString(),
+        raw_payload: parsed.data.rawPayload || rawBody,
+      },
+      serviceToken,
+    );
+
+    const result = await updateRegistrationFromPayment(parsed.data, serviceToken);
 
     if (!result.success) {
       // Reconcile as on-the-spot merchandise order if not an event registration
-      const merchResult = await updateMerchandiseOrderFromPayment({
-        invoiceNumber: parsed.data.invoiceNumber,
-        amount: parsed.data.amount,
-        paymentChannel: parsed.data.paymentChannel,
-        paidAt: parsed.data.paidAt,
-        errorReason: parsed.data.errorReason,
-        emailStatus: parsed.data.emailStatus,
-        emailRecipient: parsed.data.emailRecipient,
-        emailSentAt: parsed.data.emailSentAt,
-      });
+      const merchResult = await updateMerchandiseOrderFromPayment(
+        {
+          invoiceNumber: parsed.data.invoiceNumber,
+          amount: parsed.data.amount,
+          paymentChannel: parsed.data.paymentChannel,
+          paidAt: parsed.data.paidAt,
+          errorReason: parsed.data.errorReason,
+          emailStatus: parsed.data.emailStatus,
+          emailRecipient: parsed.data.emailRecipient,
+          emailSentAt: parsed.data.emailSentAt,
+        },
+        serviceToken,
+      );
 
       if (!merchResult.success) {
         // Even if not linked to a registration or merchandise order, the transaction is recorded in payment_transactions!

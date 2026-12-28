@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { isServiceAccountConfigured } from "@/lib/google-service-account";
 import { assertSafeWebhookUrl } from "@/lib/security/webhook-validator";
 import {
   buildUnconfiguredN8nHealth,
@@ -19,8 +20,8 @@ import {
   type SystemHealthSnapshot,
   type VolumeTelemetry,
 } from "@/lib/system-health/types";
-import { isAuthorizedOrganizerSession } from "@/server/auth-guard";
-import { getFirestoreDoc } from "@/server/firestore-admin";
+import { isAuthorizedExecutiveOrganizerSession } from "@/server/auth-guard";
+import { getFirestoreDoc, getFirestoreServiceToken } from "@/server/firestore-admin";
 
 const ALLOWED_CONTAINERS = new Set([
   "gdg-n8n",
@@ -37,8 +38,16 @@ function normalizeUrl(raw: string | undefined, fallback: string): string {
 }
 
 export async function getSystemHealthConfigServer(): Promise<SystemHealthConfig> {
+  if (!(await isAuthorizedExecutiveOrganizerSession())) {
+    throw new Error("Unauthorized: Executive Organizer session required.");
+  }
   try {
-    const remote = (await getFirestoreDoc("system_settings", "system_health")) as Partial<SystemHealthConfig> | null;
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const remote = (await getFirestoreDoc(
+      "system_settings",
+      "system_health",
+      serviceToken,
+    )) as Partial<SystemHealthConfig> | null;
     const merged: SystemHealthConfig = {
       ...DEFAULT_SYSTEM_HEALTH_CONFIG,
       ...(remote || {}),
@@ -127,6 +136,7 @@ async function fetchN8nExecutionHealth(n8nPublicUrl: string, checkedAt: string):
         Accept: "application/json",
       },
       cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(6000),
     });
 
@@ -147,7 +157,7 @@ async function fetchN8nExecutionHealth(n8nPublicUrl: string, checkedAt: string):
 }
 
 export async function getSystemHealthSnapshotAction(): Promise<SystemHealthSnapshot> {
-  if (!(await isAuthorizedOrganizerSession())) {
+  if (!(await isAuthorizedExecutiveOrganizerSession())) {
     throw new Error("Unauthorized: Organizer session required.");
   }
 
@@ -173,6 +183,7 @@ export async function getSystemHealthSnapshotAction(): Promise<SystemHealthSnaps
                 "X-Ops-Secret": secret,
               },
               cache: "no-store",
+              redirect: "error",
               signal: AbortSignal.timeout(8000),
             });
             const latencyMs = Date.now() - start;
@@ -270,16 +281,25 @@ export async function getSystemHealthSnapshotAction(): Promise<SystemHealthSnaps
   };
 }
 
+const ALLOWED_CONTAINER_ACTIONS = new Set(["restart", "start", "stop", "update"]);
+const DOCKER_IMAGE_TAG_RE = /^[a-zA-Z0-9._:/@-]{1,128}$/;
+
 export async function executeContainerAction(
   containerName: string,
   action: "restart" | "start" | "stop" | "update",
   imageTag?: string,
 ): Promise<{ ok: boolean; message: string; error?: string }> {
-  if (!(await isAuthorizedOrganizerSession())) {
+  if (!(await isAuthorizedExecutiveOrganizerSession())) {
     return { ok: false, message: "Unauthorized", error: "Organizer session required." };
   }
   if (!ALLOWED_CONTAINERS.has(containerName)) {
     return { ok: false, message: "Invalid container", error: `Unknown container: ${containerName}` };
+  }
+  if (!ALLOWED_CONTAINER_ACTIONS.has(action)) {
+    return { ok: false, message: "Invalid action", error: `Unsupported container action: ${String(action)}` };
+  }
+  if (imageTag !== undefined && imageTag !== "" && !DOCKER_IMAGE_TAG_RE.test(imageTag)) {
+    return { ok: false, message: "Invalid image tag", error: "Image tag contains invalid characters." };
   }
 
   const config = await getSystemHealthConfigServer();
@@ -301,6 +321,7 @@ export async function executeContainerAction(
       },
       body: JSON.stringify({ action, imageTag }),
       cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(action === "update" ? 180000 : 45000),
     });
 
@@ -347,12 +368,13 @@ export async function getContainerLogsAction(
   containerName: string,
   tail = 200,
 ): Promise<{ ok: boolean; logs: string; error?: string }> {
-  if (!(await isAuthorizedOrganizerSession())) {
+  if (!(await isAuthorizedExecutiveOrganizerSession())) {
     return { ok: false, logs: "", error: "Unauthorized: Organizer session required." };
   }
   if (!ALLOWED_CONTAINERS.has(containerName)) {
     return { ok: false, logs: "", error: `Unknown container: ${containerName}` };
   }
+  const safeTail = Math.min(5000, Math.max(1, Math.floor(Number(tail) || 200)));
 
   const config = await getSystemHealthConfigServer();
   const secret = (process.env.OPS_AGENT_SECRET || "").trim();
@@ -361,14 +383,18 @@ export async function getContainerLogsAction(
   }
 
   try {
-    const res = await fetch(`${config.opsAgentUrl}/containers/${encodeURIComponent(containerName)}/logs?tail=${tail}`, {
-      method: "GET",
-      headers: {
-        "X-Ops-Secret": secret,
+    const res = await fetch(
+      `${config.opsAgentUrl}/containers/${encodeURIComponent(containerName)}/logs?tail=${safeTail}`,
+      {
+        method: "GET",
+        headers: {
+          "X-Ops-Secret": secret,
+        },
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(15000),
       },
-      cache: "no-store",
-      signal: AbortSignal.timeout(15000),
-    });
+    );
     const payload = (await res.json().catch(() => ({}))) as {
       ok?: boolean;
       logs?: string;
@@ -388,7 +414,7 @@ export async function getContainerLogsAction(
 }
 
 export async function refreshN8nExecutionHealthAction(): Promise<N8nExecutionHealth> {
-  if (!(await isAuthorizedOrganizerSession())) {
+  if (!(await isAuthorizedExecutiveOrganizerSession())) {
     throw new Error("Unauthorized: Organizer session required.");
   }
   const config = await getSystemHealthConfigServer();
@@ -399,7 +425,7 @@ export async function revalidateSystemHealthAction(): Promise<{
   success: boolean;
   config: SystemHealthConfig;
 }> {
-  if (!(await isAuthorizedOrganizerSession())) {
+  if (!(await isAuthorizedExecutiveOrganizerSession())) {
     throw new Error("Unauthorized");
   }
   try {

@@ -5,83 +5,36 @@ import {
   type VoucherValidationResult,
   validateVoucherForCart,
 } from "@/lib/events/voucher-utils";
-import { normalizeRegistrationDoc } from "@/lib/firestore/normalization";
-import type { BundleIssuedVoucher, EventVoucher, VoucherStatus } from "@/lib/firestore/types";
+import { normalizeEventDoc, normalizeRegistrationDoc } from "@/lib/firestore/normalization";
+import type { BundleIssuedVoucher, EventVoucher, FirestoreEvent, VoucherStatus } from "@/lib/firestore/types";
 import { verifyFirebaseIdToken } from "@/server/auth-actions";
 import { isAuthorizedOrganizerSession } from "@/server/auth-guard";
 import {
   getFirestoreDoc,
   getFirestoreEventByIdServer,
+  getFirestoreServiceToken,
   getVouchersByRegistrationIdServer,
   patchFirestoreDoc,
 } from "@/server/firestore-admin";
 
-const FIREBASE_PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "";
-function getFirebaseApiKey(): string {
-  return process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "";
-}
-const FIRESTORE_BASE_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents`;
-
 /**
- * Decodes a Firestore REST value.
+ * Fetches a single voucher document securely from `event_vouchers/{eventId}_{code}` using a service token.
  */
-function decodeValue(val: unknown): unknown {
-  if (!val || typeof val !== "object") return val;
-  const obj = val as Record<string, unknown>;
-  if ("stringValue" in obj) return obj.stringValue;
-  if ("integerValue" in obj) return Number(obj.integerValue);
-  if ("doubleValue" in obj) return Number(obj.doubleValue);
-  if ("booleanValue" in obj) return Boolean(obj.booleanValue);
-  if ("nullValue" in obj) return null;
-  if ("timestampValue" in obj) return obj.timestampValue;
-  if ("mapValue" in obj) {
-    const fields = (obj.mapValue as { fields?: Record<string, unknown> }).fields ?? {};
-    const res: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(fields)) {
-      res[k] = decodeValue(v);
-    }
-    return res;
-  }
-  if ("arrayValue" in obj) {
-    const values = (obj.arrayValue as { values?: unknown[] }).values ?? [];
-    return values.map(decodeValue);
-  }
-  return obj;
+async function getVoucherDocDirect(eventId: string, code: string, serviceToken: string): Promise<EventVoucher | null> {
+  const docId = `${eventId}_${code.toUpperCase()}`;
+  const data = await getFirestoreDoc("event_vouchers", docId, serviceToken);
+  return data ? (data as unknown as EventVoucher) : null;
 }
 
 /**
- * Fetches a single voucher document securely from `event_vouchers/{eventId}_{code}`.
+ * Fetches an event document via service token first so locked-down `events` reads preserve tickets/bundles.
  */
-async function getVoucherDocDirect(eventId: string, code: string): Promise<EventVoucher | null> {
-  try {
-    const docId = `${eventId}_${code.toUpperCase()}`;
-    const url = `${FIRESTORE_BASE_URL}/event_vouchers/${encodeURIComponent(docId)}?key=${getFirebaseApiKey()}`;
-    const res = await fetch(url, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(6_000) : undefined,
-    });
-
-    if (res.status === 404) return null;
-    if (!res.ok) {
-      console.warn(`[Voucher Action] GET event_vouchers/${docId} returned status ${res.status}`);
-      return null;
-    }
-
-    const json = (await res.json()) as { fields?: Record<string, unknown> };
-    if (!json.fields) return null;
-
-    const data: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(json.fields)) {
-      data[k] = decodeValue(v);
-    }
-
-    return data as unknown as EventVoucher;
-  } catch (err) {
-    console.warn(`[Voucher Action] Failed to fetch voucher ${code} for event ${eventId}:`, err);
-    return null;
+async function getEventDocForVoucherServer(eventId: string, serviceToken: string): Promise<FirestoreEvent | null> {
+  const raw = await getFirestoreDoc("events", String(eventId), serviceToken);
+  if (raw) {
+    return normalizeEventDoc(raw, String(eventId));
   }
+  return await getFirestoreEventByIdServer(eventId);
 }
 
 export interface ValidateVoucherActionParams {
@@ -128,6 +81,8 @@ export interface ValidateVoucherActionResult {
  * Security Guarantee:
  * - This function never returns or leaks other vouchers belonging to the event.
  * - Callers can only check a specific code they already possess.
+ * - Sensitive fields (partner_access_code, partner_share_token, purchaser_email, redeemed_by_email, last_reset_*)
+ *   are stripped via explicit projection.
  */
 export async function validateVoucherAction(params: ValidateVoucherActionParams): Promise<ValidateVoucherActionResult> {
   const { eventId, voucherCode, ticketPrice, merchandiseTotal, bundlePrice: paramBundlePrice, userEmail } = params;
@@ -147,8 +102,10 @@ export async function validateVoucherAction(params: ValidateVoucherActionParams)
     };
   }
 
+  const serviceToken = await getFirestoreServiceToken();
+
   // 1. Look up the private voucher record in `event_vouchers/{eventId}_{code}`
-  const matchedVoucher = await getVoucherDocDirect(eventId, cleanCode);
+  const matchedVoucher = await getVoucherDocDirect(eventId, cleanCode, serviceToken);
 
   if (!matchedVoucher) {
     return {
@@ -162,7 +119,11 @@ export async function validateVoucherAction(params: ValidateVoucherActionParams)
   let parentTicketId: string | undefined;
   if (matchedVoucher.source_registration_id) {
     try {
-      const parentReg = await getFirestoreDoc("event_registrations", matchedVoucher.source_registration_id);
+      const parentReg = await getFirestoreDoc(
+        "event_registrations",
+        matchedVoucher.source_registration_id,
+        serviceToken,
+      );
       if (parentReg) {
         const parentStatus = (parentReg.status as string | undefined)?.toLowerCase();
         const isParentConfirmed =
@@ -196,7 +157,7 @@ export async function validateVoucherAction(params: ValidateVoucherActionParams)
   const loadEventDoc = async () => {
     if (!eventDocCache) {
       try {
-        eventDocCache = await getFirestoreEventByIdServer(eventId);
+        eventDocCache = await getEventDocForVoucherServer(eventId, serviceToken);
       } catch (err) {
         console.warn("[Voucher Action] Failed to load eventDoc:", err);
       }
@@ -322,7 +283,8 @@ export async function getOrGenerateRegistrationBundleVouchersAction(
     return { success: false, error: "eventId and registrationId are required." };
   }
 
-  // 1. Resolve auth
+  // 1. Resolve auth: allow authorized organizer session OR verified Firebase ID token (emailVerified === true)
+  const isOrganizer = await isAuthorizedOrganizerSession();
   let authToken = idToken?.trim();
   if (!authToken) {
     try {
@@ -334,21 +296,26 @@ export async function getOrGenerateRegistrationBundleVouchersAction(
     }
   }
 
-  if (!authToken) {
-    return { success: false, error: "Authentication required to access vouchers." };
+  let callerUid: string | undefined;
+  let callerEmail: string | undefined;
+  if (!isOrganizer) {
+    if (!authToken) {
+      return { success: false, error: "Authentication required to access vouchers." };
+    }
+
+    const tokenVerification = await verifyFirebaseIdToken(authToken);
+    if (!tokenVerification.valid || !tokenVerification.uid || !tokenVerification.emailVerified) {
+      return { success: false, error: "Invalid, expired, or unverified session. Please log in again." };
+    }
+
+    callerUid = tokenVerification.uid;
+    callerEmail = tokenVerification.email;
   }
 
-  const tokenVerification = await verifyFirebaseIdToken(authToken);
-  if (!tokenVerification.valid || !tokenVerification.uid) {
-    return { success: false, error: "Invalid or expired session. Please log in again." };
-  }
+  const serviceToken = await getFirestoreServiceToken();
 
-  const callerUid = tokenVerification.uid;
-  const callerEmail = tokenVerification.email;
-  const isOrganizer = await isAuthorizedOrganizerSession();
-
-  // 2. Fetch registration document
-  const rawReg = await getFirestoreDoc("event_registrations", registrationId, authToken);
+  // 2. Fetch registration document via service token
+  const rawReg = await getFirestoreDoc("event_registrations", registrationId, serviceToken);
   if (!rawReg) {
     return { success: false, error: "Registration not found." };
   }
@@ -376,8 +343,8 @@ export async function getOrGenerateRegistrationBundleVouchersAction(
     return { success: false, error: "Registration payment is not yet confirmed." };
   }
 
-  // 3. Fetch Event Document to inspect bundle package
-  const eventDoc = await getFirestoreEventByIdServer(eventId);
+  // 3. Fetch Event Document via service token to inspect bundle package
+  const eventDoc = await getEventDocForVoucherServer(eventId, serviceToken);
   if (!eventDoc) {
     return { success: false, error: "Event not found." };
   }
@@ -400,7 +367,7 @@ export async function getOrGenerateRegistrationBundleVouchersAction(
     for (const bv of reg.bundle_vouchers) {
       if (!bv.code) continue;
       const cleanCode = bv.code.trim().toUpperCase();
-      const existingDoc = await getVoucherDocDirect(eventId, cleanCode);
+      const existingDoc = await getVoucherDocDirect(eventId, cleanCode, serviceToken);
       if (!existingDoc) {
         const voucherDocId = `${eventId}_${cleanCode}`;
         await patchFirestoreDoc(
@@ -430,7 +397,7 @@ export async function getOrGenerateRegistrationBundleVouchersAction(
             updated_at: now,
           },
           true,
-          authToken,
+          serviceToken,
         );
       }
     }
@@ -438,7 +405,7 @@ export async function getOrGenerateRegistrationBundleVouchersAction(
   }
 
   // 5. If registration doc is missing bundle_vouchers, check if event_vouchers already exist for this registration!
-  const existingVouchers = await getVouchersByRegistrationIdServer(registrationId, authToken);
+  const existingVouchers = await getVouchersByRegistrationIdServer(registrationId, serviceToken);
   if (existingVouchers.length > 0) {
     const recoveredVouchers: BundleIssuedVoucher[] = existingVouchers.map((ev) => ({
       code: ev.code.trim().toUpperCase(),
@@ -460,7 +427,7 @@ export async function getOrGenerateRegistrationBundleVouchersAction(
         updated_at: now,
       },
       true,
-      authToken,
+      serviceToken,
     );
 
     return { success: true, vouchers: recoveredVouchers };
@@ -482,14 +449,20 @@ export async function getOrGenerateRegistrationBundleVouchersAction(
     return { success: false, error: "Failed to generate bundle friend vouchers." };
   }
 
-  // Save new friend vouchers into event_vouchers
+  // Save new friend vouchers into event_vouchers via service token
   for (const fv of generated.newEventVouchers) {
     const cleanCode = fv.code.trim().toUpperCase();
     const voucherDocId = `${eventId}_${cleanCode}`;
-    await patchFirestoreDoc("event_vouchers", voucherDocId, fv as unknown as Record<string, unknown>, true, authToken);
+    await patchFirestoreDoc(
+      "event_vouchers",
+      voucherDocId,
+      fv as unknown as Record<string, unknown>,
+      true,
+      serviceToken,
+    );
   }
 
-  // Save generated bundle vouchers onto the registration doc
+  // Save generated bundle vouchers onto the registration doc via service token
   await patchFirestoreDoc(
     "event_registrations",
     registrationId,
@@ -498,7 +471,7 @@ export async function getOrGenerateRegistrationBundleVouchersAction(
       updated_at: now,
     },
     true,
-    authToken,
+    serviceToken,
   );
 
   return { success: true, vouchers: generated.registrationVouchers };

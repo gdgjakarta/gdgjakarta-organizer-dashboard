@@ -3,9 +3,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 
 import Image from "next/image";
-
-import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
-import { type AccessibilityFields, validateAccessibilityInput } from "@/lib/accessibility/schema";
 import { useRouter } from "next/navigation";
 
 import {
@@ -37,6 +34,7 @@ import { toast } from "sonner";
 
 import { GoogleButton } from "@/app/(main)/auth/_components/social-auth/google-button";
 import googleFavicon from "@/app/Google_Favicon.webp";
+import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
 import { CapacityFullDialog } from "@/components/capacity-full-dialog";
 import { MerchandiseGalleryDialog } from "@/components/events/merchandise-gallery-dialog";
 import { QuestionMediaUpload } from "@/components/events/question-media-upload";
@@ -60,6 +58,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { type AccessibilityFields, validateAccessibilityInput } from "@/lib/accessibility/schema";
 import { resolveEventAudience } from "@/lib/bevy/audience";
 import { buildApprovedAttendeePayload } from "@/lib/events/approved-attendee-webhook";
 import { calculateBundlePricing, getBundleSalesStatus } from "@/lib/events/bundle-templates";
@@ -2354,7 +2353,7 @@ export function EventRegistrationModal({
           }
         };
 
-        const result = await registerForEventAction(registrationPayload);
+        const result = await registerForEventAction(registrationPayload, lateInviteToken);
 
         if (!result.success || !result.registrationId) {
           if (generatedInvoiceNumber) {
@@ -2430,7 +2429,6 @@ export function EventRegistrationModal({
             venue_name: event.venue?.name,
             audience_type: event.audience_type,
             is_virtual: event.is_virtual,
-            webhook_url: eventConfig.webhook_url ?? undefined,
             requires_approval: Boolean(eventConfig.requires_approval),
             curation_mode: Boolean(eventConfig.curation_mode),
             banner_url: eventConfig.banner_url ?? event.banner_url ?? cachedImg ?? undefined,

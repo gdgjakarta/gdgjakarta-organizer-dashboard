@@ -116,14 +116,13 @@ async function syncBevyUserToFirestore(uid: string, email: string) {
   try {
     console.log(`[Auth Flow - Client] Starting post-import Bevy sync for ${email}...`);
     const { syncMemberBevyUserAction } = await import("@/server/auth-actions");
-    const { updateFirestoreMemberBevyId } = await import("@/lib/firestore/client");
+    const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
 
-    const syncResult = await syncMemberBevyUserAction(email);
+    const syncResult = await syncMemberBevyUserAction(email, 4, 1500, idToken);
     if (syncResult.success && syncResult.bevyUserId) {
       console.log(
-        `[Auth Flow - Client] Post-import Bevy sync succeeded. Updating Firestore member ${uid} with bevy_user_id: ${syncResult.bevyUserId}`,
+        `[Auth Flow - Client] Post-import Bevy sync succeeded for member ${uid} (bevy_user_id: ${syncResult.bevyUserId})`,
       );
-      await updateFirestoreMemberBevyId(uid, syncResult.bevyUserId);
 
       // Update local auth store so the client state reflects the new bevyUserId
       if (globalStore) {

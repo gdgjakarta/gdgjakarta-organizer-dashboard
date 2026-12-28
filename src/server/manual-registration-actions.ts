@@ -14,9 +14,11 @@ import type {
   RegistrationStatus,
   SelectedMerchandiseOrder,
 } from "@/lib/firestore/types";
+import { isServiceAccountConfigured } from "@/lib/google-service-account";
+import { assertSafeWebhookUrl } from "@/lib/security/webhook-validator";
 import { getAuthenticatedSessionUser, isAuthorizedOrganizerSession } from "@/server/auth-guard";
-import { getFirestoreDoc, patchFirestoreDoc } from "@/server/firestore-admin";
-import { generatePaymentLinkAction } from "@/server/payment-actions";
+import { generatePaymentLinkInternal } from "@/server/doku-internal";
+import { getFirestoreDoc, getFirestoreServiceToken, patchFirestoreDoc } from "@/server/firestore-admin";
 import { revalidateDashboardPath } from "@/server/server-actions";
 
 export interface AddManualRegistrantInput {
@@ -69,9 +71,10 @@ export async function addManualRegistrantAction(input: AddManualRegistrantInput)
   const sessionUser = await getAuthenticatedSessionUser();
   const reviewerName = sessionUser?.name || "Organizer";
   const reviewerId = sessionUser?.id || "organizer";
+  const dbToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : input.authToken;
 
   // 2. Fetch event document
-  const rawEvent = await getFirestoreDoc("events", String(eventId), input.authToken);
+  const rawEvent = await getFirestoreDoc("events", String(eventId), dbToken);
   if (!rawEvent) {
     return { success: false, error: `Event with ID "${eventId}" not found.` };
   }
@@ -158,7 +161,7 @@ export async function addManualRegistrantAction(input: AddManualRegistrantInput)
         process.env.N8N_APPROVED_ATTENDEE_WEBHOOK_URL ??
         process.env.APPROVED_ATTENDEE_WEBHOOK_URL;
       if (legacyUrl) {
-        webhookUrl = legacyUrl;
+        webhookUrl = assertSafeWebhookUrl(legacyUrl, webhookUrl);
       }
     }
 
@@ -267,13 +270,7 @@ export async function addManualRegistrantAction(input: AddManualRegistrantInput)
       // Save friend vouchers to Firestore
       for (const fv of generated.newEventVouchers) {
         const vDocId = `${eventId}_${fv.code.toUpperCase()}`;
-        await patchFirestoreDoc(
-          "event_vouchers",
-          vDocId,
-          fv as unknown as Record<string, unknown>,
-          true,
-          input.authToken,
-        );
+        await patchFirestoreDoc("event_vouchers", vDocId, fv as unknown as Record<string, unknown>, true, dbToken);
       }
     }
 
@@ -321,7 +318,7 @@ export async function addManualRegistrantAction(input: AddManualRegistrantInput)
       docId,
       firestoreRecord as unknown as Record<string, unknown>,
       true,
-      input.authToken,
+      dbToken,
     );
 
     if (!saved) {
@@ -387,9 +384,15 @@ export async function addManualRegistrantAction(input: AddManualRegistrantInput)
     const effectiveFeeAmount = isAttendeeCovering ? feeResult.feeAmount : 0;
 
     const paymentPayload = buildRegistrationPaymentPayload(baseReg, event, { sendEmail: true });
-    const payRes = await generatePaymentLinkAction(paymentPayload);
+    const payRes = await generatePaymentLinkInternal(paymentPayload, {
+      purpose: "registration",
+      creatorUid: reviewerId,
+      creatorEmail: paymentPayload.customer.email.toLowerCase().trim(),
+      registrationId: regId,
+      serviceToken: dbToken,
+    });
 
-    if (!payRes.success || !payRes.paymentUrl) {
+    if (!payRes.success || !payRes.paymentUrl || !payRes.invoiceNumber) {
       console.error("[Manual Registration] Failed to generate DOKU payment link:", payRes.error);
       return {
         success: false,
@@ -416,7 +419,7 @@ export async function addManualRegistrantAction(input: AddManualRegistrantInput)
       regId,
       finalReg as unknown as Record<string, unknown>,
       true,
-      input.authToken,
+      dbToken,
     );
 
     await revalidateDashboardPath(`/dashboard/events/${eventId}`);

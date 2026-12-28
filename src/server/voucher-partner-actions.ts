@@ -1,141 +1,57 @@
 "use server";
 
-import { normalizeRegistrationDoc } from "@/lib/firestore/normalization";
+import { normalizeEventDoc, normalizeRegistrationDoc } from "@/lib/firestore/normalization";
 import type { EventVoucher, MaskedVoucherRedemption, PublicPartnerVoucherReport } from "@/lib/firestore/types";
 import { maskEmail, maskName, maskPhone, maskVoucherCode } from "@/lib/security/pii-mask";
-import { getFirestoreEventByIdServer } from "@/server/firestore-admin";
-
-const FIREBASE_PROJECT_ID = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "";
-function getFirebaseApiKey(): string {
-  return process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "";
-}
-const FIRESTORE_BASE_URL = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents`;
-
-/**
- * Decodes a Firestore REST Value object into standard JavaScript primitives / objects.
- */
-function decodeFirestoreValue(val: unknown): unknown {
-  if (!val || typeof val !== "object") return val;
-  const obj = val as Record<string, unknown>;
-  if ("stringValue" in obj) return obj.stringValue;
-  if ("integerValue" in obj) return Number(obj.integerValue);
-  if ("doubleValue" in obj) return Number(obj.doubleValue);
-  if ("booleanValue" in obj) return Boolean(obj.booleanValue);
-  if ("nullValue" in obj) return null;
-  if ("timestampValue" in obj) return obj.timestampValue;
-  if ("mapValue" in obj) {
-    const fields = (obj.mapValue as { fields?: Record<string, unknown> }).fields ?? {};
-    const res: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(fields)) {
-      res[k] = decodeFirestoreValue(v);
-    }
-    return res;
-  }
-  if ("arrayValue" in obj) {
-    const values = (obj.arrayValue as { values?: unknown[] }).values ?? [];
-    return values.map(decodeFirestoreValue);
-  }
-  return obj;
-}
+import {
+  getFirestoreDoc,
+  getFirestoreEventByIdServer,
+  getFirestoreServiceToken,
+  queryFirestoreDocs,
+} from "@/server/firestore-admin";
 
 /**
- * Decodes a full Firestore document object from REST.
+ * Finds an event voucher by its opaque partner share token using a service account token.
+ * 1. Checks `partner_shares/{shareToken}` mapping document.
+ * 2. Directly gets `event_vouchers/{voucherDocId}`.
+ * 3. Falls back to runQuery on `partner_share_token`.
  */
-function decodeFirestoreDoc(
-  doc: { fields?: Record<string, unknown>; name?: string } | null | undefined,
-): Record<string, unknown> | null {
-  if (!doc?.fields) return null;
-  const res: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(doc.fields)) {
-    res[k] = decodeFirestoreValue(v);
-  }
-  return res;
-}
-
-/**
- * Finds an event voucher by its opaque partner share token.
- * 1. Checks `partner_shares/{shareToken}` mapping document (which allows public direct get).
- * 2. If mapping found, directly gets `event_vouchers/{voucherDocId}` (which allows public direct get).
- * 3. Falls back to runQuery if needed.
- */
-async function findVoucherByShareToken(shareToken: string): Promise<EventVoucher | null> {
+async function findVoucherByShareToken(shareToken: string, serviceToken: string): Promise<EventVoucher | null> {
   const cleanToken = shareToken.trim();
   if (!cleanToken) return null;
 
   try {
-    // 1. Direct document GET on partner_shares/{cleanToken}
-    const shareUrl = `${FIRESTORE_BASE_URL}/partner_shares/${encodeURIComponent(cleanToken)}?key=${getFirebaseApiKey()}`;
-    const shareRes = await fetch(shareUrl, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(6_000) : undefined,
-    });
+    const shareData = await getFirestoreDoc("partner_shares", cleanToken, serviceToken);
+    const voucherDocId = shareData?.voucher_doc_id as string | undefined;
 
-    if (shareRes.ok) {
-      const shareDocRaw = (await shareRes.json()) as { fields?: Record<string, unknown> };
-      const shareData = decodeFirestoreDoc(shareDocRaw);
-      const voucherDocId = shareData?.voucher_doc_id as string | undefined;
-
-      if (voucherDocId) {
-        // Direct document GET on event_vouchers/{voucherDocId}
-        const vUrl = `${FIRESTORE_BASE_URL}/event_vouchers/${encodeURIComponent(voucherDocId)}?key=${getFirebaseApiKey()}`;
-        const vRes = await fetch(vUrl, {
-          method: "GET",
-          headers: { Accept: "application/json" },
-          cache: "no-store",
-          signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(6_000) : undefined,
-        });
-
-        if (vRes.ok) {
-          const vDocRaw = (await vRes.json()) as { fields?: Record<string, unknown> };
-          const vData = decodeFirestoreDoc(vDocRaw);
-          if (vData?.code) {
-            return vData as unknown as EventVoucher;
-          }
-        }
+    if (voucherDocId) {
+      const vData = await getFirestoreDoc("event_vouchers", voucherDocId, serviceToken);
+      if (vData?.code) {
+        return vData as unknown as EventVoucher;
       }
     }
   } catch (err) {
     console.warn("[Voucher Partner] Direct partner_shares lookup error:", err);
   }
 
-  // 2. Fallback to runQuery
   try {
-    const url = `${FIRESTORE_BASE_URL}:runQuery?key=${getFirebaseApiKey()}`;
-    const body = {
-      structuredQuery: {
-        from: [{ collectionId: "event_vouchers" }],
-        where: {
+    const items = await queryFirestoreDocs<Record<string, unknown>>(
+      "event_vouchers",
+      [
+        {
           fieldFilter: {
             field: { fieldPath: "partner_share_token" },
             op: "EQUAL",
             value: { stringValue: cleanToken },
           },
         },
-        limit: 1,
-      },
-    };
-
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(body),
-      cache: "no-store",
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(6_000) : undefined,
-    });
-
-    if (!res.ok) return null;
-    const items = (await res.json()) as Array<{ document?: { name?: string; fields?: Record<string, unknown> } }>;
-    if (!Array.isArray(items) || items.length === 0 || !items[0]?.document) return null;
-
-    const decoded = decodeFirestoreDoc(items[0].document);
-    if (!decoded?.code) return null;
-
-    return decoded as unknown as EventVoucher;
+      ],
+      1,
+      serviceToken,
+    );
+    const first = items[0];
+    if (!first?.code) return null;
+    return first as unknown as EventVoucher;
   } catch (err) {
     console.error("[Voucher Partner] findVoucherByShareToken error:", err);
     return null;
@@ -148,57 +64,37 @@ async function findVoucherByShareToken(shareToken: string): Promise<EventVoucher
 async function getVoucherRegistrationsServer(
   eventId: string,
   voucherCode: string,
+  serviceToken: string,
   voucherId?: string,
 ): Promise<Array<ReturnType<typeof normalizeRegistrationDoc>>> {
   const normCode = voucherCode.trim().toUpperCase();
   const matchedList: Array<ReturnType<typeof normalizeRegistrationDoc>> = [];
 
   try {
-    const url = `${FIRESTORE_BASE_URL}:runQuery?key=${getFirebaseApiKey()}`;
-    // Query registrations by event_id
-    const body = {
-      structuredQuery: {
-        from: [{ collectionId: "event_registrations" }],
-        where: {
+    const items = await queryFirestoreDocs<Record<string, unknown>>(
+      "event_registrations",
+      [
+        {
           fieldFilter: {
             field: { fieldPath: "event_id" },
             op: "EQUAL",
             value: { stringValue: String(eventId) },
           },
         },
-        limit: 1000,
-      },
-    };
+      ],
+      1000,
+      serviceToken,
+    );
 
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(body),
-      cache: "no-store",
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(10_000) : undefined,
-    });
+    for (const decoded of items) {
+      const docId = String(decoded.id ?? "");
+      const reg = normalizeRegistrationDoc(decoded, docId);
+      const regVCode = reg.voucher_code ? reg.voucher_code.trim().toUpperCase() : "";
+      const isCodeMatch = regVCode.length > 0 && regVCode === normCode;
+      const isIdMatch = Boolean(voucherId && reg.voucher_id && reg.voucher_id === voucherId);
 
-    if (res.ok) {
-      const items = (await res.json()) as Array<{ document?: { name?: string; fields?: Record<string, unknown> } }>;
-      if (Array.isArray(items)) {
-        for (const item of items) {
-          if (!item.document) continue;
-          const docId = item.document.name?.split("/").pop() ?? "";
-          const decoded = decodeFirestoreDoc(item.document);
-          if (!decoded) continue;
-
-          const reg = normalizeRegistrationDoc(decoded, docId);
-          const regVCode = reg.voucher_code ? reg.voucher_code.trim().toUpperCase() : "";
-          const isCodeMatch = regVCode.length > 0 && regVCode === normCode;
-          const isIdMatch = Boolean(voucherId && reg.voucher_id && reg.voucher_id === voucherId);
-
-          if (isCodeMatch || isIdMatch) {
-            matchedList.push(reg);
-          }
-        }
+      if (isCodeMatch || isIdMatch) {
+        matchedList.push(reg);
       }
     }
   } catch (err) {
@@ -214,7 +110,8 @@ export type GetPartnerReportResult =
 
 /**
  * Validates the partner access code and generates a safe, zero-leak partner report.
- * All PII (emails, names, phones) is strictly masked server-side before returning.
+ * All PII (emails, names, phones) is strictly masked server-side before returning,
+ * and `partner_access_code` is never included in the returned report.
  */
 export async function getPartnerVoucherReportAction(
   shareToken: string,
@@ -225,71 +122,62 @@ export async function getPartnerVoucherReportAction(
     return { success: false, error: "Invalid or missing share link." };
   }
 
+  const serviceToken = await getFirestoreServiceToken();
+
   // 1. Direct GET lookup from pre-computed partner_voucher_reports collection
   try {
-    const reportUrl = `${FIRESTORE_BASE_URL}/partner_voucher_reports/${encodeURIComponent(cleanToken)}?key=${getFirebaseApiKey()}`;
-    const reportRes = await fetch(reportUrl, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(6_000) : undefined,
-    });
+    const docData = await getFirestoreDoc("partner_voucher_reports", cleanToken, serviceToken);
+    if (docData) {
+      const storedAccessCode = String(docData.partner_access_code || "").trim();
+      const providedCode = (accessCode || "").trim();
 
-    if (reportRes.ok) {
-      const rawDoc = (await reportRes.json()) as { fields?: Record<string, unknown> };
-      const docData = decodeFirestoreDoc(rawDoc);
-      if (docData) {
-        const storedAccessCode = String(docData.partner_access_code || "").trim();
-        const providedCode = (accessCode || "").trim();
-
-        if (storedAccessCode) {
-          if (!providedCode) {
-            return {
-              success: false,
-              error: "Access code is required to view this partner report.",
-              requiresCode: true,
-            };
-          }
-          if (providedCode.toUpperCase() !== storedAccessCode.toUpperCase()) {
-            return {
-              success: false,
-              error: "Incorrect access code. Please check with the organizer.",
-              requiresCode: true,
-            };
-          }
+      if (storedAccessCode) {
+        if (!providedCode) {
+          return {
+            success: false,
+            error: "Access code is required to view this partner report.",
+            requiresCode: true,
+          };
         }
-
-        // Return verified report
-        const report: PublicPartnerVoucherReport = {
-          partner_name: (docData.partner_name as string) || undefined,
-          event_id: String(docData.event_id || ""),
-          event_title: String(docData.event_title || "GDG Jakarta Event"),
-          event_start_date: (docData.event_start_date as string) ?? null,
-          event_end_date: (docData.event_end_date as string) ?? null,
-          event_banner_url: (docData.event_banner_url as string) || undefined,
-          voucher_display_code: String(docData.voucher_display_code || "PROMO"),
-          is_code_masked: Boolean(docData.is_code_masked),
-          discount_display: String(docData.discount_display || ""),
-          discount_type: (docData.discount_type as "percentage" | "fixed") || "fixed",
-          discount_value: Number(docData.discount_value) || 0,
-          applies_to: (docData.applies_to as "all" | "ticket" | "bundle" | "merchandise") || "all",
-          status: (docData.status as "active" | "inactive" | "expired") || "active",
-          usage_limit: docData.usage_limit != null ? Number(docData.usage_limit) : null,
-          times_used: Number(docData.times_used) || 0,
-          percent_used: Number(docData.percent_used) || 0,
-          total_discount_given: Number(docData.total_discount_given) || 0,
-          redemptions: Array.isArray(docData.redemptions) ? (docData.redemptions as MaskedVoucherRedemption[]) : [],
-        };
-
-        return { success: true, report };
+        if (providedCode.toUpperCase() !== storedAccessCode.toUpperCase()) {
+          return {
+            success: false,
+            error: "Incorrect access code. Please check with the organizer.",
+            requiresCode: true,
+          };
+        }
       }
+
+      // Explicitly project public fields (strips partner_access_code)
+      const report: PublicPartnerVoucherReport = {
+        partner_name: (docData.partner_name as string) || undefined,
+        event_id: String(docData.event_id || ""),
+        event_title: String(docData.event_title || "GDG Jakarta Event"),
+        event_start_date: (docData.event_start_date as string) ?? null,
+        event_end_date: (docData.event_end_date as string) ?? null,
+        event_banner_url: (docData.event_banner_url as string) || undefined,
+        voucher_display_code: String(docData.voucher_display_code || "PROMO"),
+        is_code_masked: Boolean(docData.is_code_masked),
+        discount_display: String(docData.discount_display || ""),
+        discount_type: (docData.discount_type as "percentage" | "fixed") || "fixed",
+        discount_value: Number(docData.discount_value) || 0,
+        applies_to: (docData.applies_to as "all" | "ticket" | "bundle" | "merchandise") || "all",
+        status: (docData.status as "active" | "inactive" | "expired") || "active",
+        usage_limit: docData.usage_limit != null ? Number(docData.usage_limit) : null,
+        times_used: Number(docData.times_used) || 0,
+        percent_used: Number(docData.percent_used) || 0,
+        total_discount_given: Number(docData.total_discount_given) || 0,
+        redemptions: Array.isArray(docData.redemptions) ? (docData.redemptions as MaskedVoucherRedemption[]) : [],
+      };
+
+      return { success: true, report };
     }
   } catch (err) {
     console.warn("[Voucher Partner] Direct partner_voucher_reports lookup error:", err);
   }
 
   // 2. Fallback to voucher document lookup
-  const voucher = await findVoucherByShareToken(cleanToken);
+  const voucher = await findVoucherByShareToken(cleanToken, serviceToken);
   if (!voucher) {
     return { success: false, error: "Voucher report not found or link has expired." };
   }
@@ -320,13 +208,19 @@ export async function getPartnerVoucherReportAction(
     }
   }
 
-  // Load event info for display
+  // Load event info for display via service token
   const eventId = voucher.event_id || "";
-  const event = eventId ? await getFirestoreEventByIdServer(eventId) : null;
+  let event = null;
+  if (eventId) {
+    const rawEvent = await getFirestoreDoc("events", String(eventId), serviceToken);
+    event = rawEvent ? normalizeEventDoc(rawEvent, String(eventId)) : await getFirestoreEventByIdServer(eventId);
+  }
   const eventTitle = event?.title || "GDG Jakarta Event";
 
   // Fetch registrations that redeemed this voucher
-  const registrations = eventId ? await getVoucherRegistrationsServer(eventId, voucher.code, voucher.id) : [];
+  const registrations = eventId
+    ? await getVoucherRegistrationsServer(eventId, voucher.code, serviceToken, voucher.id)
+    : [];
 
   // If no registrations matched via event_registrations query, check if single voucher has direct redemption metadata
   let finalRedemptions: MaskedVoucherRedemption[] = [];

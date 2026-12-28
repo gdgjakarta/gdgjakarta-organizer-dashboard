@@ -4,7 +4,7 @@ import { downloadResmiEMeteraiPdf, getResmiEMeteraiStatus } from "@/lib/pdf/resm
 import { deleteMediaObject, getMediaBucket, uploadMediaObject } from "@/lib/r2/client";
 import type { PartnerSignedDocument } from "@/types/partner-signage";
 
-import { getFirestoreDoc, patchFirestoreDoc } from "./firestore-admin";
+import { getFirestoreDoc, getFirestoreServiceToken, patchFirestoreDoc } from "./firestore-admin";
 import { createHash } from "node:crypto";
 
 const R2_PREFIX = "community-dashboard/partnership/signed-documents";
@@ -156,7 +156,8 @@ export async function finalizeEMeteraiDocument(
     return { ok: false, error: "Missing document ID." };
   }
 
-  const rawDoc = await getFirestoreDoc("partner_signed_documents", cleanDocId);
+  const serviceToken = await getFirestoreServiceToken();
+  const rawDoc = await getFirestoreDoc("partner_signed_documents", cleanDocId, serviceToken);
   if (!rawDoc) {
     return { ok: false, error: "Signed document record not found." };
   }
@@ -189,6 +190,8 @@ export async function finalizeEMeteraiDocument(
       "partner_signed_documents",
       doc.id,
       updates as unknown as Record<string, unknown>,
+      true,
+      serviceToken,
     );
 
     if (!savedOk) {
@@ -214,6 +217,8 @@ export async function finalizeEMeteraiDocument(
       "partner_signed_documents",
       doc.id,
       updates as unknown as Record<string, unknown>,
+      true,
+      serviceToken,
     );
     if (savedOk) {
       await deleteMediaObject(manifestKey).catch(() => undefined);
@@ -282,6 +287,8 @@ export async function finalizeEMeteraiDocument(
       "partner_signed_documents",
       doc.id,
       updates as unknown as Record<string, unknown>,
+      true,
+      serviceToken,
     );
 
     if (!savedOk) {
@@ -307,7 +314,13 @@ export async function finalizeEMeteraiDocument(
       updated_at: now,
     };
 
-    await patchFirestoreDoc("partner_signed_documents", doc.id, updates as unknown as Record<string, unknown>);
+    await patchFirestoreDoc(
+      "partner_signed_documents",
+      doc.id,
+      updates as unknown as Record<string, unknown>,
+      true,
+      serviceToken,
+    );
     safeRevalidate(doc.token);
 
     return {
@@ -321,7 +334,13 @@ export async function finalizeEMeteraiDocument(
       emeterai_status: resolvedStatus,
       updated_at: now,
     };
-    await patchFirestoreDoc("partner_signed_documents", doc.id, updates as unknown as Record<string, unknown>);
+    await patchFirestoreDoc(
+      "partner_signed_documents",
+      doc.id,
+      updates as unknown as Record<string, unknown>,
+      true,
+      serviceToken,
+    );
     safeRevalidate(doc.token);
     return {
       ok: true,

@@ -1,9 +1,22 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { uploadBevyImage } from "@/lib/bevy/client";
-import { getFirestoreEventByIdServer } from "@/server/firestore-admin";
+import { isAuthorizedOrganizerSession } from "@/server/auth-guard";
+import { getFirestoreDoc, getFirestoreServiceToken } from "@/server/firestore-admin";
+import type { EventSponsorConfig } from "@/types/sponsor";
+
+import { timingSafeEqual } from "node:crypto";
 
 export const dynamic = "force-dynamic";
+
+function tokensMatch(expected?: string | null, provided?: string | null): boolean {
+  const a = expected?.trim() ?? "";
+  const b = provided?.trim() ?? "";
+  if (!a || !b) return false;
+  const bufA = Buffer.from(a, "utf-8");
+  const bufB = Buffer.from(b, "utf-8");
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
+}
 
 const ALLOWED_IMAGE_MIME_TYPES: Record<string, true> = {
   "image/jpeg": true,
@@ -49,23 +62,30 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verification: if public submission from sponsor confirmation link, check token against event or chapter config
-    if (!isOrganizer) {
+    // Verification: organizer requests require verified session; public requests verify share token via serviceToken
+    if (isOrganizer) {
+      const isAuth = await isAuthorizedOrganizerSession();
+      if (!isAuth) {
+        return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+      }
+    } else {
       if (!token) {
         return NextResponse.json({ error: "Missing verification token." }, { status: 400 });
       }
 
       if (eventId) {
-        const event = await getFirestoreEventByIdServer(eventId);
-        if (!event) {
+        const serviceToken = await getFirestoreServiceToken();
+        const rawEvent = await getFirestoreDoc("events", eventId, serviceToken);
+        if (!rawEvent) {
           return NextResponse.json({ error: "Event not found." }, { status: 404 });
         }
 
-        if (!event.sponsor_config?.share_token || event.sponsor_config.share_token !== token) {
+        const sponsorConfig = rawEvent.sponsor_config as EventSponsorConfig | undefined;
+        if (!tokensMatch(sponsorConfig?.share_token, token)) {
           return NextResponse.json({ error: "Invalid or expired sponsor confirmation token." }, { status: 403 });
         }
 
-        if (event.sponsor_config.enabled === false) {
+        if (sponsorConfig?.enabled !== true) {
           return NextResponse.json(
             { error: "Sponsor confirmations are currently closed for this event." },
             { status: 403 },
@@ -73,17 +93,13 @@ export async function POST(request: NextRequest) {
         }
       } else {
         // Non-event chapter sponsor confirmation
-        const { getOrInitChapterSponsorConfigAction } = await import("@/server/sponsor-actions");
-        const chapterConfig = await getOrInitChapterSponsorConfigAction();
-        if (
-          !chapterConfig.success ||
-          !chapterConfig.config?.share_token ||
-          chapterConfig.config.share_token !== token
-        ) {
-          return NextResponse.json({ error: "Invalid or expired sponsor confirmation token." }, { status: 403 });
-        }
-        if (chapterConfig.config.enabled === false) {
-          return NextResponse.json({ error: "Sponsor confirmations are currently closed." }, { status: 403 });
+        const { verifyChapterSponsorShareToken } = await import("@/server/sponsor-actions");
+        const verifyRes = await verifyChapterSponsorShareToken(token);
+        if (!verifyRes.valid) {
+          return NextResponse.json(
+            { error: verifyRes.error || "Invalid or expired sponsor confirmation token." },
+            { status: 403 },
+          );
         }
       }
     }

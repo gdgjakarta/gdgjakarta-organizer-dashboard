@@ -53,7 +53,6 @@ export function PartnerVoucherReportView({ shareToken }: PartnerVoucherReportVie
       setError(null);
       startTransition(async () => {
         try {
-          // 1. Try server action first
           const res = await getPartnerVoucherReportAction(shareToken, codeToUse);
           if (res.success) {
             setReport(res.report);
@@ -61,44 +60,13 @@ export function PartnerVoucherReportView({ shareToken }: PartnerVoucherReportVie
             return;
           }
 
-          // 2. If server action failed or server had network/DNS issues (e.g. ENOTFOUND in local dev),
-          // fallback to client Firebase SDK getDoc (Firestore rules allow direct public GET)
-          try {
-            const { getPublicPartnerVoucherReport } = await import("@/lib/firestore/client");
-            const clientRes = await getPublicPartnerVoucherReport(shareToken, codeToUse);
-            if (clientRes.success) {
-              setReport(clientRes.report);
-              setRequiresCode(false);
-              return;
-            }
-            setError(clientRes.error);
-            setRequiresCode(Boolean(clientRes.requiresCode));
-            setReport(null);
-            return;
-          } catch {
-            // fallback to original error
-          }
-
           setError(res.error);
           setRequiresCode(Boolean(res.requiresCode));
           setReport(null);
         } catch (err) {
-          console.error("Failed to load partner report via server action, attempting client fallback:", err);
-          try {
-            const { getPublicPartnerVoucherReport } = await import("@/lib/firestore/client");
-            const clientRes = await getPublicPartnerVoucherReport(shareToken, codeToUse);
-            if (clientRes.success) {
-              setReport(clientRes.report);
-              setRequiresCode(false);
-              return;
-            }
-            setError(clientRes.error);
-            setRequiresCode(Boolean(clientRes.requiresCode));
-            setReport(null);
-          } catch (clientErr) {
-            console.error("Client fallback also failed:", clientErr);
-            setError("An unexpected error occurred while fetching report.");
-          }
+          console.error("Failed to load partner report via server action:", err);
+          setError("An unexpected error occurred while fetching report.");
+          setReport(null);
         }
       });
     },
@@ -477,10 +445,10 @@ export function PartnerVoucherReportView({ shareToken }: PartnerVoucherReportVie
         <div className="space-y-1">
           <p className="font-semibold text-foreground">Privacy Protection Notice</p>
           <p>
-            To uphold Google Developer Group (GDG) Jakarta attendee privacy standards and comply with international privacy
-            regulations, individual email addresses, full surnames, and phone numbers are cryptographically masked prior
-            to browser transmission. If you require further attendee auditing, please contact the GDG Jakarta organizing
-            team.
+            To uphold Google Developer Group (GDG) Jakarta attendee privacy standards and comply with international
+            privacy regulations, individual email addresses, full surnames, and phone numbers are cryptographically
+            masked prior to browser transmission. If you require further attendee auditing, please contact the GDG
+            Jakarta organizing team.
           </p>
         </div>
       </div>

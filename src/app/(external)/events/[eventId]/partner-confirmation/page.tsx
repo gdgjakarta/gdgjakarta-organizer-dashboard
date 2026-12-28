@@ -42,9 +42,35 @@ export default async function SponsorConfirmationPage({ params, searchParams }: 
     );
   }
 
+  const {
+    vouchers: _vouchers,
+    webhook_url: _webhookUrl,
+    payment_webhook_url: _paymentWebhookUrl,
+    printer_config: _printerConfig,
+    email_templates: _emailTemplates,
+    drive_workspace: _driveWorkspace,
+    registration_late_invite_token_hash: _inviteHash,
+    speaker_config: _speakerConfig,
+    cfp_config: _cfpConfig,
+    volunteer_config: _volunteerConfig,
+    sponsor_config: rawSponsorConfig,
+    ...rest
+  } = event;
+  const safeEvent = {
+    ...rest,
+    ...(rawSponsorConfig
+      ? {
+          sponsor_config: {
+            ...rawSponsorConfig,
+            share_token: "",
+          },
+        }
+      : {}),
+  };
+
   return (
     <div className="mx-auto max-w-4xl py-8 px-4 sm:px-6 lg:px-8">
-      <SponsorConfirmationForm event={event} token={token} />
+      <SponsorConfirmationForm event={safeEvent} token={token} />
     </div>
   );
 }

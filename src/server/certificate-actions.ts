@@ -28,6 +28,7 @@ import type {
   FirestoreEvent,
   FirestoreRegistration,
 } from "@/lib/firestore/types";
+import { isServiceAccountConfigured } from "@/lib/google-service-account";
 import {
   renderBuiltInCertificatePdf,
   renderCertificateOverlayPdf,
@@ -43,12 +44,44 @@ import { resolveVolunteerEffectiveRole } from "@/lib/volunteers/validation";
 import { verifyFirebaseIdToken } from "./auth-actions";
 import {
   getAuthenticatedSessionEmail,
-  getAuthenticatedSessionUser,
   isAuthorizedExecutiveOrganizerSession,
   isAuthorizedOrganizerSession,
 } from "./auth-guard";
-import { getFirestoreDoc, patchFirestoreDoc, queryFirestoreDocs } from "./firestore-admin";
+import { getFirestoreDoc, getFirestoreServiceToken, patchFirestoreDoc, queryFirestoreDocs } from "./firestore-admin";
 import { createHash, randomBytes } from "node:crypto";
+
+const SAFE_EVENT_ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
+
+function isValidEventId(eventId?: string | null): eventId is string {
+  return typeof eventId === "string" && SAFE_EVENT_ID_RE.test(eventId.trim());
+}
+
+function isAllowedBackgroundPdfUrl(rawUrl: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== "https:") return false;
+  if (parsed.username || parsed.password) return false;
+  const host = parsed.hostname.toLowerCase();
+  if (!host || host.startsWith(".") || host === "localhost" || /^[0-9.]+$/.test(host) || host.includes(":")) {
+    return false;
+  }
+  const allowedHosts = new Set(["assets.gdgjakarta.org"]);
+  for (const envUrl of [process.env.NEXT_PUBLIC_R2_PUBLIC_URL, process.env.R2_PUBLIC_URL]) {
+    if (envUrl) {
+      try {
+        const envHost = new URL(envUrl).hostname.toLowerCase();
+        if (envHost) allowedHosts.add(envHost);
+      } catch {
+        // Ignore malformed env URL
+      }
+    }
+  }
+  return allowedHosts.has(host);
+}
 
 function sanitizeSlug(input: string, maxLen = 40): string {
   return (
@@ -114,8 +147,12 @@ async function generatePdfBytesForTemplate(params: {
     if (templateCfg.engine === "google_drawing") {
       let backgroundBytes: Uint8Array;
       if (templateCfg.background_pdf_url) {
+        if (!isAllowedBackgroundPdfUrl(templateCfg.background_pdf_url)) {
+          throw new Error("Invalid certificate background PDF URL host. Please re-sync the Drawing background.");
+        }
         const res = await fetch(templateCfg.background_pdf_url, {
           cache: "no-store",
+          redirect: "error",
           signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15_000) : undefined,
         });
         if (!res.ok) {
@@ -263,7 +300,13 @@ export async function saveEventCertificateConfigAction(
       return { success: false, error: "Unauthorized." };
     }
 
-    const eventDoc = (await getFirestoreDoc("events", eventId)) as unknown as FirestoreEvent | null;
+    const cleanEventId = eventId.trim();
+    if (!isValidEventId(cleanEventId)) {
+      return { success: false, error: "Invalid event ID." };
+    }
+
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const eventDoc = (await getFirestoreDoc("events", cleanEventId, serviceToken)) as unknown as FirestoreEvent | null;
     if (!eventDoc) {
       return { success: false, error: "Event not found." };
     }
@@ -295,19 +338,26 @@ export async function saveEventCertificateConfigAction(
           }
         : undefined,
       speaker: speakerTpl,
+      ...(eventDoc.certificate_config?.volunteer ? { volunteer: eventDoc.certificate_config.volunteer } : {}),
       updated_at: new Date().toISOString(),
     };
 
-    const ok = await patchFirestoreDoc("events", eventId, {
-      certificate_config: normalized,
-      updated_at: new Date().toISOString(),
-    });
+    const ok = await patchFirestoreDoc(
+      "events",
+      cleanEventId,
+      {
+        certificate_config: normalized,
+        updated_at: new Date().toISOString(),
+      },
+      true,
+      serviceToken,
+    );
 
     if (!ok) {
       return { success: false, error: "Failed to save certificate configuration." };
     }
 
-    revalidatePath(`/dashboard/events/${eventId}`);
+    revalidatePath(`/dashboard/events/${cleanEventId}`);
     return { success: true, config: normalized };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to save certificate configuration.") };
@@ -326,7 +376,8 @@ export async function triggerEventWrapUpCertificateReleaseAction(
       return { success: false, error: "Unauthorized." };
     }
 
-    const eventDoc = (await getFirestoreDoc("events", eventId)) as unknown as FirestoreEvent | null;
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const eventDoc = (await getFirestoreDoc("events", eventId, serviceToken)) as unknown as FirestoreEvent | null;
     if (!eventDoc) {
       return { success: false, error: "Event not found." };
     }
@@ -358,10 +409,16 @@ export async function triggerEventWrapUpCertificateReleaseAction(
       updated_at: nowIso,
     };
 
-    const ok = await patchFirestoreDoc("events", eventId, {
-      certificate_config: nextConfig,
-      updated_at: nowIso,
-    });
+    const ok = await patchFirestoreDoc(
+      "events",
+      eventId,
+      {
+        certificate_config: nextConfig,
+        updated_at: nowIso,
+      },
+      true,
+      serviceToken,
+    );
 
     if (!ok) {
       return { success: false, error: "Failed to update wrap-up certificate release state." };
@@ -387,6 +444,11 @@ export async function syncDrawingBackgroundAction(
       return { success: false, error: "Unauthorized." };
     }
 
+    const cleanEventId = eventId.trim();
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(cleanEventId)) {
+      return { success: false, error: "Invalid event ID." };
+    }
+
     const parsed = extractGoogleFileId(templateUrl);
     if (!parsed?.fileId) {
       return { success: false, error: "Please provide a valid Google Drawing URL or File ID." };
@@ -398,12 +460,12 @@ export async function syncDrawingBackgroundAction(
       outputFileName: `${type}-drawing-${parsed.fileId}`,
     });
 
-    const prefix = `community-dashboard/events/${eventId}/certificates/templates`;
+    const prefix = `community-dashboard/events/${cleanEventId}/certificates/templates`;
     const fileName = `${type}-${parsed.fileId}.pdf`;
     const uploaded = await uploadMediaObject(prefix, fileName, pdfBytes, {
       contentType: "application/pdf",
       customMetadata: {
-        eventId,
+        eventId: cleanEventId,
         certificateType: type,
         templateFileId: parsed.fileId,
       },
@@ -439,7 +501,12 @@ export async function testGenerateCertificatePreviewAction(params: {
       return { success: false, error: "Unauthorized." };
     }
 
-    const eventDoc = (await getFirestoreDoc("events", params.eventId)) as unknown as FirestoreEvent | null;
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const eventDoc = (await getFirestoreDoc(
+      "events",
+      params.eventId,
+      serviceToken,
+    )) as unknown as FirestoreEvent | null;
     if (!eventDoc) {
       return { success: false, error: "Event not found." };
     }
@@ -493,7 +560,12 @@ export async function previewOrganizerCertificateAction(params: {
       return { success: false, error: "Unauthorized." };
     }
 
-    const eventDoc = (await getFirestoreDoc("events", params.eventId)) as unknown as FirestoreEvent | null;
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const eventDoc = (await getFirestoreDoc(
+      "events",
+      params.eventId,
+      serviceToken,
+    )) as unknown as FirestoreEvent | null;
     if (!eventDoc) {
       return { success: false, error: "Event not found." };
     }
@@ -518,6 +590,7 @@ export async function previewOrganizerCertificateAction(params: {
       const speaker = (await getFirestoreDoc(
         "event_speaker_confirmations",
         params.targetId,
+        serviceToken,
       )) as unknown as EventSpeakerConfirmation | null;
       if (!speaker || speaker.event_id !== params.eventId) {
         return { success: false, error: "Speaker confirmation record not found." };
@@ -529,6 +602,7 @@ export async function previewOrganizerCertificateAction(params: {
       const application = (await getFirestoreDoc(
         "volunteer_applications",
         params.targetId,
+        serviceToken,
       )) as unknown as VolunteerApplication | null;
       if (!application || application.event_id !== params.eventId) {
         return { success: false, error: "Volunteer application record not found." };
@@ -577,16 +651,22 @@ export async function getEventCertificatesAction(
       return { success: false, error: "Unauthorized." };
     }
 
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const docs =
-      (await queryFirestoreDocs<EventCertificateRecord>("event_certificates", [
-        {
-          fieldFilter: {
-            field: { fieldPath: "event_id" },
-            op: "EQUAL",
-            value: { stringValue: eventId },
+      (await queryFirestoreDocs<EventCertificateRecord>(
+        "event_certificates",
+        [
+          {
+            fieldFilter: {
+              field: { fieldPath: "event_id" },
+              op: "EQUAL",
+              value: { stringValue: eventId },
+            },
           },
-        },
-      ])) || [];
+        ],
+        undefined,
+        serviceToken,
+      )) || [];
 
     docs.sort((a, b) => (b.issued_at_millis || 0) - (a.issued_at_millis || 0));
     return { success: true, certificates: docs };
@@ -608,23 +688,46 @@ export async function revokeOrRegenerateCertificateAction(
       return { success: false, error: "Unauthorized." };
     }
 
-    const existing = (await getFirestoreDoc("event_certificates", certId)) as unknown as EventCertificateRecord | null;
-    if (!existing || existing.event_id !== eventId) {
+    const cleanEventId = eventId.trim();
+    if (!isValidEventId(cleanEventId)) {
+      return { success: false, error: "Invalid event ID." };
+    }
+
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const existing = (await getFirestoreDoc(
+      "event_certificates",
+      certId,
+      serviceToken,
+    )) as unknown as EventCertificateRecord | null;
+    if (!existing || existing.event_id !== cleanEventId) {
       return { success: false, error: "Certificate record not found." };
+    }
+
+    if (existing.certificate_type === "volunteer" && !(await isAuthorizedExecutiveOrganizerSession())) {
+      return {
+        success: false,
+        error: "Unauthorized: Executive Organizer access required for volunteer certificates.",
+      };
     }
 
     const nowIso = new Date().toISOString();
     if (mode === "revoke") {
-      const ok = await patchFirestoreDoc("event_certificates", certId, {
-        status: "revoked",
-        revoked_at: nowIso,
-        updated_at: nowIso,
-      });
+      const ok = await patchFirestoreDoc(
+        "event_certificates",
+        certId,
+        {
+          status: "revoked",
+          revoked_at: nowIso,
+          updated_at: nowIso,
+        },
+        true,
+        serviceToken,
+      );
       if (!ok) return { success: false, error: "Failed to revoke certificate." };
       return { success: true, certificate: { ...existing, status: "revoked", revoked_at: nowIso, updated_at: nowIso } };
     }
 
-    const eventDoc = (await getFirestoreDoc("events", eventId)) as unknown as FirestoreEvent | null;
+    const eventDoc = (await getFirestoreDoc("events", cleanEventId, serviceToken)) as unknown as FirestoreEvent | null;
     if (!eventDoc) return { success: false, error: "Event not found." };
 
     let templateCfg = eventDoc.certificate_config?.attendance;
@@ -639,7 +742,7 @@ export async function revokeOrRegenerateCertificateAction(
     }
 
     const verifyUrl = buildCertificateVerifyUrl(existing.token);
-    const certCode = existing.certificate_code || buildCertificateCode(eventId, existing.token);
+    const certCode = existing.certificate_code || buildCertificateCode(cleanEventId, existing.token);
     const fallbackRole =
       existing.certificate_type === "speaker"
         ? "Speaker"
@@ -659,7 +762,7 @@ export async function revokeOrRegenerateCertificateAction(
     });
 
     const folder = existing.certificate_type;
-    const prefix = `community-dashboard/events/${eventId}/certificates/${folder}`;
+    const prefix = `community-dashboard/events/${cleanEventId}/certificates/${folder}`;
     const fileName = `${sanitizeSlug(existing.recipient_name)}-${existing.token.slice(0, 16)}-${Date.now().toString(36)}.pdf`;
     const uploaded = await uploadMediaObject(prefix, fileName, pdfBytes, {
       contentType: "application/pdf",
@@ -679,7 +782,13 @@ export async function revokeOrRegenerateCertificateAction(
       updated_at: nowIso,
     };
 
-    const ok = await patchFirestoreDoc("event_certificates", certId, patch as Record<string, unknown>);
+    const ok = await patchFirestoreDoc(
+      "event_certificates",
+      certId,
+      patch as Record<string, unknown>,
+      true,
+      serviceToken,
+    );
     if (!ok) return { success: false, error: "Failed to update regenerated certificate record." };
 
     return { success: true, certificate: { ...existing, ...patch } };
@@ -701,7 +810,13 @@ export async function generateSpeakerCertificateAction(
       return { success: false, error: "Unauthorized." };
     }
 
-    const eventDoc = (await getFirestoreDoc("events", eventId)) as unknown as FirestoreEvent | null;
+    const cleanEventId = eventId.trim();
+    if (!isValidEventId(cleanEventId)) {
+      return { success: false, error: "Invalid event ID." };
+    }
+
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const eventDoc = (await getFirestoreDoc("events", cleanEventId, serviceToken)) as unknown as FirestoreEvent | null;
     if (!eventDoc) return { success: false, error: "Event not found." };
 
     const templateCfg = eventDoc.certificate_config?.speaker;
@@ -715,35 +830,41 @@ export async function generateSpeakerCertificateAction(
     const speaker = (await getFirestoreDoc(
       "event_speaker_confirmations",
       speakerConfirmationId,
+      serviceToken,
     )) as unknown as EventSpeakerConfirmation | null;
-    if (!speaker || speaker.event_id !== eventId) {
+    if (!speaker || speaker.event_id !== cleanEventId) {
       return { success: false, error: "Speaker confirmation record not found." };
     }
 
     const existingList =
-      (await queryFirestoreDocs<EventCertificateRecord>("event_certificates", [
-        {
-          fieldFilter: {
-            field: { fieldPath: "event_id" },
-            op: "EQUAL",
-            value: { stringValue: eventId },
+      (await queryFirestoreDocs<EventCertificateRecord>(
+        "event_certificates",
+        [
+          {
+            fieldFilter: {
+              field: { fieldPath: "event_id" },
+              op: "EQUAL",
+              value: { stringValue: cleanEventId },
+            },
           },
-        },
-        {
-          fieldFilter: {
-            field: { fieldPath: "speaker_confirmation_id" },
-            op: "EQUAL",
-            value: { stringValue: speakerConfirmationId },
+          {
+            fieldFilter: {
+              field: { fieldPath: "speaker_confirmation_id" },
+              op: "EQUAL",
+              value: { stringValue: speakerConfirmationId },
+            },
           },
-        },
-        {
-          fieldFilter: {
-            field: { fieldPath: "certificate_type" },
-            op: "EQUAL",
-            value: { stringValue: "speaker" },
+          {
+            fieldFilter: {
+              field: { fieldPath: "certificate_type" },
+              op: "EQUAL",
+              value: { stringValue: "speaker" },
+            },
           },
-        },
-      ])) || [];
+        ],
+        undefined,
+        serviceToken,
+      )) || [];
 
     const existing = existingList.find((c) => c.status === "active");
     if (existing && !options?.forceRegenerate) {
@@ -755,7 +876,7 @@ export async function generateSpeakerCertificateAction(
     }
 
     const token = existing?.token || generateCertificateToken();
-    const certCode = existing?.certificate_code || buildCertificateCode(eventId, token);
+    const certCode = existing?.certificate_code || buildCertificateCode(cleanEventId, token);
     const verifyUrl = buildCertificateVerifyUrl(token);
     const recipientName =
       options?.recipientNameOverride?.trim() || speaker.display_name?.trim() || speaker.full_name?.trim() || "Speaker";
@@ -773,13 +894,13 @@ export async function generateSpeakerCertificateAction(
       verifyUrl,
     });
 
-    const prefix = `community-dashboard/events/${eventId}/certificates/speaker`;
+    const prefix = `community-dashboard/events/${cleanEventId}/certificates/speaker`;
     const versionSuffix = options?.forceRegenerate ? `-${Date.now().toString(36)}` : "";
     const fileName = `${sanitizeSlug(recipientName)}-${token.slice(0, 16)}${versionSuffix}.pdf`;
     const uploaded = await uploadMediaObject(prefix, fileName, pdfBytes, {
       contentType: "application/pdf",
       customMetadata: {
-        eventId,
+        eventId: cleanEventId,
         certificateType: "speaker",
         speakerConfirmationId,
       },
@@ -795,7 +916,7 @@ export async function generateSpeakerCertificateAction(
       token,
       certificate_code: certCode,
       certificate_type: "speaker",
-      event_id: eventId,
+      event_id: cleanEventId,
       event_title: eventDoc.title || "GDG Jakarta Event",
       event_date: eventDoc.start_date || "",
       registration_id: null,
@@ -825,6 +946,7 @@ export async function generateSpeakerCertificateAction(
       token,
       record as unknown as Record<string, unknown>,
       false,
+      serviceToken,
     );
     if (!saved) {
       return { success: false, error: "Failed to save speaker certificate record in Firestore." };
@@ -861,7 +983,8 @@ export async function sendSpeakerAppreciationEmailAction(
       return { success: false, error: "Speaker does not have an email address." };
     }
 
-    const eventDoc = (await getFirestoreDoc("events", eventId)) as unknown as FirestoreEvent | null;
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const eventDoc = (await getFirestoreDoc("events", eventId, serviceToken)) as unknown as FirestoreEvent | null;
     if (!eventDoc) return { success: false, error: "Event not found." };
 
     const rendered = buildRenderedEmailForAttendee({
@@ -892,13 +1015,19 @@ export async function sendSpeakerAppreciationEmailAction(
 
       const nowIso = new Date().toISOString();
       const nextCount = (cert.email_sent_count || 0) + 1;
-      await patchFirestoreDoc("event_certificates", cert.id, {
-        email_status: "sent",
-        email_sent_at: nowIso,
-        email_sent_count: nextCount,
-        email_error: null,
-        updated_at: nowIso,
-      });
+      await patchFirestoreDoc(
+        "event_certificates",
+        cert.id,
+        {
+          email_status: "sent",
+          email_sent_at: nowIso,
+          email_sent_count: nextCount,
+          email_error: null,
+          updated_at: nowIso,
+        },
+        true,
+        serviceToken,
+      );
 
       return {
         success: true,
@@ -914,11 +1043,17 @@ export async function sendSpeakerAppreciationEmailAction(
     } catch (mailErr) {
       const errMsg = extractApiMessage(mailErr, "Failed to send appreciation email.");
       const nowIso = new Date().toISOString();
-      await patchFirestoreDoc("event_certificates", cert.id, {
-        email_status: "failed",
-        email_error: errMsg,
-        updated_at: nowIso,
-      });
+      await patchFirestoreDoc(
+        "event_certificates",
+        cert.id,
+        {
+          email_status: "failed",
+          email_error: errMsg,
+          updated_at: nowIso,
+        },
+        true,
+        serviceToken,
+      );
       return { success: false, error: errMsg, certificate: { ...cert, email_status: "failed", email_error: errMsg } };
     }
   } catch (err) {
@@ -939,7 +1074,13 @@ export async function generateVolunteerCertificateAction(
       return { success: false, error: "Unauthorized: Organizer access required." };
     }
 
-    const eventDoc = (await getFirestoreDoc("events", eventId)) as unknown as FirestoreEvent | null;
+    const cleanEventId = eventId.trim();
+    if (!isValidEventId(cleanEventId)) {
+      return { success: false, error: "Invalid event ID." };
+    }
+
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const eventDoc = (await getFirestoreDoc("events", cleanEventId, serviceToken)) as unknown as FirestoreEvent | null;
     if (!eventDoc) return { success: false, error: "Event not found." };
 
     const templateCfg = eventDoc.certificate_config?.volunteer;
@@ -953,8 +1094,9 @@ export async function generateVolunteerCertificateAction(
     const application = (await getFirestoreDoc(
       "volunteer_applications",
       applicationId,
+      serviceToken,
     )) as unknown as VolunteerApplication | null;
-    if (!application || application.event_id !== eventId) {
+    if (!application || application.event_id !== cleanEventId) {
       return { success: false, error: "Volunteer application record not found." };
     }
     if (application.status !== "approved") {
@@ -962,29 +1104,34 @@ export async function generateVolunteerCertificateAction(
     }
 
     const existingList =
-      (await queryFirestoreDocs<EventCertificateRecord>("event_certificates", [
-        {
-          fieldFilter: {
-            field: { fieldPath: "event_id" },
-            op: "EQUAL",
-            value: { stringValue: eventId },
+      (await queryFirestoreDocs<EventCertificateRecord>(
+        "event_certificates",
+        [
+          {
+            fieldFilter: {
+              field: { fieldPath: "event_id" },
+              op: "EQUAL",
+              value: { stringValue: cleanEventId },
+            },
           },
-        },
-        {
-          fieldFilter: {
-            field: { fieldPath: "volunteer_application_id" },
-            op: "EQUAL",
-            value: { stringValue: applicationId },
+          {
+            fieldFilter: {
+              field: { fieldPath: "volunteer_application_id" },
+              op: "EQUAL",
+              value: { stringValue: applicationId },
+            },
           },
-        },
-        {
-          fieldFilter: {
-            field: { fieldPath: "certificate_type" },
-            op: "EQUAL",
-            value: { stringValue: "volunteer" },
+          {
+            fieldFilter: {
+              field: { fieldPath: "certificate_type" },
+              op: "EQUAL",
+              value: { stringValue: "volunteer" },
+            },
           },
-        },
-      ])) || [];
+        ],
+        undefined,
+        serviceToken,
+      )) || [];
 
     const existing = existingList.find((c) => c.status === "active");
     if (existing && !options?.forceRegenerate) {
@@ -996,7 +1143,7 @@ export async function generateVolunteerCertificateAction(
     }
 
     const token = existing?.token || generateCertificateToken();
-    const certCode = existing?.certificate_code || buildCertificateCode(eventId, token);
+    const certCode = existing?.certificate_code || buildCertificateCode(cleanEventId, token);
     const verifyUrl = buildCertificateVerifyUrl(token);
     const recipientName = options?.recipientNameOverride?.trim() || application.applicant_name.trim() || "Volunteer";
     const effectiveRole = resolveVolunteerEffectiveRole(application, eventDoc.volunteer_config?.roles);
@@ -1014,13 +1161,13 @@ export async function generateVolunteerCertificateAction(
       verifyUrl,
     });
 
-    const prefix = `community-dashboard/events/${eventId}/certificates/volunteer`;
+    const prefix = `community-dashboard/events/${cleanEventId}/certificates/volunteer`;
     const versionSuffix = options?.forceRegenerate ? `-${Date.now().toString(36)}` : "";
     const fileName = `${sanitizeSlug(recipientName)}-${token.slice(0, 16)}${versionSuffix}.pdf`;
     const uploaded = await uploadMediaObject(prefix, fileName, pdfBytes, {
       contentType: "application/pdf",
       customMetadata: {
-        eventId,
+        eventId: cleanEventId,
         certificateType: "volunteer",
         volunteerApplicationId: applicationId,
       },
@@ -1036,7 +1183,7 @@ export async function generateVolunteerCertificateAction(
       token,
       certificate_code: certCode,
       certificate_type: "volunteer",
-      event_id: eventId,
+      event_id: cleanEventId,
       event_title: eventDoc.title || "GDG Jakarta Event",
       event_date: eventDoc.start_date || "",
       registration_id: null,
@@ -1067,6 +1214,7 @@ export async function generateVolunteerCertificateAction(
       token,
       record as unknown as Record<string, unknown>,
       false,
+      serviceToken,
     );
     if (!saved) {
       return { success: false, error: "Failed to save volunteer certificate record in Firestore." };
@@ -1103,9 +1251,14 @@ export async function sendVolunteerAppreciationEmailAction(
       return { success: false, error: "Volunteer does not have an email address." };
     }
 
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [eventDoc, privateCfg] = await Promise.all([
-      getFirestoreDoc("events", eventId) as unknown as Promise<FirestoreEvent | null>,
-      getFirestoreDoc("event_volunteer_private", eventId) as unknown as Promise<EventVolunteerPrivateConfig | null>,
+      getFirestoreDoc("events", eventId, serviceToken) as unknown as Promise<FirestoreEvent | null>,
+      getFirestoreDoc(
+        "event_volunteer_private",
+        eventId,
+        serviceToken,
+      ) as unknown as Promise<EventVolunteerPrivateConfig | null>,
     ]);
     if (!eventDoc) return { success: false, error: "Event not found." };
 
@@ -1138,13 +1291,19 @@ export async function sendVolunteerAppreciationEmailAction(
 
       const nowIso = new Date().toISOString();
       const nextCount = (cert.email_sent_count || 0) + 1;
-      await patchFirestoreDoc("event_certificates", cert.id, {
-        email_status: "sent",
-        email_sent_at: nowIso,
-        email_sent_count: nextCount,
-        email_error: null,
-        updated_at: nowIso,
-      });
+      await patchFirestoreDoc(
+        "event_certificates",
+        cert.id,
+        {
+          email_status: "sent",
+          email_sent_at: nowIso,
+          email_sent_count: nextCount,
+          email_error: null,
+          updated_at: nowIso,
+        },
+        true,
+        serviceToken,
+      );
 
       return {
         success: true,
@@ -1160,11 +1319,17 @@ export async function sendVolunteerAppreciationEmailAction(
     } catch (mailErr) {
       const errMsg = extractApiMessage(mailErr, "Failed to send volunteer appreciation email.");
       const nowIso = new Date().toISOString();
-      await patchFirestoreDoc("event_certificates", cert.id, {
-        email_status: "failed",
-        email_error: errMsg,
-        updated_at: nowIso,
-      });
+      await patchFirestoreDoc(
+        "event_certificates",
+        cert.id,
+        {
+          email_status: "failed",
+          email_error: errMsg,
+          updated_at: nowIso,
+        },
+        true,
+        serviceToken,
+      );
       return { success: false, error: errMsg, certificate: { ...cert, email_status: "failed", email_error: errMsg } };
     }
   } catch (err) {
@@ -1181,28 +1346,41 @@ export async function listMyVolunteerCertificatesAction(): Promise<{
   error?: string;
 }> {
   try {
-    const authUser = await getAuthenticatedSessionUser();
-    if (!authUser?.id) {
+    const { cookies } = await import("next/headers");
+    const cookieStore = await cookies();
+    const rawToken = cookieStore.get("auth_token")?.value?.trim();
+    if (!rawToken) {
       return { success: false, certificates: [], error: "Authentication required." };
     }
 
+    const verified = await verifyFirebaseIdToken(rawToken);
+    if (!verified.valid || !verified.uid || verified.emailVerified !== true) {
+      return { success: false, certificates: [], error: "Authentication with a verified email is required." };
+    }
+
+    const serviceToken = await getFirestoreServiceToken();
     const docs =
-      (await queryFirestoreDocs<EventCertificateRecord>("event_certificates", [
-        {
-          fieldFilter: {
-            field: { fieldPath: "member_id" },
-            op: "EQUAL",
-            value: { stringValue: authUser.id },
+      (await queryFirestoreDocs<EventCertificateRecord>(
+        "event_certificates",
+        [
+          {
+            fieldFilter: {
+              field: { fieldPath: "member_id" },
+              op: "EQUAL",
+              value: { stringValue: verified.uid },
+            },
           },
-        },
-        {
-          fieldFilter: {
-            field: { fieldPath: "certificate_type" },
-            op: "EQUAL",
-            value: { stringValue: "volunteer" },
+          {
+            fieldFilter: {
+              field: { fieldPath: "certificate_type" },
+              op: "EQUAL",
+              value: { stringValue: "volunteer" },
+            },
           },
-        },
-      ])) || [];
+        ],
+        undefined,
+        serviceToken,
+      )) || [];
 
     const active = docs.filter((c) => c.status === "active");
     active.sort((a, b) => (b.issued_at_millis || 0) - (a.issued_at_millis || 0));
@@ -1226,7 +1404,7 @@ async function resolveAttendeeCertificateContext(params: {
       success: true;
       uid: string;
       verifiedEmail: string;
-      tokenArg: string;
+      serviceToken: string;
       eventDoc: FirestoreEvent;
       regDoc: FirestoreRegistration;
       templateCfg: EventCertificateTemplateConfig;
@@ -1237,23 +1415,41 @@ async function resolveAttendeeCertificateContext(params: {
     return { success: false, error: "Please sign in to access your certificate." };
   }
 
+  const eventId = params.eventId?.trim();
+  const registrationId = params.registrationId?.trim();
+  if (
+    !isValidEventId(eventId) ||
+    !registrationId ||
+    registrationId === "." ||
+    registrationId === ".." ||
+    /[\\/]/.test(registrationId)
+  ) {
+    return { success: false, error: "Invalid event or registration ID." };
+  }
+
   const verified = await verifyFirebaseIdToken(params.idToken.trim());
   if (!verified.valid || !verified.uid || !verified.email) {
     return { success: false, error: "Your session expired. Please refresh and sign in again." };
   }
+  if (verified.emailVerified !== true) {
+    return {
+      success: false,
+      error: "Please verify your email address before accessing your attendance certificate.",
+    };
+  }
 
   const verifiedEmail = verified.email.toLowerCase().trim();
-  const tokenArg = params.idToken.trim();
+  const serviceToken = await getFirestoreServiceToken();
 
   const [eventDoc, regDoc] = await Promise.all([
-    getFirestoreDoc("events", params.eventId, tokenArg) as Promise<FirestoreEvent | null>,
-    getFirestoreDoc("event_registrations", params.registrationId, tokenArg) as Promise<FirestoreRegistration | null>,
+    getFirestoreDoc("events", eventId, serviceToken) as Promise<FirestoreEvent | null>,
+    getFirestoreDoc("event_registrations", registrationId, serviceToken) as Promise<FirestoreRegistration | null>,
   ]);
 
   if (!eventDoc) {
     return { success: false, error: "Event not found." };
   }
-  if (!regDoc || regDoc.event_id !== params.eventId) {
+  if (!regDoc || regDoc.event_id !== eventId) {
     return { success: false, error: "Registration record not found for this event." };
   }
 
@@ -1270,6 +1466,11 @@ async function resolveAttendeeCertificateContext(params: {
     };
   }
 
+  const templateCfg = eventDoc.certificate_config?.attendance;
+  if (!templateCfg?.enabled || templateCfg.paused) {
+    return { success: false, error: "Attendance certificates are not enabled or are currently paused for this event." };
+  }
+
   if (!isEventWrappedUpForCertificates(eventDoc)) {
     return {
       success: false,
@@ -1277,12 +1478,7 @@ async function resolveAttendeeCertificateContext(params: {
     };
   }
 
-  const templateCfg = eventDoc.certificate_config?.attendance;
-  if (!templateCfg?.enabled) {
-    return { success: false, error: "Attendance certificates are not enabled for this event." };
-  }
-
-  // Deduplicate: include recipient_email filter to satisfy Firestore allow list rules
+  // Deduplicate using server-verified registration ownership via serviceToken
   const existingList =
     (await queryFirestoreDocs<EventCertificateRecord>(
       "event_certificates",
@@ -1291,21 +1487,14 @@ async function resolveAttendeeCertificateContext(params: {
           fieldFilter: {
             field: { fieldPath: "event_id" },
             op: "EQUAL",
-            value: { stringValue: params.eventId },
+            value: { stringValue: eventId },
           },
         },
         {
           fieldFilter: {
             field: { fieldPath: "registration_id" },
             op: "EQUAL",
-            value: { stringValue: params.registrationId },
-          },
-        },
-        {
-          fieldFilter: {
-            field: { fieldPath: "recipient_email" },
-            op: "EQUAL",
-            value: { stringValue: verifiedEmail },
+            value: { stringValue: registrationId },
           },
         },
         {
@@ -1317,7 +1506,7 @@ async function resolveAttendeeCertificateContext(params: {
         },
       ],
       10,
-      tokenArg,
+      serviceToken,
     )) || [];
 
   const existing = existingList.find((c) => c.status === "active") ?? null;
@@ -1326,7 +1515,7 @@ async function resolveAttendeeCertificateContext(params: {
     success: true,
     uid: verified.uid,
     verifiedEmail,
-    tokenArg,
+    serviceToken,
     eventDoc,
     regDoc,
     templateCfg,
@@ -1366,6 +1555,7 @@ export async function previewAttendanceCertificateAction(params: {
       };
     }
 
+    const cleanEventId = params.eventId.trim();
     const defaultName = ctx.regDoc.member_name?.trim() || "Attendee";
     const resolvedName = sanitizeRecipientName(params.recipientName) || defaultName;
     const sampleToken = "cert_00000000000000000000000000000000";
@@ -1377,7 +1567,7 @@ export async function previewAttendanceCertificateAction(params: {
       eventDate: ctx.eventDoc.start_date,
       recipientName: resolvedName,
       role: "Attendee",
-      certificateCode: buildCertificateCode(params.eventId, sampleToken),
+      certificateCode: buildCertificateCode(cleanEventId, sampleToken),
       verifyUrl: buildCertificateVerifyUrl(sampleToken),
       skipSign: true,
     });
@@ -1395,7 +1585,7 @@ export async function previewAttendanceCertificateAction(params: {
 
 /**
  * Attendee Self-Service: Lazily generates (or returns cached) Attendance Certificate after wrap-up.
- * Cryptographically verifies the Firebase ID token BEFORE calling n8n or Cloudflare R2.
+ * Cryptographically verifies the Firebase ID token (with emailVerified) BEFORE calling n8n, R2, or writing via serviceToken.
  */
 export async function claimAttendanceCertificateAction(params: {
   eventId: string;
@@ -1417,10 +1607,11 @@ export async function claimAttendanceCertificateAction(params: {
       };
     }
 
-    const { eventDoc, regDoc, templateCfg, tokenArg, verifiedEmail } = ctx;
+    const cleanEventId = params.eventId.trim();
+    const { eventDoc, regDoc, templateCfg, serviceToken, verifiedEmail } = ctx;
     const verified = { uid: ctx.uid };
     const token = generateCertificateToken();
-    const certCode = buildCertificateCode(params.eventId, token);
+    const certCode = buildCertificateCode(cleanEventId, token);
     const verifyUrl = buildCertificateVerifyUrl(token);
     const recipientName = sanitizeRecipientName(params.recipientName) || regDoc.member_name?.trim() || "Attendee";
 
@@ -1435,12 +1626,12 @@ export async function claimAttendanceCertificateAction(params: {
       verifyUrl,
     });
 
-    const prefix = `community-dashboard/events/${params.eventId}/certificates/attendance`;
+    const prefix = `community-dashboard/events/${cleanEventId}/certificates/attendance`;
     const fileName = `${sanitizeSlug(recipientName)}-${token.slice(0, 16)}.pdf`;
     const uploaded = await uploadMediaObject(prefix, fileName, pdfBytes, {
       contentType: "application/pdf",
       customMetadata: {
-        eventId: params.eventId,
+        eventId: cleanEventId,
         certificateType: "attendance",
         registrationId: params.registrationId,
       },
@@ -1456,7 +1647,7 @@ export async function claimAttendanceCertificateAction(params: {
       token,
       certificate_code: certCode,
       certificate_type: "attendance",
-      event_id: params.eventId,
+      event_id: cleanEventId,
       event_title: eventDoc.title || "GDG Jakarta Event",
       event_date: eventDoc.start_date || "",
       registration_id: params.registrationId,
@@ -1486,7 +1677,7 @@ export async function claimAttendanceCertificateAction(params: {
       token,
       record as unknown as Record<string, unknown>,
       false,
-      tokenArg,
+      serviceToken,
     );
 
     if (!saved) {
@@ -1516,7 +1707,12 @@ export async function getPublicCertificateByTokenAction(
       return { success: false, error: "Invalid certificate link." };
     }
 
-    const doc = (await getFirestoreDoc("event_certificates", clean)) as unknown as EventCertificateRecord | null;
+    const serviceToken = await getFirestoreServiceToken();
+    const doc = (await getFirestoreDoc(
+      "event_certificates",
+      clean,
+      serviceToken,
+    )) as unknown as EventCertificateRecord | null;
     if (!doc) {
       return { success: true, certificate: null };
     }

@@ -42,9 +42,36 @@ export default async function SpeakerConfirmationPage({ params, searchParams }: 
     );
   }
 
+  const {
+    vouchers: _vouchers,
+    webhook_url: _webhookUrl,
+    payment_webhook_url: _paymentWebhookUrl,
+    printer_config: _printerConfig,
+    email_templates: _emailTemplates,
+    drive_workspace: _driveWorkspace,
+    registration_late_invite_token_hash: _inviteHash,
+    sponsor_config: _sponsorConfig,
+    cfp_config: _cfpConfig,
+    volunteer_config: _volunteerConfig,
+    speaker_config: rawSpeakerConfig,
+    ...rest
+  } = event;
+  const safeEvent = {
+    ...rest,
+    ...(rawSpeakerConfig
+      ? {
+          speaker_config: {
+            ...rawSpeakerConfig,
+            share_token: "",
+            calendar_webhook_url: undefined,
+          },
+        }
+      : {}),
+  };
+
   return (
     <div className="mx-auto max-w-5xl py-8 px-4 sm:px-6 lg:px-8">
-      <SpeakerConfirmationForm event={event} token={token} />
+      <SpeakerConfirmationForm event={safeEvent} token={token} />
     </div>
   );
 }

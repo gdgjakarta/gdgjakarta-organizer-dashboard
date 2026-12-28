@@ -29,6 +29,7 @@ export interface PaymentItem {
   name: string;
   quantity: number;
   price: number;
+  catalogPrice?: number;
   imageUrl?: string;
   description?: string;
   type?: "Merchandise" | "Ticket" | "Fee" | string;
@@ -53,6 +54,8 @@ export interface DokuPaymentLinkRequest {
   items: PaymentItem[];
   fees?: PaymentFee[];
   payment?: PaymentOptions;
+  voucherCode?: string;
+  referralCode?: string;
   referenceId?: string;
   requestId?: string;
   isProduction?: boolean;
@@ -596,6 +599,7 @@ export function buildRegistrationPaymentPayload(
     name: m.name,
     quantity: m.quantity || 1,
     price: m.price ?? 0,
+    catalogPrice: m.price ?? 0,
     type: "Merchandise",
   }));
 
@@ -652,6 +656,7 @@ export function buildRegistrationPaymentPayload(
   // If items array is empty but registration is a commitment fee, ensure it is added to items
   if (items.length === 0 && registration.ticket_type === "commitment_fee" && (registration.ticket_price ?? 0) > 0) {
     items.push({
+      id: registration.ticket_id ?? "ticket",
       name: registration.ticket_name ?? "Commitment Fee",
       quantity: 1,
       price: registration.ticket_price ?? 50000,
@@ -718,6 +723,7 @@ export function buildRegistrationPaymentPayload(
         ? items
         : [
             {
+              id: registration.ticket_id ?? "ticket",
               name: "Commitment Fee",
               quantity: 1,
               price: 50000,
@@ -730,6 +736,8 @@ export function buildRegistrationPaymentPayload(
       sendEmail: options?.sendEmail ?? true,
       emailTemplate,
     },
+    ...(registration.voucher_code ? { voucherCode: registration.voucher_code } : {}),
+    ...(registration.referral_code ? { referralCode: registration.referral_code } : {}),
     referenceId: registration.id ?? `REG-${Date.now()}`,
     requestId:
       options?.requestId ?? registration.payment_request_id ?? `REQ-${Date.now()}-${Math.floor(Math.random() * 10000)}`,

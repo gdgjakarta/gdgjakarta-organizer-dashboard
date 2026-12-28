@@ -30,14 +30,19 @@ import type {
   FirestoreEvent,
   FirestoreRegistration,
 } from "@/lib/firestore/types";
-import { getServiceAccountAccessToken, isServiceAccountConfigured } from "@/lib/google-service-account";
+import { isServiceAccountConfigured } from "@/lib/google-service-account";
 import { getAuthenticatedSessionEmail, isAuthorizedOrganizerSession } from "@/server/auth-guard";
 import {
   dispatchFeedbackEmailsForConfig,
   ensureEventFeedbackConfig,
   tryCreateFeedbackShortLink,
 } from "@/server/feedback-service";
-import { getFirestoreDoc, patchFirestoreDocDetailed, queryFirestoreDocs } from "@/server/firestore-admin";
+import {
+  getFirestoreDoc,
+  getFirestoreServiceToken,
+  patchFirestoreDocDetailed,
+  queryFirestoreDocs,
+} from "@/server/firestore-admin";
 import { generateGeminiContent } from "@/server/gemini";
 
 export async function ensureEventFeedbackConfigAction(
@@ -47,7 +52,8 @@ export async function ensureEventFeedbackConfigAction(
     return { success: false, error: "Unauthorized: Organizer privileges required" };
   }
   try {
-    const config = await ensureEventFeedbackConfig(eventId);
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const config = await ensureEventFeedbackConfig(eventId, undefined, serviceToken);
     return { success: true, config };
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : "Failed to initialize feedback config" };
@@ -62,7 +68,8 @@ export async function generateFeedbackShortLinkAction(
     return { success: false, error: "Unauthorized: Organizer privileges required" };
   }
   try {
-    const config = await ensureEventFeedbackConfig(eventId);
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const config = await ensureEventFeedbackConfig(eventId, undefined, serviceToken);
     const eventLabel = config.event_title?.trim() || `Event ${eventId}`;
     const created = await tryCreateFeedbackShortLink(eventId, eventLabel, audience);
     if (!created) {
@@ -83,6 +90,7 @@ export async function generateFeedbackShortLinkAction(
         updated_at: new Date().toISOString(),
       },
       true,
+      serviceToken,
     );
     if (!saveRes.ok) {
       return { success: false, error: saveRes.error || "Failed to save generated short link" };
@@ -128,8 +136,9 @@ export async function saveEventFeedbackConfigAction(
   }
 
   try {
-    const existing = await ensureEventFeedbackConfig(eventId);
-    const eventDoc = (await getFirestoreDoc("events", eventId)) as Partial<FirestoreEvent> | null;
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const existing = await ensureEventFeedbackConfig(eventId, undefined, serviceToken);
+    const eventDoc = (await getFirestoreDoc("events", eventId, serviceToken)) as Partial<FirestoreEvent> | null;
     const eventEndDate = input.event_end_date ?? eventDoc?.end_date ?? existing.event_end_date ?? null;
     const eventTitle = input.event_title ?? eventDoc?.title ?? existing.event_title;
 
@@ -149,6 +158,7 @@ export async function saveEventFeedbackConfigAction(
       eventId,
       updatedConfig as unknown as Record<string, unknown>,
       false,
+      serviceToken,
     );
 
     if (!saveRes.ok) {
@@ -188,6 +198,17 @@ export interface PublicFeedbackFormPayload {
   };
 }
 
+function isValidFeedbackEventId(eventId: string): boolean {
+  return (
+    eventId.length > 0 &&
+    eventId.length <= 128 &&
+    eventId !== "." &&
+    eventId !== ".." &&
+    !/[\\/\s]/.test(eventId) &&
+    !eventId.includes("..")
+  );
+}
+
 /**
  * Fetches public-safe feedback form configuration for an event.
  * Never exposes email_schedule or ai_insights.
@@ -197,16 +218,22 @@ export async function getPublicFeedbackFormAction(
   audience: FeedbackAudience,
 ): Promise<{ success: boolean; data?: PublicFeedbackFormPayload; error?: string }> {
   try {
+    const cleanEventId = String(eventId || "").trim();
+    if (!isValidFeedbackEventId(cleanEventId)) {
+      return { success: false, error: "Invalid event ID." };
+    }
+
+    const serviceToken = await getFirestoreServiceToken();
     const [rawConfig, eventDoc] = await Promise.all([
-      getFirestoreDoc("event_feedback_configs", eventId) as Promise<EventFeedbackConfig | null>,
-      getFirestoreDoc("events", eventId) as Promise<Partial<FirestoreEvent> | null>,
+      getFirestoreDoc("event_feedback_configs", cleanEventId, serviceToken) as Promise<EventFeedbackConfig | null>,
+      getFirestoreDoc("events", cleanEventId, serviceToken) as Promise<Partial<FirestoreEvent> | null>,
     ]);
 
     const config =
       rawConfig && rawConfig.attendee && rawConfig.speaker
         ? rawConfig
         : buildDefaultEventFeedbackConfig({
-            id: eventId,
+            id: cleanEventId,
             title: eventDoc?.title,
             end_date: eventDoc?.end_date,
             sessions: eventDoc?.sessions,
@@ -219,7 +246,7 @@ export async function getPublicFeedbackFormAction(
       success: true,
       data: {
         event: {
-          id: eventId,
+          id: cleanEventId,
           title: eventDoc?.title || config.event_title || "GDG Jakarta Event",
           start_date: eventDoc?.start_date,
           end_date: eventDoc?.end_date ?? config.event_end_date ?? undefined,
@@ -254,8 +281,6 @@ export interface SubmitFeedbackResponseInput extends RawFeedbackSubmissionInput 
   claim_lookup?: string;
 }
 
-const DATASTORE_SCOPE = "https://www.googleapis.com/auth/datastore";
-
 /**
  * Validates and persists a public feedback submission with strict zero-PII enforcement.
  * Also issues an unlinked Merchandise Claim Pass (Option 2) and optionally marks the attendee's
@@ -271,16 +296,21 @@ export async function submitFeedbackResponseAction(
     }
 
     const eventId = String(input.event_id || "").trim();
-    if (!eventId) {
-      return { success: false, error: "Missing event ID." };
+    if (!isValidFeedbackEventId(eventId)) {
+      return { success: false, error: "Invalid event ID." };
     }
 
     const audience: FeedbackAudience = input.audience === "speaker" ? "speaker" : "attendee";
 
+    const serviceToken = await getFirestoreServiceToken();
     const [rawConfig, eventDoc] = await Promise.all([
-      getFirestoreDoc("event_feedback_configs", eventId) as Promise<EventFeedbackConfig | null>,
-      getFirestoreDoc("events", eventId) as Promise<Partial<FirestoreEvent> | null>,
+      getFirestoreDoc("event_feedback_configs", eventId, serviceToken) as Promise<EventFeedbackConfig | null>,
+      getFirestoreDoc("events", eventId, serviceToken) as Promise<Partial<FirestoreEvent> | null>,
     ]);
+
+    if (!eventDoc && !rawConfig) {
+      return { success: false, error: "Event not found." };
+    }
 
     const config =
       rawConfig && rawConfig.attendee && rawConfig.speaker
@@ -383,6 +413,7 @@ export async function submitFeedbackResponseAction(
       responseId,
       record as unknown as Record<string, unknown>,
       false,
+      serviceToken,
     );
 
     if (!writeRes.ok) {
@@ -392,13 +423,11 @@ export async function submitFeedbackResponseAction(
     let claimPass: FeedbackClaimPassSummary | undefined;
     if (audience === "attendee") {
       try {
-        const serviceToken = isServiceAccountConfigured()
-          ? await getServiceAccountAccessToken(DATASTORE_SCOPE)
-          : undefined;
-
         let matchedReg: FirestoreRegistration | null = null;
-        const rawLookup = String(input.claim_lookup ?? "").trim();
-        if (rawLookup && serviceToken) {
+        const rawLookup = String(input.claim_lookup ?? "")
+          .trim()
+          .slice(0, 320);
+        if (rawLookup) {
           const regs = await queryFirestoreDocs<FirestoreRegistration>(
             "event_registrations",
             [{ fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: eventId } } }],
@@ -420,7 +449,7 @@ export async function submitFeedbackResponseAction(
 
         if (matchedReg?.feedback_claim_code) {
           // Idempotent reuse: registered attendee already has a claim code for this event
-          if (!matchedReg.feedback_submitted && serviceToken) {
+          if (!matchedReg.feedback_submitted) {
             await patchFirestoreDocDetailed(
               "event_registrations",
               matchedReg.id,
@@ -456,7 +485,7 @@ export async function submitFeedbackResponseAction(
             serviceToken,
           );
 
-          if (matchedReg && serviceToken && claimWrite.ok) {
+          if (matchedReg && claimWrite.ok) {
             await patchFirestoreDocDetailed(
               "event_registrations",
               matchedReg.id,
@@ -534,14 +563,15 @@ export async function getFeedbackAnalyticsAction(params?: {
       });
     }
 
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [responses, configs, events] = await Promise.all([
-      queryFirestoreDocs<FeedbackResponse>("event_feedback_responses", filters, 1000),
+      queryFirestoreDocs<FeedbackResponse>("event_feedback_responses", filters, 1000, serviceToken),
       params?.eventId && params.eventId !== "all"
-        ? getFirestoreDoc("event_feedback_configs", params.eventId).then((doc) =>
+        ? getFirestoreDoc("event_feedback_configs", params.eventId, serviceToken).then((doc) =>
             doc ? [{ ...(doc as unknown as EventFeedbackConfig), id: params.eventId! }] : [],
           )
-        : queryFirestoreDocs<EventFeedbackConfig>("event_feedback_configs", undefined, 200),
-      queryFirestoreDocs<FirestoreEvent>("events", undefined, 200, undefined, {
+        : queryFirestoreDocs<EventFeedbackConfig>("event_feedback_configs", undefined, 200, serviceToken),
+      queryFirestoreDocs<FirestoreEvent>("events", undefined, 200, serviceToken, {
         selectFields: ["title", "start_date", "end_date", "total_checked_in"],
       }),
     ]);
@@ -605,15 +635,21 @@ export async function generateFeedbackAiInsightsAction(
   }
 
   try {
-    const config = await ensureEventFeedbackConfig(eventId);
-    const responses = await queryFirestoreDocs<FeedbackResponse>("event_feedback_responses", [
-      {
-        fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: eventId } },
-      },
-      {
-        fieldFilter: { field: { fieldPath: "audience" }, op: "EQUAL", value: { stringValue: audience } },
-      },
-    ]);
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const config = await ensureEventFeedbackConfig(eventId, undefined, serviceToken);
+    const responses = await queryFirestoreDocs<FeedbackResponse>(
+      "event_feedback_responses",
+      [
+        {
+          fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: eventId } },
+        },
+        {
+          fieldFilter: { field: { fieldPath: "audience" }, op: "EQUAL", value: { stringValue: audience } },
+        },
+      ],
+      undefined,
+      serviceToken,
+    );
 
     if (responses.length === 0) {
       return { success: false, error: "Cannot generate AI insights before any responses are submitted." };
@@ -675,6 +711,7 @@ export async function generateFeedbackAiInsightsAction(
         updated_at: new Date().toISOString(),
       },
       true,
+      serviceToken,
     );
 
     revalidatePath(`/dashboard/events/${eventId}`);
@@ -695,7 +732,8 @@ export async function sendFeedbackEmailNowAction(
   }
 
   try {
-    const config = await ensureEventFeedbackConfig(eventId);
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const config = await ensureEventFeedbackConfig(eventId, undefined, serviceToken);
     const audConfig = config[audience];
 
     // Mark "sending" before dispatching
@@ -714,9 +752,10 @@ export async function sendFeedbackEmailNowAction(
         updated_at: new Date().toISOString(),
       },
       true,
+      serviceToken,
     );
 
-    const res = await dispatchFeedbackEmailsForConfig({ eventId, audience, config });
+    const res = await dispatchFeedbackEmailsForConfig({ eventId, audience, config, token: serviceToken });
     revalidatePath(`/dashboard/events/${eventId}`);
     return res;
   } catch (err) {
@@ -756,7 +795,8 @@ export async function verifyFeedbackClaimPassAction(
       return { success: false, error: "Invalid feedback claim code format." };
     }
 
-    const doc = (await getFirestoreDoc("event_feedback_claims", code)) as FeedbackClaimPass | null;
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const doc = (await getFirestoreDoc("event_feedback_claims", code, serviceToken)) as FeedbackClaimPass | null;
     if (!doc) {
       return { success: false, error: `Feedback claim pass ${code} was not found.` };
     }
@@ -769,6 +809,7 @@ export async function verifyFeedbackClaimPassAction(
       const regDoc = (await getFirestoreDoc(
         "event_registrations",
         doc.registration_id,
+        serviceToken,
       )) as FirestoreRegistration | null;
       if (regDoc) {
         registration = {
@@ -813,7 +854,8 @@ export async function redeemFeedbackClaimPassAction(
       return { success: false, error: "Invalid feedback claim code format." };
     }
 
-    const doc = (await getFirestoreDoc("event_feedback_claims", code)) as FeedbackClaimPass | null;
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const doc = (await getFirestoreDoc("event_feedback_claims", code, serviceToken)) as FeedbackClaimPass | null;
     if (!doc) {
       return { success: false, error: `Feedback claim pass ${code} was not found.` };
     }
@@ -838,6 +880,7 @@ export async function redeemFeedbackClaimPassAction(
         claimed_by_email: claimedBy,
       },
       true,
+      serviceToken,
     );
 
     if (!patchRes.ok) {

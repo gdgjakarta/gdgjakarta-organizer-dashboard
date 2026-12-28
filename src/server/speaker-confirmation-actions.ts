@@ -41,12 +41,29 @@ import {
   deleteFirestoreDoc,
   getFirestoreDoc,
   getFirestoreEventByIdServer,
+  getFirestoreServiceToken,
   patchFirestoreDoc,
   queryFirestoreDocs,
 } from "./firestore-admin";
-import { randomBytes } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const generateToken = (prefix: string, bytes = 12) => `${prefix}_${randomBytes(bytes).toString("hex")}`;
+
+function tokensMatch(expected?: string | null, provided?: string | null): boolean {
+  const a = expected?.trim() ?? "";
+  const b = provided?.trim() ?? "";
+  if (!a || !b) return false;
+  const bufA = Buffer.from(a, "utf-8");
+  const bufB = Buffer.from(b, "utf-8");
+  return bufA.length === bufB.length && timingSafeEqual(bufA, bufB);
+}
+
+export type PublicEventSpeakerConfig = Omit<EventSpeakerConfig, "share_token" | "calendar_webhook_url">;
+
+function sanitizePublicSpeakerConfig(config: EventSpeakerConfig): PublicEventSpeakerConfig {
+  const { share_token: _shareToken, calendar_webhook_url: _webhookUrl, ...safe } = config;
+  return safe;
+}
 
 function buildSpeakerConfirmationDocId(eventId: string | number, email: string): string {
   const sanitized = email
@@ -65,6 +82,13 @@ export async function getOrInitEventSpeakerConfigAction(
   eventId: string | number,
 ): Promise<{ success: boolean; config?: EventSpeakerConfig; error?: string }> {
   try {
+    if (!(await isAuthorizedOrganizerSession())) {
+      return {
+        success: false,
+        error: "Unauthorized: Organizer session required to access speaker configuration.",
+      };
+    }
+
     const eventDoc = await getFirestoreEventByIdServer(String(eventId));
     let config = eventDoc?.speaker_config;
 
@@ -73,13 +97,6 @@ export async function getOrInitEventSpeakerConfigAction(
       config?.custom_swags && config.custom_swags.length > 0 ? config.custom_swags : DEFAULT_SPEAKER_CUSTOM_SWAGS;
 
     if (!config?.share_token || !config?.custom_swags || config.custom_swags.length === 0) {
-      if (!(await isAuthorizedOrganizerSession())) {
-        return {
-          success: false,
-          error: "Unauthorized: Organizer session required to initialize speaker configuration.",
-        };
-      }
-
       config = {
         enabled: config?.enabled ?? true,
         share_token: config?.share_token || generateToken("spk", 12),
@@ -97,11 +114,13 @@ export async function getOrInitEventSpeakerConfigAction(
         updated_at: new Date().toISOString(),
       };
 
+      const serviceToken = await getFirestoreServiceToken();
       await patchFirestoreDoc(
         "events",
         String(eventId),
         { speaker_config: config as unknown as Record<string, unknown> },
         true,
+        serviceToken,
       );
       revalidatePath(`/dashboard/events/${eventId}`);
     } else {
@@ -159,11 +178,13 @@ export async function updateEventSpeakerConfigAction(
       updated_at: new Date().toISOString(),
     };
 
+    const serviceToken = await getFirestoreServiceToken();
     await patchFirestoreDoc(
       "events",
       String(eventId),
       { speaker_config: mergedConfig as unknown as Record<string, unknown> },
       true,
+      serviceToken,
     );
     revalidatePath(`/dashboard/events/${eventId}`);
     return { success: true };
@@ -207,11 +228,13 @@ export async function regenerateSpeakerShareTokenAction(
       updated_at: new Date().toISOString(),
     };
 
+    const serviceToken = await getFirestoreServiceToken();
     const saved = await patchFirestoreDoc(
       "events",
       String(eventId),
       { speaker_config: updatedConfig as unknown as Record<string, unknown> },
       true,
+      serviceToken,
     );
     if (!saved) {
       return { success: false, error: "Failed to persist new share token to Firestore." };
@@ -226,28 +249,87 @@ export async function regenerateSpeakerShareTokenAction(
   }
 }
 
+async function validateSpeakerShareTokenInternal(
+  eventId: string | number,
+  token: string,
+): Promise<{ success: boolean; event?: FirestoreEvent; serviceToken?: string; error?: string }> {
+  const serviceToken = await getFirestoreServiceToken();
+  const rawEvent = await getFirestoreDoc("events", String(eventId), serviceToken);
+  if (!rawEvent) {
+    return { success: false, error: "Event not found." };
+  }
+
+  const speakerConfig = rawEvent.speaker_config as EventSpeakerConfig | undefined;
+  if (!tokensMatch(speakerConfig?.share_token, token)) {
+    return { success: false, error: "Invalid or expired speaker confirmation link." };
+  }
+
+  if (speakerConfig?.enabled !== true) {
+    return { success: false, error: "Speaker confirmations are closed for this event." };
+  }
+
+  const enrichedEvent = await getFirestoreEventByIdServer(String(eventId));
+  const event: FirestoreEvent = {
+    ...(enrichedEvent ?? ({ id: String(eventId) } as FirestoreEvent)),
+    ...rawEvent,
+    id: String(eventId),
+    title: (rawEvent.title as string) || enrichedEvent?.title || "",
+    start_date: (rawEvent.start_date as string) || enrichedEvent?.start_date || "",
+    end_date: (rawEvent.end_date as string) || enrichedEvent?.end_date || "",
+    venue: (rawEvent.venue as FirestoreEvent["venue"]) || enrichedEvent?.venue,
+    picture_url: (rawEvent.picture_url as string) || enrichedEvent?.picture_url,
+    banner_url: (rawEvent.banner_url as string) || enrichedEvent?.banner_url,
+    status: (rawEvent.status as FirestoreEvent["status"]) || enrichedEvent?.status || "Published",
+    speaker_config: speakerConfig,
+  };
+
+  return { success: true, event, serviceToken };
+}
+
 /**
- * Validates the event share token and retrieves event speaker metadata.
+ * Public: Retrieves sanitized speaker configuration for an event after validating the share token.
+ * Strips share_token and calendar_webhook_url before returning to the browser.
+ */
+export async function getPublicEventSpeakerConfigAction(
+  eventId: string | number,
+  shareToken: string,
+): Promise<{ success: boolean; config?: PublicEventSpeakerConfig; error?: string }> {
+  try {
+    const val = await validateSpeakerShareTokenInternal(eventId, shareToken);
+    if (!val.success || !val.event?.speaker_config) {
+      return { success: false, error: val.error || "Invalid or expired speaker confirmation link." };
+    }
+
+    return {
+      success: true,
+      config: sanitizePublicSpeakerConfig(val.event.speaker_config),
+    };
+  } catch (err) {
+    return { success: false, error: extractApiMessage(err, "Failed to load speaker configuration.") };
+  }
+}
+
+/**
+ * Validates the event share token and retrieves event speaker metadata (sanitized for client use).
  */
 export async function validateSpeakerShareTokenAction(
   eventId: string | number,
   token: string,
 ): Promise<{ success: boolean; event?: FirestoreEvent; error?: string }> {
   try {
-    const event = await getFirestoreEventByIdServer(String(eventId));
-    if (!event) {
-      return { success: false, error: "Event not found." };
+    const val = await validateSpeakerShareTokenInternal(eventId, token);
+    if (!val.success || !val.event) {
+      return { success: false, error: val.error || "Invalid or expired speaker confirmation link." };
     }
 
-    if (!event.speaker_config?.share_token || event.speaker_config.share_token !== token) {
-      return { success: false, error: "Invalid or expired speaker confirmation link." };
-    }
+    const sanitizedEvent: FirestoreEvent = val.event.speaker_config
+      ? {
+          ...val.event,
+          speaker_config: sanitizePublicSpeakerConfig(val.event.speaker_config) as EventSpeakerConfig,
+        }
+      : val.event;
 
-    if (event.speaker_config.enabled === false) {
-      return { success: false, error: "Speaker confirmations are closed for this event." };
-    }
-
-    return { success: true, event };
+    return { success: true, event: sanitizedEvent };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to validate token.") };
   }
@@ -264,15 +346,21 @@ export async function getEventSpeakerConfirmationsAction(
   }
 
   try {
-    const confirmations = await queryFirestoreDocs<EventSpeakerConfirmation>("event_speaker_confirmations", [
-      {
-        fieldFilter: {
-          field: { fieldPath: "event_id" },
-          op: "EQUAL",
-          value: { stringValue: String(eventId) },
+    const serviceToken = await getFirestoreServiceToken();
+    const confirmations = await queryFirestoreDocs<EventSpeakerConfirmation>(
+      "event_speaker_confirmations",
+      [
+        {
+          fieldFilter: {
+            field: { fieldPath: "event_id" },
+            op: "EQUAL",
+            value: { stringValue: String(eventId) },
+          },
         },
-      },
-    ]);
+      ],
+      undefined,
+      serviceToken,
+    );
 
     confirmations.sort(
       (a, b) => new Date(b.updated_at || b.created_at).getTime() - new Date(a.updated_at || a.created_at).getTime(),
@@ -482,6 +570,7 @@ export async function getEventSpeakerConfirmationsAction(
             const doc = (await getFirestoreDoc(
               "event_speaker_confirmations",
               candId,
+              serviceToken,
             )) as unknown as EventSpeakerConfirmation | null;
             if (doc && String(doc.event_id) === String(eventId)) {
               existingConfirmedDoc = doc;
@@ -791,6 +880,7 @@ export async function deleteSpeakerConfirmationAction(
   }
 
   try {
+    const serviceToken = await getFirestoreServiceToken();
     const isSyntheticRosterRow = confirmationId.startsWith("roster_");
     let existingDoc: EventSpeakerConfirmation | null = null;
 
@@ -798,9 +888,10 @@ export async function deleteSpeakerConfirmationAction(
       existingDoc = (await getFirestoreDoc(
         "event_speaker_confirmations",
         confirmationId,
+        serviceToken,
       )) as unknown as EventSpeakerConfirmation | null;
 
-      const deleted = await deleteFirestoreDoc("event_speaker_confirmations", confirmationId);
+      const deleted = await deleteFirestoreDoc("event_speaker_confirmations", confirmationId, serviceToken);
       if (!deleted) {
         return { success: false, error: "Failed to delete speaker confirmation from Firestore." };
       }
@@ -852,6 +943,7 @@ export async function deleteSpeakerConfirmationAction(
             String(eventId),
             roleUpdates as unknown as Record<string, unknown>,
             true,
+            serviceToken,
           );
           if (!patched) {
             return { success: false, error: "Failed to remove speaker from event roster in Firestore." };
@@ -1263,10 +1355,11 @@ export async function lookupSpeakerConfirmationByEmailAction(input: {
   confirmation_id?: string;
 }): Promise<{ success: boolean; confirmation?: EventSpeakerConfirmation; error?: string }> {
   try {
-    const val = await validateSpeakerShareTokenAction(input.event_id, input.token);
-    if (!val.success || !val.event) {
+    const val = await validateSpeakerShareTokenInternal(input.event_id, input.token);
+    if (!val.success || !val.event || !val.serviceToken) {
       return { success: false, error: val.error || "Invalid speaker confirmation link." };
     }
+    const { serviceToken } = val;
 
     const cleanEmail = input.speaker_email.trim().toLowerCase();
     if (!cleanEmail) {
@@ -1277,6 +1370,7 @@ export async function lookupSpeakerConfirmationByEmailAction(input: {
       const byId = (await getFirestoreDoc(
         "event_speaker_confirmations",
         input.confirmation_id,
+        serviceToken,
       )) as unknown as EventSpeakerConfirmation | null;
       if (
         byId &&
@@ -1291,21 +1385,27 @@ export async function lookupSpeakerConfirmationByEmailAction(input: {
     const byDeterministic = (await getFirestoreDoc(
       "event_speaker_confirmations",
       deterministicId,
+      serviceToken,
     )) as unknown as EventSpeakerConfirmation | null;
     if (byDeterministic && String(byDeterministic.event_id) === String(input.event_id)) {
       return { success: true, confirmation: byDeterministic };
     }
 
-    // Fallback query if caller has organizer session
-    const existingList = await queryFirestoreDocs<EventSpeakerConfirmation>("event_speaker_confirmations", [
-      {
-        fieldFilter: {
-          field: { fieldPath: "event_id" },
-          op: "EQUAL",
-          value: { stringValue: String(input.event_id) },
+    // Fallback query scoped to verified event token via serviceToken
+    const existingList = await queryFirestoreDocs<EventSpeakerConfirmation>(
+      "event_speaker_confirmations",
+      [
+        {
+          fieldFilter: {
+            field: { fieldPath: "event_id" },
+            op: "EQUAL",
+            value: { stringValue: String(input.event_id) },
+          },
         },
-      },
-    ]);
+      ],
+      undefined,
+      serviceToken,
+    );
     const matched = existingList.find((c) => c.speaker_email?.toLowerCase() === cleanEmail);
     if (matched) {
       return { success: true, confirmation: matched };
@@ -1327,11 +1427,11 @@ export async function submitSpeakerConfirmationAction(
   input: SubmitSpeakerConfirmationInput,
 ): Promise<{ success: boolean; confirmationId?: string; isUpdate?: boolean; error?: string }> {
   try {
-    const val = await validateSpeakerShareTokenAction(input.event_id, input.token);
-    if (!val.success || !val.event) {
+    const val = await validateSpeakerShareTokenInternal(input.event_id, input.token);
+    if (!val.success || !val.event || !val.serviceToken) {
       return { success: false, error: val.error || "Invalid speaker confirmation link." };
     }
-    const event = val.event;
+    const { event, serviceToken } = val;
 
     const accValidation = validateAccessibilityInput({
       accessibility_status: input.accessibility_status,
@@ -1351,8 +1451,9 @@ export async function submitSpeakerConfirmationAction(
       const doc = (await getFirestoreDoc(
         "event_speaker_confirmations",
         input.confirmation_id,
+        serviceToken,
       )) as unknown as EventSpeakerConfirmation | null;
-      if (doc && String(doc.event_id) === String(input.event_id)) {
+      if (doc && String(doc.event_id) === String(input.event_id) && doc.speaker_email?.toLowerCase() === cleanEmail) {
         existingDoc = doc;
       }
     }
@@ -1360,21 +1461,27 @@ export async function submitSpeakerConfirmationAction(
       const doc = (await getFirestoreDoc(
         "event_speaker_confirmations",
         deterministicId,
+        serviceToken,
       )) as unknown as EventSpeakerConfirmation | null;
       if (doc && String(doc.event_id) === String(input.event_id)) {
         existingDoc = doc;
       }
     }
     if (!existingDoc) {
-      const existingList = await queryFirestoreDocs<EventSpeakerConfirmation>("event_speaker_confirmations", [
-        {
-          fieldFilter: {
-            field: { fieldPath: "event_id" },
-            op: "EQUAL",
-            value: { stringValue: String(input.event_id) },
+      const existingList = await queryFirestoreDocs<EventSpeakerConfirmation>(
+        "event_speaker_confirmations",
+        [
+          {
+            fieldFilter: {
+              field: { fieldPath: "event_id" },
+              op: "EQUAL",
+              value: { stringValue: String(input.event_id) },
+            },
           },
-        },
-      ]);
+        ],
+        undefined,
+        serviceToken,
+      );
       existingDoc = existingList.find((c) => c.speaker_email?.toLowerCase() === cleanEmail) || null;
     }
 
@@ -1506,6 +1613,7 @@ export async function submitSpeakerConfirmationAction(
       confirmationId,
       record as unknown as Record<string, unknown>,
       true,
+      serviceToken,
     );
 
     if (!saved) {
@@ -1552,7 +1660,7 @@ export async function submitSpeakerConfirmationAction(
         currentList.push(newSpeakerObj);
       }
 
-      await patchFirestoreDoc("events", String(event.id), { [roleKey]: currentList }, true);
+      await patchFirestoreDoc("events", String(event.id), { [roleKey]: currentList }, true, serviceToken);
       await updateBevyEvent(event.id, { [roleKey]: currentList });
     } catch (eventSyncErr) {
       console.warn("[submitSpeakerConfirmationAction] Failed updating event presenter array:", eventSyncErr);
@@ -1586,7 +1694,8 @@ export async function resendSpeakerInvitationAction(
   }
 
   try {
-    const rawConf = await getFirestoreDoc("event_speaker_confirmations", confirmationId);
+    const serviceToken = await getFirestoreServiceToken();
+    const rawConf = await getFirestoreDoc("event_speaker_confirmations", confirmationId, serviceToken);
     if (!rawConf) {
       return { success: false, error: "Speaker confirmation record not found." };
     }
@@ -1610,6 +1719,7 @@ export async function resendSpeakerInvitationAction(
         invitation_email_sent_at: new Date().toISOString(),
       },
       true,
+      serviceToken,
     );
 
     revalidatePath(`/dashboard/events/${eventId}`);
@@ -1755,7 +1865,8 @@ export async function syncSpeakerConfirmationToBevyAction(
   }
 
   try {
-    const rawConf = await getFirestoreDoc("event_speaker_confirmations", confirmationId);
+    const serviceToken = await getFirestoreServiceToken();
+    const rawConf = await getFirestoreDoc("event_speaker_confirmations", confirmationId, serviceToken);
     if (!rawConf) {
       return { success: false, error: "Speaker confirmation not found." };
     }
@@ -1809,6 +1920,7 @@ export async function syncSpeakerConfirmationToBevyAction(
         bevy_synced_at: new Date().toISOString(),
       },
       true,
+      serviceToken,
     );
 
     // Sync to event presenter role list (speakers, mentors, facilitators, panelists, judges, moderators, hosts)
@@ -1841,7 +1953,7 @@ export async function syncSpeakerConfirmationToBevyAction(
           currentList.push(newSpeakerObj);
         }
 
-        await patchFirestoreDoc("events", String(eventId), { [roleKey]: currentList }, true);
+        await patchFirestoreDoc("events", String(eventId), { [roleKey]: currentList }, true, serviceToken);
         await updateBevyEvent(eventId, { [roleKey]: currentList });
       }
     } catch (eventSyncErr) {
@@ -1910,15 +2022,21 @@ export async function addManualSpeakerConfirmationAction(
     }
 
     const cleanEmail = input.speaker_email.trim().toLowerCase();
-    const existing = await queryFirestoreDocs<EventSpeakerConfirmation>("event_speaker_confirmations", [
-      {
-        fieldFilter: {
-          field: { fieldPath: "event_id" },
-          op: "EQUAL",
-          value: { stringValue: String(input.event_id) },
+    const serviceToken = await getFirestoreServiceToken();
+    const existing = await queryFirestoreDocs<EventSpeakerConfirmation>(
+      "event_speaker_confirmations",
+      [
+        {
+          fieldFilter: {
+            field: { fieldPath: "event_id" },
+            op: "EQUAL",
+            value: { stringValue: String(input.event_id) },
+          },
         },
-      },
-    ]);
+      ],
+      undefined,
+      serviceToken,
+    );
 
     const isDup = existing.some(
       (c) =>
@@ -2051,6 +2169,7 @@ export async function addManualSpeakerConfirmationAction(
       confirmationId,
       record as unknown as Record<string, unknown>,
       true,
+      serviceToken,
     );
 
     // Sync to event presenter role list (speakers, mentors, facilitators, panelists, judges, moderators, hosts)
@@ -2086,7 +2205,7 @@ export async function addManualSpeakerConfirmationAction(
         currentList.push(newSpeakerObj);
       }
 
-      await patchFirestoreDoc("events", String(input.event_id), { [roleKey]: currentList }, true);
+      await patchFirestoreDoc("events", String(input.event_id), { [roleKey]: currentList }, true, serviceToken);
       await updateBevyEvent(input.event_id, { [roleKey]: currentList });
     } catch (eventSyncErr) {
       console.warn("[addManualSpeakerConfirmationAction] Failed updating event presenter array:", eventSyncErr);
@@ -2182,13 +2301,14 @@ export async function updateSpeakerConfirmationAction(
     let confirmationId = input.confirmation_id;
     let rawConf: Record<string, unknown> | null = null;
 
+    const serviceToken = await getFirestoreServiceToken();
     if (confirmationId) {
-      rawConf = await getFirestoreDoc("event_speaker_confirmations", confirmationId);
+      rawConf = await getFirestoreDoc("event_speaker_confirmations", confirmationId, serviceToken);
     }
 
     if (!rawConf && hasValidEmail) {
       const emailDocId = buildSpeakerConfirmationDocId(input.event_id, cleanEmail);
-      rawConf = await getFirestoreDoc("event_speaker_confirmations", emailDocId);
+      rawConf = await getFirestoreDoc("event_speaker_confirmations", emailDocId, serviceToken);
       if (rawConf) {
         confirmationId = emailDocId;
       }
@@ -2197,7 +2317,7 @@ export async function updateSpeakerConfirmationAction(
     if (!rawConf && input.bevy_person_id) {
       const fallbackPersonEmail = `speaker_${input.bevy_person_id}@gdgjakarta.org`;
       const fallbackPersonDocId = buildSpeakerConfirmationDocId(input.event_id, fallbackPersonEmail);
-      rawConf = await getFirestoreDoc("event_speaker_confirmations", fallbackPersonDocId);
+      rawConf = await getFirestoreDoc("event_speaker_confirmations", fallbackPersonDocId, serviceToken);
       if (rawConf) {
         confirmationId = fallbackPersonDocId;
       }
@@ -2206,7 +2326,7 @@ export async function updateSpeakerConfirmationAction(
     if (!rawConf) {
       const fallbackNameEmail = `speaker_${encodeURIComponent(input.full_name.trim().toLowerCase().replace(/\s+/g, "_"))}@gdgjakarta.org`;
       const fallbackNameDocId = buildSpeakerConfirmationDocId(input.event_id, fallbackNameEmail);
-      rawConf = await getFirestoreDoc("event_speaker_confirmations", fallbackNameDocId);
+      rawConf = await getFirestoreDoc("event_speaker_confirmations", fallbackNameDocId, serviceToken);
       if (rawConf) {
         confirmationId = fallbackNameDocId;
       }
@@ -2214,15 +2334,20 @@ export async function updateSpeakerConfirmationAction(
 
     if (!rawConf) {
       // Lookup by event_id and bevy_person_id or email
-      const existingList = await queryFirestoreDocs<EventSpeakerConfirmation>("event_speaker_confirmations", [
-        {
-          fieldFilter: {
-            field: { fieldPath: "event_id" },
-            op: "EQUAL",
-            value: { stringValue: String(input.event_id) },
+      const existingList = await queryFirestoreDocs<EventSpeakerConfirmation>(
+        "event_speaker_confirmations",
+        [
+          {
+            fieldFilter: {
+              field: { fieldPath: "event_id" },
+              op: "EQUAL",
+              value: { stringValue: String(input.event_id) },
+            },
           },
-        },
-      ]);
+        ],
+        undefined,
+        serviceToken,
+      );
 
       const found = existingList.find(
         (c) =>
@@ -2363,6 +2488,7 @@ export async function updateSpeakerConfirmationAction(
       confirmationId,
       updatedConf as unknown as Record<string, unknown>,
       true,
+      serviceToken,
     );
 
     // Sync to event presenter list array (speakers, mentors, panelists, etc.)
@@ -2407,7 +2533,7 @@ export async function updateSpeakerConfirmationAction(
         currentList.push(updatedSpeakerObj);
       }
 
-      await patchFirestoreDoc("events", String(input.event_id), { [roleKey]: currentList }, true);
+      await patchFirestoreDoc("events", String(input.event_id), { [roleKey]: currentList }, true, serviceToken);
       await updateBevyEvent(input.event_id, { [roleKey]: currentList });
     } catch (eventSyncErr) {
       console.warn("[updateSpeakerConfirmationAction] Failed updating event presenter array:", eventSyncErr);
@@ -2565,15 +2691,21 @@ export async function syncSpeakerSessionSlotsFromSlidesAction(
   }
 
   try {
-    const existingConfirmations = await queryFirestoreDocs<EventSpeakerConfirmation>("event_speaker_confirmations", [
-      {
-        fieldFilter: {
-          field: { fieldPath: "event_id" },
-          op: "EQUAL",
-          value: { stringValue: String(eventId) },
+    const serviceToken = await getFirestoreServiceToken();
+    const existingConfirmations = await queryFirestoreDocs<EventSpeakerConfirmation>(
+      "event_speaker_confirmations",
+      [
+        {
+          fieldFilter: {
+            field: { fieldPath: "event_id" },
+            op: "EQUAL",
+            value: { stringValue: String(eventId) },
+          },
         },
-      },
-    ]);
+      ],
+      undefined,
+      serviceToken,
+    );
 
     if (!existingConfirmations || existingConfirmations.length === 0) {
       return { success: true, updatedCount: 0 };
@@ -2617,7 +2749,7 @@ export async function syncSpeakerSessionSlotsFromSlidesAction(
 
         if (Object.keys(patches).length > 0) {
           patches.updated_at = new Date().toISOString();
-          await patchFirestoreDoc("event_speaker_confirmations", conf.id, patches, true);
+          await patchFirestoreDoc("event_speaker_confirmations", conf.id, patches, true, serviceToken);
           updatedCount++;
         }
       }
@@ -2652,11 +2784,13 @@ export async function updateEventSpeakerEmailTemplateAction(
       speaker_invitation: templateHtml,
     };
 
+    const serviceToken = await getFirestoreServiceToken();
     await patchFirestoreDoc(
       "events",
       String(eventId),
       { email_templates: mergedTemplates as unknown as Record<string, unknown> },
       true,
+      serviceToken,
     );
     revalidatePath(`/dashboard/events/${eventId}`);
     return { success: true };
@@ -2700,7 +2834,7 @@ export interface PublicSpeakerEcosystemItem {
 /**
  * Resolves ecosystem badges (GDE / GDG / WTM / Googler) with their specific expertise or chapter
  * details for speakers of an event. Publicly callable without authentication so live event pages
- * can render badges accurately.
+ * can render badges accurately. Reads locked confirmation docs via serviceToken and exposes only badge fields.
  */
 export async function getEventSpeakerEcosystemPublicAction(eventId: string | number): Promise<{
   success: boolean;
@@ -2708,7 +2842,12 @@ export async function getEventSpeakerEcosystemPublicAction(eventId: string | num
   error?: string;
 }> {
   try {
-    const eventDoc = await getFirestoreEventByIdServer(String(eventId));
+    const serviceToken = await getFirestoreServiceToken();
+    const eventDoc = (await getFirestoreDoc(
+      "events",
+      String(eventId),
+      serviceToken,
+    )) as unknown as FirestoreEvent | null;
     const result: Record<string, PublicSpeakerEcosystemItem> = {};
 
     // 1. First, check presentation_slides roles as a fast base layer
@@ -2768,7 +2907,7 @@ export async function getEventSpeakerEcosystemPublicAction(eventId: string | num
     }
 
     // 2. Second, inspect event speakers, moderators, and panelists arrays for confirmation_ids and fetch individual docs
-    // (using allow get: if true on event_speaker_confirmations without scanning)
+    // via serviceToken (event_speaker_confirmations is locked to hasTeamAccess in firestore.rules)
     const allRoleArrays = [
       ...(Array.isArray(eventDoc?.speakers) ? eventDoc.speakers : []),
       ...(Array.isArray(eventDoc?.moderators) ? eventDoc.moderators : []),
@@ -2787,6 +2926,7 @@ export async function getEventSpeakerEcosystemPublicAction(eventId: string | num
           const doc = (await getFirestoreDoc(
             "event_speaker_confirmations",
             cid,
+            serviceToken,
           )) as unknown as EventSpeakerConfirmation | null;
           if (doc?.is_from_google_ecosystem && doc.is_from_google_ecosystem !== "None above") {
             const item: PublicSpeakerEcosystemItem = {

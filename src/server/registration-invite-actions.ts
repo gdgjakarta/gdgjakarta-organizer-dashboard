@@ -3,21 +3,28 @@
 import { revalidatePath } from "next/cache";
 
 import { hashInviteToken, registrationInviteScope as inviteScope, verifyInviteTokenHash } from "@/lib/cfp/token-crypto";
+import { isServiceAccountConfigured } from "@/lib/google-service-account";
 import { extractApiMessage } from "@/lib/utils";
 
-import { isAuthorizedOrganizerSession } from "./auth-guard";
-import { getFirestoreDoc, getFirestoreEventByIdServer, patchFirestoreDocDetailed } from "./firestore-admin";
+import { isAuthorizedExecutiveOrganizerSession } from "./auth-guard";
+import {
+  getFirestoreDoc,
+  getFirestoreEventByIdServer,
+  getFirestoreServiceToken,
+  patchFirestoreDocDetailed,
+} from "./firestore-admin";
 import { randomBytes } from "node:crypto";
 
 const PRIVATE_COLLECTION = "event_registration_private";
-const UNAUTHORIZED = "Unauthorized: Organizer or Core Team privileges required.";
+const UNAUTHORIZED = "Unauthorized: Executive Organizer privileges required.";
 
 export async function getRegistrationLateInviteTokenAction(
   eventId: string | number,
 ): Promise<{ success: boolean; late_invite_token?: string | null; error?: string }> {
-  if (!(await isAuthorizedOrganizerSession())) return { success: false, error: UNAUTHORIZED };
+  if (!(await isAuthorizedExecutiveOrganizerSession())) return { success: false, error: UNAUTHORIZED };
   try {
-    const doc = await getFirestoreDoc(PRIVATE_COLLECTION, String(eventId));
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const doc = await getFirestoreDoc(PRIVATE_COLLECTION, String(eventId), serviceToken);
     const token = doc?.late_invite_token;
     return { success: true, late_invite_token: typeof token === "string" && token ? token : null };
   } catch (err) {
@@ -27,11 +34,13 @@ export async function getRegistrationLateInviteTokenAction(
 
 async function writeLateInvite(eventId: string | number, rawToken: string | null, tokenHash: string | null) {
   const now = new Date().toISOString();
+  const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
   const privateSaved = await patchFirestoreDocDetailed(
     PRIVATE_COLLECTION,
     String(eventId),
     { event_id: String(eventId), late_invite_token: rawToken, updated_at: now },
     false,
+    serviceToken,
   );
   if (!privateSaved.ok) return privateSaved.error || "Failed to save private registration invite token.";
 
@@ -40,6 +49,7 @@ async function writeLateInvite(eventId: string | number, rawToken: string | null
     String(eventId),
     { registration_late_invite_token_hash: tokenHash, updated_at: now },
     true,
+    serviceToken,
   );
   if (!publicSaved.ok) return publicSaved.error || "Failed to update registration invite token hash.";
 
@@ -51,7 +61,7 @@ async function writeLateInvite(eventId: string | number, rawToken: string | null
 export async function regenerateRegistrationLateInviteTokenAction(
   eventId: string | number,
 ): Promise<{ success: boolean; late_invite_token?: string; error?: string }> {
-  if (!(await isAuthorizedOrganizerSession())) return { success: false, error: UNAUTHORIZED };
+  if (!(await isAuthorizedExecutiveOrganizerSession())) return { success: false, error: UNAUTHORIZED };
   try {
     const event = await getFirestoreEventByIdServer(String(eventId));
     if (!event) return { success: false, error: "Event not found." };
@@ -67,7 +77,7 @@ export async function regenerateRegistrationLateInviteTokenAction(
 export async function revokeRegistrationLateInviteTokenAction(
   eventId: string | number,
 ): Promise<{ success: boolean; error?: string }> {
-  if (!(await isAuthorizedOrganizerSession())) return { success: false, error: UNAUTHORIZED };
+  if (!(await isAuthorizedExecutiveOrganizerSession())) return { success: false, error: UNAUTHORIZED };
   try {
     const error = await writeLateInvite(eventId, null, null);
     return error ? { success: false, error } : { success: true };

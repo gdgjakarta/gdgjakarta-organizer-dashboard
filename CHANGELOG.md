@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.22] - 2026-12-28
+
+### Fixed
+- **Firestore Security Rules & Role Parity (`firestore.rules`, `src/server/auth-guard.ts`, `src/server/auth-actions.ts`)**: Tightened `system_settings` to an explicit per-`settingId` `allow get` matrix with `isStrictOrganizer()` `allow list` and immutable non-null `venue_tickets_*.event_id` updates; aligned `isStaffOrCoreRole` / `isNonOrgTeamRole` checks so check-in and event staff roles cannot inherit organizer privileges while preserving exact `Google Staff` access and the `event_vouchers` bundle deletion invariant; scoped `event_live_agenda` public single-doc `get` via `isPublicLiveAgendaEvent(eventId)` (blocking draft/hidden/test/cancelled events) while keeping published and Bevy-only venue TV screens working.
+- **DOKU Payment Checkout & Refund Hardening (`src/server/doku-internal.ts`, `src/server/payment-actions.ts`, `src/lib/events/doku-payment.ts`, `src/server/event-registration-actions.ts`)**: Isolated internal DOKU helpers in `doku-internal.ts` (no `"use server"`), added `redirect: "error"` on keyed outbound fetches, atomic `payment_invoices` creation, fail-closed invoice lookups and generalized `expectedPurpose` checks, exact Firestore catalog pricing with server-verified voucher/referral discounts, item eligibility and per-person quantity limits, fail-closed `queryFirestoreDocsDetailed` rate limiting, `isSafeDocId` guards, and optimistic concurrency (`commitFirestoreDocIfMatch`) for refund submissions.
+- **Chapter Sponsor Executive RBAC & Public Confirmation Safety (`src/server/sponsor-actions.ts`)**: Upgraded all 9 chapter sponsor management gates to `isAuthorizedExecutiveOrganizerSession()`, allowlisted configuration updates with `http(s)` URL validation (preserving `share_token`), stripped phone/address/legal name/internal notes from public confirmation lookup and submission responses, and enforced URL, tier, and email-ownership checks to prevent cross-sponsor overwrites.
+- **System Health, Live Agenda Loader & Firestore Admin Hardening (`src/server/system-health-actions.ts`, `src/app/api/system-health/backup/route.ts`, `src/lib/events/live-agenda-server.ts`, `src/server/live-agenda-actions.ts`, `src/server/firestore-admin.ts`)**: Restricted `/dashboard/health` to Executive Organizers, added `redirect: "error"` on fetches carrying `X-N8N-API-KEY` / `X-Ops-Secret`, validated container actions/image tags and log tail bounds, passed service-account tokens for server-side live-agenda context loading with team gating on unpublished events, added `Number.isFinite(delta)` validation in `incrementFirestoreField`, and added `tests/security/firestore-remediation-invariants.test.mjs`.
+
+---
+
 ## [1.1.21] - 2026-12-26
 
 ### Added

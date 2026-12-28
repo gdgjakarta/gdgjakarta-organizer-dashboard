@@ -2,28 +2,60 @@
 
 import { z } from "zod";
 
+import { calculatePaymentGatewayFee } from "@/lib/events/payment-fee";
 import { normalizeMerchandiseOrder } from "@/lib/firestore/normalization";
-import type { EventMerchandiseOrder, MerchandiseOrderStatusLog } from "@/lib/firestore/types";
-import { getAuthenticatedSessionUser, isAuthorizedOrganizerSession } from "@/server/auth-guard";
+import type { EventMerchandiseOrder, FirestoreEvent, MerchandiseOrderStatusLog } from "@/lib/firestore/types";
+import { isServiceAccountConfigured } from "@/lib/google-service-account";
+import {
+  getAuthenticatedSessionUser,
+  isAuthorizedOrganizerSession,
+  isAuthorizedTeamSession,
+} from "@/server/auth-guard";
+import {
+  cancelPaymentLinkInternal,
+  checkDokuPaymentStatusInternal,
+  generatePaymentLinkInternal,
+} from "@/server/doku-internal";
 import {
   deleteFirestoreDoc,
   findMerchandiseOrderDoc,
   getFirestoreDoc,
+  getFirestoreServiceToken,
   patchFirestoreDoc,
   updateMerchandiseOrderFromPayment,
 } from "@/server/firestore-admin";
-import {
-  cancelPaymentLinkAction,
-  checkDokuPaymentStatusInternal,
-  generatePaymentLinkAction,
-} from "@/server/payment-actions";
 import { revalidateDashboardPath } from "@/server/server-actions";
+
+const isSafeDocId = (id: string) =>
+  Boolean(id) && id.length <= 128 && id !== "." && !id.includes("/") && !id.includes("..");
+
+const UNSAFE_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function sanitizeSelectedVariations(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const cleaned: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (UNSAFE_OBJECT_KEYS.has(k)) continue;
+    if (typeof v === "string") cleaned[k] = v;
+  }
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+}
+
+function areVariationRecordsEqual(
+  a: Record<string, string> | undefined,
+  b: Record<string, string> | undefined,
+): boolean {
+  const entriesA = Object.entries(a ?? {}).sort(([ka], [kb]) => ka.localeCompare(kb));
+  const entriesB = Object.entries(b ?? {}).sort(([ka], [kb]) => ka.localeCompare(kb));
+  if (entriesA.length !== entriesB.length) return false;
+  return entriesA.every(([k, v], i) => entriesB[i]?.[0] === k && entriesB[i]?.[1] === v);
+}
 
 const orderItemSchema = z.object({
   merchandise_id: z.string().min(1),
   name: z.string().min(1),
   price: z.number().min(0),
-  quantity: z.number().int().min(1),
+  quantity: z.number().int().min(1).max(50),
   selected_variations: z.record(z.string(), z.string()).optional(),
   image_url: z.string().optional(),
   bundle_id: z.string().optional(),
@@ -80,27 +112,135 @@ export async function createOnTheSpotMerchandiseOrderAction(input: CreateOnTheSp
   }
 
   const data = parsed.data;
-
-  // If a fresh ID token is provided by client, refresh session cookie to avoid stale bearer tokens
-  if (data.authToken) {
-    try {
-      const { cookies } = await import("next/headers");
-      const cookieStore = await cookies();
-      cookieStore.set("auth_token", data.authToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 7,
-      });
-    } catch {
-      // non-fatal
-    }
+  const cleanEventId = data.eventId.trim();
+  if (!isSafeDocId(cleanEventId)) {
+    return { success: false, error: "Invalid event ID." };
   }
 
+  const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+  const writeToken = serviceToken;
+
+  const eventDocRaw = await getFirestoreDoc("events", cleanEventId, serviceToken);
+  if (!eventDocRaw) {
+    return { success: false, error: "Event not found." };
+  }
+  const eventDoc = eventDocRaw as unknown as Partial<FirestoreEvent>;
+  const authoritativeEventTitle = eventDoc.title || data.eventTitle;
+
+  const eventMerchandise = Array.isArray(eventDoc.merchandise) ? eventDoc.merchandise : [];
+  const eventBundles = Array.isArray(eventDoc.bundles) ? eventDoc.bundles : [];
+  const eventTickets = Array.isArray(eventDoc.tickets) ? eventDoc.tickets : [];
+
+  let authoritativeItems: z.infer<typeof orderItemSchema>[] = [];
+  let authoritativeSubtotal = 0;
+  let authoritativeBundleId: string | null = null;
+  let authoritativeBundleName: string | null = null;
+
+  if (data.saleType === "bundle") {
+    const cleanBundleId = data.bundleId?.trim() || "";
+    const bundle = eventBundles.find((b) => b.id === cleanBundleId);
+    if (!bundle) {
+      return { success: false, error: "Selected bundle package not found on this event." };
+    }
+    authoritativeBundleId = bundle.id;
+    authoritativeBundleName = bundle.name;
+    const totalBundlePrice = Math.max(0, Number(bundle.price) || 0);
+    const merchItems = Array.isArray(bundle.merchandise_items) ? bundle.merchandise_items : [];
+
+    if (merchItems.length > 0) {
+      const weights = merchItems.map((bi) => {
+        const matchingMerch = eventMerchandise.find((m) => m.id === bi.merchandise_id);
+        const basePrice = matchingMerch?.price && matchingMerch.price > 0 ? matchingMerch.price : 1;
+        const qty = bi.quantity && bi.quantity > 0 ? bi.quantity : 1;
+        return { bi, matchingMerch, qty, weight: basePrice * qty };
+      });
+      const totalWeight = weights.reduce((acc, w) => acc + w.weight, 0);
+      const usedClientIndices = new Set<number>();
+      let allocatedSum = 0;
+
+      authoritativeItems = weights.map((w, index) => {
+        let lineTotal: number;
+        if (index === weights.length - 1) {
+          lineTotal = Math.max(0, totalBundlePrice - allocatedSum);
+        } else {
+          lineTotal = totalWeight > 0 ? Math.round((totalBundlePrice * w.weight) / totalWeight) : 0;
+          allocatedSum += lineTotal;
+        }
+        const unitPrice = w.qty > 0 ? Math.round(lineTotal / w.qty) : lineTotal;
+        const clientIdx = data.items.findIndex(
+          (it, idx) => !usedClientIndices.has(idx) && it.merchandise_id === w.bi.merchandise_id,
+        );
+        if (clientIdx >= 0) usedClientIndices.add(clientIdx);
+        const chosenVariations =
+          sanitizeSelectedVariations(clientIdx >= 0 ? data.items[clientIdx].selected_variations : undefined) ??
+          sanitizeSelectedVariations(w.bi.default_variations);
+
+        return {
+          merchandise_id: w.bi.merchandise_id,
+          name: w.matchingMerch?.name || "Merchandise Item",
+          price: unitPrice,
+          quantity: w.qty,
+          ...(chosenVariations ? { selected_variations: chosenVariations } : {}),
+          ...(w.matchingMerch?.image_url ? { image_url: w.matchingMerch.image_url } : {}),
+          bundle_id: bundle.id,
+          bundle_name: bundle.name,
+        };
+      });
+    } else {
+      const linkedTicket = bundle.ticket_id ? eventTickets.find((t) => t.id === bundle.ticket_id) : null;
+      const ticketInfo = linkedTicket ? ` (${bundle.ticket_quantity || 1}x ${linkedTicket.name})` : "";
+      authoritativeItems = [
+        {
+          merchandise_id: bundle.id,
+          name: `${bundle.name}${ticketInfo}`,
+          price: totalBundlePrice,
+          quantity: 1,
+          bundle_id: bundle.id,
+          bundle_name: bundle.name,
+        },
+      ];
+    }
+    authoritativeSubtotal = totalBundlePrice;
+  } else {
+    for (const it of data.items) {
+      const merch = eventMerchandise.find((m) => m.id === it.merchandise_id);
+      if (!merch) {
+        return { success: false, error: `Merchandise item "${it.merchandise_id}" not found on this event.` };
+      }
+      const chosenVariations = sanitizeSelectedVariations(it.selected_variations);
+      let unitPrice = merch.is_free ? 0 : Math.max(0, Number(merch.price) || 0);
+      if (!merch.is_free && Array.isArray(merch.variations) && chosenVariations) {
+        for (const v of merch.variations) {
+          const selectedOpt = chosenVariations[v.name];
+          const overridePrice = selectedOpt ? v.option_details?.[selectedOpt]?.price : undefined;
+          if (typeof overridePrice === "number" && Number.isFinite(overridePrice) && overridePrice >= 0) {
+            unitPrice = overridePrice;
+          }
+        }
+      }
+      authoritativeItems.push({
+        merchandise_id: merch.id,
+        name: merch.name,
+        price: unitPrice,
+        quantity: it.quantity,
+        ...(chosenVariations ? { selected_variations: chosenVariations } : {}),
+        ...(merch.image_url ? { image_url: merch.image_url } : {}),
+      });
+    }
+    authoritativeSubtotal = authoritativeItems.reduce((sum, it) => sum + it.price * it.quantity, 0);
+  }
+
+  const feeCalc =
+    data.paymentMethod === "cash_manual"
+      ? { isEnabled: false, isPassedToAttendee: false, feeAmount: 0, feeLabel: "" }
+      : calculatePaymentGatewayFee(authoritativeSubtotal, eventDoc);
+  const authoritativeFeeAmount = feeCalc.isEnabled && feeCalc.isPassedToAttendee ? Math.max(0, feeCalc.feeAmount) : 0;
+  const authoritativeFeeLabel = authoritativeFeeAmount > 0 ? feeCalc.feeLabel : undefined;
+  const authoritativeTotalAmount = authoritativeSubtotal + authoritativeFeeAmount;
+
   const sessionUser = await getAuthenticatedSessionUser();
-  const actorName = data.actorName?.trim() || sessionUser?.name || "Event Organizer";
-  const actorId = data.actorId?.trim() || sessionUser?.id || "organizer";
+  const actorName = sessionUser?.name || "Event Organizer";
+  const actorId = sessionUser?.id || "organizer";
 
   const now = new Date().toISOString();
   const orderId = `OTS-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
@@ -143,22 +283,22 @@ export async function createOnTheSpotMerchandiseOrderAction(input: CreateOnTheSp
     const orderDocPayload: Record<string, unknown> = {
       id: orderId,
       order_number: orderNumber,
-      event_id: data.eventId,
-      event_title: data.eventTitle,
+      event_id: cleanEventId,
+      event_title: authoritativeEventTitle,
       order_type: "on_the_spot",
       sale_type: data.saleType,
-      bundle_id: data.bundleId || null,
-      bundle_name: data.bundleName || null,
+      bundle_id: authoritativeBundleId,
+      bundle_name: authoritativeBundleName,
       customer: {
         ...data.customer,
         email: cleanEmail,
         phone: formattedPhone,
       },
-      items: data.items,
-      subtotal: data.subtotal,
-      fee_amount: data.feeAmount,
-      fee_label: data.feeLabel || undefined,
-      total_amount: data.totalAmount,
+      items: authoritativeItems,
+      subtotal: authoritativeSubtotal,
+      fee_amount: authoritativeFeeAmount,
+      fee_label: authoritativeFeeLabel,
+      total_amount: authoritativeTotalAmount,
       payment_method: "cash_manual",
       payment_status: "paid",
       collection_status: data.markCollectedNow ? "collected" : "uncollected",
@@ -175,12 +315,12 @@ export async function createOnTheSpotMerchandiseOrderAction(input: CreateOnTheSp
       notes: data.notes || null,
     };
 
-    const saved = await patchFirestoreDoc("event_merchandise_orders", orderId, orderDocPayload, true, data.authToken);
+    const saved = await patchFirestoreDoc("event_merchandise_orders", orderId, orderDocPayload, true, writeToken);
     if (!saved) {
       return { success: false, error: "Failed to save merchandise order to Firestore." };
     }
 
-    void revalidateDashboardPath(`/dashboard/events/${data.eventId}`).catch(() => undefined);
+    void revalidateDashboardPath(`/dashboard/events/${cleanEventId}`).catch(() => undefined);
     void revalidateDashboardPath("/dashboard/member/purchases").catch(() => undefined);
 
     return {
@@ -196,19 +336,14 @@ export async function createOnTheSpotMerchandiseOrderAction(input: CreateOnTheSp
   // Resolve payment environment
   let isProduction = data.isProduction;
   if (isProduction === undefined) {
-    try {
-      const eventDoc = await getFirestoreDoc("events", data.eventId);
-      if (eventDoc?.payment_environment === "production") isProduction = true;
-      else if (eventDoc?.payment_environment === "sandbox") isProduction = false;
-      else if (eventDoc?.is_test !== undefined) isProduction = !eventDoc.is_test;
-    } catch {
-      // default
-    }
+    if (eventDoc.payment_environment === "production") isProduction = true;
+    else if (eventDoc.payment_environment === "sandbox") isProduction = false;
+    else if (eventDoc.is_test !== undefined) isProduction = !eventDoc.is_test;
   }
   if (isProduction === undefined) isProduction = true;
 
   // Format DOKU line items
-  const dokuItems = data.items.map((it) => {
+  const dokuItems = authoritativeItems.map((it) => {
     const varText = it.selected_variations ? Object.values(it.selected_variations).filter(Boolean).join(", ") : "";
     const name = varText ? `${it.name} (${varText})` : it.name;
     return {
@@ -222,40 +357,47 @@ export async function createOnTheSpotMerchandiseOrderAction(input: CreateOnTheSp
   });
 
   const fees =
-    data.feeAmount > 0
+    authoritativeFeeAmount > 0
       ? [
           {
-            label: data.feeLabel || "Payment Gateway Fee",
+            label: authoritativeFeeLabel || "Payment Gateway Fee",
             type: "fixed" as const,
-            value: data.feeAmount,
+            value: authoritativeFeeAmount,
           },
         ]
       : [];
 
-  const paymentLinkRes = await generatePaymentLinkAction({
-    customer: {
-      name: data.customer.name,
-      email: cleanEmail,
-      phone: formattedPhone,
+  const paymentLinkRes = await generatePaymentLinkInternal(
+    {
+      customer: {
+        name: data.customer.name,
+        email: cleanEmail,
+        phone: formattedPhone,
+      },
+      event: {
+        id: cleanEventId,
+        title: authoritativeEventTitle,
+        headerEmailUrl: data.headerEmailUrl,
+        paymentDeadlineMinutes: data.paymentDeadlineMinutes || 60,
+      },
+      items: dokuItems,
+      fees,
+      payment: {
+        paymentMethodTypes: ["QRIS"],
+        sendEmail: data.sendEmail,
+        emailTemplate: "Merchandise On The Spot",
+      },
+      referenceId: orderId,
+      isProduction,
     },
-    event: {
-      id: data.eventId,
-      title: data.eventTitle,
-      headerEmailUrl: data.headerEmailUrl,
-      paymentDeadlineMinutes: data.paymentDeadlineMinutes || 60,
+    {
+      purpose: "merchandise_order",
+      creatorUid: sessionUser?.id || null,
+      creatorEmail: cleanEmail,
     },
-    items: dokuItems,
-    fees,
-    payment: {
-      paymentMethodTypes: ["QRIS"],
-      sendEmail: data.sendEmail,
-      emailTemplate: "Merchandise On The Spot",
-    },
-    referenceId: orderId,
-    isProduction,
-  });
+  );
 
-  if (!paymentLinkRes.success || !paymentLinkRes.paymentUrl) {
+  if (!paymentLinkRes.success || !paymentLinkRes.paymentUrl || !paymentLinkRes.invoiceNumber) {
     return {
       success: false,
       error: paymentLinkRes.error || "Failed to generate DOKU QRIS payment link via n8n.",
@@ -265,22 +407,22 @@ export async function createOnTheSpotMerchandiseOrderAction(input: CreateOnTheSp
   const orderDocPayload: Record<string, unknown> = {
     id: orderId,
     order_number: orderNumber,
-    event_id: data.eventId,
-    event_title: data.eventTitle,
+    event_id: cleanEventId,
+    event_title: authoritativeEventTitle,
     order_type: "on_the_spot",
     sale_type: data.saleType,
-    bundle_id: data.bundleId || null,
-    bundle_name: data.bundleName || null,
+    bundle_id: authoritativeBundleId,
+    bundle_name: authoritativeBundleName,
     customer: {
       ...data.customer,
       email: cleanEmail,
       phone: formattedPhone,
     },
-    items: data.items,
-    subtotal: data.subtotal,
-    fee_amount: data.feeAmount,
-    fee_label: data.feeLabel || undefined,
-    total_amount: data.totalAmount,
+    items: authoritativeItems,
+    subtotal: authoritativeSubtotal,
+    fee_amount: authoritativeFeeAmount,
+    fee_label: authoritativeFeeLabel,
+    total_amount: authoritativeTotalAmount,
     payment_method: "qris",
     payment_status: "waiting_for_payment",
     collection_status: data.markCollectedNow ? "collected" : "uncollected",
@@ -288,7 +430,7 @@ export async function createOnTheSpotMerchandiseOrderAction(input: CreateOnTheSp
     collected_by_name: data.markCollectedNow ? actorName : null,
     collected_by_id: data.markCollectedNow ? actorId : null,
     payment_url: paymentLinkRes.paymentUrl,
-    payment_invoice_number: paymentLinkRes.invoiceNumber || null,
+    payment_invoice_number: paymentLinkRes.invoiceNumber,
     payment_channel: "QRIS",
     status_logs: statusLogs,
     created_at: now,
@@ -298,12 +440,12 @@ export async function createOnTheSpotMerchandiseOrderAction(input: CreateOnTheSp
     notes: data.notes || null,
   };
 
-  const saved = await patchFirestoreDoc("event_merchandise_orders", orderId, orderDocPayload, true, data.authToken);
+  const saved = await patchFirestoreDoc("event_merchandise_orders", orderId, orderDocPayload, true, writeToken);
   if (!saved) {
     return { success: false, error: "Payment link generated but failed to save order to Firestore." };
   }
 
-  void revalidateDashboardPath(`/dashboard/events/${data.eventId}`).catch(() => undefined);
+  void revalidateDashboardPath(`/dashboard/events/${cleanEventId}`).catch(() => undefined);
   void revalidateDashboardPath("/dashboard/member/purchases").catch(() => undefined);
 
   return {
@@ -312,7 +454,7 @@ export async function createOnTheSpotMerchandiseOrderAction(input: CreateOnTheSp
     orderNumber,
     paymentUrl: paymentLinkRes.paymentUrl,
     invoiceNumber: paymentLinkRes.invoiceNumber || orderNumber,
-    amount: paymentLinkRes.amount ?? data.totalAmount,
+    amount: paymentLinkRes.amount ?? authoritativeTotalAmount,
     expiredDatetime: paymentLinkRes.expiredDatetime,
   };
 }
@@ -333,9 +475,12 @@ export async function checkOnTheSpotPaymentStatusAction(orderId: string, invoice
     return { success: false, error: "Order ID or invoice number is required." };
   }
 
-  let orderDoc = await findMerchandiseOrderDoc(cleanOrderId || cleanInvoice);
+  const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+  const resolvedToken = serviceToken ?? token;
+
+  let orderDoc = await findMerchandiseOrderDoc(cleanOrderId || cleanInvoice, resolvedToken);
   if (!orderDoc && cleanInvoice) {
-    orderDoc = await findMerchandiseOrderDoc(cleanInvoice);
+    orderDoc = await findMerchandiseOrderDoc(cleanInvoice, resolvedToken);
   }
 
   if (!orderDoc) {
@@ -352,18 +497,42 @@ export async function checkOnTheSpotPaymentStatusAction(orderId: string, invoice
     };
   }
 
-  const targetInvoice = order.payment_invoice_number || cleanInvoice || order.order_number;
-  if (!targetInvoice) {
-    return { success: false, error: "No invoice number associated with this order." };
+  const targetInvoice = (order.payment_invoice_number || cleanInvoice || order.order_number || "").trim();
+  if (!targetInvoice || !isSafeDocId(targetInvoice)) {
+    return { success: false, error: "No valid invoice number associated with this order." };
   }
 
-  // Check with DOKU Status internal
+  const { getFirestoreDocDetailed } = await import("@/server/firestore-admin");
+  const invRes = await getFirestoreDocDetailed("payment_invoices", targetInvoice, resolvedToken);
+  if (!invRes.ok) {
+    return {
+      success: false,
+      isPaid: false,
+      error: "Unable to verify payment invoice record right now. Please try again.",
+    };
+  }
+  if (invRes.data) {
+    const invEventId = String(invRes.data.event_id ?? "").trim();
+    const invPurpose = typeof invRes.data.purpose === "string" ? invRes.data.purpose.trim() : "";
+    if (invEventId !== String(order.event_id) || (invPurpose && invPurpose !== "merchandise_order")) {
+      return {
+        success: false,
+        isPaid: false,
+        dokuStatus: "INVOICE_MISMATCH",
+        error: "Payment invoice does not match this merchandise order.",
+      };
+    }
+  }
+
+  // Check with DOKU Status internal using service-account token after organizer auth verification
   const statusRes = await checkDokuPaymentStatusInternal(
     {
       invoiceNumber: targetInvoice,
       eventId: order.event_id,
     },
     true,
+    resolvedToken,
+    { skipFirestoreWrites: true, expectedPurpose: "merchandise_order" },
   );
 
   if (!statusRes.success) {
@@ -376,15 +545,33 @@ export async function checkOnTheSpotPaymentStatusAction(orderId: string, invoice
   }
 
   if (statusRes.isPaid) {
+    const expectedTotal = Number(order.total_amount);
+    const paidAmount =
+      typeof statusRes.amount === "number" && Number.isFinite(statusRes.amount) ? statusRes.amount : Number.NaN;
+    if (
+      !Number.isFinite(expectedTotal) ||
+      expectedTotal < 0 ||
+      !Number.isFinite(paidAmount) ||
+      paidAmount < expectedTotal
+    ) {
+      return {
+        success: false,
+        isPaid: false,
+        dokuStatus: statusRes.dokuStatus,
+        error: "Verified payment amount does not meet the order total.",
+      };
+    }
+
     const reconcileRes = await updateMerchandiseOrderFromPayment(
       {
         invoiceNumber: targetInvoice,
         orderId: order.id,
-        amount: order.total_amount,
-        paymentChannel: "QRIS",
+        amount: paidAmount,
+        paymentChannel: statusRes.paymentChannel || "QRIS",
+        paidAt: statusRes.paidAt,
         isTeamAccess: true,
       },
-      token,
+      resolvedToken,
     );
 
     try {
@@ -417,25 +604,32 @@ export async function updateMerchandiseOrderCollectionStatusAction(
   orderId: string,
   isCollected: boolean,
   notes?: string,
-  actor?: { id?: string; name?: string },
+  _actor?: { id?: string; name?: string },
   token?: string,
   updatedItems?: EventMerchandiseOrder["items"],
 ) {
-  const isOrganizer = await isAuthorizedOrganizerSession();
-  if (!isOrganizer) {
-    return { success: false, error: "Unauthorized: Organizer access required to update collection status." };
+  const isTeam = await isAuthorizedTeamSession();
+  if (!isTeam) {
+    return { success: false, error: "Unauthorized: Team access required to update collection status." };
   }
 
+  const cleanOrderId = (orderId || "").trim();
+  if (!isSafeDocId(cleanOrderId)) {
+    return { success: false, error: "Invalid order ID." };
+  }
+
+  const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+  const resolvedToken = serviceToken ?? token;
   const sessionUser = await getAuthenticatedSessionUser();
-  const actorName = actor?.name?.trim() || sessionUser?.name || "Event Organizer";
-  const actorId = actor?.id?.trim() || sessionUser?.id || "organizer";
+  const actorName = sessionUser?.name || "Event Organizer";
+  const actorId = sessionUser?.id || "organizer";
 
-  const orderDoc = await getFirestoreDoc("event_merchandise_orders", orderId, token);
+  const orderDoc = await getFirestoreDoc("event_merchandise_orders", cleanOrderId, resolvedToken);
   if (!orderDoc) {
-    return { success: false, error: `Order ${orderId} not found.` };
+    return { success: false, error: `Order ${cleanOrderId} not found.` };
   }
 
-  const existing = normalizeMerchandiseOrder(orderDoc, orderId);
+  const existing = normalizeMerchandiseOrder(orderDoc, cleanOrderId);
   const now = new Date().toISOString();
   const nextStatus = isCollected ? "collected" : "uncollected";
 
@@ -472,10 +666,96 @@ export async function updateMerchandiseOrderCollectionStatusAction(
   };
 
   if (updatedItems && Array.isArray(updatedItems)) {
-    patchPayload.items = updatedItems;
+    const existingItems = Array.isArray(existing.items) ? existing.items : [];
+    if (updatedItems.length !== existingItems.length) {
+      return { success: false, error: "Invalid item variation update." };
+    }
+    const changedIndices: number[] = [];
+    for (let idx = 0; idx < existingItems.length; idx++) {
+      const existingItem = existingItems[idx];
+      const candidate = updatedItems[idx];
+      if (!candidate || candidate.merchandise_id !== existingItem.merchandise_id) {
+        return { success: false, error: "Invalid item variation update." };
+      }
+      const nextVariations = sanitizeSelectedVariations(candidate.selected_variations);
+      const prevVariations = sanitizeSelectedVariations(existingItem.selected_variations);
+      if (!areVariationRecordsEqual(prevVariations, nextVariations)) {
+        changedIndices.push(idx);
+      }
+    }
+    if (changedIndices.length > 0) {
+      const eventDocRaw = await getFirestoreDoc("events", existing.event_id, resolvedToken);
+      if (!eventDocRaw) {
+        return { success: false, error: "Event not found for variation validation." };
+      }
+      const eventDoc = eventDocRaw as unknown as Partial<FirestoreEvent>;
+      const eventMerchandise = Array.isArray(eventDoc.merchandise) ? eventDoc.merchandise : [];
+      const mergedItems = [...existingItems];
+      for (const idx of changedIndices) {
+        const existingItem = existingItems[idx];
+        const rawVars = updatedItems[idx].selected_variations;
+        if (rawVars !== undefined && rawVars !== null && (typeof rawVars !== "object" || Array.isArray(rawVars))) {
+          return { success: false, error: "Invalid item variation update." };
+        }
+        const entries = rawVars ? Object.entries(rawVars as Record<string, unknown>) : [];
+        if (entries.length > 10) {
+          return { success: false, error: "Too many variation keys provided." };
+        }
+        const merch = eventMerchandise.find((m) => m.id === existingItem.merchandise_id);
+        if (!merch) {
+          return { success: false, error: `Merchandise item "${existingItem.name}" not found on event.` };
+        }
+        const normalized: Record<string, string> = {};
+        if (entries.length > 0 && (!Array.isArray(merch.variations) || merch.variations.length === 0)) {
+          return { success: false, error: `Merchandise item "${existingItem.name}" has no configurable variations.` };
+        }
+        for (const [rawKey, rawVal] of entries) {
+          if (UNSAFE_OBJECT_KEYS.has(rawKey)) continue;
+          const key = rawKey.trim();
+          if (!key || key.length > 100 || typeof rawVal !== "string") {
+            return { success: false, error: "Invalid item variation update." };
+          }
+          const val = rawVal.trim();
+          if (!val || val.length > 100) {
+            return { success: false, error: "Invalid item variation update." };
+          }
+          const matchingVar = merch.variations.find((v) => v.name.toLowerCase().trim() === key.toLowerCase());
+          if (!matchingVar) {
+            return { success: false, error: `Unknown variation "${key}" for "${existingItem.name}".` };
+          }
+          const matchedOpt = Array.isArray(matchingVar.options)
+            ? matchingVar.options.find((opt) => opt === val || opt.toLowerCase().trim() === val.toLowerCase())
+            : undefined;
+          if (!matchedOpt) {
+            return { success: false, error: `Invalid option "${val}" for ${matchingVar.name} (${existingItem.name}).` };
+          }
+          const detail = matchingVar.option_details?.[matchedOpt] as
+            | { price?: number | null; price_override?: number | null }
+            | undefined;
+          const optPrice =
+            typeof detail?.price_override === "number" && Number.isFinite(detail.price_override)
+              ? detail.price_override
+              : typeof detail?.price === "number" && Number.isFinite(detail.price)
+                ? detail.price
+                : undefined;
+          if (optPrice !== undefined && optPrice > Number(existingItem.price ?? 0)) {
+            return {
+              success: false,
+              error: `Cannot swap "${existingItem.name}" to ${matchingVar.name} "${matchedOpt}" because its price exceeds the original item price.`,
+            };
+          }
+          normalized[matchingVar.name] = matchedOpt;
+        }
+        mergedItems[idx] = {
+          ...existingItem,
+          selected_variations: Object.keys(normalized).length > 0 ? normalized : undefined,
+        };
+      }
+      patchPayload.items = mergedItems;
+    }
   }
 
-  const success = await patchFirestoreDoc("event_merchandise_orders", orderId, patchPayload, true, token);
+  const success = await patchFirestoreDoc("event_merchandise_orders", cleanOrderId, patchPayload, true, resolvedToken);
   if (!success) {
     return { success: false, error: "Failed to update collection status." };
   }
@@ -498,7 +778,7 @@ export async function updateMerchandiseOrderCollectionStatusAction(
 export async function cancelOnTheSpotOrderAction(
   orderId: string,
   reason?: string,
-  actor?: { id?: string; name?: string },
+  _actor?: { id?: string; name?: string },
   token?: string,
 ) {
   const isOrganizer = await isAuthorizedOrganizerSession();
@@ -506,16 +786,23 @@ export async function cancelOnTheSpotOrderAction(
     return { success: false, error: "Unauthorized: Organizer access required to cancel order." };
   }
 
-  const sessionUser = await getAuthenticatedSessionUser();
-  const actorName = actor?.name?.trim() || sessionUser?.name || "Event Organizer";
-  const actorId = actor?.id?.trim() || sessionUser?.id || "organizer";
-
-  const orderDoc = await getFirestoreDoc("event_merchandise_orders", orderId, token);
-  if (!orderDoc) {
-    return { success: false, error: `Order ${orderId} not found.` };
+  const cleanOrderId = (orderId || "").trim();
+  if (!isSafeDocId(cleanOrderId)) {
+    return { success: false, error: "Invalid order ID." };
   }
 
-  const existing = normalizeMerchandiseOrder(orderDoc, orderId);
+  const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+  const resolvedToken = serviceToken ?? token;
+  const sessionUser = await getAuthenticatedSessionUser();
+  const actorName = sessionUser?.name || "Event Organizer";
+  const actorId = sessionUser?.id || "organizer";
+
+  const orderDoc = await getFirestoreDoc("event_merchandise_orders", cleanOrderId, resolvedToken);
+  if (!orderDoc) {
+    return { success: false, error: `Order ${cleanOrderId} not found.` };
+  }
+
+  const existing = normalizeMerchandiseOrder(orderDoc, cleanOrderId);
   const isPaid = existing.payment_status === "paid";
 
   const now = new Date().toISOString();
@@ -543,9 +830,9 @@ export async function cancelOnTheSpotOrderAction(
     if (targetInvoice) {
       try {
         console.log(
-          `[cancelOnTheSpotOrderAction] Cancelling active DOKU payment link for order ${orderId} (Invoice: ${targetInvoice})...`,
+          `[cancelOnTheSpotOrderAction] Cancelling active DOKU payment link for order ${cleanOrderId} (Invoice: ${targetInvoice})...`,
         );
-        void cancelPaymentLinkAction({
+        await cancelPaymentLinkInternal({
           invoiceNumber: targetInvoice,
           reason: reason || "On-the-spot merchandise order cancelled by organizer",
           customer: {
@@ -557,12 +844,12 @@ export async function cancelOnTheSpotOrderAction(
             id: existing.event_id,
             title: existing.event_title,
           },
-          referenceId: orderId,
+          referenceId: cleanOrderId,
         }).catch((err) => {
           console.warn("[cancelOnTheSpotOrderAction] Error cancelling DOKU payment link:", err);
         });
       } catch (cancelErr) {
-        console.warn("[cancelOnTheSpotOrderAction] Failed to trigger cancelPaymentLinkAction:", cancelErr);
+        console.warn("[cancelOnTheSpotOrderAction] Failed to trigger cancelPaymentLinkInternal:", cancelErr);
       }
     }
   }
@@ -573,7 +860,7 @@ export async function cancelOnTheSpotOrderAction(
     updated_at: now,
   };
 
-  const success = await patchFirestoreDoc("event_merchandise_orders", orderId, patchPayload, true, token);
+  const success = await patchFirestoreDoc("event_merchandise_orders", cleanOrderId, patchPayload, true, resolvedToken);
   if (!success) {
     return { success: false, error: "Failed to cancel order." };
   }
@@ -587,7 +874,7 @@ export async function cancelOnTheSpotOrderAction(
 /**
  * Server Action: Permanently removes a customer's on-the-spot merchandise order from the list.
  * If the order was in 'paid' status, removing it decreases the units sold and restores inventory stock.
- * If the order has an active DOKU payment link (unpaid), calls cancelPaymentLinkAction to invalidate the payment link.
+ * If the order has an active DOKU payment link (unpaid), calls cancelPaymentLinkInternal to invalidate the payment link.
  */
 export async function deleteOnTheSpotOrderAction(orderId: string, eventId?: string) {
   const isOrganizer = await isAuthorizedOrganizerSession();
@@ -596,11 +883,12 @@ export async function deleteOnTheSpotOrderAction(orderId: string, eventId?: stri
   }
 
   const cleanOrderId = (orderId || "").trim();
-  if (!cleanOrderId) {
-    return { success: false, error: "Order ID is required." };
+  if (!isSafeDocId(cleanOrderId)) {
+    return { success: false, error: "Invalid order ID." };
   }
 
-  const orderDoc = await getFirestoreDoc("event_merchandise_orders", cleanOrderId);
+  const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+  const orderDoc = await getFirestoreDoc("event_merchandise_orders", cleanOrderId, serviceToken);
   const existing = orderDoc ? normalizeMerchandiseOrder(orderDoc, cleanOrderId) : null;
   const targetEventId = eventId || existing?.event_id;
 
@@ -618,7 +906,7 @@ export async function deleteOnTheSpotOrderAction(orderId: string, eventId?: stri
         console.log(
           `[deleteOnTheSpotOrderAction] Cancelling active DOKU payment link for order ${cleanOrderId} (Invoice: ${targetInvoice})...`,
         );
-        const cancelRes = await cancelPaymentLinkAction({
+        const cancelRes = await cancelPaymentLinkInternal({
           invoiceNumber: targetInvoice,
           reason: "Customer order removed from on-the-spot list by organizer",
           customer: {
@@ -643,12 +931,12 @@ export async function deleteOnTheSpotOrderAction(orderId: string, eventId?: stri
           console.warn("[deleteOnTheSpotOrderAction] DOKU cancellation warning:", cancelRes.error);
         }
       } catch (cancelErr) {
-        console.warn("[deleteOnTheSpotOrderAction] Failed to trigger cancelPaymentLinkAction:", cancelErr);
+        console.warn("[deleteOnTheSpotOrderAction] Failed to trigger cancelPaymentLinkInternal:", cancelErr);
       }
     }
   }
 
-  const deleted = await deleteFirestoreDoc("event_merchandise_orders", cleanOrderId);
+  const deleted = await deleteFirestoreDoc("event_merchandise_orders", cleanOrderId, serviceToken);
   if (!deleted) {
     return { success: false, error: "Failed to delete merchandise order from Firestore." };
   }

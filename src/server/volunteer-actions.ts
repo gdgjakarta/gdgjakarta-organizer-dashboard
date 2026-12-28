@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 
 import { hasTeamOperationalAccess, isExecutiveOrganizer } from "@/lib/auth-roles";
 import { hashInviteToken, verifyInviteTokenHash, volunteerInviteScope } from "@/lib/cfp/token-crypto";
@@ -11,6 +12,7 @@ import {
   splitFullName,
 } from "@/lib/events/email-templates";
 import type { EmailTemplateKey, FirestoreEvent } from "@/lib/firestore/types";
+import { isServiceAccountConfigured } from "@/lib/google-service-account";
 import { extractApiMessage } from "@/lib/utils";
 import { createDefaultVolunteerConfig } from "@/lib/volunteers/defaults";
 import type {
@@ -51,6 +53,7 @@ import {
   volunteerPublicConfigSchema,
 } from "@/lib/volunteers/validation";
 
+import { verifyFirebaseIdToken } from "./auth-actions";
 import {
   getAuthenticatedSessionUser,
   getVerifiedSessionRole,
@@ -60,6 +63,7 @@ import { sendEmailDirectInternal } from "./email-template-actions";
 import {
   getFirestoreDoc,
   getFirestoreEventByIdServer,
+  getFirestoreServiceToken,
   patchFirestoreDocDetailed,
   queryFirestoreDocs,
 } from "./firestore-admin";
@@ -67,8 +71,21 @@ import { randomBytes } from "node:crypto";
 
 const DEFAULT_REPLY_CONTACT = "info@gdgjakarta.org";
 
-async function getTypedDoc<T>(collectionName: string, docId: string): Promise<T | null> {
-  const doc = await getFirestoreDoc(collectionName, docId);
+async function getVerifiedSessionIdentity(): Promise<{ uid: string; email?: string; emailVerified: boolean } | null> {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get("auth_token")?.value?.trim();
+    if (!token) return null;
+    const verified = await verifyFirebaseIdToken(token);
+    if (!verified.valid || !verified.uid) return null;
+    return { uid: verified.uid, email: verified.email, emailVerified: verified.emailVerified === true };
+  } catch {
+    return null;
+  }
+}
+
+async function getTypedDoc<T>(collectionName: string, docId: string, token?: string): Promise<T | null> {
+  const doc = await getFirestoreDoc(collectionName, docId, token);
   return doc as T | null;
 }
 
@@ -76,14 +93,14 @@ function buildApplicationId(eventId: string | number, uid: string): string {
   return `${String(eventId)}_${uid}`;
 }
 
-async function resolveApplicantRoleBadge(uid: string): Promise<VolunteerApplicantRoleBadge> {
+async function resolveApplicantRoleBadge(uid: string, token?: string): Promise<VolunteerApplicantRoleBadge> {
   const verifiedRole = await getVerifiedSessionRole();
   if (verifiedRole) {
     if (isExecutiveOrganizer(verifiedRole)) return "organizer";
     if (hasTeamOperationalAccess(verifiedRole)) return "core_team";
   }
   try {
-    const memberDoc = await getTypedDoc<{ role?: string; chapter_role?: string }>("members", uid);
+    const memberDoc = await getTypedDoc<{ role?: string; chapter_role?: string }>("members", uid, token);
     const roleStr = memberDoc?.chapter_role || memberDoc?.role || "";
     if (isExecutiveOrganizer(roleStr)) return "organizer";
     if (hasTeamOperationalAccess(roleStr)) return "core_team";
@@ -153,6 +170,14 @@ export async function getEventVolunteerPublicAction(
     if (!event) {
       return { success: false, error: "Event not found." };
     }
+    const isRestrictedEvent =
+      String(event.status ?? "").toLowerCase() === "draft" ||
+      event.is_hidden === true ||
+      (event as { hidden?: boolean }).hidden === true ||
+      event.is_test === true;
+    if (isRestrictedEvent && !(await isAuthorizedExecutiveOrganizerSession())) {
+      return { success: false, error: "Event not found." };
+    }
 
     const config = event.volunteer_config ?? createDefaultVolunteerConfig(event.title);
     const hasValidLateInvite = verifyInviteTokenHash(
@@ -164,13 +189,20 @@ export async function getEventVolunteerPublicAction(
 
     let existingApplication: VolunteerApplication | null = null;
     let memberPrefill: VolunteerMemberPrefill | null = null;
-    const authUser = await getAuthenticatedSessionUser();
-    if (authUser?.id) {
+    const identity = await getVerifiedSessionIdentity();
+    if (identity?.uid) {
+      const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
       const [appDoc, memberDoc] = await Promise.all([
-        getTypedDoc<VolunteerApplication>("volunteer_applications", buildApplicationId(eventId, authUser.id)),
-        getFirestoreDoc("members", authUser.id),
+        getTypedDoc<VolunteerApplication>(
+          "volunteer_applications",
+          buildApplicationId(eventId, identity.uid),
+          serviceToken,
+        ),
+        getFirestoreDoc("members", identity.uid, serviceToken),
       ]);
-      existingApplication = appDoc;
+      existingApplication = appDoc && appDoc.applicant_uid === identity.uid ? appDoc : null;
+      const authUser = !memberDoc?.name ? await getAuthenticatedSessionUser() : null;
+      const fallbackName = authUser?.id === identity.uid ? authUser.name || undefined : undefined;
       if (memberDoc) {
         const prefillLinks: VolunteerSocialLink[] = [];
         const pushPrefillLink = (platform: VolunteerSocialLink["platform"], rawVal: unknown, label?: string) => {
@@ -185,8 +217,8 @@ export async function getEventVolunteerPublicAction(
         pushPrefillLink("other", memberDoc.threads_url, "Threads");
 
         memberPrefill = {
-          name: (typeof memberDoc.name === "string" && memberDoc.name.trim()) || authUser.name || undefined,
-          email: (typeof memberDoc.email === "string" && memberDoc.email.trim()) || authUser.email || undefined,
+          name: (typeof memberDoc.name === "string" && memberDoc.name.trim()) || fallbackName,
+          email: (typeof memberDoc.email === "string" && memberDoc.email.trim()) || identity.email || undefined,
           whatsapp_number:
             (typeof memberDoc.phone === "string" && memberDoc.phone.trim()) ||
             (typeof memberDoc.whatsapp === "string" && memberDoc.whatsapp.trim()) ||
@@ -209,8 +241,8 @@ export async function getEventVolunteerPublicAction(
         };
       } else {
         memberPrefill = {
-          name: authUser.name || undefined,
-          email: authUser.email || undefined,
+          name: fallbackName,
+          email: identity.email || undefined,
         };
       }
     }
@@ -253,9 +285,16 @@ export async function submitOrUpdateVolunteerApplicationAction(input: {
   emailSent?: boolean;
   error?: string;
 }> {
-  const authUser = await getAuthenticatedSessionUser();
-  if (!authUser?.id) {
+  const identity = await getVerifiedSessionIdentity();
+  if (!identity) {
     return { success: false, error: "You must be signed in to apply as a volunteer." };
+  }
+  if (!identity.emailVerified) {
+    return { success: false, error: "Please verify your email address before applying as a volunteer." };
+  }
+  const verifiedEmail = identity.email?.toLowerCase().trim();
+  if (!verifiedEmail) {
+    return { success: false, error: "A verified email address is required to apply as a volunteer." };
   }
 
   const parsed = volunteerApplicationSchema.safeParse(input.data);
@@ -264,8 +303,11 @@ export async function submitOrUpdateVolunteerApplicationAction(input: {
     return { success: false, error: firstErr };
   }
 
-  const eventIdStr = String(input.eventId);
-  const applicationId = buildApplicationId(eventIdStr, authUser.id);
+  const eventIdStr = String(input.eventId).trim();
+  if (!eventIdStr || eventIdStr.includes("/")) {
+    return { success: false, error: "Invalid event ID." };
+  }
+  const applicationId = buildApplicationId(eventIdStr, identity.uid);
 
   try {
     const event = await getFirestoreEventByIdServer(eventIdStr);
@@ -273,12 +315,20 @@ export async function submitOrUpdateVolunteerApplicationAction(input: {
       return { success: false, error: "Event not found." };
     }
 
+    const isRestrictedEvent =
+      String(event.status ?? "").toLowerCase() === "draft" ||
+      event.is_hidden === true ||
+      (event as { hidden?: boolean }).hidden === true ||
+      event.is_test === true;
     const config = event.volunteer_config ?? createDefaultVolunteerConfig(event.title);
     const hasValidLateInvite = verifyInviteTokenHash(
       volunteerInviteScope(eventIdStr),
       input.inviteToken,
       config.late_invite_token_hash,
     );
+    if (isRestrictedEvent && !hasValidLateInvite && !(await isAuthorizedExecutiveOrganizerSession())) {
+      return { success: false, error: "Event not found." };
+    }
     const windowCheck = getVolunteerWindowState(config, new Date(), hasValidLateInvite);
 
     const data = parsed.data;
@@ -335,7 +385,8 @@ export async function submitOrUpdateVolunteerApplicationAction(input: {
       }
     }
 
-    const existing = await getTypedDoc<VolunteerApplication>("volunteer_applications", applicationId);
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const existing = await getTypedDoc<VolunteerApplication>("volunteer_applications", applicationId, serviceToken);
     const now = new Date().toISOString();
 
     const contentHash = computeVolunteerContentHash({
@@ -357,7 +408,7 @@ export async function submitOrUpdateVolunteerApplicationAction(input: {
     });
 
     if (existing) {
-      if (existing.applicant_uid !== authUser.id) {
+      if (existing.applicant_uid !== identity.uid) {
         return { success: false, error: "Unauthorized to update this application." };
       }
       if (
@@ -372,7 +423,7 @@ export async function submitOrUpdateVolunteerApplicationAction(input: {
 
       const updatedFields: Partial<VolunteerApplication> = {
         applicant_name: data.applicant_name,
-        applicant_email: data.applicant_email.toLowerCase(),
+        applicant_email: verifiedEmail,
         whatsapp_number: data.whatsapp_number,
         gender: data.gender,
         domicile: data.domicile,
@@ -399,7 +450,13 @@ export async function submitOrUpdateVolunteerApplicationAction(input: {
         updated_at: now,
       };
 
-      const res = await patchFirestoreDocDetailed("volunteer_applications", applicationId, updatedFields, true);
+      const res = await patchFirestoreDocDetailed(
+        "volunteer_applications",
+        applicationId,
+        updatedFields,
+        true,
+        serviceToken,
+      );
       if (!res.ok) {
         return { success: false, error: res.error || "Failed to update volunteer application." };
       }
@@ -415,16 +472,16 @@ export async function submitOrUpdateVolunteerApplicationAction(input: {
     }
 
     const [roleBadge, memberDoc] = await Promise.all([
-      resolveApplicantRoleBadge(authUser.id),
-      getTypedDoc<{ avatar_url?: string; photo_url?: string }>("members", authUser.id).catch(() => null),
+      resolveApplicantRoleBadge(identity.uid, serviceToken),
+      getTypedDoc<{ avatar_url?: string; photo_url?: string }>("members", identity.uid, serviceToken).catch(() => null),
     ]);
 
     const newApplication: VolunteerApplication = {
       id: applicationId,
       event_id: eventIdStr,
-      applicant_uid: authUser.id,
+      applicant_uid: identity.uid,
       applicant_name: data.applicant_name,
-      applicant_email: data.applicant_email.toLowerCase(),
+      applicant_email: verifiedEmail,
       applicant_avatar_url: memberDoc?.avatar_url || memberDoc?.photo_url || null,
       applicant_role_badge: roleBadge,
       whatsapp_number: data.whatsapp_number,
@@ -465,6 +522,7 @@ export async function submitOrUpdateVolunteerApplicationAction(input: {
       applicationId,
       newApplication as unknown as Record<string, unknown>,
       false,
+      serviceToken,
     );
     if (!saveRes.ok) {
       return { success: false, error: saveRes.error || "Failed to submit volunteer application." };
@@ -473,36 +531,41 @@ export async function submitOrUpdateVolunteerApplicationAction(input: {
     // Best-effort non-blocking receipt email
     let emailSent = false;
     try {
-      const privateConfig = await getTypedDoc<EventVolunteerPrivateConfig>("event_volunteer_private", eventIdStr).catch(
-        () => null,
-      );
-      const replyContact = privateConfig?.reply_contact_email?.trim() || DEFAULT_REPLY_CONTACT;
-      const templateHtml = event.email_templates?.volunteer_received || getDefaultTemplateByKey("volunteer_received");
-      const baseData = getCleanDefaultTemplateDataForType("volunteer_received", event);
-      const editApplicationUrl = `https://gdgjakarta.com/events/${eventIdStr}/volunteer`;
-      const renderedHtml = interpolateTemplateHtml(templateHtml, {
-        ...baseData,
-        attendee: { name: newApplication.applicant_name, email: newApplication.applicant_email },
-        volunteerRole: primaryRole.name,
-        replyContactEmail: replyContact,
-        editApplicationUrl,
-      });
-      const subjectTemplate =
-        event.email_templates?.volunteer_received_subject?.trim() || "Volunteer Application Received — [[EventName]]";
-      const subject = formatSubjectWithTokens(subjectTemplate, {
-        eventName: event.title,
-        volunteerRole: primaryRole.name,
-        applicantName: newApplication.applicant_name,
-      });
-      const { firstName, lastName } = splitFullName(newApplication.applicant_name);
-      const mailRes = await sendEmailDirectInternal({
-        first_name: firstName,
-        last_name: lastName,
-        email: newApplication.applicant_email,
-        subjectEmail: subject,
-        bodyEmail: renderedHtml,
-      });
-      emailSent = mailRes.success;
+      const recipientEmail = identity.email?.toLowerCase().trim();
+      if (recipientEmail) {
+        const privateConfig = await getTypedDoc<EventVolunteerPrivateConfig>(
+          "event_volunteer_private",
+          eventIdStr,
+          serviceToken,
+        ).catch(() => null);
+        const replyContact = privateConfig?.reply_contact_email?.trim() || DEFAULT_REPLY_CONTACT;
+        const templateHtml = event.email_templates?.volunteer_received || getDefaultTemplateByKey("volunteer_received");
+        const baseData = getCleanDefaultTemplateDataForType("volunteer_received", event);
+        const editApplicationUrl = `https://gdgjakarta.com/events/${eventIdStr}/volunteer`;
+        const renderedHtml = interpolateTemplateHtml(templateHtml, {
+          ...baseData,
+          attendee: { name: newApplication.applicant_name, email: recipientEmail },
+          volunteerRole: primaryRole.name,
+          replyContactEmail: replyContact,
+          editApplicationUrl,
+        });
+        const subjectTemplate =
+          event.email_templates?.volunteer_received_subject?.trim() || "Volunteer Application Received — [[EventName]]";
+        const subject = formatSubjectWithTokens(subjectTemplate, {
+          eventName: event.title,
+          volunteerRole: primaryRole.name,
+          applicantName: newApplication.applicant_name,
+        });
+        const { firstName, lastName } = splitFullName(newApplication.applicant_name);
+        const mailRes = await sendEmailDirectInternal({
+          first_name: firstName,
+          last_name: lastName,
+          email: recipientEmail,
+          subjectEmail: subject,
+          bodyEmail: renderedHtml,
+        });
+        emailSent = mailRes.success;
+      }
     } catch (mailErr) {
       console.warn("[Volunteer] Auto-receipt email failed:", mailErr);
     }
@@ -519,24 +582,34 @@ export async function submitOrUpdateVolunteerApplicationAction(input: {
 export async function withdrawOwnVolunteerApplicationAction(
   eventId: string | number,
 ): Promise<{ success: boolean; error?: string }> {
-  const authUser = await getAuthenticatedSessionUser();
-  if (!authUser?.id) {
+  const identity = await getVerifiedSessionIdentity();
+  if (!identity) {
     return { success: false, error: "Authentication required." };
   }
+  if (!identity.emailVerified) {
+    return { success: false, error: "Please verify your email address before withdrawing your application." };
+  }
 
-  const eventIdStr = String(eventId);
-  const applicationId = buildApplicationId(eventIdStr, authUser.id);
+  const eventIdStr = String(eventId).trim();
+  if (!eventIdStr || eventIdStr.includes("/")) {
+    return { success: false, error: "Invalid event ID." };
+  }
+  const applicationId = buildApplicationId(eventIdStr, identity.uid);
 
   try {
-    const existing = await getTypedDoc<VolunteerApplication>("volunteer_applications", applicationId);
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
+    const existing = await getTypedDoc<VolunteerApplication>("volunteer_applications", applicationId, serviceToken);
     if (!existing) {
       return { success: false, error: "Volunteer application not found." };
     }
-    if (existing.applicant_uid !== authUser.id) {
+    if (existing.applicant_uid !== identity.uid) {
       return { success: false, error: "Unauthorized to withdraw this application." };
     }
     if (existing.status === "withdrawn" || existing.status === "cancelled") {
       return { success: false, error: "Application is already withdrawn or cancelled." };
+    }
+    if (existing.status !== "submitted" && existing.status !== "shortlisted") {
+      return { success: false, error: "Finalized volunteer applications can no longer be withdrawn." };
     }
 
     const res = await patchFirestoreDocDetailed(
@@ -544,6 +617,7 @@ export async function withdrawOwnVolunteerApplicationAction(
       applicationId,
       { status: "withdrawn", updated_at: new Date().toISOString() },
       true,
+      serviceToken,
     );
     if (!res.ok) {
       return { success: false, error: res.error || "Failed to withdraw volunteer application." };
@@ -563,12 +637,13 @@ export async function listMyVolunteerApplicationsAction(): Promise<{
   applications: Array<VolunteerJoinedApplication & { can_edit?: boolean }>;
   error?: string;
 }> {
-  const authUser = await getAuthenticatedSessionUser();
-  if (!authUser?.id) {
+  const identity = await getVerifiedSessionIdentity();
+  if (!identity?.uid) {
     return { success: false, applications: [], error: "Authentication required." };
   }
 
   try {
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const apps = await queryFirestoreDocs<VolunteerApplication>(
       "volunteer_applications",
       [
@@ -576,11 +651,12 @@ export async function listMyVolunteerApplicationsAction(): Promise<{
           fieldFilter: {
             field: { fieldPath: "applicant_uid" },
             op: "EQUAL",
-            value: { stringValue: authUser.id },
+            value: { stringValue: identity.uid },
           },
         },
       ],
       100,
+      serviceToken,
     );
 
     const uniqueEventIds = Array.from(new Set(apps.map((a) => a.event_id)));
@@ -628,9 +704,10 @@ export async function getOrganizerVolunteerConfigAction(eventId: string | number
 
   const eventIdStr = String(eventId);
   try {
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [event, privateDoc] = await Promise.all([
       getFirestoreEventByIdServer(eventIdStr),
-      getTypedDoc<EventVolunteerPrivateConfig>("event_volunteer_private", eventIdStr),
+      getTypedDoc<EventVolunteerPrivateConfig>("event_volunteer_private", eventIdStr, serviceToken),
     ]);
     if (!event) {
       return { success: false, error: "Event not found." };
@@ -675,9 +752,10 @@ export async function saveOrganizerVolunteerConfigAction(
 
   const eventIdStr = String(eventId);
   try {
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [event, existingPrivate] = await Promise.all([
       getFirestoreEventByIdServer(eventIdStr),
-      getTypedDoc<EventVolunteerPrivateConfig>("event_volunteer_private", eventIdStr),
+      getTypedDoc<EventVolunteerPrivateConfig>("event_volunteer_private", eventIdStr, serviceToken),
     ]);
     if (!event) {
       return { success: false, error: "Event not found." };
@@ -727,12 +805,14 @@ export async function saveOrganizerVolunteerConfigAction(
         eventIdStr,
         { volunteer_config: nextPublicConfig, updated_at: now } as unknown as Record<string, unknown>,
         true,
+        serviceToken,
       ),
       patchFirestoreDocDetailed(
         "event_volunteer_private",
         eventIdStr,
         nextPrivateConfig as unknown as Record<string, unknown>,
         true,
+        serviceToken,
       ),
     ]);
 
@@ -765,6 +845,7 @@ export async function regenerateVolunteerLateInviteTokenAction(
       return { success: false, error: "Event not found." };
     }
 
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const rawToken = `volinv_${randomBytes(18).toString("hex")}`;
     const tokenHash = hashInviteToken(volunteerInviteScope(eventIdStr), rawToken);
     const now = new Date().toISOString();
@@ -780,6 +861,7 @@ export async function regenerateVolunteerLateInviteTokenAction(
           updated_at: now,
         },
         true,
+        serviceToken,
       ),
       patchFirestoreDocDetailed(
         "events",
@@ -793,6 +875,7 @@ export async function regenerateVolunteerLateInviteTokenAction(
           updated_at: now,
         } as unknown as Record<string, unknown>,
         true,
+        serviceToken,
       ),
     ]);
 
@@ -824,6 +907,7 @@ export async function revokeVolunteerLateInviteTokenAction(
       return { success: false, error: "Event not found." };
     }
 
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const now = new Date().toISOString();
     const baseConfig = event.volunteer_config ?? createDefaultVolunteerConfig(event.title);
 
@@ -837,6 +921,7 @@ export async function revokeVolunteerLateInviteTokenAction(
           updated_at: now,
         },
         true,
+        serviceToken,
       ),
       patchFirestoreDocDetailed(
         "events",
@@ -850,6 +935,7 @@ export async function revokeVolunteerLateInviteTokenAction(
           updated_at: now,
         } as unknown as Record<string, unknown>,
         true,
+        serviceToken,
       ),
     ]);
 
@@ -890,6 +976,7 @@ export async function listEventVolunteerApplicationsAction(eventId: string | num
 
   const eventIdStr = String(eventId);
   try {
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [event, apps, curations, shortlist] = await Promise.all([
       getFirestoreEventByIdServer(eventIdStr),
       queryFirestoreDocs<VolunteerApplication>(
@@ -904,6 +991,7 @@ export async function listEventVolunteerApplicationsAction(eventId: string | num
           },
         ],
         500,
+        serviceToken,
       ),
       queryFirestoreDocs<VolunteerCurationRecord>(
         "volunteer_curation",
@@ -917,8 +1005,9 @@ export async function listEventVolunteerApplicationsAction(eventId: string | num
           },
         ],
         500,
+        serviceToken,
       ),
-      getTypedDoc<VolunteerCohortShortlist>("event_volunteer_ai_shortlists", eventIdStr),
+      getTypedDoc<VolunteerCohortShortlist>("event_volunteer_ai_shortlists", eventIdStr, serviceToken),
     ]);
 
     const curationMap = new Map(curations.map((c) => [c.application_id || c.id, c]));
@@ -981,10 +1070,11 @@ export async function updateVolunteerCurationAction(
   const applicationId = String(input.applicationId);
 
   try {
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [event, app, existingCuration, organizer] = await Promise.all([
       getFirestoreEventByIdServer(eventIdStr),
-      getTypedDoc<VolunteerApplication>("volunteer_applications", applicationId),
-      getTypedDoc<VolunteerCurationRecord>("volunteer_curation", applicationId),
+      getTypedDoc<VolunteerApplication>("volunteer_applications", applicationId, serviceToken),
+      getTypedDoc<VolunteerCurationRecord>("volunteer_curation", applicationId, serviceToken),
       getAuthenticatedSessionUser(),
     ]);
 
@@ -1060,12 +1150,14 @@ export async function updateVolunteerCurationAction(
         applicationId,
         appUpdates as unknown as Record<string, unknown>,
         true,
+        serviceToken,
       ),
       patchFirestoreDocDetailed(
         "volunteer_curation",
         applicationId,
         curationUpdates as unknown as Record<string, unknown>,
         true,
+        serviceToken,
       ),
     ]);
 
@@ -1169,10 +1261,11 @@ export async function sendVolunteerDecisionEmailAction(
 
   const eventIdStr = String(eventId);
   try {
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [event, app, privateConfig] = await Promise.all([
       getFirestoreEventByIdServer(eventIdStr),
-      getTypedDoc<VolunteerApplication>("volunteer_applications", applicationId),
-      getTypedDoc<EventVolunteerPrivateConfig>("event_volunteer_private", eventIdStr),
+      getTypedDoc<VolunteerApplication>("volunteer_applications", applicationId, serviceToken),
+      getTypedDoc<EventVolunteerPrivateConfig>("event_volunteer_private", eventIdStr, serviceToken),
     ]);
 
     if (!event) {
@@ -1195,6 +1288,7 @@ export async function sendVolunteerDecisionEmailAction(
         updated_at: now,
       },
       true,
+      serviceToken,
     );
 
     revalidatePath(`/dashboard/events/${eventIdStr}`);
@@ -1227,6 +1321,7 @@ export async function dispatchBulkVolunteerDecisionEmailsAction(
 
   const eventIdStr = String(eventId);
   try {
+    const serviceToken = isServiceAccountConfigured() ? await getFirestoreServiceToken() : undefined;
     const [event, apps, privateConfig] = await Promise.all([
       getFirestoreEventByIdServer(eventIdStr),
       queryFirestoreDocs<VolunteerApplication>(
@@ -1241,8 +1336,9 @@ export async function dispatchBulkVolunteerDecisionEmailsAction(
           },
         ],
         500,
+        serviceToken,
       ),
-      getTypedDoc<EventVolunteerPrivateConfig>("event_volunteer_private", eventIdStr),
+      getTypedDoc<EventVolunteerPrivateConfig>("event_volunteer_private", eventIdStr, serviceToken),
     ]);
 
     if (!event) {
@@ -1302,6 +1398,7 @@ export async function dispatchBulkVolunteerDecisionEmailsAction(
             updated_at: now,
           },
           true,
+          serviceToken,
         );
       }),
     );

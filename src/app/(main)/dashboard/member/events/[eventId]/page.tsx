@@ -204,9 +204,51 @@ export default async function MemberEventDetailPage({ params, searchParams }: Me
     notFound();
   }
 
+  const { sanitizePublicEventForClient } = await import("@/lib/firestore/event-sanitizer");
+  let includeVirtualLinks = false;
+  try {
+    const [{ getAuthenticatedSessionUser, isAuthorizedOrganizerSession }, adminMod] = await Promise.all([
+      import("@/server/auth-guard"),
+      import("@/server/firestore-admin"),
+    ]);
+    if (await isAuthorizedOrganizerSession()) {
+      includeVirtualLinks = true;
+    } else {
+      const user = await getAuthenticatedSessionUser();
+      if (user?.id || user?.email) {
+        const { isServiceAccountConfigured } = await import("@/lib/google-service-account");
+        const serviceToken = isServiceAccountConfigured() ? await adminMod.getFirestoreServiceToken() : undefined;
+        const confirmedStatuses = new Set(["approved", "confirmed", "checked_in", "attended", "paid_and_registered"]);
+        const filters = [
+          { fieldFilter: { field: { fieldPath: "event_id" }, op: "EQUAL", value: { stringValue: String(eventId) } } },
+          user.id
+            ? { fieldFilter: { field: { fieldPath: "member_id" }, op: "EQUAL", value: { stringValue: user.id } } }
+            : {
+                fieldFilter: {
+                  field: { fieldPath: "member_email" },
+                  op: "EQUAL",
+                  value: { stringValue: (user.email ?? "").toLowerCase() },
+                },
+              },
+        ];
+        const regs = await adminMod.queryFirestoreDocs<{ status?: string }>(
+          "event_registrations",
+          filters,
+          5,
+          serviceToken,
+        );
+        includeVirtualLinks = regs.some((r) => confirmedStatuses.has(String(r.status ?? "").toLowerCase()));
+      }
+    }
+  } catch {
+    includeVirtualLinks = false;
+  }
+
+  const safeEvent = sanitizePublicEventForClient(event, { includeVirtualLinks });
+
   return (
     <div className="flex h-full flex-col p-4 md:p-6 lg:p-8">
-      <MemberEventDetail event={event} from={from} />
+      <MemberEventDetail event={safeEvent} from={from} />
     </div>
   );
 }
