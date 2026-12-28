@@ -16,10 +16,29 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.23",
+    releaseDate: "2026-12-28",
+    title: "Event Details Sidebar Navigation & Dashboard UI Redesign",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Moved all 24 event detail tabs (including Live Agenda) into the main sidebar under 5 workflow groups with a Back to All Events button, live tab search filter, count and warning badges, mobile drawer auto-close, and full-width tab workspace.",
+      },
+      {
+        category: "Improved",
+        text: "Consolidated event header actions into 5 controls (Edit, Sync, Share & Links popover with Live Page, Venue Live Agenda, Bevy links and Quick Tools, Workspace dropdown for Drive/Trix/Live Agenda/DOKU, and Manage in Bevy) with a Hero Card, Live Attendance progress bar, and 4 clickable KPI cards.",
+      },
+      {
+        category: "Improved",
+        text: "Updated Event Details and event switcher loading states to use layout-matched shimmer skeletons.",
+      },
+    ],
+  },
+  {
     version: "1.1.22",
     releaseDate: "2026-12-28",
     title: "Firestore Security Rules & Server-Action Hardening",
-    badge: "Latest",
     items: [
       {
         category: "Fixed",

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.23] - 2026-12-28
+
+### Added
+- **Event Context Sidebar Navigation (`/dashboard/events/[eventId]`)**: Moved all 24 event detail tabs (including **Live Agenda**) into the main `AppSidebar` under 5 workflow groups (**Attendees & Ops**, **Program & Content**, **Registration & Tickets**, **Merch & Commerce**, and **Comms & Post-Event**), complete with **Back to All Events**, live tab filtering, count/warning badges, mobile drawer auto-close, shimmer loading fallback, and full-width active tab content.
+
+### Improved
+- **Event Details Header & KPI Strip (`/dashboard/events/[eventId]`)**: Consolidated header actions into 5 controls (**Edit**, **Sync**, **Share & Links** popover with Live Page/Live Agenda/Bevy links and Quick Tools, **Workspace** dropdown for Drive/Trix/Live Agenda/DOKU, and **Manage in Bevy**), added a Hero Card with status/audience badges and a **Live Attendance** progress bar, and introduced a 4-column clickable KPI strip (**Total Registrants**, **Checked In & Drop Rate**, **Merchandise Delivery**, **Refund Requests**) that jumps straight to the matching tab.
+- **Loading Skeletons (`/dashboard/events/[eventId]`)**: Updated the route `loading.tsx` shimmer layout and event switcher loading state to match the redesigned 3-row header and full-width workspace.
+
+---
+
 ## [1.1.22] - 2026-12-28
 
 ### Fixed
