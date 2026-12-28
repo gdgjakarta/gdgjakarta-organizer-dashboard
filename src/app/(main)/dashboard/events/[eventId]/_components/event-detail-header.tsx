@@ -8,10 +8,8 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Calendar,
-  CheckCircle2,
   ChevronDown,
   ChevronsUpDown,
-  Clock,
   Copy,
   CreditCard,
   ExternalLink,
@@ -19,7 +17,6 @@ import {
   FileSpreadsheet,
   FolderOpen,
   Globe,
-  Hourglass,
   Loader2,
   MapPin,
   MonitorPlay,
@@ -27,12 +24,8 @@ import {
   Radio,
   RefreshCw,
   RotateCcw,
-  Ticket,
-  TrendingDown,
+  Share2,
   Truck,
-  UserCheck,
-  Users,
-  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -73,6 +66,12 @@ function getDropRateColorClass(rate: number): string {
   if (rate > 60) return "text-rose-600 dark:text-rose-400";
   if (rate > 35) return "text-amber-600 dark:text-amber-400";
   return "text-emerald-600 dark:text-emerald-400";
+}
+
+function getDropRateBadgeClass(rate: number): string {
+  if (rate > 60) return "border-rose-500/20 bg-rose-500/10";
+  if (rate > 35) return "border-amber-500/20 bg-amber-500/10";
+  return "border-emerald-500/20 bg-emerald-500/10";
 }
 
 interface EventDetailHeaderProps {
@@ -356,6 +355,22 @@ export function EventDetailHeader({
   const droppedCount = Math.max(0, totalExpected - totalCheckedIn);
   const dropRateNumber = totalExpected > 0 ? (droppedCount / totalExpected) * 100 : 0;
   const formattedDropRate = `${dropRateNumber % 1 === 0 ? dropRateNumber.toFixed(0) : dropRateNumber.toFixed(1)}%`;
+  const attendanceRateNumber = totalExpected > 0 ? Math.min(100, (totalCheckedIn / totalExpected) * 100) : 0;
+  const formattedAttendanceRate = `${attendanceRateNumber % 1 === 0 ? attendanceRateNumber.toFixed(0) : attendanceRateNumber.toFixed(1)}%`;
+
+  const hasDriveWorkspace = Boolean(
+    eventData.drive_workspace?.root_folder_url || eventData.drive_workspace?.trix_file_url,
+  );
+
+  const switchToTab = (tabId: string) => {
+    if (typeof window === "undefined") return;
+    window.dispatchEvent(new CustomEvent("gdg:switch-tab", { detail: tabId }));
+  };
+
+  const dropRateBadgeClass = getDropRateBadgeClass(dropRateNumber);
+  const registrantsSummaryText = isCurationMode
+    ? `${liveTotals.totalApproved} Approved · ${liveTotals.totalPending} Pending · ${liveTotals.totalWaitlisted} Waitlisted`
+    : `${totalExpected} Registered Attendee`;
 
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [switcherEvents, setSwitcherEvents] = useState<PublishedEventOption[]>([]);
@@ -455,531 +470,632 @@ export function EventDetailHeader({
   };
 
   return (
-    <div className="flex flex-col gap-4 border-b pb-6">
-      {/* Top navigation & Event Switcher */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Button variant="ghost" size="sm" asChild className="-ml-2 gap-1.5 text-muted-foreground hover:text-foreground">
-          <Link href="/dashboard/events">
-            <ArrowLeft className="size-4" />
-            Back to Events
-          </Link>
-        </Button>
+    <div className="flex flex-col gap-4 border-b pb-5">
+      {/* Row 1: Breadcrumb, Event Switcher & 5 Consolidated Actions */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            asChild
+            className="-ml-2 gap-1.5 text-muted-foreground hover:text-foreground"
+          >
+            <Link href="/dashboard/events">
+              <ArrowLeft className="size-4" />
+              Events
+            </Link>
+          </Button>
 
-        <span className="select-none text-muted-foreground/40 text-sm">/</span>
+          <span className="select-none text-muted-foreground/40 text-sm">/</span>
 
-        <Popover open={switcherOpen} onOpenChange={handleSwitcherOpenChange}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              role="combobox"
-              aria-expanded={switcherOpen}
-              aria-label="Switch event"
-              disabled={isSwitchingEvent}
-              className="h-8 max-w-[260px] gap-2 px-2.5 font-medium text-foreground hover:bg-muted sm:max-w-[360px]"
-            >
-              {isSwitchingEvent ? (
-                <Loader2 className="size-3.5 shrink-0 animate-spin text-primary" />
-              ) : (
-                <Calendar className="size-3.5 shrink-0 text-muted-foreground" />
-              )}
-              <span className="truncate">{event.title}</span>
-              <ChevronsUpDown className="size-3.5 shrink-0 opacity-50" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="w-[340px] p-0 sm:w-[400px]">
-            <Command>
-              <CommandInput placeholder="Switch event by title or date..." />
-              <CommandList className="max-h-80">
-                {isLoadingSwitcher ? (
-                  <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground text-xs">
-                    <Loader2 className="size-4 animate-spin text-primary" />
-                    <span>Loading chapter events...</span>
-                  </div>
+          <Popover open={switcherOpen} onOpenChange={handleSwitcherOpenChange}>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                role="combobox"
+                aria-expanded={switcherOpen}
+                aria-label="Switch event"
+                disabled={isSwitchingEvent}
+                className="h-8 max-w-[240px] gap-2 px-2.5 font-medium text-foreground hover:bg-muted sm:max-w-[340px]"
+              >
+                {isSwitchingEvent ? (
+                  <Loader2 className="size-3.5 shrink-0 animate-spin text-primary" />
                 ) : (
+                  <Calendar className="size-3.5 shrink-0 text-muted-foreground" />
+                )}
+                <span className="truncate">{event.title}</span>
+                <ChevronsUpDown className="size-3.5 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-[340px] p-0 sm:w-[400px]">
+              <Command>
+                <CommandInput placeholder="Switch event by title or date..." />
+                <CommandList className="max-h-80">
+                  {isLoadingSwitcher ? (
+                    <div className="space-y-1.5 p-2" aria-busy="true">
+                      {["ev-1", "ev-2", "ev-3"].map((key) => (
+                        <div key={key} className="flex items-center gap-2.5 px-2 py-1.5">
+                          <Shimmer className="size-8 shrink-0 rounded-md" />
+                          <div className="flex-1 space-y-1.5">
+                            <Shimmer className="h-2.5 w-20 rounded-xs" />
+                            <Shimmer className="h-3.5 w-44 rounded-xs" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      <CommandEmpty>No matching events found.</CommandEmpty>
+                      {upcomingEvents.length > 0 && (
+                        <CommandGroup heading={`Upcoming Events (${upcomingEvents.length})`}>
+                          {upcomingEvents.map(renderSwitchEventItem)}
+                        </CommandGroup>
+                      )}
+                      {pastEvents.length > 0 && (
+                        <CommandGroup heading={`Past Events (${pastEvents.length})`}>
+                          {pastEvents.map(renderSwitchEventItem)}
+                        </CommandGroup>
+                      )}
+                    </>
+                  )}
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        {/* 5 Consolidated Actions */}
+        <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end">
+          {isOrganizer && (
+            <EditEventDialog
+              event={eventData}
+              onEventUpdated={(updated) => {
+                setEventData(updated);
+              }}
+            />
+          )}
+
+          <Button variant="outline" size="sm" onClick={handleSync} disabled={isPending} className="gap-1.5">
+            <RefreshCw className={cn("size-3.5", isPending && "animate-spin")} />
+            Sync
+          </Button>
+
+          {(event.id || liveBevyUrl || isOrganizer) && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-1.5">
+                  <Share2 className="size-3.5" />
+                  <span className="hidden sm:inline">Share &amp; Links</span>
+                  <span className="sm:hidden">Share</span>
+                  <ChevronDown className="size-3 opacity-60" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-72 space-y-3 p-3">
+                {event.id && (
+                  <div className="space-y-1.5">
+                    <p className="px-1 font-medium text-muted-foreground text-xs">Community Live Page</p>
+                    <div className="flex flex-col gap-1">
+                      <Button variant="ghost" size="sm" asChild className="h-8 justify-start gap-2 px-2">
+                        <Link href={`/events/${event.id}`} target="_blank" rel="noopener noreferrer">
+                          <Eye className="size-3.5 text-muted-foreground" />
+                          Open Live Page
+                          <ExternalLink className="ml-auto size-3 opacity-50" />
+                        </Link>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleCopyLivePage}
+                        className="h-8 justify-start gap-2 px-2"
+                      >
+                        <Copy className="size-3.5 text-muted-foreground" />
+                        Copy Link
+                      </Button>
+                    </div>
+                    <div className="border-t pt-2">
+                      <p className="mb-1.5 px-1 font-medium text-muted-foreground text-xs">Venue Live Agenda</p>
+                      <div className="flex flex-col gap-1">
+                        <Button variant="ghost" size="sm" asChild className="h-8 justify-start gap-2 px-2">
+                          <Link
+                            href={`/events/${encodeURIComponent(event.id)}/live-agenda`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <MonitorPlay className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                            Open Live Agenda
+                            <ExternalLink className="ml-auto size-3 opacity-50" />
+                          </Link>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleCopyLiveAgendaLink}
+                          className="h-8 justify-start gap-2 px-2"
+                        >
+                          <Copy className="size-3.5 text-muted-foreground" />
+                          Copy Live Agenda Link
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {liveBevyUrl && (
                   <>
-                    <CommandEmpty>No matching events found.</CommandEmpty>
-                    {upcomingEvents.length > 0 && (
-                      <CommandGroup heading={`Upcoming Events (${upcomingEvents.length})`}>
-                        {upcomingEvents.map(renderSwitchEventItem)}
-                      </CommandGroup>
+                    {event.id && <div className="border-t" />}
+                    <div className="space-y-1.5">
+                      <p className="px-1 font-medium text-muted-foreground text-xs">Bevy Chapter Page</p>
+                      <div className="flex flex-col gap-1">
+                        <Button variant="ghost" size="sm" asChild className="h-8 justify-start gap-2 px-2">
+                          <a href={liveBevyUrl} target="_blank" rel="noopener noreferrer">
+                            <Globe className="size-3.5 text-muted-foreground" />
+                            Open Bevy Page
+                            <ExternalLink className="ml-auto size-3 opacity-50" />
+                          </a>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleCopyLiveBevyPage}
+                          className="h-8 justify-start gap-2 px-2"
+                        >
+                          <Copy className="size-3.5 text-muted-foreground" />
+                          Copy Link
+                        </Button>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {isOrganizer && (
+                  <>
+                    {(event.id || liveBevyUrl) && <div className="border-t" />}
+                    <div className="space-y-2">
+                      <p className="px-1 font-medium text-muted-foreground text-xs">Quick Tools</p>
+                      <div className="flex flex-wrap items-center gap-2 px-1">
+                        <EventShortLinkButton event={event} isOrganizer={isOrganizer} />
+                        <EventFeedbackLinkButton event={eventData} isOrganizer={isOrganizer} />
+                      </div>
+                    </div>
+                  </>
+                )}
+              </PopoverContent>
+            </Popover>
+          )}
+
+          {(hasDriveWorkspace || isOrganizer || (hasTeamAccess && event.id)) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-1.5">
+                  <FolderOpen className="size-3.5" />
+                  <span className="hidden sm:inline">Workspace</span>
+                  <span className="sm:hidden">Tools</span>
+                  <ChevronDown className="size-3 opacity-60" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                {hasDriveWorkspace && (
+                  <>
+                    <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
+                      Google Drive Workspace
+                    </DropdownMenuLabel>
+                    {eventData.drive_workspace?.root_folder_url && (
+                      <DropdownMenuItem asChild>
+                        <a
+                          href={eventData.drive_workspace.root_folder_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={eventData.drive_workspace.root_folder_name || "Open Event Drive Folder"}
+                        >
+                          <FolderOpen className="mr-2 size-3.5 text-primary" />
+                          Event Drive
+                          <ExternalLink className="ml-auto size-3 opacity-50" />
+                        </a>
+                      </DropdownMenuItem>
                     )}
-                    {pastEvents.length > 0 && (
-                      <CommandGroup heading={`Past Events (${pastEvents.length})`}>
-                        {pastEvents.map(renderSwitchEventItem)}
-                      </CommandGroup>
+                    {eventData.drive_workspace?.trix_file_url && (
+                      <DropdownMenuItem asChild>
+                        <a
+                          href={eventData.drive_workspace.trix_file_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title={eventData.drive_workspace.trix_file_name || "Open Event Trix Spreadsheet"}
+                        >
+                          <FileSpreadsheet className="mr-2 size-3.5 text-emerald-600 dark:text-emerald-400" />
+                          Event Trix
+                          <ExternalLink className="ml-auto size-3 opacity-50" />
+                        </a>
+                      </DropdownMenuItem>
                     )}
                   </>
                 )}
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
+
+                {hasDriveWorkspace && hasTeamAccess && event.id && <DropdownMenuSeparator />}
+
+                {hasTeamAccess && event.id && (
+                  <>
+                    <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
+                      Venue Display
+                    </DropdownMenuLabel>
+                    <DropdownMenuItem asChild>
+                      <Link
+                        href={`/events/${encodeURIComponent(event.id)}/live-agenda`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <MonitorPlay className="mr-2 size-3.5 text-emerald-600 dark:text-emerald-400" />
+                        Open Live Agenda
+                        <ExternalLink className="ml-auto size-3 opacity-50" />
+                      </Link>
+                    </DropdownMenuItem>
+                  </>
+                )}
+
+                {(hasDriveWorkspace || (hasTeamAccess && event.id)) && isOrganizer && <DropdownMenuSeparator />}
+
+                {isOrganizer && (
+                  <>
+                    <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
+                      DOKU Portals
+                    </DropdownMenuLabel>
+                    <DropdownMenuItem asChild>
+                      <a href="https://sandbox.doku.com/qris-simulator/" target="_blank" rel="noopener noreferrer">
+                        <QrCode className="mr-2 size-3.5 text-primary" />
+                        DOKU QRIS Simulator
+                      </a>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <a href="https://sandbox.doku.com/bo/dashboard" target="_blank" rel="noopener noreferrer">
+                        <CreditCard className="mr-2 size-3.5 text-amber-500" />
+                        DOKU Sandbox Dashboard
+                      </a>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <a href="https://dashboard.doku.com/bo/dashboard" target="_blank" rel="noopener noreferrer">
+                        <CreditCard className="mr-2 size-3.5 text-emerald-600 dark:text-emerald-400" />
+                        DOKU Production Dashboard
+                      </a>
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+
+          <Button size="sm" className="gap-1.5" asChild>
+            <a href={getBevyManageEventUrl(event.id)} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="size-3.5" />
+              <span className="hidden sm:inline">Manage in Bevy</span>
+              <span className="sm:hidden">Bevy</span>
+            </a>
+          </Button>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
+      {/* Row 2: Event Hero Card */}
+      <div className="flex flex-col gap-4 rounded-xl border bg-muted/30 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant="outline"
+              className={cn(
+                "border px-2 py-0.5 font-medium text-xs",
+                eventData.status === "Published" &&
+                  "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+                eventData.status === "Draft" &&
+                  "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+                eventData.status === "Completed" &&
+                  "border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400",
+                eventData.status === "Canceled" && "border-destructive/20 bg-destructive/10 text-destructive",
+              )}
+            >
+              {eventData.status}
+            </Badge>
+
+            {eventData.is_test ? (
+              <Badge
+                variant="outline"
+                className="border-purple-500/20 bg-purple-500/10 px-2 py-0.5 font-medium text-purple-600 text-xs dark:text-purple-400"
+              >
+                Test
+              </Badge>
+            ) : null}
+
+            {isVirtual && (
+              <Badge
+                variant="outline"
+                className="gap-1 border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400"
+              >
+                <Radio className="size-3" />
+                Virtual
+              </Badge>
+            )}
+
+            {isHybrid && (
+              <Badge
+                variant="outline"
+                className="gap-1 border-purple-500/20 bg-purple-500/10 text-purple-600 dark:text-purple-400"
+              >
+                <Globe className="size-3" />
+                Hybrid
+              </Badge>
+            )}
+
+            {!isVirtual && !isHybrid && (
+              <Badge
+                variant="outline"
+                className="gap-1 border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              >
+                <MapPin className="size-3" />
+                In-Person
+              </Badge>
+            )}
+
+            {eventData.event_type_title && (
+              <Badge variant="secondary" className="font-normal text-xs">
+                {eventData.event_type_title}
+              </Badge>
+            )}
+
+            {isCurationMode && (
+              <Badge
+                variant="outline"
+                className="border-amber-500/20 bg-amber-500/10 px-2 py-0.5 font-medium text-amber-600 text-xs dark:text-amber-400"
+              >
+                Curation Mode
+              </Badge>
+            )}
+          </div>
+
+          <h1 className="font-bold text-foreground text-xl tracking-tight sm:text-2xl">{eventData.title}</h1>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-sm">
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar className="size-4 shrink-0" />
+              {formattedDate}
+            </span>
+            {event.venue?.name && (
+              <>
+                <span className="select-none opacity-40">•</span>
+                <a
+                  href={
+                    event.google_maps_url ??
+                    event.venue.google_maps_url ??
+                    event.venue.url ??
+                    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                      [event.venue.name, event.venue.address, event.venue.city].filter(Boolean).join(", "),
+                    )}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground hover:underline"
+                  title={`Open in Google Maps: ${[event.venue.name, event.venue.address, event.venue.city].filter(Boolean).join(", ")}`}
+                >
+                  <MapPin className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span>
+                    {event.venue.name}
+                    {event.venue.city ? `, ${event.venue.city}` : ""}
+                  </span>
+                  <ExternalLink className="size-3 shrink-0 opacity-60" />
+                </a>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Compact Live Attendance Card */}
+        <div className="shrink-0 space-y-2 rounded-lg border bg-card px-4 py-3 lg:w-60">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium text-muted-foreground text-xs">Live Attendance</span>
+            {isLoadingTotals ? (
+              <Shimmer className="h-4 w-10 rounded-xs" />
+            ) : (
+              <span className="font-semibold text-foreground text-sm tabular-nums">{formattedAttendanceRate}</span>
+            )}
+          </div>
+
+          {isLoadingTotals ? (
+            <Shimmer className="h-2 w-full rounded-full" />
+          ) : (
+            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                style={{ width: `${attendanceRateNumber}%` }}
+              />
+            </div>
+          )}
+
+          <p className="text-muted-foreground text-xs">
+            {isLoadingTotals ? (
+              <Shimmer className="inline-block h-3 w-40 rounded-xs align-middle" />
+            ) : (
+              `${totalCheckedIn} checked in of ${totalExpected} expected`
+            )}
+          </p>
+        </div>
+      </div>
+
+      {/* Row 3: 4-Column Clickable KPI Summary Strip */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {/* Card 1: Total Registrants */}
+        <button
+          type="button"
+          onClick={() => switchToTab("registrants")}
+          className="flex flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <div className="flex w-full items-center justify-between gap-2">
+            <span className="font-medium text-muted-foreground text-xs">Total Registrants</span>
+            {isCurationMode && !isLoadingTotals && liveTotals.totalRejected > 0 && (
+              <Badge
+                variant="outline"
+                className="border-destructive/20 bg-destructive/10 px-1.5 py-0 font-medium text-[11px] text-destructive"
+              >
+                {liveTotals.totalRejected} Rejected
+              </Badge>
+            )}
+          </div>
+
+          <div className="font-bold text-2xl text-foreground tabular-nums tracking-tight">
+            {isLoadingTotals ? <Shimmer className="my-0.5 h-7 w-14 rounded-xs" /> : liveTotals.totalRegistrations}
+          </div>
+
+          <p className="text-muted-foreground text-xs">
+            {isLoadingTotals ? (
+              <Shimmer className="inline-block h-3 w-36 rounded-xs align-middle" />
+            ) : (
+              registrantsSummaryText
+            )}
+          </p>
+        </button>
+
+        {/* Card 2: Checked In & Drop Rate */}
+        <button
+          type="button"
+          onClick={() => switchToTab("registrants")}
+          className="flex flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        >
+          <div className="flex w-full items-center justify-between gap-2">
+            <span className="font-medium text-muted-foreground text-xs">Checked In &amp; Drop Rate</span>
+            {isLoadingTotals ? (
+              <Shimmer className="h-5 w-20 rounded-full" />
+            ) : (
               <Badge
                 variant="outline"
                 className={cn(
-                  "border px-2 py-0.5 font-medium text-xs",
-                  eventData.status === "Published" &&
-                    "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-                  eventData.status === "Draft" &&
-                    "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400",
-                  eventData.status === "Completed" &&
-                    "border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400",
-                  eventData.status === "Canceled" && "border-destructive/20 bg-destructive/10 text-destructive",
+                  "px-1.5 py-0 font-medium text-[11px]",
+                  dropRateBadgeClass,
+                  getDropRateColorClass(dropRateNumber),
                 )}
-              >
-                {eventData.status}
-              </Badge>
-
-              {eventData.is_test ? (
-                <Badge
-                  variant="outline"
-                  className="border-purple-500/20 bg-purple-500/10 px-2 py-0.5 font-medium text-purple-600 text-xs dark:text-purple-400"
-                >
-                  Test
-                </Badge>
-              ) : null}
-
-              {isVirtual && (
-                <Badge
-                  variant="outline"
-                  className="gap-1 border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400"
-                >
-                  <Radio className="size-3" />
-                  Virtual
-                </Badge>
-              )}
-
-              {isHybrid && (
-                <Badge
-                  variant="outline"
-                  className="gap-1 border-purple-500/20 bg-purple-500/10 text-purple-600 dark:text-purple-400"
-                >
-                  <Globe className="size-3" />
-                  Hybrid
-                </Badge>
-              )}
-
-              {!isVirtual && !isHybrid && (
-                <Badge
-                  variant="outline"
-                  className="gap-1 border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                >
-                  <MapPin className="size-3" />
-                  In-Person
-                </Badge>
-              )}
-
-              {eventData.event_type_title && (
-                <Badge variant="secondary" className="font-normal text-xs">
-                  {eventData.event_type_title}
-                </Badge>
-              )}
-            </div>
-
-            <h1 className="font-bold text-2xl tracking-tight sm:text-3xl">{eventData.title}</h1>
-
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-sm">
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="size-4 shrink-0" />
-                {formattedDate}
-              </span>
-              {event.venue?.name && (
-                <>
-                  <span className="select-none opacity-40">•</span>
-                  <a
-                    href={
-                      event.google_maps_url ??
-                      event.venue.google_maps_url ??
-                      event.venue.url ??
-                      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                        [event.venue.name, event.venue.address, event.venue.city].filter(Boolean).join(", "),
-                      )}`
-                    }
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground hover:underline"
-                    title={`Open in Google Maps: ${[event.venue.name, event.venue.address, event.venue.city].filter(Boolean).join(", ")}`}
-                  >
-                    <MapPin className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                    <span>
-                      {event.venue.name}
-                      {event.venue.city ? `, ${event.venue.city}` : ""}
-                    </span>
-                    <ExternalLink className="size-3 shrink-0 opacity-60" />
-                  </a>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end">
-            {isOrganizer && (
-              <EditEventDialog
-                event={eventData}
-                onEventUpdated={(updated) => {
-                  setEventData(updated);
-                }}
-              />
-            )}
-
-            <Button variant="outline" size="sm" onClick={handleSync} disabled={isPending} className="gap-1.5">
-              <RefreshCw className={cn("size-3.5", isPending && "animate-spin")} />
-              Sync
-            </Button>
-
-            <EventShortLinkButton event={event} isOrganizer={isOrganizer} />
-
-            <EventFeedbackLinkButton event={eventData} isOrganizer={isOrganizer} />
-
-            {eventData.drive_workspace?.root_folder_url && (
-              <Button variant="outline" size="sm" className="gap-1.5" asChild>
-                <a
-                  href={eventData.drive_workspace.root_folder_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={eventData.drive_workspace.root_folder_name || "Open Event Drive Folder"}
-                >
-                  <FolderOpen className="size-3.5 text-primary" />
-                  <span className="hidden sm:inline">Event Drive</span>
-                  <span className="sm:hidden">Drive</span>
-                  <ExternalLink className="size-3 opacity-60" />
-                </a>
-              </Button>
-            )}
-
-            {eventData.drive_workspace?.trix_file_url && (
-              <Button variant="outline" size="sm" className="gap-1.5" asChild>
-                <a
-                  href={eventData.drive_workspace.trix_file_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={eventData.drive_workspace.trix_file_name || "Open Event Trix Spreadsheet"}
-                >
-                  <FileSpreadsheet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span className="hidden sm:inline">Event Trix</span>
-                  <span className="sm:hidden">Trix</span>
-                  <ExternalLink className="size-3 opacity-60" />
-                </a>
-              </Button>
-            )}
-
-            {hasTeamAccess && event.id && (
-              <Button variant="outline" size="sm" className="gap-1.5" asChild>
-                <Link
-                  href={`/events/${encodeURIComponent(event.id)}/live-agenda`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <MonitorPlay className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span className="hidden sm:inline">Live Agenda</span>
-                  <span className="sm:hidden">Live</span>
-                  <ExternalLink className="size-3 opacity-60" />
-                </Link>
-              </Button>
-            )}
-
-            {(event.id || liveBevyUrl) && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="gap-1.5">
-                    <Eye className="size-3.5" />
-                    <span className="hidden sm:inline">Preview & Share</span>
-                    <span className="sm:hidden">Preview</span>
-                    <ChevronDown className="size-3 opacity-60" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  {event.id && (
-                    <>
-                      <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
-                        Community Live Page
-                      </DropdownMenuLabel>
-                      <DropdownMenuItem asChild>
-                        <Link href={`/events/${event.id}`} target="_blank" rel="noopener noreferrer">
-                          <Eye className="mr-2 size-3.5" />
-                          Open Live Page
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handleCopyLivePage}>
-                        <Copy className="mr-2 size-3.5" />
-                        Copy Live Page Link
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
-                        Venue Live Agenda
-                      </DropdownMenuLabel>
-                      <DropdownMenuItem asChild>
-                        <Link
-                          href={`/events/${encodeURIComponent(event.id)}/live-agenda`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <MonitorPlay className="mr-2 size-3.5" />
-                          Open Live Agenda
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handleCopyLiveAgendaLink}>
-                        <Copy className="mr-2 size-3.5" />
-                        Copy Live Agenda Link
-                      </DropdownMenuItem>
-                    </>
-                  )}
-
-                  {liveBevyUrl && (
-                    <>
-                      {event.id && <DropdownMenuSeparator />}
-                      <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
-                        Bevy Chapter Page
-                      </DropdownMenuLabel>
-                      <DropdownMenuItem asChild>
-                        <a href={liveBevyUrl} target="_blank" rel="noopener noreferrer">
-                          <Globe className="mr-2 size-3.5" />
-                          Open Bevy Page
-                        </a>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handleCopyLiveBevyPage}>
-                        <Copy className="mr-2 size-3.5" />
-                        Copy Bevy Page Link
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-
-            {isOrganizer && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="gap-1.5">
-                    <CreditCard className="size-3.5" />
-                    <span className="hidden sm:inline">DOKU Portals</span>
-                    <span className="sm:hidden">DOKU</span>
-                    <ChevronDown className="size-3 opacity-60" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
-                    Simulator & Testing
-                  </DropdownMenuLabel>
-                  <DropdownMenuItem asChild>
-                    <a href="https://sandbox.doku.com/qris-simulator/" target="_blank" rel="noopener noreferrer">
-                      <QrCode className="mr-2 size-3.5 text-primary" />
-                      DOKU QRIS Simulator
-                    </a>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <a href="https://sandbox.doku.com/bo/dashboard" target="_blank" rel="noopener noreferrer">
-                      <ExternalLink className="mr-2 size-3.5 text-amber-500" />
-                      DOKU Sandbox Dashboard
-                    </a>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
-                    Live Back-Office
-                  </DropdownMenuLabel>
-                  <DropdownMenuItem asChild>
-                    <a href="https://dashboard.doku.com/bo/dashboard" target="_blank" rel="noopener noreferrer">
-                      <ExternalLink className="mr-2 size-3.5 text-emerald-600 dark:text-emerald-400" />
-                      DOKU Production Dashboard
-                    </a>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
-
-            <Button size="sm" className="gap-1.5" asChild>
-              <a href={getBevyManageEventUrl(event.id)} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="size-3.5" />
-                <span className="hidden sm:inline">Manage in Bevy</span>
-                <span className="sm:hidden">Bevy</span>
-              </a>
-            </Button>
-          </div>
-        </div>
-
-        {/* Counter Row: fillMaxWidth first, relative layout support on mobile */}
-        <div className="flex w-full flex-wrap items-center gap-x-3.5 gap-y-2 text-muted-foreground text-sm">
-          <span className="inline-flex items-center gap-1.5">
-            <Users className="size-4 shrink-0" />
-            {isLoadingTotals ? (
-              <Shimmer className="inline-block h-4 w-7 rounded-xs align-middle" />
-            ) : (
-              <strong className="text-foreground">{liveTotals.totalRegistrations}</strong>
-            )}{" "}
-            Registrants
-          </span>
-          <span className="select-none opacity-40">•</span>
-          <span className="inline-flex items-center gap-1.5 text-teal-600 dark:text-teal-400">
-            <Ticket className="size-4 shrink-0" />
-            {isLoadingTotals ? (
-              <Shimmer className="inline-block h-4 w-6 rounded-xs align-middle" />
-            ) : (
-              <strong>{totalExpected}</strong>
-            )}{" "}
-            Registered Attendee
-          </span>
-          {isCurationMode && (
-            <>
-              <span className="select-none opacity-40">•</span>
-              <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                <CheckCircle2 className="size-4 shrink-0" />
-                {isLoadingTotals ? (
-                  <Shimmer className="inline-block h-4 w-6 rounded-xs align-middle" />
-                ) : (
-                  <strong>{liveTotals.totalApproved}</strong>
-                )}{" "}
-                Approved
-              </span>
-            </>
-          )}
-          <span className="select-none opacity-40">•</span>
-          <span className="inline-flex items-center gap-1.5 text-purple-600 dark:text-purple-400">
-            <UserCheck className="size-4 shrink-0" />
-            {isLoadingTotals ? (
-              <Shimmer className="inline-block h-4 w-6 rounded-xs align-middle" />
-            ) : (
-              <strong>{liveTotals.totalCheckedIn}</strong>
-            )}{" "}
-            Checked In
-          </span>
-          {isCurationMode && !isLoadingTotals && totalExpected > 0 && (
-            <>
-              <span className="select-none opacity-40">•</span>
-              <span
-                className={cn("inline-flex items-center gap-1.5", getDropRateColorClass(dropRateNumber))}
                 title={`${droppedCount} confirmed attendee${droppedCount === 1 ? "" : "s"} not checked in`}
               >
-                <TrendingDown className="size-4 shrink-0" />
-                <strong>{formattedDropRate}</strong> Drop Rate
-                <span className="font-normal text-muted-foreground text-xs">({droppedCount} no-show)</span>
-              </span>
-            </>
-          )}
-          {isCurationMode && (
-            <>
-              <span className="select-none opacity-40">•</span>
-              <span className="inline-flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
-                <Clock className="size-4 shrink-0" />
-                {isLoadingTotals ? (
-                  <Shimmer className="inline-block h-4 w-6 rounded-xs align-middle" />
-                ) : (
-                  <strong>{liveTotals.totalPending}</strong>
-                )}{" "}
-                Pending
-              </span>
-              <span className="select-none opacity-40">•</span>
-              <span className="inline-flex items-center gap-1.5 text-blue-600 dark:text-blue-400">
-                <Hourglass className="size-4 shrink-0" />
-                {isLoadingTotals ? (
-                  <Shimmer className="inline-block h-4 w-6 rounded-xs align-middle" />
-                ) : (
-                  <strong>{liveTotals.totalWaitlisted}</strong>
-                )}{" "}
-                Waitlisted
-              </span>
-              <span className="select-none opacity-40">•</span>
-              <span className="inline-flex items-center gap-1.5 text-destructive">
-                <XCircle className="size-4 shrink-0" />
-                {isLoadingTotals ? (
-                  <Shimmer className="inline-block h-4 w-6 rounded-xs align-middle" />
-                ) : (
-                  <strong>{liveTotals.totalRejected}</strong>
-                )}{" "}
-                Rejected
-              </span>
-              <span className="select-none opacity-40">•</span>
-              <span
-                className="inline-flex items-center gap-1.5 text-sky-600 dark:text-sky-400"
-                title={`${liveTotals.totalDeliveries} merchandise delivery request${liveTotals.totalDeliveries === 1 ? "" : "s"}${
-                  liveTotals.totalDeliveriesPending > 0 ? ` (${liveTotals.totalDeliveriesPending} pending)` : ""
-                }`}
-              >
-                <Truck className="size-4 shrink-0" />
-                {isLoadingTotals ? (
-                  <Shimmer className="inline-block h-4 w-6 rounded-xs align-middle" />
-                ) : (
-                  <strong>{liveTotals.totalDeliveries}</strong>
-                )}{" "}
+                {formattedDropRate} Drop Rate
+              </Badge>
+            )}
+          </div>
+
+          <div className="font-bold text-2xl text-foreground tabular-nums tracking-tight">
+            {isLoadingTotals ? <Shimmer className="my-0.5 h-7 w-14 rounded-xs" /> : totalCheckedIn}
+          </div>
+
+          <p className="text-muted-foreground text-xs">
+            {isLoadingTotals ? (
+              <Shimmer className="inline-block h-3 w-36 rounded-xs align-middle" />
+            ) : (
+              `${totalExpected} expected (${droppedCount} no-show)`
+            )}
+          </p>
+        </button>
+
+        {/* Card 3: Merchandise Delivery */}
+        {isOrganizer ? (
+          <button
+            type="button"
+            onClick={() => switchToTab("delivery")}
+            className="flex flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground text-xs">
+                <Truck className="size-3.5 shrink-0" />
                 Merchandise Delivery
-                {!isLoadingTotals && liveTotals.totalDeliveriesPending > 0 && (
-                  <span className="font-normal text-muted-foreground text-xs">
-                    ({liveTotals.totalDeliveriesPending} pending)
-                  </span>
-                )}
               </span>
-              <span className="select-none opacity-40">•</span>
-              <span
-                className="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400"
-                title={`${liveTotals.totalRefunds} refund request${liveTotals.totalRefunds === 1 ? "" : "s"}${
-                  liveTotals.totalRefundsPending > 0 ? ` (${liveTotals.totalRefundsPending} waiting for approval)` : ""
-                }`}
-              >
-                <RotateCcw className="size-4 shrink-0" />
-                {isLoadingTotals ? (
-                  <Shimmer className="inline-block h-4 w-6 rounded-xs align-middle" />
-                ) : (
-                  <strong>{liveTotals.totalRefunds}</strong>
-                )}{" "}
-                Refunds
-                {!isLoadingTotals && liveTotals.totalRefundsPending > 0 && (
-                  <span className="font-normal text-muted-foreground text-xs">
-                    ({liveTotals.totalRefundsPending} pending)
-                  </span>
-                )}
-              </span>
-            </>
-          )}
-          {!isCurationMode && liveTotals.totalDeliveries > 0 && (
-            <>
-              <span className="select-none opacity-40">•</span>
-              <span
-                className="inline-flex items-center gap-1.5 text-sky-600 dark:text-sky-400"
-                title={`${liveTotals.totalDeliveries} merchandise delivery request${liveTotals.totalDeliveries === 1 ? "" : "s"}${
-                  liveTotals.totalDeliveriesPending > 0 ? ` (${liveTotals.totalDeliveriesPending} pending)` : ""
-                }`}
-              >
-                <Truck className="size-4 shrink-0" />
-                {isLoadingTotals ? (
-                  <Shimmer className="inline-block h-4 w-6 rounded-xs align-middle" />
-                ) : (
-                  <strong>{liveTotals.totalDeliveries}</strong>
-                )}{" "}
+              {!isLoadingTotals && liveTotals.totalDeliveriesPending > 0 && (
+                <Badge
+                  variant="outline"
+                  className="border-amber-500/20 bg-amber-500/10 px-1.5 py-0 font-medium text-[11px] text-amber-600 dark:text-amber-400"
+                >
+                  {liveTotals.totalDeliveriesPending} Pending
+                </Badge>
+              )}
+            </div>
+
+            <div className="font-bold text-2xl text-foreground tabular-nums tracking-tight">
+              {isLoadingTotals ? <Shimmer className="my-0.5 h-7 w-14 rounded-xs" /> : liveTotals.totalDeliveries}
+            </div>
+
+            <p className="text-muted-foreground text-xs">Click to open Delivery queue →</p>
+          </button>
+        ) : (
+          <div className="flex flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left">
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground text-xs">
+                <Truck className="size-3.5 shrink-0" />
                 Merchandise Delivery
-                {!isLoadingTotals && liveTotals.totalDeliveriesPending > 0 && (
-                  <span className="font-normal text-muted-foreground text-xs">
-                    ({liveTotals.totalDeliveriesPending} pending)
-                  </span>
-                )}
               </span>
-            </>
-          )}
-          {!isCurationMode && liveTotals.totalRefunds > 0 && (
-            <>
-              <span className="select-none opacity-40">•</span>
-              <span
-                className="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400"
-                title={`${liveTotals.totalRefunds} refund request${liveTotals.totalRefunds === 1 ? "" : "s"}`}
-              >
-                <RotateCcw className="size-4 shrink-0" />
-                {isLoadingTotals ? (
-                  <Shimmer className="inline-block h-4 w-6 rounded-xs align-middle" />
-                ) : (
-                  <strong>{liveTotals.totalRefunds}</strong>
-                )}{" "}
-                Refunds
+              {!isLoadingTotals && liveTotals.totalDeliveriesPending > 0 && (
+                <Badge
+                  variant="outline"
+                  className="border-amber-500/20 bg-amber-500/10 px-1.5 py-0 font-medium text-[11px] text-amber-600 dark:text-amber-400"
+                >
+                  {liveTotals.totalDeliveriesPending} Pending
+                </Badge>
+              )}
+            </div>
+
+            <div className="font-bold text-2xl text-foreground tabular-nums tracking-tight">
+              {isLoadingTotals ? <Shimmer className="my-0.5 h-7 w-14 rounded-xs" /> : liveTotals.totalDeliveries}
+            </div>
+
+            <p className="text-muted-foreground text-xs">Organizer access required</p>
+          </div>
+        )}
+
+        {/* Card 4: Refund Requests */}
+        {isOrganizer ? (
+          <button
+            type="button"
+            onClick={() => switchToTab("refunds")}
+            className="flex flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground text-xs">
+                <RotateCcw className="size-3.5 shrink-0" />
+                Refund Requests
               </span>
-            </>
-          )}
-        </div>
+              {!isLoadingTotals && liveTotals.totalRefundsPending > 0 && (
+                <Badge
+                  variant="outline"
+                  className="border-rose-500/20 bg-rose-500/10 px-1.5 py-0 font-medium text-[11px] text-rose-600 dark:text-rose-400"
+                >
+                  {liveTotals.totalRefundsPending} Pending
+                </Badge>
+              )}
+            </div>
+
+            <div className="font-bold text-2xl text-foreground tabular-nums tracking-tight">
+              {isLoadingTotals ? <Shimmer className="my-0.5 h-7 w-14 rounded-xs" /> : liveTotals.totalRefunds}
+            </div>
+
+            <p className="text-muted-foreground text-xs">Click to review Refunds →</p>
+          </button>
+        ) : (
+          <div className="flex flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left">
+            <div className="flex w-full items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground text-xs">
+                <RotateCcw className="size-3.5 shrink-0" />
+                Refund Requests
+              </span>
+              {!isLoadingTotals && liveTotals.totalRefundsPending > 0 && (
+                <Badge
+                  variant="outline"
+                  className="border-rose-500/20 bg-rose-500/10 px-1.5 py-0 font-medium text-[11px] text-rose-600 dark:text-rose-400"
+                >
+                  {liveTotals.totalRefundsPending} Pending
+                </Badge>
+              )}
+            </div>
+
+            <div className="font-bold text-2xl text-foreground tabular-nums tracking-tight">
+              {isLoadingTotals ? <Shimmer className="my-0.5 h-7 w-14 rounded-xs" /> : liveTotals.totalRefunds}
+            </div>
+
+            <p className="text-muted-foreground text-xs">Organizer access required</p>
+          </div>
+        )}
       </div>
     </div>
   );

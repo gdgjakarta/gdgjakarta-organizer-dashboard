@@ -24,12 +24,14 @@ import { coreTeamSidebarItems, memberSidebarItems, organizerSidebarItems } from 
 import { useAuthStore } from "@/stores/auth/auth-provider";
 import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
 
+import { EventNav } from "./event-nav";
 import { NavMain } from "./nav-main";
 import { NavUser } from "./nav-user";
 import { SupportCard } from "./support-card";
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname();
+  const eventRouteMatch = pathname.match(/^\/dashboard\/events\/([^/]+)/);
   const { sidebarVariant, sidebarCollapsible, isSynced } = usePreferencesStore(
     useShallow((s) => ({
       sidebarVariant: s.values.sidebar_variant,
@@ -81,7 +83,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={sidebarItems} isLoading={isLoading} />
+        {eventRouteMatch ? (
+          <EventNav routeEventId={eventRouteMatch[1]} />
+        ) : (
+          <NavMain items={sidebarItems} isLoading={isLoading} />
+        )}
       </SidebarContent>
       <SidebarFooter>
         <SupportCard />

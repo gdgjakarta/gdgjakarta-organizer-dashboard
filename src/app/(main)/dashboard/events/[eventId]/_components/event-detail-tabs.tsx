@@ -2,35 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import {
-  Award,
-  Building2,
-  Calendar,
-  ClipboardList,
-  CreditCard,
-  FileSpreadsheet,
-  HeartHandshake,
-  Layers,
-  Mail,
-  Megaphone,
-  MessageSquareHeart,
-  Mic,
-  MonitorPlay,
-  Package,
-  PackageCheck,
-  Printer,
-  Radio,
-  RotateCcw,
-  ShoppingBag,
-  Sparkles,
-  Ticket,
-  TicketPercent,
-  Truck,
-  Users,
-} from "lucide-react";
-
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { hasTeamOperationalAccess, isExecutiveOrganizer } from "@/lib/auth-roles";
 import { hasPaidTicketOrMerchandise } from "@/lib/events/registration-defaults";
 import { ensureEventTickets } from "@/lib/events/ticket-templates";
@@ -42,6 +14,7 @@ import type {
   FirestoreRegistration,
 } from "@/lib/firestore/types";
 import { useAuthStore } from "@/stores/auth/auth-provider";
+import { useEventSidebarStore } from "@/stores/event-sidebar-store";
 
 import { AgendaTab } from "./agenda-tab";
 import { BreakoutSessionsTab } from "./breakout-sessions-tab";
@@ -52,6 +25,7 @@ import { CustomFormTab } from "./custom-form-tab";
 import { EmailTemplatesTab } from "./email-templates-tab";
 import { EventPrinterTab } from "./event-printer-tab";
 import { EventReportTab } from "./event-report-tab";
+import { type EventTabBadge, getVisibleEventTabGroups, resolveTabFromHash, TAB_TO_HASH } from "./event-tab-registry";
 import { FeedbackTab } from "./feedback-tab";
 import { HighlightsMediaTab } from "./highlights-media-tab";
 import { LiveAgendaTab } from "./live-agenda-tab";
@@ -67,46 +41,6 @@ import { StreamAccessTab } from "./stream-access-tab";
 import { TicketsTab } from "./tickets-tab";
 import { VolunteersTab } from "./volunteers/volunteers-tab";
 import { VouchersTab } from "./vouchers-tab";
-
-const TAB_TO_HASH: Record<string, string> = {
-  registrants: "registrants",
-  agenda: "agenda",
-  "live-agenda": "live-agenda",
-  "breakout-sessions": "breakout-sessions",
-  "ots-merch": "ots-merch",
-  form: "custom-form",
-  tickets: "tickets",
-  cfp: "cfp",
-  volunteers: "volunteers",
-  speakers: "speakers",
-  sponsors: "sponsors",
-  merch: "merchandise",
-  bundles: "bundles",
-  delivery: "delivery",
-  refunds: "refunds",
-  vouchers: "vouchers",
-  payment: "payment-gateway",
-  highlights: "highlights-media",
-  emails: "email-templates",
-  printer: "badge-printer",
-  certificates: "certificates",
-  stream: "stream",
-  feedback: "feedback",
-  report: "event-report",
-};
-
-const HASH_TO_TAB: Record<string, string> = Object.fromEntries(
-  Object.entries(TAB_TO_HASH).flatMap(([tab, hash]) => [
-    [hash, tab],
-    [tab, tab],
-  ]),
-);
-
-function resolveTabFromHash(rawHash: string): string | null {
-  const normalized = rawHash.replace(/^#/, "").trim().toLowerCase();
-  if (!normalized) return null;
-  return HASH_TO_TAB[normalized] ?? null;
-}
 
 interface EventDetailTabsProps {
   eventId: string;
@@ -419,286 +353,57 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
     return () => window.removeEventListener("gdg:switch-tab", handleSwitchTab);
   }, [handleTabChange]);
 
+  const setEventSidebar = useEventSidebarStore((s) => s.setEventSidebar);
+  const clearEventSidebar = useEventSidebarStore((s) => s.clearEventSidebar);
+
+  const visibleSidebarGroups = useMemo(() => {
+    const badges: Partial<Record<string, EventTabBadge>> = {};
+    if (activeRegistrations.length > 0) {
+      badges.registrants = { count: activeRegistrations.length };
+    }
+    if (agendaActivitiesCount > 0) {
+      badges.agenda = { count: agendaActivitiesCount };
+    }
+    if (breakoutSessionsCount > 0) {
+      badges["breakout-sessions"] = { count: breakoutSessionsCount };
+    }
+    const deliveryBadgeCount = pendingDeliveryCount > 0 ? pendingDeliveryCount : totalDeliveryCount;
+    if (deliveryBadgeCount > 0) {
+      badges.delivery = { count: deliveryBadgeCount, variant: "warning" };
+    }
+    if (pendingRefundsCount > 0) {
+      badges.refunds = { count: pendingRefundsCount, variant: "warning" };
+    }
+    return getVisibleEventTabGroups(allowedTabs, badges);
+  }, [
+    allowedTabs,
+    activeRegistrations.length,
+    agendaActivitiesCount,
+    breakoutSessionsCount,
+    pendingDeliveryCount,
+    totalDeliveryCount,
+    pendingRefundsCount,
+  ]);
+
+  useEffect(() => {
+    setEventSidebar({
+      eventId: String(eventId),
+      eventTitle: activeEvent.title || "",
+      activeTab,
+      groups: visibleSidebarGroups,
+      onSelectTab: handleTabChange,
+    });
+  }, [eventId, activeEvent.title, activeTab, visibleSidebarGroups, handleTabChange, setEventSidebar]);
+
+  useEffect(() => {
+    const currentEventId = String(eventId);
+    return () => {
+      clearEventSidebar(currentEventId);
+    };
+  }, [eventId, clearEventSidebar]);
+
   return (
-    <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
-      <div className="scrollbar-none -mx-1 w-full overflow-x-auto px-1 pb-1 sm:mx-0 sm:px-0">
-        <TabsList className="inline-flex h-9 w-max items-center justify-start gap-1 rounded-lg bg-muted p-1 text-muted-foreground group-data-horizontal/tabs:h-9">
-          {hasTeamAccess && (
-            <TabsTrigger
-              id="tab-trigger-registrants"
-              data-value="registrants"
-              value="registrants"
-              className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-            >
-              <Users className="size-4" />
-              Registrants
-            </TabsTrigger>
-          )}
-
-          <TabsTrigger
-            id="tab-trigger-agenda"
-            data-value="agenda"
-            value="agenda"
-            className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-          >
-            <Calendar className="size-4" />
-            Agenda
-            {agendaActivitiesCount > 0 && (
-              <Badge variant="secondary" className="ml-0.5 h-4 px-1.5 text-[10px]">
-                {agendaActivitiesCount}
-              </Badge>
-            )}
-          </TabsTrigger>
-
-          {hasTeamAccess && (
-            <>
-              <TabsTrigger
-                id="tab-trigger-breakout-sessions"
-                data-value="breakout-sessions"
-                value="breakout-sessions"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <Layers className="size-4" />
-                Breakout Session
-                {breakoutSessionsCount > 0 && (
-                  <Badge variant="secondary" className="ml-0.5 h-4 px-1.5 text-[10px]">
-                    {breakoutSessionsCount}
-                  </Badge>
-                )}
-              </TabsTrigger>
-
-              <TabsTrigger
-                id="tab-trigger-live-agenda"
-                data-value="live-agenda"
-                value="live-agenda"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <MonitorPlay className="size-4" />
-                Live Agenda
-              </TabsTrigger>
-
-              <TabsTrigger
-                id="tab-trigger-ots-merch"
-                data-value="ots-merch"
-                value="ots-merch"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <ShoppingBag className="size-4" />
-                OTS Merch
-              </TabsTrigger>
-
-              <TabsTrigger
-                id="tab-trigger-cfp"
-                data-value="cfp"
-                value="cfp"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <Megaphone className="size-4" />
-                Call for Speakers
-              </TabsTrigger>
-            </>
-          )}
-
-          {isOrganizer && (
-            <>
-              <TabsTrigger
-                id="tab-trigger-volunteers"
-                data-value="volunteers"
-                value="volunteers"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <HeartHandshake className="size-4" />
-                Volunteers
-              </TabsTrigger>
-              <TabsTrigger
-                id="tab-trigger-form"
-                data-value="form"
-                value="form"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <FileSpreadsheet className="size-4" />
-                Registration Form
-              </TabsTrigger>
-              <TabsTrigger
-                id="tab-trigger-tickets"
-                data-value="tickets"
-                value="tickets"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <Ticket className="size-4" />
-                Tickets
-              </TabsTrigger>
-              <TabsTrigger
-                id="tab-trigger-speakers"
-                data-value="speakers"
-                value="speakers"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <Mic className="size-4" />
-                Speakers
-              </TabsTrigger>
-              <TabsTrigger
-                id="tab-trigger-sponsors"
-                data-value="sponsors"
-                value="sponsors"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <Building2 className="size-4" />
-                Sponsors
-              </TabsTrigger>
-              <TabsTrigger
-                id="tab-trigger-merch"
-                data-value="merch"
-                value="merch"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <Package className="size-4" />
-                Merchandise
-              </TabsTrigger>
-              <TabsTrigger
-                id="tab-trigger-bundles"
-                data-value="bundles"
-                value="bundles"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <PackageCheck className="size-4" />
-                Bundles
-              </TabsTrigger>
-              {hasMerchandise && (
-                <TabsTrigger
-                  id="tab-trigger-delivery"
-                  data-value="delivery"
-                  value="delivery"
-                  className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-                >
-                  <Truck className="size-4" />
-                  Merchandise Delivery
-                  {(pendingDeliveryCount > 0 || totalDeliveryCount > 0) && (
-                    <Badge
-                      variant="secondary"
-                      className="ml-1 h-4 bg-amber-500/20 px-1.5 text-[10px] text-amber-700 dark:text-amber-300"
-                    >
-                      {pendingDeliveryCount > 0 ? pendingDeliveryCount : totalDeliveryCount}
-                    </Badge>
-                  )}
-                </TabsTrigger>
-              )}
-              {hasPaidFeatures && (
-                <>
-                  <TabsTrigger
-                    id="tab-trigger-refunds"
-                    data-value="refunds"
-                    value="refunds"
-                    className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-                  >
-                    <RotateCcw className="size-4" />
-                    Refunds
-                    {pendingRefundsCount > 0 && (
-                      <Badge
-                        variant="secondary"
-                        className="ml-1 h-4 bg-amber-500/20 px-1.5 text-[10px] text-amber-700 dark:text-amber-300"
-                      >
-                        {pendingRefundsCount}
-                      </Badge>
-                    )}
-                  </TabsTrigger>
-                  <TabsTrigger
-                    id="tab-trigger-vouchers"
-                    data-value="vouchers"
-                    value="vouchers"
-                    className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-                  >
-                    <TicketPercent className="size-4" />
-                    Vouchers
-                  </TabsTrigger>
-                  <TabsTrigger
-                    id="tab-trigger-payment"
-                    data-value="payment"
-                    value="payment"
-                    className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-                  >
-                    <CreditCard className="size-4" />
-                    Payment Gateway
-                  </TabsTrigger>
-                </>
-              )}
-            </>
-          )}
-
-          {isOrganizer && (
-            <>
-              <TabsTrigger
-                id="tab-trigger-emails"
-                data-value="emails"
-                value="emails"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <Mail className="size-4" />
-                Email Templates
-              </TabsTrigger>
-              <TabsTrigger
-                id="tab-trigger-printer"
-                data-value="printer"
-                value="printer"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <Printer className="size-4" />
-                Badge Printer
-              </TabsTrigger>
-              <TabsTrigger
-                id="tab-trigger-certificates"
-                data-value="certificates"
-                value="certificates"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <Award className="size-4" />
-                Certificates
-              </TabsTrigger>
-              <TabsTrigger
-                id="tab-trigger-stream"
-                data-value="stream"
-                value="stream"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <Radio className="size-4" />
-                Stream
-              </TabsTrigger>
-              <TabsTrigger
-                id="tab-trigger-feedback"
-                data-value="feedback"
-                value="feedback"
-                className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-              >
-                <MessageSquareHeart className="size-4" />
-                Feedback
-              </TabsTrigger>
-            </>
-          )}
-
-          <TabsTrigger
-            id="tab-trigger-highlights"
-            data-value="highlights"
-            value="highlights"
-            className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-          >
-            <Sparkles className="size-4" />
-            Highlights & Media
-          </TabsTrigger>
-
-          {isOrganizer && (
-            <TabsTrigger
-              id="tab-trigger-report"
-              data-value="report"
-              value="report"
-              className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm"
-            >
-              <ClipboardList className="size-4" />
-              Event Report
-            </TabsTrigger>
-          )}
-        </TabsList>
-      </div>
-
+    <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full space-y-6">
       {hasTeamAccess && (
         <>
           <TabsContent value="registrants" className="space-y-4">
@@ -706,7 +411,7 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
               eventId={eventId}
               registrations={activeRegistrations}
               event={activeEvent}
-              onSwitchTab={setActiveTab}
+              onSwitchTab={handleTabChange}
             />
           </TabsContent>
 
@@ -727,7 +432,7 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
       {isOrganizer && (
         <>
           <TabsContent value="form" className="space-y-4">
-            <CustomFormTab event={activeEvent} onSwitchTab={setActiveTab} />
+            <CustomFormTab event={activeEvent} onSwitchTab={handleTabChange} />
           </TabsContent>
 
           <TabsContent value="tickets" className="space-y-4">
