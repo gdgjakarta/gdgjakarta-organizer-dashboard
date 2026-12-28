@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.24] - 2026-12-28
+
+### Improved
+- **Nested Event Navigation under `Events` (`/dashboard/events/[eventId]`)**: Kept the standard dashboard sidebar (`NavMain`) visible across all routes and nested Event Details tabs directly under the **Events** item (`EventNavSubmenu` when expanded, `EventNavCollapsedDropdown` when icon-collapsed) with live tab filtering, badges, and `<Skeleton />` shimmer loading.
+
+### Fixed
+- **Event Header Hydration Error (`/dashboard/events/[eventId]`)**: Replaced `<p>` wrappers around `<Shimmer />` in `EventDetailHeader` (Live Attendance, Total Registrants, and Checked In & Drop Rate cards) with `<div>` elements to resolve `<p> > <div>` hydration errors.
+- **Null Agenda Guard in Event Details (`event-detail-tabs.tsx`)**: Added an `if (!activeEvent.agenda) return 0;` guard in `breakoutSessionsCount` to prevent runtime crashes when an event has no agenda.
+
+---
+
 ## [1.1.23] - 2026-12-28
 
 ### Added

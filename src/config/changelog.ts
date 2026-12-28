@@ -16,10 +16,29 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.24",
+    releaseDate: "2026-12-28",
+    title: "Nested Event Sidebar Navigation & Event Details Stability Fixes",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Kept the standard dashboard sidebar visible across all routes and nested Event Details tabs directly under the Events item with a collapsible submenu, icon-collapsed dropdown, live tab filter, badges, and shimmer loading.",
+      },
+      {
+        category: "Fixed",
+        text: "Resolved a hydration error in EventDetailHeader by replacing paragraph wrappers around Shimmer placeholders with div elements.",
+      },
+      {
+        category: "Fixed",
+        text: "Added a missing agenda guard in breakoutSessionsCount to prevent crashes on events without an agenda.",
+      },
+    ],
+  },
+  {
     version: "1.1.23",
     releaseDate: "2026-12-28",
     title: "Event Details Sidebar Navigation & Dashboard UI Redesign",
-    badge: "Latest",
     items: [
       {
         category: "Added",
