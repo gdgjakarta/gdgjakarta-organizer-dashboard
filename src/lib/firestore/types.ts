@@ -19,7 +19,8 @@ export type RegistrationStatus =
   | "expired"
   | "failed"
   | "canceled"
-  | "cancelled";
+  | "cancelled"
+  | "transferred";
 
 export type QuestionValidationType =
   | "none"
@@ -944,6 +945,12 @@ export interface FirestoreEvent {
   // Attendance & Speaker Certificate Configuration
   certificate_config?: EventCertificateConfig;
 
+  // Ticket Transfer Configuration
+  ticket_transfer_enabled?: boolean;
+  ticket_transfer_requires_approval?: boolean;
+  ticket_transfer_deadline?: string | null;
+  ticket_transfer_terms?: string | null;
+
   // Short.io Generated Links
   short_url?: string;
   live_short_url?: string;
@@ -1270,7 +1277,83 @@ export interface FirestoreRegistration extends AccessibilityFields {
   venue_ticket_shared_at?: string | null;
   venue_ticket_sent_at?: string | null;
 
+  // Ticket Transfer Tracking
+  active_transfer_id?: string | null;
+  transferred_out_transfer_id?: string | null;
+  transferred_to_member_id?: string | null;
+  transferred_to_member_name?: string | null;
+  transferred_to_member_email?: string | null;
+  transferred_at?: string | null;
+  transferred_from_registration_id?: string | null;
+  transferred_from_transfer_id?: string | null;
+  transferred_from_member_name?: string | null;
+  transferred_from_member_email?: string | null;
+
   updated_at?: string;
+}
+
+export type TicketTransferStatus =
+  | "awaiting_receiver"
+  | "pending_approval"
+  | "completed"
+  | "rejected"
+  | "cancelled"
+  | "expired";
+
+export interface TicketTransferRecord {
+  id: string;
+  document_number: string;
+  event_id: string;
+  event_title: string;
+  event_date?: string;
+  event_location?: string;
+  source_registration_id: string;
+  target_registration_id?: string;
+  ticket_id?: string;
+  ticket_name?: string;
+  ticket_tier?: string;
+  ticket_type?: TicketType;
+  ticket_price?: number;
+  giver_member_id: string;
+  giver_name: string;
+  giver_email: string;
+  giver_signature_r2_key: string;
+  giver_signature_mode: "draw" | "type";
+  giver_signed_at: string;
+  giver_consent_accepted: boolean;
+  reason?: string;
+  intended_receiver_name: string;
+  intended_receiver_email: string;
+  receiver_member_id?: string;
+  receiver_name?: string;
+  receiver_email?: string;
+  receiver_phone?: string;
+  receiver_signature_r2_key?: string;
+  receiver_signature_mode?: "draw" | "type";
+  receiver_signed_at?: string;
+  receiver_consent_accepted?: boolean;
+  terms_snapshot: string;
+  requires_approval: boolean;
+  status: TicketTransferStatus;
+  approved_by_id?: string;
+  approved_by_name?: string;
+  approved_at?: string;
+  rejected_by_id?: string;
+  rejected_by_name?: string;
+  rejected_at?: string;
+  rejection_reason?: string;
+  cancelled_at?: string;
+  cancellation_reason?: string;
+  expires_at: string;
+  completed_at?: string;
+  pdf_r2_key?: string;
+  pdf_url?: string;
+  pdf_sha256?: string;
+  ecert_status?: "signed" | "hash_only";
+  ecert_subject_cn?: string;
+  ecert_serial?: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export type ReferralEnabledCondition = "all" | "paid_events_only" | "paid_tickets_only";
