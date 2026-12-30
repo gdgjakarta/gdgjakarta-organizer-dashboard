@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import {
+  ArrowRightLeft,
   Clock,
   CreditCard,
   Edit3,
@@ -34,6 +35,8 @@ import { EditRegistrationModal } from "@/components/edit-registration-modal";
 import { EventCardImage } from "@/components/event-card-image";
 import { EventRegistrationModal } from "@/components/event-registration-modal";
 import { AttendanceCertificateActions } from "@/components/events/attendance-certificate-actions";
+import { TicketTransferRequestDialog } from "@/components/events/ticket-transfer-request-dialog";
+import { TicketTransferStatusDialog } from "@/components/events/ticket-transfer-status-dialog";
 import { RefundRequestDialog } from "@/components/refund/refund-request-dialog";
 import { RefundStatusDialog } from "@/components/refund/refund-status-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -48,14 +51,17 @@ import {
   isPaidRegistration,
 } from "@/lib/events/payment-deadline";
 import { getEventRefundPolicyNotes, isRegistrationEligibleForRefund } from "@/lib/events/refund-utils";
+import { checkTicketTransferEligibility } from "@/lib/events/ticket-transfer";
 import type {
   BundleIssuedVoucher,
   FirestoreEvent,
   FirestoreRegistration,
   RegistrationStatus,
   RegistrationStatusLog,
+  TicketTransferRecord,
 } from "@/lib/firestore/types";
 import { cn } from "@/lib/utils";
+import { getMemberTicketTransfersAction } from "@/server/ticket-transfer-actions";
 
 export interface EventCardItemProps {
   event?: FirestoreEvent;
@@ -121,6 +127,10 @@ const STATUS_VARIANTS: Record<RegistrationStatus, { label: string; badgeClass: s
   attended: {
     label: "Attended",
     badgeClass: "border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-300",
+  },
+  transferred: {
+    label: "Transferred",
+    badgeClass: "border-cyan-500/40 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold",
   },
 };
 
@@ -243,6 +253,9 @@ export function EventCardItem({
   const [isBundleVouchersOpen, setIsBundleVouchersOpen] = useState(false);
   const [isRefundModalOpen, setIsRefundModalOpen] = useState(false);
   const [isRefundStatusOpen, setIsRefundStatusOpen] = useState(false);
+  const [isTransferRequestOpen, setIsTransferRequestOpen] = useState(false);
+  const [isTransferStatusOpen, setIsTransferStatusOpen] = useState(false);
+  const [transferRecord, setTransferRecord] = useState<TicketTransferRecord | null>(null);
   const [isCheckingPayment, setIsCheckingPayment] = useState(false);
 
   const reg = registration ?? null;
@@ -344,6 +357,49 @@ export function EventCardItem({
       isCancelled = true;
     };
   }, [reg, effectiveEvent, isPaidAndRegistered, isApproved, localBundleVouchers.length, onRegistrationUpdated]);
+
+  const targetTransferId = reg?.active_transfer_id ?? reg?.transferred_from_transfer_id ?? null;
+  const shouldLoadTransfer = Boolean(reg && (targetTransferId || reg.status === "transferred"));
+
+  useEffect(() => {
+    if (!shouldLoadTransfer || !reg) return;
+    let cancelled = false;
+    async function loadTransfer() {
+      try {
+        const res = await getMemberTicketTransfersAction();
+        if (!res.success || cancelled) return;
+        const all = [...res.sent, ...res.received];
+        const match =
+          (targetTransferId ? all.find((t) => t.id === targetTransferId) : undefined) ??
+          all.find((t) => t.source_registration_id === reg?.id || t.target_registration_id === reg?.id) ??
+          null;
+        if (!cancelled) {
+          setTransferRecord(match);
+        }
+      } catch {
+        // Non-fatal: status dialog can still be opened on demand
+      }
+    }
+    void loadTransfer();
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldLoadTransfer, targetTransferId, reg]);
+
+  const handleOpenTransferStatus = async () => {
+    if (!transferRecord && reg) {
+      const res = await getMemberTicketTransfersAction();
+      if (res.success) {
+        const all = [...res.sent, ...res.received];
+        const match =
+          (targetTransferId ? all.find((t) => t.id === targetTransferId) : undefined) ??
+          all.find((t) => t.source_registration_id === reg.id || t.target_registration_id === reg.id) ??
+          null;
+        if (match) setTransferRecord(match);
+      }
+    }
+    setIsTransferStatusOpen(true);
+  };
 
   const selectedTrack =
     reg?.session_title ??
@@ -800,6 +856,31 @@ export function EventCardItem({
               return null;
             })()}
 
+            {reg?.active_transfer_id && (
+              <div className="flex items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-800 dark:text-amber-200">
+                <span className="flex items-center gap-1.5 font-medium">
+                  <ArrowRightLeft className="size-3.5 shrink-0" />
+                  Ticket transfer in progress
+                </span>
+                <Badge variant="outline" className="border-amber-500/40 text-[10px]">
+                  Pending
+                </Badge>
+              </div>
+            )}
+
+            {reg?.status === "transferred" && (
+              <div className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] text-cyan-800 dark:text-cyan-200">
+                Transferred to {reg.transferred_to_member_name || reg.transferred_to_member_email || "recipient"}.
+                Original ticket QR is invalidated.
+              </div>
+            )}
+
+            {reg?.transferred_from_transfer_id && reg.status !== "transferred" && (
+              <div className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] text-cyan-800 dark:text-cyan-200">
+                Transferred from {reg.transferred_from_member_name || "previous ticket holder"}.
+              </div>
+            )}
+
             <p className="line-clamp-2 text-muted-foreground text-xs leading-relaxed">
               {effectiveEvent.description_short ??
                 effectiveEvent.description ??
@@ -917,6 +998,69 @@ export function EventCardItem({
               {/* Attendance Event Certificate (Post Wrap-Up, Main Event Check-In) */}
               <AttendanceCertificateActions event={effectiveEvent} registration={reg} variant="compact" />
 
+              {/* Ticket Transfer Actions */}
+              {(() => {
+                if (reg.active_transfer_id) {
+                  return (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1.5 border-amber-500/40 bg-amber-500/10 text-amber-700 text-xs hover:bg-amber-500/20 dark:text-amber-300"
+                      onClick={() => void handleOpenTransferStatus()}
+                    >
+                      <ArrowRightLeft className="size-3.5" />
+                      Transfer Pending
+                    </Button>
+                  );
+                }
+
+                const transferEligibility = checkTicketTransferEligibility(effectiveEvent, reg);
+                if (transferEligibility.eligible) {
+                  return (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-8 gap-1.5 border-primary/40 bg-primary/5 text-primary text-xs hover:bg-primary/10"
+                      onClick={() => setIsTransferRequestOpen(true)}
+                    >
+                      <ArrowRightLeft className="size-3.5" />
+                      Transfer Ticket
+                    </Button>
+                  );
+                }
+
+                return null;
+              })()}
+
+              {(reg.status === "transferred" || Boolean(reg.transferred_from_transfer_id)) && (
+                <>
+                  {transferRecord?.pdf_url && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      asChild
+                      className="h-8 gap-1.5 border-cyan-500/40 bg-cyan-500/10 text-cyan-700 text-xs hover:bg-cyan-500/20 dark:text-cyan-300"
+                    >
+                      <a href={transferRecord.pdf_url} target="_blank" rel="noopener noreferrer">
+                        <FileText className="size-3.5" />
+                        Signed Acknowledgement PDF
+                      </a>
+                    </Button>
+                  )}
+                  {transferRecord && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                      onClick={() => setIsTransferStatusOpen(true)}
+                    >
+                      <ArrowRightLeft className="size-3.5" />
+                      Transfer Details
+                    </Button>
+                  )}
+                </>
+              )}
+
               {/* Refund Request / Status Button (Pre-event for tickets, or for active requests) */}
               {(() => {
                 const refundInfo = isRegistrationEligibleForRefund(
@@ -1032,6 +1176,8 @@ export function EventCardItem({
               {!isPast &&
                 !isPaidAndRegistered &&
                 reg.status !== "attended" &&
+                reg.status !== "transferred" &&
+                !reg.active_transfer_id &&
                 reg.refund_request?.status !== "refund_completed" && (
                   <Button
                     variant="ghost"
@@ -1151,6 +1297,37 @@ export function EventCardItem({
           onEditRequest={() => {
             setIsRefundStatusOpen(false);
             setIsRefundModalOpen(true);
+          }}
+        />
+      )}
+
+      {reg && isTransferRequestOpen && (
+        <TicketTransferRequestDialog
+          isOpen={isTransferRequestOpen}
+          onOpenChange={setIsTransferRequestOpen}
+          registration={reg}
+          event={effectiveEvent}
+          onSuccess={(result) => {
+            onRegistrationUpdated?.({
+              ...reg,
+              active_transfer_id: result.transferId,
+            });
+          }}
+        />
+      )}
+
+      {reg && isTransferStatusOpen && transferRecord && (
+        <TicketTransferStatusDialog
+          isOpen={isTransferStatusOpen}
+          onOpenChange={setIsTransferStatusOpen}
+          transfer={transferRecord}
+          canCancel={transferRecord.source_registration_id === reg.id}
+          onCancelled={() => {
+            setTransferRecord(null);
+            onRegistrationUpdated?.({
+              ...reg,
+              active_transfer_id: undefined,
+            });
           }}
         />
       )}
