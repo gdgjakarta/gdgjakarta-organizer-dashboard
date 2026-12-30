@@ -7,9 +7,11 @@ The **Thermal Printers & Label Station** (`/dashboard/printers`) allows organize
 - **Route**: `src/app/(main)/dashboard/printers/page.tsx`
 - **Dashboard Component**: `src/app/(main)/dashboard/printers/_components/printers-dashboard.tsx`
 - **Monaco HTML Editor & Live Preview**: `src/app/(main)/dashboard/printers/_components/label-html-editor-preview.tsx`
+- **Inventory Label Editor Tab**: `src/app/(main)/dashboard/printers/_components/inventory-label-editor-tab.tsx`
 - **Event-Specific Badge Printer Tab**: `src/app/(main)/dashboard/events/[eventId]/_components/event-printer-tab.tsx`
 - **Types & Presets**: `src/lib/printers/types.ts`
 - **Template Engine & Dynamic Sizing**: `src/lib/printers/templates.ts`
+- **Inventory Label Engine & Logo Presets**: `src/lib/printers/inventory-label.ts`
 - **Name Fitting & Escaping**: `src/lib/printers/name-fit.ts`
 - **Offline SVG QR Generator**: `src/lib/printers/qr-svg.ts`
 - **Check-In Scanner Integration**: `src/app/(main)/dashboard/events/[eventId]/_components/qr-checkin-scanner-dialog.tsx`
@@ -107,3 +109,28 @@ Whenever modifying `use-print-station.ts`, `printers-dashboard.tsx`, `qr-checkin
 | 6 | `jobId` idempotency key in worker; deterministic job IDs in check-in enqueue | G, H |
 | 7 | Per-USB-port printer detection (from `git stash@{0}` v2.4–2.6), tested with real printers | E |
 | 8 | Paper size stored on job document; persistent Chrome instance for speed; queue-length indicator | I, J |
+
+## 13. Inventory Labels (`/dashboard/printers#inventory`)
+
+- **Purpose & Routes**: Organizers configure and print high-contrast asset/inventory stickers (e.g. X-Banners, Roll-Ups, Backdrops, Equipment, Merch Boxes) from the **Inventory Labels** tab at `/dashboard/printers#inventory` (`src/app/(main)/dashboard/printers/_components/inventory-label-editor-tab.tsx`, integrated in `printers-dashboard.tsx`).
+- **Template Engine (`src/lib/printers/inventory-label.ts`)**:
+  - Exports `DEFAULT_INVENTORY_HORIZONTAL_LOGO_URL`, `DEFAULT_INVENTORY_VERTICAL_LOGO_URL`, `INVENTORY_TAG_PRESETS`, `INVENTORY_LOGO_PRESETS` (8 entries spanning default horizontal/vertical PNGs and 6 `/brand-guidelines/*.svg` Brand Kit logos), `DEFAULT_INVENTORY_LABEL_CONFIG`, `DEFAULT_INVENTORY_LABEL_TEMPLATE`, `isValidInventoryLogoUrl`, `sanitizeInventoryLogoUrl`, `normalizeInventoryLabelConfig`, `getDefaultLogoUrlForLayout`, `buildInventoryLabelCoreCss`, `buildDefaultInventoryLabelTemplate`, `syncInventoryTemplateDimensions`, `renderInventoryLabelTemplate`, and `buildInventoryLabelHtml`.
+  - Dynamically scales `@page`, padding, typography, and vertical logo slot (`flex: 0 0 18mm` at 50×30mm) via `syncInventoryTemplateDimensions` when paper size or orientation changes, keeping exact default styling at `50mm × 30mm` landscape (`-webkit-line-clamp: 2` horizontal / `4` vertical, `0.3mm solid #000000` header divider, `0.25mm solid #d0d0d0` light logo border, `.logo-section.dark-bg` black override).
+  - Reuses `escapeHtml` from `name-fit.ts` (escaping `<`, `>`, `&`, quotes, and `[`/`]`) and `buildPrintDocument` from `templates.ts`, replacing `[[logoImg]]` separately after text tokens using callback replacers to prevent XSS and double-interpolation.
+- **Configurator Controls**:
+  - **Logo Layout** (`Horizontal` | `Vertical` toggle group; auto-swaps default logo URL when switching if current URL is empty or a default URL, preserving custom URLs).
+  - **Logo Surface** (`Dark Surface` | `Light Surface` toggle group controlling `.dark-bg` class).
+  - **Logo URL + Brand Kit Presets** (`Select` populated from `INVENTORY_LOGO_PRESETS` setting URL, layout, and surface; editable URL input validated by `isValidInventoryLogoUrl`, allowing `https://`, `http://`, single-slash `/...` relative paths, and `""`, while rejecting `javascript:`, `data:`, `vbscript:`, `//`, whitespace, quotes, and angle brackets).
+  - **Label Tag** (text input up to 60 chars + quick preset chips from `INVENTORY_TAG_PRESETS`).
+  - **Item Name** (text input up to 200 chars).
+  - **Copies** (numeric input clamped `1–20`, default `1`).
+- **Template Tokens**:
+  - `[[labelTag]]`, `[[itemName]]`, `[[logoUrl]]`, `[[logoSurfaceClass]]` (`"dark-bg"` or `""`), `[[logoLayoutClass]]` (`"layout-vertical"` or `""`), `[[logoImg]]` (rendered `<img src="..." alt="..." />` or empty when no valid logo URL).
+- **Relative Asset Resolution & Print Job Type (`inventory_label`)**:
+  - Live preview passes `assetOrigin: window.location.origin`; printing passes `assetOrigin: "https://gdgjakarta.com"` so headless Chrome / `WKWebView` resolves `/brand-guidelines/*.svg` paths.
+  - Enqueues `print_jobs` documents with `job_type: "inventory_label"` and `event_id: ""` (required by `isValidOptionalEventRef` in `firestore.rules`). `printInBrowser` waits for all `<img>` elements (2500ms timeout cap) before printing.
+  - **Web BLE Image Inlining (`src/lib/printers/web-bluetooth-ct221b.ts`)**: `renderHtmlToMonoBitmap` awaits `inlineDocumentImages(doc)` before serializing to SVG/canvas, fetching non-`data:` `<img>` URLs with a 3000ms `AbortController` timeout and converting them to data URLs (degrading gracefully per image on fetch/CORS errors).
+- **Persistence & Rules (`firestore.rules`)**:
+  - `system_settings/printer` stores optional `inventory_template_html`, `inventory_default_template_html`, and `inventory_label_config` (validated by `isValidInventoryLabelConfig` in `isValidPrinterSetting`).
+  - `print_jobs` allows `'inventory_label'` in `optEnum(data, 'job_type', ['badge', 'shipping_label', 'inventory_label'])`.
+- **Tests**: Unit and static `firestore.rules` invariants live in `tests/printers/inventory-label.test.mjs` (`node --test tests/printers/inventory-label.test.mjs`).

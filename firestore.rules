@@ -799,22 +799,57 @@ service cloud.firestore {
         optHttpUrl(data.get('email_header_url', ''));
     }
 
+    function isValidInventoryLogoUrl(v) {
+      return v == null || (
+        v is string && (
+          v == '' || (
+            v.size() <= 2048 && (
+              v.matches('^https?://[^/?#\\s"\'<>\\x00-\\x1f\\x7f]+([/?#][^\\s"\'<>\\x00-\\x1f\\x7f]*)?$') ||
+              v.matches('^/[^/\\\\\\s"\'<>\\x00-\\x1f\\x7f][^\\s"\'<>\\x00-\\x1f\\x7f]*$')
+            )
+          )
+        )
+      );
+    }
+
+    function isValidInventoryLabelConfig(v) {
+      return v == null || (
+        v is map &&
+        hasOnlyAllowedFields(v, ['labelTag', 'itemName', 'logoUrl', 'logoSurface', 'logoLayout']) &&
+        optStr(v, 'labelTag', 60) &&
+        optStr(v, 'itemName', 200) &&
+        isValidInventoryLogoUrl(v.get('logoUrl', '')) &&
+        optEnum(v, 'logoSurface', ['dark', 'light']) &&
+        optEnum(v, 'logoLayout', ['horizontal', 'vertical'])
+      );
+    }
+
     function isValidPrinterSetting(data) {
       return hasOnlyAllowedFields(data, [
         'id', 'enabled', 'paper_width_mm', 'paper_height_mm', 'orientation',
         'template_html', 'shipping_template_html', 'shipping_default_template_html',
+        'inventory_template_html', 'inventory_default_template_html', 'inventory_label_config',
         'auto_print_on_checkin', 'bluetooth_density', 'bluetooth_gap_mm',
         'selected_event_id', 'sample_data', 'updated_at', 'updated_by'
       ]) &&
+        (!('id' in data) || data.id == null || data.id == 'printer') &&
         optBool(data, 'enabled') &&
+        optBool(data, 'auto_print_on_checkin') &&
         optNum(data, 'paper_width_mm', 1, 500) &&
         optNum(data, 'paper_height_mm', 1, 500) &&
         optEnum(data, 'orientation', ['portrait', 'landscape']) &&
         optStr(data, 'template_html', 100000) &&
         optStr(data, 'shipping_template_html', 100000) &&
         optStr(data, 'shipping_default_template_html', 100000) &&
+        optStr(data, 'inventory_template_html', 100000) &&
+        optStr(data, 'inventory_default_template_html', 100000) &&
         optNum(data, 'bluetooth_density', 1, 15) &&
-        optNum(data, 'bluetooth_gap_mm', 0, 50);
+        optNum(data, 'bluetooth_gap_mm', 0, 50) &&
+        optStr(data, 'selected_event_id', 128) &&
+        optMap(data, 'sample_data', 200) &&
+        optStr(data, 'updated_at', 50) &&
+        optStr(data, 'updated_by', 150) &&
+        isValidInventoryLabelConfig(data.get('inventory_label_config', null));
     }
 
     function isValidSystemHealthSetting(data) {
@@ -1606,7 +1641,7 @@ service cloud.firestore {
         optNum(data, 'paper_width_mm', 1, 500) &&
         optNum(data, 'paper_height_mm', 1, 500) &&
         optEnum(data, 'orientation', ['portrait', 'landscape']) &&
-        optEnum(data, 'job_type', ['badge', 'shipping_label']) &&
+        optEnum(data, 'job_type', ['badge', 'shipping_label', 'inventory_label']) &&
         optList(data, 'attempts', 20) &&
         optNum(data, 'retry_from_attempt', 0, 50);
     }

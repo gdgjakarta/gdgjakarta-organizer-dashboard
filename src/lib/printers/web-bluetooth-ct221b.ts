@@ -176,9 +176,43 @@ export async function connectWebBluetoothCT221B(callbacks?: {
   return handle;
 }
 
+async function inlineDocumentImages(doc: Document): Promise<void> {
+  const images = Array.from(doc.querySelectorAll("img"));
+  await Promise.all(
+    images.map(async (img) => {
+      const src = img.getAttribute("src")?.trim() ?? "";
+      if (!src || /^data:/i.test(src)) return;
+      const controller = new AbortController();
+      const timeoutId = globalThis.setTimeout(() => controller.abort(), 3000);
+      try {
+        const res = await fetch(src, { signal: controller.signal });
+        if (!res.ok) return;
+        const blob = await res.blob();
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === "string") {
+              resolve(reader.result);
+            } else {
+              reject(new Error("Failed to read image blob as data URL."));
+            }
+          };
+          reader.onerror = () => reject(reader.error ?? new Error("FileReader failed."));
+          reader.readAsDataURL(blob);
+        });
+        img.setAttribute("src", dataUrl);
+      } catch {
+        // Degrade gracefully on fetch/CORS/timeout errors so printing still completes.
+      } finally {
+        globalThis.clearTimeout(timeoutId);
+      }
+    }),
+  );
+}
+
 /**
  * Renders an inline-styled badge HTML document into a 203 DPI (8 dots/mm) 1-bit monochrome bitmap
- * using SVG `<foreignObject>` + HTML5 `<canvas>` (100% local, zero external network dependencies).
+ * using SVG `<foreignObject>` + HTML5 `<canvas>` (best-effort inlining of external `<img>` assets as data URLs).
  * For portrait layouts (`heightMm > widthMm`), rotates 90° clockwise onto the physical landscape roll.
  */
 export async function renderHtmlToMonoBitmap(
@@ -198,6 +232,7 @@ export async function renderHtmlToMonoBitmap(
   const styles = Array.from(doc.querySelectorAll("style"))
     .map((el) => el.textContent ?? "")
     .join("\n");
+  await inlineDocumentImages(doc);
   const bodyHtml = new XMLSerializer().serializeToString(doc.body);
 
   // Scale CSS mm layout cleanly into the exact 203 DPI pixel viewport (1mm = 3.7795275591 CSS px)

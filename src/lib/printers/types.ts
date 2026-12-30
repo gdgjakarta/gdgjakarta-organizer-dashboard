@@ -32,6 +32,17 @@ export const CLABEL_PAPER_PRESETS: PaperPreset[] = [
 
 export type PrintTransport = "usb" | "bluetooth" | "web_bluetooth";
 
+export type InventoryLogoSurface = "dark" | "light";
+export type InventoryLogoLayout = "horizontal" | "vertical";
+
+export interface InventoryLabelConfig {
+  labelTag: string;
+  itemName: string;
+  logoUrl: string;
+  logoSurface: InventoryLogoSurface;
+  logoLayout: InventoryLogoLayout;
+}
+
 export interface PrinterConfig {
   enabled: boolean;
   paper_width_mm: number;
@@ -42,6 +53,12 @@ export interface PrinterConfig {
   shipping_template_html?: string;
   /** Organizer-saved default Shipping Label HTML template ("Save Current as Default"). */
   shipping_default_template_html?: string;
+  /** Editable HTML template for Inventory / Asset Labels (e.g. X-Banners). */
+  inventory_template_html?: string;
+  /** Organizer-saved default Inventory Label HTML template ("Save Current as Default"). */
+  inventory_default_template_html?: string;
+  /** Active Inventory Label configurator settings (tag, item name, logo URL, surface, layout). */
+  inventory_label_config?: InventoryLabelConfig;
   auto_print_on_checkin: boolean;
   /** Thermal print darkness for Bluetooth TSPL printing (1–15, default 8). */
   bluetooth_density?: number;
@@ -130,8 +147,8 @@ export interface PrintJob {
   /** Organizer who triggered/enqueued this print job. */
   triggered_by_name?: string;
   triggered_by_email?: string;
-  /** Distinguishes attendee check-in badges from merchandise shipping labels. */
-  job_type?: "badge" | "shipping_label";
+  /** Distinguishes attendee check-in badges, merchandise shipping labels, and inventory/asset labels. */
+  job_type?: "badge" | "shipping_label" | "inventory_label";
   /** Optional target station & printer pinning for cross-laptop remote printing. */
   target_station_id?: string;
   target_station_name?: string;

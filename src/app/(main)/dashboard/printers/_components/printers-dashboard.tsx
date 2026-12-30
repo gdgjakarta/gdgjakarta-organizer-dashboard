@@ -23,6 +23,7 @@ import {
   Radio,
   RefreshCw,
   Square,
+  Tag,
   Trash2,
   X,
 } from "lucide-react";
@@ -59,6 +60,13 @@ import { useHashTab } from "@/hooks/use-hash-tab";
 import { enqueuePrintJobAction, fetchEventRegistrationsAction, savePrinterConfigAction } from "@/lib/firestore/actions";
 import { cancelQueuedPrintJob, clearPendingPrintQueue, retryPrintJob } from "@/lib/firestore/client";
 import type { FirestoreRegistration } from "@/lib/firestore/types";
+import {
+  buildDefaultInventoryLabelTemplate,
+  DEFAULT_INVENTORY_LABEL_CONFIG,
+  isValidInventoryLogoUrl,
+  normalizeInventoryLabelConfig,
+  syncInventoryTemplateDimensions,
+} from "@/lib/printers/inventory-label";
 import { PRINT_STATION_APP_NAME, printViaWorker } from "@/lib/printers/local-worker";
 import { buildDefaultShippingLabelTemplate, syncShippingTemplateDimensions } from "@/lib/printers/shipping-label";
 import {
@@ -83,6 +91,7 @@ import { printViaWebBluetooth } from "@/lib/printers/web-bluetooth-ct221b";
 import { useAuthStore } from "@/stores/auth/auth-provider";
 
 import { InstallPrintWorkerDialog } from "./install-print-worker-dialog";
+import { InventoryLabelEditorTab } from "./inventory-label-editor-tab";
 import { LabelHtmlEditorPreview } from "./label-html-editor-preview";
 import { PrintStationsCard } from "./print-stations-card";
 import { PrintWorkerStatus } from "./print-worker-status";
@@ -182,7 +191,7 @@ interface PrintersDashboardProps {
 
 export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
   const user = useAuthStore((s) => s.user);
-  const [activeTab, setActiveTab] = useHashTab("editor", ["editor", "shipping", "queue", "instructions"]);
+  const [activeTab, setActiveTab] = useHashTab("editor", ["editor", "shipping", "inventory", "queue", "instructions"]);
   const normalizeConfig = React.useCallback(
     (raw: PrinterConfig): PrinterConfig => ({
       ...raw,
@@ -191,6 +200,11 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
         raw.shipping_template_html?.trim() ||
         raw.shipping_default_template_html?.trim() ||
         buildDefaultShippingLabelTemplate(raw.paper_width_mm, raw.paper_height_mm, raw.orientation),
+      inventory_template_html:
+        raw.inventory_template_html?.trim() ||
+        raw.inventory_default_template_html?.trim() ||
+        buildDefaultInventoryLabelTemplate(raw.paper_width_mm, raw.paper_height_mm, raw.orientation),
+      inventory_label_config: normalizeInventoryLabelConfig(raw.inventory_label_config),
     }),
     [],
   );
@@ -199,6 +213,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
   const [savedConfig, setSavedConfig] = React.useState<PrinterConfig>(() => normalizeConfig(initialConfig));
   const [isSaving, setIsSaving] = React.useState(false);
   const [isSavingShippingDefault, setIsSavingShippingDefault] = React.useState(false);
+  const [isSavingInventoryDefault, setIsSavingInventoryDefault] = React.useState(false);
   const [isStationRunning, setIsStationRunningState] = React.useState<boolean>(() => readPersistedStationRunning());
   const [isSetupDialogOpen, setIsSetupDialogOpen] = React.useState(false);
   const [recentJobs, setRecentJobs] = React.useState<PrintJob[]>([]);
@@ -537,8 +552,11 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
           iframeDoc.write(fullHtml);
           iframeDoc.close();
 
-          const img = iframeDoc.querySelector("img");
+          const images = Array.from(iframeDoc.querySelectorAll("img"));
+          let printTriggered = false;
           const triggerPrint = () => {
+            if (printTriggered) return;
+            printTriggered = true;
             void (async () => {
               try {
                 if (iframeDoc.fonts?.ready) {
@@ -554,9 +572,25 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
             })();
           };
 
-          if (img && !img.complete) {
-            img.onload = () => triggerPrint();
-            img.onerror = () => triggerPrint();
+          const pendingImages = images.filter((img) => !img.complete);
+          if (pendingImages.length > 0) {
+            let timeoutId: ReturnType<typeof setTimeout> | undefined;
+            const waitForImages = Promise.all(
+              pendingImages.map(
+                (img) =>
+                  new Promise<void>((done) => {
+                    img.addEventListener("load", () => done(), { once: true });
+                    img.addEventListener("error", () => done(), { once: true });
+                  }),
+              ),
+            );
+            const timeout = new Promise<void>((done) => {
+              timeoutId = setTimeout(done, 2500);
+            });
+            void Promise.race([waitForImages, timeout]).then(() => {
+              if (timeoutId !== undefined) clearTimeout(timeoutId);
+              triggerPrint();
+            });
           } else {
             setTimeout(triggerPrint, 150);
           }
@@ -669,6 +703,12 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
             nextHeight,
             prev.orientation,
           ),
+          inventory_template_html: syncInventoryTemplateDimensions(
+            prev.inventory_template_html || "",
+            nextWidth,
+            nextHeight,
+            prev.orientation,
+          ),
         };
       });
     }
@@ -694,6 +734,12 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
           nextHeight,
           nextOrientation,
         ),
+        inventory_template_html: syncInventoryTemplateDimensions(
+          prev.inventory_template_html || "",
+          nextWidth,
+          nextHeight,
+          nextOrientation,
+        ),
       };
     });
   };
@@ -714,6 +760,12 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
           nextHeight,
           prev.orientation,
         ),
+        inventory_template_html: syncInventoryTemplateDimensions(
+          prev.inventory_template_html || "",
+          nextWidth,
+          nextHeight,
+          prev.orientation,
+        ),
       };
     });
   };
@@ -729,6 +781,9 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
       (config.bluetooth_gap_mm ?? 2) !== (savedConfig.bluetooth_gap_mm ?? 2) ||
       config.template_html !== savedConfig.template_html ||
       (config.shipping_template_html || "") !== (savedConfig.shipping_template_html || "") ||
+      (config.inventory_template_html || "") !== (savedConfig.inventory_template_html || "") ||
+      JSON.stringify(config.inventory_label_config ?? null) !==
+        JSON.stringify(savedConfig.inventory_label_config ?? null) ||
       (config.selected_event_id || "") !== (savedConfig.selected_event_id || "") ||
       JSON.stringify(config.sample_data ?? null) !== JSON.stringify(savedConfig.sample_data ?? null)
     );
@@ -756,15 +811,22 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
 
   // Save Settings
   const handleSaveConfig = async () => {
+    const draftLogoUrl = config.inventory_label_config?.logoUrl;
+    if (draftLogoUrl?.trim() && !isValidInventoryLogoUrl(draftLogoUrl)) {
+      toast.error("Please enter a valid Inventory Logo URL before saving.");
+      return;
+    }
     setIsSaving(true);
     try {
       const nextToSave: PrinterConfig = {
         ...config,
+        inventory_label_config: normalizeInventoryLabelConfig(config.inventory_label_config),
         selected_event_id: selectedEvent?.id || config.selected_event_id,
         updated_by: user?.email || user?.name || "Organizer",
       };
       const res = await savePrinterConfigAction(nextToSave);
       if (res.success) {
+        setConfig(nextToSave);
         setSavedConfig(nextToSave);
         toast.success("Printer settings saved successfully.");
       } else {
@@ -788,12 +850,20 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
         ...config,
         shipping_template_html: currentShippingHtml,
         shipping_default_template_html: currentShippingHtml,
+        inventory_label_config: isValidInventoryLogoUrl(config.inventory_label_config?.logoUrl)
+          ? normalizeInventoryLabelConfig(config.inventory_label_config)
+          : savedConfig.inventory_label_config,
         selected_event_id: selectedEvent?.id || config.selected_event_id,
         updated_by: user?.email || user?.name || "Organizer",
       };
       const res = await savePrinterConfigAction(nextToSave);
       if (res.success) {
-        setConfig(nextToSave);
+        setConfig((prev) => ({
+          ...nextToSave,
+          inventory_label_config: isValidInventoryLogoUrl(prev.inventory_label_config?.logoUrl)
+            ? nextToSave.inventory_label_config
+            : prev.inventory_label_config,
+        }));
         setSavedConfig(nextToSave);
         toast.success("Saved current Shipping Label template as default.");
       } else {
@@ -844,6 +914,127 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
       toast.warning("Shipping label queued, but no print station is running.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Shipping label test print failed.");
+    }
+  };
+
+  // Save current inventory label HTML and configurator settings as organization default
+  const handleSaveInventoryAsDefault = async () => {
+    const draftLogoUrl = config.inventory_label_config?.logoUrl;
+    if (draftLogoUrl?.trim() && !isValidInventoryLogoUrl(draftLogoUrl)) {
+      toast.error("Please enter a valid Inventory Logo URL before saving.");
+      return;
+    }
+    setIsSavingInventoryDefault(true);
+    try {
+      const currentInventoryHtml =
+        config.inventory_template_html?.trim() ||
+        buildDefaultInventoryLabelTemplate(config.paper_width_mm, config.paper_height_mm, config.orientation);
+      const currentInventoryConfig = normalizeInventoryLabelConfig(config.inventory_label_config);
+      const nextToSave: PrinterConfig = {
+        ...config,
+        inventory_template_html: currentInventoryHtml,
+        inventory_default_template_html: currentInventoryHtml,
+        inventory_label_config: currentInventoryConfig,
+        selected_event_id: selectedEvent?.id || config.selected_event_id,
+        updated_by: user?.email || user?.name || "Organizer",
+      };
+      const res = await savePrinterConfigAction(nextToSave);
+      if (res.success) {
+        setConfig(nextToSave);
+        setSavedConfig(nextToSave);
+        toast.success("Saved current Inventory Label template as default.");
+      } else {
+        toast.error(res.error || "Failed to save default inventory label template.");
+      }
+    } catch {
+      toast.error("An unexpected error occurred while saving default inventory template.");
+    } finally {
+      setIsSavingInventoryDefault(false);
+    }
+  };
+
+  // Print one or more copies of an inventory label through the active station, local worker, Web BLE, or queue
+  const handlePrintInventoryLabel = async (
+    renderedHtml: string,
+    itemName: string,
+    labelTag: string,
+    copies: number,
+  ) => {
+    try {
+      const safeCopies = Math.max(1, Math.min(20, Math.round(copies) || 1));
+      const cleanTag = labelTag.trim();
+      const jobPayload = {
+        // Must be empty string so Firestore rules isValidOptionalEventRef accepts non-event inventory jobs.
+        event_id: "",
+        attendee_id: "inventory",
+        registration_id: "inventory-label",
+        member_name: itemName.trim() || "Inventory Item",
+        member_title: cleanTag ? `${cleanTag} • Inventory Label` : "Inventory Label",
+        member_company: "GDG Jakarta",
+        qr_payload: "",
+        rendered_html: renderedHtml,
+        paper_width_mm: config.paper_width_mm,
+        paper_height_mm: config.paper_height_mm,
+        orientation: config.orientation,
+        job_type: "inventory_label" as const,
+      };
+      const copiesLabel = `${safeCopies} inventory ${safeCopies === 1 ? "label" : "labels"}`;
+
+      if (isStationRunning || anyStationTakingJobs) {
+        for (let i = 0; i < safeCopies; i += 1) {
+          const res = await enqueuePrintJobAction(jobPayload, { forceNewJob: true });
+          if (!res.success) throw new Error(res.error || "Could not queue inventory label print job.");
+        }
+        toast.success(`Queued ${copiesLabel} for printing.`);
+        return;
+      }
+
+      if (workerHealthRef.current) {
+        const result = await printViaWorker({
+          html: buildDocument(renderedHtml),
+          widthMm: config.paper_width_mm,
+          heightMm: config.paper_height_mm,
+          copies: safeCopies,
+          attendeeName: jobPayload.member_name,
+          density: config.bluetooth_density,
+          gapMm: config.bluetooth_gap_mm,
+        });
+        if (stationId) {
+          await enqueuePrintJobAction(jobPayload, {
+            printedBy: { stationId, stationName, printer: result.printer },
+            forceNewJob: true,
+          });
+        }
+        toast.success(`Sent ${copiesLabel} to ${result.printer ?? "the default printer"}.`);
+        return;
+      }
+
+      if (hasConnectedWebBluetooth) {
+        let printedOn: string | null = null;
+        for (let i = 0; i < safeCopies; i += 1) {
+          printedOn = await executeSilentPrint(renderedHtml, jobPayload.member_name);
+          if (stationId) {
+            await enqueuePrintJobAction(jobPayload, {
+              printedBy: { stationId, stationName, printer: printedOn },
+              forceNewJob: true,
+            });
+          }
+        }
+        toast.success(`Sent ${copiesLabel} to ${printedOn ?? "the Bluetooth printer"}.`);
+        return;
+      }
+
+      for (let i = 0; i < safeCopies; i += 1) {
+        const res = await enqueuePrintJobAction(jobPayload, { forceNewJob: true });
+        if (!res.success) throw new Error(res.error || "Could not queue inventory label print job.");
+      }
+      toast.warning(
+        safeCopies === 1
+          ? "Inventory label queued, but no print station is running."
+          : `${copiesLabel} queued, but no print station is running.`,
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Inventory label print failed.");
     }
   };
 
@@ -931,6 +1122,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
         paper_width_mm: job.paper_width_mm ?? config.paper_width_mm,
         paper_height_mm: job.paper_height_mm ?? config.paper_height_mm,
         orientation: job.orientation ?? config.orientation,
+        job_type: job.job_type,
       },
       { forceNewJob: true },
     );
@@ -1204,6 +1396,10 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
               <Package className="size-3.5" />
               Shipping Labels
             </TabsTrigger>
+            <TabsTrigger value="inventory" className="shrink-0 gap-1.5">
+              <Tag className="size-3.5" />
+              Inventory Labels
+            </TabsTrigger>
             <TabsTrigger value="queue" className="shrink-0 gap-1.5">
               <Clock className="size-3.5" />
               Print Queue
@@ -1424,14 +1620,31 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
           />
         </TabsContent>
 
-        {/* TAB 3: PRINT QUEUE */}
+        {/* TAB 3: INVENTORY LABEL TEMPLATE */}
+        <TabsContent value="inventory" className="mt-0">
+          <InventoryLabelEditorTab
+            value={config.inventory_template_html || ""}
+            customDefaultHtml={config.inventory_default_template_html}
+            labelConfig={config.inventory_label_config ?? DEFAULT_INVENTORY_LABEL_CONFIG}
+            onChangeHtml={(nextHtml) => setConfig((prev) => ({ ...prev, inventory_template_html: nextHtml }))}
+            onChangeConfig={(nextConfig) => setConfig((prev) => ({ ...prev, inventory_label_config: nextConfig }))}
+            onSaveAsDefault={handleSaveInventoryAsDefault}
+            isSavingDefault={isSavingInventoryDefault}
+            onPrintLabel={handlePrintInventoryLabel}
+            widthMm={config.paper_width_mm}
+            heightMm={config.paper_height_mm}
+            orientation={config.orientation}
+          />
+        </TabsContent>
+
+        {/* TAB 4: PRINT QUEUE */}
         <TabsContent value="queue" className="mt-0">
           <Card>
             <CardHeader>
               <CardTitle>Real-Time Print Queue</CardTitle>
               <CardDescription>
-                Real-time print history from QR check-in scans and shipping labels across the venue. Each job is held by
-                exactly one printer.
+                Real-time print history from QR check-in scans, shipping labels, and inventory labels across the venue.
+                Each job is held by exactly one printer.
               </CardDescription>
               <CardAction className="flex flex-wrap items-center gap-2 max-sm:col-span-full max-sm:row-span-1 max-sm:row-start-auto max-sm:mt-1 max-sm:justify-self-start">
                 {queueLastFetchedAt && (
@@ -1598,14 +1811,38 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
                                     )}
                                   </TableCell>
                                   <TableCell>
-                                    <div className="font-medium text-xs">{job.member_name}</div>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="font-medium text-xs">{job.member_name}</span>
+                                      {job.job_type === "inventory_label" && (
+                                        <Badge
+                                          variant="outline"
+                                          className="h-4 rounded-sm px-1 font-normal text-[10px] text-sky-700 dark:text-sky-300"
+                                        >
+                                          Inventory
+                                        </Badge>
+                                      )}
+                                      {job.job_type === "shipping_label" && (
+                                        <Badge
+                                          variant="outline"
+                                          className="h-4 rounded-sm px-1 font-normal text-[10px] text-amber-700 dark:text-amber-300"
+                                        >
+                                          Shipping
+                                        </Badge>
+                                      )}
+                                    </div>
                                     {job.member_title && (
                                       <div className="text-[11px] text-muted-foreground">{job.member_title}</div>
                                     )}
                                   </TableCell>
-                                  <TableCell className="font-mono text-xs">#{job.event_id}</TableCell>
+                                  <TableCell className="font-mono text-xs">
+                                    {job.event_id
+                                      ? `#${job.event_id}`
+                                      : job.job_type === "inventory_label"
+                                        ? "Inventory"
+                                        : "—"}
+                                  </TableCell>
                                   <TableCell className="font-mono text-muted-foreground text-xs">
-                                    {job.qr_payload}
+                                    {job.qr_payload || "—"}
                                   </TableCell>
                                   <TableCell>
                                     {job.triggered_by_name || job.triggered_by_email ? (
