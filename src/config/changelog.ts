@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.42",
+    releaseDate: "2026-12-31",
+    title: "Custom Inventory Logo Presets & Header Action Alignment",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added custom Inventory Logo presets in /dashboard/printers#inventory with an Add Preset dialog (name, validated URL, layout, and surface), grouped Brand Kit and Custom Presets dropdown, delete support, and Firestore persistence.",
+      },
+      {
+        category: "Improved",
+        text: "Aligned the Inventory Label editor header actions (Reset Default, Save Current as Default, Copies, and Print Inventory Label) flush-right at the end corner.",
+      },
+    ],
+  },
+  {
     version: "1.1.41",
     releaseDate: "2026-12-31",
     title: "Updated Email Header & Bubble Logo Asset URLs",
-    badge: "Latest",
     items: [
       {
         category: "Changed",

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.42] - 2026-12-31
+
+### Added
+- **Custom Inventory Logo Presets (`/dashboard/printers#inventory`)**: Added an **Add Preset** dialog (with preset name, validated logo URL, layout, and surface toggles), custom preset deletion, grouped **Brand Kit** and **Custom Presets** selector items, `normalizeInventoryLogoPresets` sanitization (capped at 30 presets), and `inventory_logo_presets` Firestore rules allowlist on `system_settings/printer`.
+
+### Improved
+- **Inventory Label Header Actions Layout (`/dashboard/printers#inventory`)**: Aligned the Reset Default, Save Current as Default, Copies, and Print Inventory Label action toolbar to the end corner (`sm:ml-auto sm:justify-end`).
+
+---
+
 ## [1.1.41] - 2026-12-31
 
 ### Changed
