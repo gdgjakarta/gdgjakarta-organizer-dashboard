@@ -167,8 +167,8 @@ export function MerchandiseDeliveryConfigDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-5 sm:max-w-md">
-        <DialogHeader className="gap-1.5 pr-8">
+      <DialogContent className="flex max-h-[90dvh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+        <DialogHeader className="shrink-0 gap-1.5 border-b px-5 py-4 pr-10">
           <div className="flex items-start gap-2 sm:items-center">
             <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
               <Truck className="size-4" />
@@ -182,7 +182,7 @@ export function MerchandiseDeliveryConfigDialog({
           </div>
         </DialogHeader>
 
-        <div className="space-y-4 py-1">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {/* Enable Merchandise Refund & Delivery on Registration Page */}
           <div className="flex items-start justify-between gap-3 rounded-lg border border-border/80 bg-muted/20 p-3">
             <div className="space-y-0.5">
@@ -382,7 +382,7 @@ export function MerchandiseDeliveryConfigDialog({
           </div>
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter className="m-0 shrink-0 gap-2 px-5 py-3.5">
           <Button
             type="button"
             variant="outline"
