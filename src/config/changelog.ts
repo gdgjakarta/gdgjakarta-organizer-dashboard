@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.41",
+    releaseDate: "2026-12-31",
+    title: "Updated Email Header & Bubble Logo Asset URLs",
+    badge: "Latest",
+    items: [
+      {
+        category: "Changed",
+        text: "Updated all GDG Jakarta bubble signature logo and blue email header banner URLs across email templates, Email Manager, speaker handbook/confirmation, partner emails, and webhook templates to their new /logo/ and /email-header/ R2 paths.",
+      },
+    ],
+  },
+  {
     version: "1.1.40",
     releaseDate: "2026-12-31",
     title: "Bucket Storage Bulk Download & Move and Self-Service Ticket Transfers",
-    badge: "Latest",
     items: [
       {
         category: "Added",

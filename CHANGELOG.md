@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.41] - 2026-12-31
+
+### Changed
+- **Email & Banner Asset URLs**: Updated all references of `gdg-sign-bubble-transparent.png` to `/gdg-jakarta/logo/gdg-sign-bubble-transparent.png` and `gdg-jakarta-emailheaders-1244x388-blue.png` to `/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png` across email templates, Email Manager, speaker handbook/confirmation, partner emails, DOKU/Bevy webhooks, and `ensureVenueButtonAndFooterInHtml` normalization.
+
+---
+
 ## [1.1.40] - 2026-12-31
 
 ### Added
