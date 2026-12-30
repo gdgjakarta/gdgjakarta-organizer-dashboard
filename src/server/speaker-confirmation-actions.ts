@@ -34,6 +34,7 @@ import { SPEAKER_SLIDE_TEMPLATE_PRESETS } from "@/lib/firestore/types";
 import { assertSafeWebhookUrl } from "@/lib/security/webhook-validator";
 import { extractApiMessage } from "@/lib/utils";
 import { generateGeminiContent } from "@/server/gemini";
+import { type GenerateSpeakerBioCoreResult, generateSpeakerBioCore } from "@/server/speaker-ai-service";
 
 import { isAuthorizedOrganizerSession } from "./auth-guard";
 import { sendEmailDirectInternal } from "./email-template-actions";
@@ -1850,6 +1851,47 @@ export async function generateSpeakerTalkWithAiAction(params: {
     };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Error generating AI content.") };
+  }
+}
+
+/**
+ * Generates or regenerates a speaker biography using Google Search, LinkedIn,
+ * and optional personal website content. Gated by a valid event speaker share token.
+ */
+export async function generateSpeakerBioWithAiAction(params: {
+  eventId: string | number;
+  token: string;
+  fullName: string;
+  websiteUrl?: string;
+  linkedinUrl?: string;
+  jobTitle?: string;
+  company?: string;
+  googleEcosystem?: string;
+  githubUrl?: string;
+  twitterUrl?: string;
+  currentBio?: string;
+}): Promise<GenerateSpeakerBioCoreResult> {
+  try {
+    const val = await validateSpeakerShareTokenAction(params.eventId, params.token);
+    if (!val.success || !val.event) {
+      return { success: false, error: val.error || "Invalid speaker confirmation link." };
+    }
+
+    return await generateSpeakerBioCore({
+      eventTitle: val.event.title,
+      fullName: params.fullName,
+      websiteUrl: params.websiteUrl,
+      linkedinUrl: params.linkedinUrl,
+      jobTitle: params.jobTitle,
+      company: params.company,
+      googleEcosystem: params.googleEcosystem,
+      githubUrl: params.githubUrl,
+      twitterUrl: params.twitterUrl,
+      currentBio: params.currentBio,
+      maxLength: 1800,
+    });
+  } catch (err) {
+    return { success: false, error: extractApiMessage(err, "Error generating speaker bio with AI.") };
   }
 }
 

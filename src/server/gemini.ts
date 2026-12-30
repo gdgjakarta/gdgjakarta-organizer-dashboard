@@ -1,8 +1,8 @@
 export const DEFAULT_GEMINI_MODELS = [
   "gemini-3.5-flash-lite",
-  "gemini-2.5-flash-lite",
-  "gemini-2.5-flash",
-  "gemini-2.0-flash",
+  "gemini-3.1-flash-lite",
+  "gemini-helium",
+  "gemini-4-hydrogen",
 ] as const;
 
 export type GeminiGenerateResult =
@@ -15,15 +15,16 @@ export type GeminiGenerateResult =
   | {
       ok: false;
       error: string;
+      status?: number;
     };
 
 function isRetryableStatus(status: number): boolean {
-  return status === 429 || status >= 500;
+  return status === 404 || status === 429 || status >= 500;
 }
 
 /**
  * Calls Gemini `generateContent` with automatic fallback across models on
- * transient errors (429 rate limits and 5xx/503 high-demand errors).
+ * unavailable/retired (404), rate-limited (429), and 5xx errors.
  */
 export async function generateGeminiContent(
   apiKey: string,
@@ -36,6 +37,7 @@ export async function generateGeminiContent(
   const models = options?.models?.length ? options.models : DEFAULT_GEMINI_MODELS;
   const timeoutMs = options?.timeoutMs ?? 25_000;
   let lastError = "Gemini API request failed.";
+  let lastStatus: number | undefined;
 
   for (let i = 0; i < models.length; i++) {
     const model = models[i];
@@ -51,18 +53,25 @@ export async function generateGeminiContent(
 
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
+        lastStatus = res.status;
         lastError = `Gemini API returned ${res.status}: ${errText.slice(0, 200)}`;
         if (isRetryableStatus(res.status) && i < models.length - 1) {
           console.warn(`[gemini] ${model} failed with ${res.status}, falling back to ${models[i + 1]}`);
           continue;
         }
-        return { ok: false, error: lastError };
+        return { ok: false, error: lastError, status: lastStatus };
       }
 
       const payload = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
       };
-      const text = payload.candidates?.[0]?.content?.parts?.[0]?.text;
+      const parts = payload.candidates?.[0]?.content?.parts ?? [];
+      const nonThoughtText = parts
+        .filter((part) => !part.thought && typeof part.text === "string")
+        .map((part) => part.text as string)
+        .join("")
+        .trim();
+      const text = nonThoughtText || parts.find((part) => typeof part.text === "string")?.text?.trim();
       if (!text) {
         return { ok: false, error: "Gemini API returned an empty response." };
       }
@@ -76,5 +85,5 @@ export async function generateGeminiContent(
     }
   }
 
-  return { ok: false, error: lastError };
+  return { ok: false, error: lastError, status: lastStatus };
 }

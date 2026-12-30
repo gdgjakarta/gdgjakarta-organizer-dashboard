@@ -28,3 +28,7 @@ Features:
    - 1-click sync to Bevy People roster via session spoofing (`POST /api/person/` and `PATCH /api/person/{id}/`).
    - Split-pane Monaco markdown editor with desktop/mobile live preview to customize the event's Speaker Handbook.
    - Settings tab to enable/disable confirmation submissions, toggle presentation templates, and configure n8n webhooks.
+6. **Personal Website & AI Speaker Bio Generation**:
+   - The confirmation form exposes `Personal Website / Portfolio (Optional)` (`portfolio_url`, previously only stored in state/submission) and a **Generate with AI** / **Regenerate with AI** button on **Biography** opening the shared `SpeakerBioAiDialog` (`src/components/speaker-bio-ai-dialog.tsx`).
+   - Calls token-gated `generateSpeakerBioWithAiAction` (`src/server/speaker-confirmation-actions.ts`), which delegates to `generateSpeakerBioCore` (`src/server/speaker-ai-service.ts`): when a personal website is provided it safely crawls the URL and combines **Personal Website + LinkedIn + Google Search**; otherwise it crawls **Google Search + LinkedIn** using the speaker's full name.
+

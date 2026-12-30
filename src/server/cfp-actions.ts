@@ -53,6 +53,12 @@ import type { EmailTemplateKey, EventPresentationSlide, EventSession, FirestoreE
 import { isServiceAccountConfigured } from "@/lib/google-service-account";
 import { extractApiMessage } from "@/lib/utils";
 import { generateGeminiContent } from "@/server/gemini";
+import {
+  type GenerateCfpTalkCoreResult,
+  type GenerateSpeakerBioCoreResult,
+  generateCfpTalkCore,
+  generateSpeakerBioCore,
+} from "@/server/speaker-ai-service";
 
 import { verifyFirebaseIdToken } from "./auth-actions";
 import {
@@ -1874,5 +1880,132 @@ export async function generateCfpCurationRecommendationsAction(
     return { success: true, curation };
   } catch (err) {
     return { success: false, error: extractApiMessage(err, "Failed to generate AI curation recommendations.") };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 7. Speaker-Facing CFP AI Helpers (Authenticated Member, Open Window)
+// ---------------------------------------------------------------------------
+
+async function verifyCfpAiAccess(
+  eventId: string | number,
+  inviteToken?: string | null,
+): Promise<{ ok: true; event: FirestoreEvent } | { ok: false; error: string }> {
+  const identity = await getVerifiedSessionIdentity();
+  if (!identity?.email) {
+    return { ok: false, error: "Please sign in with Google to use AI generation." };
+  }
+  if (!identity.emailVerified) {
+    return { ok: false, error: "Please verify your email address before using AI generation." };
+  }
+
+  const eventIdStr = String(eventId).trim();
+  if (!eventIdStr || eventIdStr.includes("/")) {
+    return { ok: false, error: "Invalid event ID." };
+  }
+
+  const event = await getFirestoreEventByIdServer(eventIdStr);
+  if (!event?.cfp_config) {
+    return { ok: false, error: "Call for Speakers is not configured for this event." };
+  }
+
+  const isRestrictedEvent =
+    String(event.status ?? "").toLowerCase() === "draft" ||
+    event.is_hidden === true ||
+    (event as { hidden?: boolean }).hidden === true ||
+    event.is_test === true;
+  const hasValidLateInvite = verifyInviteTokenHash(eventIdStr, inviteToken, event.cfp_config.late_invite_token_hash);
+  const isExecOrganizer = await isAuthorizedExecutiveOrganizerSession();
+
+  if (isRestrictedEvent && !hasValidLateInvite && !isExecOrganizer) {
+    return { ok: false, error: "Event not found." };
+  }
+
+  const windowCheck = isCfpWindowOpen(event.cfp_config, new Date(), hasValidLateInvite);
+  if (!windowCheck.open && !isExecOrganizer) {
+    return { ok: false, error: "Call for Speakers is currently closed for this event." };
+  }
+
+  return { ok: true, event };
+}
+
+export async function generateCfpTalkWithAiAction(params: {
+  eventId: string | number;
+  inviteToken?: string | null;
+  targetField: "both" | "title" | "abstract";
+  topicPrompt?: string;
+  currentTitle?: string;
+  currentAbstract?: string;
+  track?: string;
+  format?: string;
+  durationMinutes?: number;
+  level?: string;
+  language?: string;
+  speakerName?: string;
+  speakerJobTitle?: string;
+  speakerCompany?: string;
+  speakerBio?: string;
+}): Promise<GenerateCfpTalkCoreResult> {
+  try {
+    const access = await verifyCfpAiAccess(params.eventId, params.inviteToken);
+    if (!access.ok) {
+      return { success: false, error: access.error };
+    }
+
+    return await generateCfpTalkCore({
+      eventTitle: access.event.title,
+      targetField: params.targetField,
+      topicPrompt: params.topicPrompt,
+      currentTitle: params.currentTitle,
+      currentAbstract: params.currentAbstract,
+      track: params.track,
+      format: params.format,
+      durationMinutes: params.durationMinutes,
+      level: params.level,
+      language: params.language,
+      speakerName: params.speakerName,
+      speakerJobTitle: params.speakerJobTitle,
+      speakerCompany: params.speakerCompany,
+      speakerBio: params.speakerBio,
+    });
+  } catch (err) {
+    return { success: false, error: extractApiMessage(err, "Failed to generate CFP talk details with AI.") };
+  }
+}
+
+export async function generateCfpSpeakerBioWithAiAction(params: {
+  eventId: string | number;
+  inviteToken?: string | null;
+  fullName: string;
+  websiteUrl?: string;
+  linkedinUrl?: string;
+  jobTitle?: string;
+  company?: string;
+  googleEcosystem?: string;
+  githubUrl?: string;
+  twitterUrl?: string;
+  currentBio?: string;
+}): Promise<GenerateSpeakerBioCoreResult> {
+  try {
+    const access = await verifyCfpAiAccess(params.eventId, params.inviteToken);
+    if (!access.ok) {
+      return { success: false, error: access.error };
+    }
+
+    return await generateSpeakerBioCore({
+      eventTitle: access.event.title,
+      fullName: params.fullName,
+      websiteUrl: params.websiteUrl,
+      linkedinUrl: params.linkedinUrl,
+      jobTitle: params.jobTitle,
+      company: params.company,
+      googleEcosystem: params.googleEcosystem,
+      githubUrl: params.githubUrl,
+      twitterUrl: params.twitterUrl,
+      currentBio: params.currentBio,
+      maxLength: 1800,
+    });
+  } catch (err) {
+    return { success: false, error: extractApiMessage(err, "Failed to generate speaker bio with AI.") };
   }
 }

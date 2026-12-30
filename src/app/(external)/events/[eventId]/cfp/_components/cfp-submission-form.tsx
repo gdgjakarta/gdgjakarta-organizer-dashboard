@@ -22,12 +22,21 @@ import { toast } from "sonner";
 
 import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
 import { GoogleEcosystemDetailsField } from "@/components/google-ecosystem-details-field";
+import { SpeakerBioAiDialog } from "@/components/speaker-bio-ai-dialog";
 import { AdjustImageDialog } from "@/components/ui/adjust-image-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -44,7 +53,12 @@ import {
   resolveEcosystemDetailsForSubmit,
 } from "@/lib/speakers/google-ecosystem";
 import { cn } from "@/lib/utils";
-import { submitCfpProposalAction, updateOwnCfpProposalAction } from "@/server/cfp-actions";
+import {
+  generateCfpSpeakerBioWithAiAction,
+  generateCfpTalkWithAiAction,
+  submitCfpProposalAction,
+  updateOwnCfpProposalAction,
+} from "@/server/cfp-actions";
 
 import { CfpCoSpeakersField } from "./cfp-co-speakers-field";
 
@@ -179,6 +193,16 @@ export function CfpSubmissionForm({
     initialSubmission?.custom_answers ?? {},
   );
 
+  // AI generation state
+  const [isBioAiDialogOpen, setIsBioAiDialogOpen] = useState(false);
+  const [isTalkAiDialogOpen, setIsTalkAiDialogOpen] = useState(false);
+  const [talkAiTarget, setTalkAiTarget] = useState<"both" | "title" | "abstract">("both");
+  const [talkAiPrompt, setTalkAiPrompt] = useState("");
+  const [talkAiError, setTalkAiError] = useState("");
+  const [isGeneratingTalkAi, setIsGeneratingTalkAi] = useState(false);
+  const [isRegeneratingTitle, setIsRegeneratingTitle] = useState(false);
+  const [isRegeneratingAbstract, setIsRegeneratingAbstract] = useState(false);
+
   // Sync memberPrefill if it arrives asynchronously after mount (only when creating new)
   useEffect(() => {
     if (isEditing || !memberPrefill) return;
@@ -237,6 +261,141 @@ export function CfpSubmissionForm({
       toast.error(err instanceof Error ? err.message : "Failed to upload speaker photo.");
     } finally {
       setIsUploadingPhoto(false);
+    }
+  };
+
+  const openTalkAiDialog = (target: "both" | "title" | "abstract" = "both") => {
+    setTalkAiTarget(target);
+    setTalkAiPrompt(title.trim());
+    setTalkAiError("");
+    setIsTalkAiDialogOpen(true);
+  };
+
+  const handleGenerateTalkFromDialog = async () => {
+    const trimmedPrompt = talkAiPrompt.trim();
+    if (!trimmedPrompt && !title.trim() && !abstract.trim()) {
+      setTalkAiError("Please describe your talk idea, key technologies, or concept.");
+      return;
+    }
+
+    setTalkAiError("");
+    setIsGeneratingTalkAi(true);
+    try {
+      const res = await generateCfpTalkWithAiAction({
+        eventId,
+        inviteToken,
+        targetField: talkAiTarget,
+        topicPrompt: trimmedPrompt,
+        currentTitle: title.trim(),
+        currentAbstract: abstract.trim(),
+        track,
+        format,
+        durationMinutes: selectedFormatDuration,
+        level,
+        language,
+        speakerName: speakerName.trim(),
+        speakerJobTitle: speakerJobTitle.trim(),
+        speakerCompany: speakerCompany.trim(),
+        speakerBio: speakerBio.trim(),
+      });
+
+      if (!res.success) {
+        setTalkAiError(res.error || "Failed to generate talk details with AI.");
+        return;
+      }
+
+      if (res.title) setTitle(res.title);
+      if (res.abstract) setAbstract(res.abstract);
+      setIsTalkAiDialogOpen(false);
+      toast.success(
+        talkAiTarget === "title"
+          ? "Talk title generated with AI."
+          : talkAiTarget === "abstract"
+            ? "Talk abstract generated with AI."
+            : "Talk title and abstract generated with AI.",
+      );
+    } catch (err) {
+      setTalkAiError(err instanceof Error ? err.message : "Failed to generate talk details with AI.");
+    } finally {
+      setIsGeneratingTalkAi(false);
+    }
+  };
+
+  const handleQuickRegenerateTitle = async () => {
+    if (!title.trim() && !abstract.trim()) {
+      openTalkAiDialog("title");
+      return;
+    }
+
+    setIsRegeneratingTitle(true);
+    try {
+      const res = await generateCfpTalkWithAiAction({
+        eventId,
+        inviteToken,
+        targetField: "title",
+        topicPrompt: title.trim() || abstract.trim().slice(0, 300),
+        currentTitle: title.trim(),
+        currentAbstract: abstract.trim(),
+        track,
+        format,
+        durationMinutes: selectedFormatDuration,
+        level,
+        language,
+        speakerName: speakerName.trim(),
+        speakerJobTitle: speakerJobTitle.trim(),
+        speakerCompany: speakerCompany.trim(),
+        speakerBio: speakerBio.trim(),
+      });
+
+      if (!res.success || !res.title) {
+        toast.error(res.error || "Failed to regenerate talk title.");
+        return;
+      }
+      setTitle(res.title);
+      toast.success("Talk title regenerated with AI.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to regenerate talk title.");
+    } finally {
+      setIsRegeneratingTitle(false);
+    }
+  };
+
+  const handleQuickRegenerateAbstract = async () => {
+    if (!title.trim() && !abstract.trim()) {
+      openTalkAiDialog("both");
+      return;
+    }
+
+    setIsRegeneratingAbstract(true);
+    try {
+      const res = await generateCfpTalkWithAiAction({
+        eventId,
+        inviteToken,
+        targetField: "abstract",
+        topicPrompt: title.trim() || abstract.trim().slice(0, 300),
+        currentTitle: title.trim(),
+        currentAbstract: abstract.trim(),
+        track,
+        format,
+        durationMinutes: selectedFormatDuration,
+        level,
+        language,
+        speakerName: speakerName.trim(),
+        speakerJobTitle: speakerJobTitle.trim(),
+        speakerCompany: speakerCompany.trim(),
+        speakerBio: speakerBio.trim(),
+      });
+
+      if (!res.success || !res.abstract) {
+        toast.error(res.error || "Failed to generate talk abstract.");
+        return;
+      }
+      setAbstract(res.abstract);
+      toast.success(abstract.trim() ? "Talk abstract regenerated with AI." : "Talk abstract generated with AI.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to generate talk abstract.");
+    } finally {
+      setIsRegeneratingAbstract(false);
     }
   };
 
@@ -396,8 +555,7 @@ export function CfpSubmissionForm({
       speaker_github_url: speakerGithubUrl.trim() || null,
       speaker_portfolio_url: speakerPortfolioUrl.trim() || null,
       speaker_google_ecosystem: speakerGoogleEcosystem === "None / Independent" ? null : speakerGoogleEcosystem,
-      speaker_google_ecosystem_details:
-        speakerGoogleEcosystem === "None / Independent" ? null : ecoRes.details,
+      speaker_google_ecosystem_details: speakerGoogleEcosystem === "None / Independent" ? null : ecoRes.details,
       co_speakers: config.allow_co_speakers ? coSpeakers : [],
       accessibility_status: accessibility.accessibility_status!,
       accessibility_needs: accessibility.accessibility_needs ?? [],
@@ -727,9 +885,22 @@ export function CfpSubmissionForm({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="speaker_bio">
-                  Speaker Bio <span className="text-destructive">*</span>
-                </Label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label htmlFor="speaker_bio">
+                    Speaker Bio <span className="text-destructive">*</span>
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setIsBioAiDialogOpen(true)}
+                    disabled={isSubmitting}
+                    className="h-6 gap-1 px-2 text-primary text-xs hover:text-primary"
+                  >
+                    <Sparkles className="size-3" />
+                    {speakerBio.trim() ? "Regenerate with AI" : "Generate with AI"}
+                  </Button>
+                </div>
                 <Textarea
                   id="speaker_bio"
                   required
@@ -787,9 +958,47 @@ export function CfpSubmissionForm({
           {step === 2 && (
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <Label htmlFor="talk_title">
-                  Talk Title <span className="text-destructive">*</span>
-                </Label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label htmlFor="talk_title">
+                    Talk Title <span className="text-destructive">*</span>
+                  </Label>
+                  <div className="flex items-center gap-1">
+                    {(title.trim() || abstract.trim()) && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleQuickRegenerateTitle}
+                        disabled={isRegeneratingTitle || isRegeneratingAbstract || isGeneratingTalkAi || isSubmitting}
+                        className="h-6 gap-1 px-2 text-primary text-xs hover:text-primary"
+                        title="Regenerate title only without changing abstract"
+                      >
+                        {isRegeneratingTitle ? (
+                          <Loader2 className="size-3 animate-spin" />
+                        ) : (
+                          <Sparkles className="size-3 text-primary" />
+                        )}
+                        Regenerate Title
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => openTalkAiDialog("both")}
+                      disabled={isGeneratingTalkAi || isRegeneratingTitle || isRegeneratingAbstract || isSubmitting}
+                      className="h-6 gap-1 px-2 text-muted-foreground text-xs hover:text-foreground"
+                      title="Generate both title and abstract from a talk idea"
+                    >
+                      {isGeneratingTalkAi ? (
+                        <Loader2 className="size-3 animate-spin" />
+                      ) : (
+                        <Sparkles className="size-3" />
+                      )}
+                      Generate with AI
+                    </Button>
+                  </div>
+                </div>
                 <Input
                   id="talk_title"
                   required
@@ -872,9 +1081,27 @@ export function CfpSubmissionForm({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="talk_abstract">
-                  Talk Abstract <span className="text-destructive">*</span>
-                </Label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label htmlFor="talk_abstract">
+                    Talk Abstract <span className="text-destructive">*</span>
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleQuickRegenerateAbstract}
+                    disabled={isRegeneratingAbstract || isRegeneratingTitle || isGeneratingTalkAi || isSubmitting}
+                    className="h-6 gap-1 px-2 text-primary text-xs hover:text-primary"
+                    title="Generate or regenerate talk abstract using AI"
+                  >
+                    {isRegeneratingAbstract ? (
+                      <Loader2 className="size-3 animate-spin" />
+                    ) : (
+                      <Sparkles className="size-3 text-primary" />
+                    )}
+                    {abstract.trim() ? "Regenerate with AI" : "Generate with AI"}
+                  </Button>
+                </div>
                 <Textarea
                   id="talk_abstract"
                   required
@@ -1019,6 +1246,153 @@ export function CfpSubmissionForm({
         aspectRatio={1}
         onConfirm={handleConfirmSpeakerPhoto}
       />
+
+      <SpeakerBioAiDialog
+        open={isBioAiDialogOpen}
+        onOpenChange={setIsBioAiDialogOpen}
+        initialFullName={speakerName}
+        initialWebsiteUrl={speakerPortfolioUrl}
+        initialLinkedinUrl={speakerLinkedinUrl}
+        jobTitle={speakerJobTitle}
+        company={speakerCompany}
+        hasExistingBio={Boolean(speakerBio.trim())}
+        onGenerate={async ({ fullName: inputName, websiteUrl: inputWebsite, linkedinUrl: inputLinkedin }) =>
+          generateCfpSpeakerBioWithAiAction({
+            eventId,
+            inviteToken,
+            fullName: inputName,
+            websiteUrl: inputWebsite || undefined,
+            linkedinUrl: inputLinkedin || undefined,
+            jobTitle: speakerJobTitle.trim() || undefined,
+            company: speakerCompany.trim() || undefined,
+            googleEcosystem: speakerGoogleEcosystem === "None / Independent" ? undefined : speakerGoogleEcosystem,
+            githubUrl: speakerGithubUrl.trim() || undefined,
+            twitterUrl: speakerTwitterUrl.trim() || undefined,
+            currentBio: speakerBio.trim() || undefined,
+          })
+        }
+        onApply={(result) => {
+          setSpeakerBio(result.bio);
+          if (!speakerName.trim() && result.fullName) setSpeakerName(result.fullName);
+          if (result.websiteUrl) setSpeakerPortfolioUrl(result.websiteUrl);
+          if (result.linkedinUrl) setSpeakerLinkedinUrl(result.linkedinUrl);
+          const sourceLabel = result.sourcesUsed.length > 0 ? ` (${result.sourcesUsed.join(" + ")})` : "";
+          toast.success(
+            `Speaker bio generated with AI${sourceLabel}.`,
+            result.warning ? { description: result.warning } : undefined,
+          );
+        }}
+      />
+
+      <Dialog
+        open={isTalkAiDialogOpen}
+        onOpenChange={(next) => (!isGeneratingTalkAi ? setIsTalkAiDialogOpen(next) : undefined)}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="size-4 text-primary" />
+              Generate Talk with AI
+            </DialogTitle>
+            <DialogDescription>
+              Describe your talk idea or rough notes. AI tailors the output to your selected track, session format,
+              audience level, and presentation language.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>What to generate</Label>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { id: "both", label: "Title & Abstract" },
+                    { id: "title", label: "Title Only" },
+                    { id: "abstract", label: "Abstract Only" },
+                  ] as const
+                ).map((option) => (
+                  <Button
+                    key={option.id}
+                    type="button"
+                    size="sm"
+                    variant={talkAiTarget === option.id ? "default" : "outline"}
+                    onClick={() => setTalkAiTarget(option.id)}
+                    disabled={isGeneratingTalkAi}
+                    className="text-xs"
+                  >
+                    {option.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="cfp_ai_topic_prompt">Talk idea, concept, or notes</Label>
+              <Textarea
+                id="cfp_ai_topic_prompt"
+                rows={4}
+                placeholder="e.g. How we built a multi-agent customer support pipeline with Gemini and Cloud Run, focusing on latency, guardrails, and live demo..."
+                value={talkAiPrompt}
+                disabled={isGeneratingTalkAi}
+                onChange={(e) => {
+                  setTalkAiPrompt(e.target.value);
+                  if (talkAiError) setTalkAiError("");
+                }}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border/60 bg-muted/30 p-3">
+              <span className="mr-1 font-medium text-muted-foreground text-xs">Context:</span>
+              {track && (
+                <Badge variant="secondary" className="text-xs">
+                  {track}
+                </Badge>
+              )}
+              {format && (
+                <Badge variant="secondary" className="text-xs">
+                  {format}
+                </Badge>
+              )}
+              {level && (
+                <Badge variant="outline" className="text-xs">
+                  {level}
+                </Badge>
+              )}
+              {language && (
+                <Badge variant="outline" className="text-xs">
+                  {language}
+                </Badge>
+              )}
+            </div>
+
+            {talkAiError && (
+              <p role="alert" className="font-medium text-destructive text-xs">
+                {talkAiError}
+              </p>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsTalkAiDialogOpen(false)}
+              disabled={isGeneratingTalkAi}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={handleGenerateTalkFromDialog}
+              disabled={isGeneratingTalkAi}
+              className="gap-1.5"
+            >
+              {isGeneratingTalkAi ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
+              {isGeneratingTalkAi ? "Generating..." : "Generate"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
