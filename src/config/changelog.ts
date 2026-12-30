@@ -16,10 +16,29 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.39",
+    releaseDate: "2026-12-31",
+    title: "Printer Security Hardening, Firestore Rules & Brand Kit Inventory Defaults",
+    badge: "Latest",
+    items: [
+      {
+        category: "Changed",
+        text: "Removed the legacy GDG Jakarta PNG presets from Inventory Labels so only the 6 Brand Kit SVG presets appear, and switched default horizontal and vertical inventory logos to the Brand Kit Primary Dark and Tertiary Light SVGs.",
+      },
+      {
+        category: "Fixed",
+        text: "Sandboxed all printer preview and silent-print iframes, added DOM script and event-handler stripping before printing, defaulted station user_email on heartbeats, and emitted script-free HTML for stored inventory and shipping print jobs.",
+      },
+      {
+        category: "Fixed",
+        text: "Hardened Firestore security rules with safe printer HTML validation, anchored role checks with active member verification against stale claims, immutable print job payloads with status transition guards, and print station ownership enforcement.",
+      },
+    ],
+  },
+  {
     version: "1.1.38",
     releaseDate: "2026-12-31",
     title: "Merchandise Delivery Configuration Dialog Sizing Fix",
-    badge: "Latest",
     items: [
       {
         category: "Fixed",

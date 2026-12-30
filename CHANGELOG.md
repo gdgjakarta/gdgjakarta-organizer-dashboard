@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.39] - 2026-12-31
+
+### Changed
+- **Inventory Label Logo Presets & Defaults (`/dashboard/printers#inventory`)**: Removed the legacy GDG Jakarta PNG logo presets from `INVENTORY_LOGO_PRESETS` (leaving the 6 Brand Kit SVG presets) and updated the default horizontal and vertical inventory logo URLs to `/brand-guidelines/primary-logo-dark.svg` and `/brand-guidelines/tertiary-logo-light.svg`.
+
+### Fixed
+- **Printer Iframe Sandboxing & Script-Free Stored Print HTML (`/dashboard/printers`)**: Added `sandbox` isolation to badge, shipping, and silent print iframes, added DOM-based script/event-handler stripping before `iframeDoc.write`, defaulted `user_email` in `upsertPrintStation`, and ensured `inventory-label.ts` and `shipping-label.ts` emit script-free HTML (`ensureFullLabelHtml`) for `print_jobs.rendered_html`.
+- **Hardened Firestore Security Rules (`firestore.rules`)**: Added `isSafePrinterHtml` validation on printer templates and print jobs, tightened non-organizer team role regexes with active member status checks against stale custom claims, locked `print_jobs` payload mutability with status transition guards and caller email attribution, and enforced `user_email` ownership on `print_workers`.
+
+---
+
 ## [1.1.38] - 2026-12-31
 
 ### Fixed
