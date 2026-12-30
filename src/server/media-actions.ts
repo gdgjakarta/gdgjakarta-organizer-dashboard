@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import {
   bulkDeleteMediaObjects,
+  bulkMoveMediaObjects,
   createFolderMarker,
   deleteFolderRecursive,
   deleteMediaObject,
@@ -11,7 +12,7 @@ import {
   renameOrMoveObject,
   updateMediaMetadata,
 } from "@/lib/r2/client";
-import type { FolderItem, MediaItem, R2DirectoryContent } from "@/lib/r2/types";
+import type { BulkMoveResult, FolderItem, MediaItem, R2DirectoryContent } from "@/lib/r2/types";
 import { buildStorageKey, normalizePrefix, sanitizeStorageName, splitStorageKey } from "@/lib/r2/utils";
 
 import { isAuthorizedExecutiveOrganizerSession as isAuthorizedOrganizerSession } from "./auth-guard";
@@ -127,6 +128,54 @@ export async function moveMediaObjectAction(
   } catch (err) {
     const message = err instanceof Error ? err.message : "Failed to move file";
     return { success: false, error: message };
+  }
+}
+
+const MAX_BULK_MOVE_FILES = 200;
+
+/**
+ * Bulk moves multiple media files to a target directory prefix.
+ */
+export async function bulkMoveMediaAction(
+  keys: string[],
+  destPrefix: string,
+): Promise<BulkMoveResult & { error?: string }> {
+  if (!(await isAuthorizedOrganizerSession())) {
+    return {
+      success: false,
+      movedCount: 0,
+      skippedCount: 0,
+      failedCount: 0,
+      error: "Unauthorized: Organizer privileges required",
+    };
+  }
+
+  if (!Array.isArray(keys) || keys.length === 0) {
+    return { success: false, movedCount: 0, skippedCount: 0, failedCount: 0, error: "No files selected" };
+  }
+
+  if (keys.length > MAX_BULK_MOVE_FILES) {
+    return {
+      success: false,
+      movedCount: 0,
+      skippedCount: 0,
+      failedCount: 0,
+      error: `You can move up to ${MAX_BULK_MOVE_FILES} files at once`,
+    };
+  }
+
+  try {
+    const result = await bulkMoveMediaObjects(keys, destPrefix);
+    if (result.movedCount > 0) {
+      revalidatePath("/dashboard/media");
+    }
+    return {
+      ...result,
+      error: result.success ? undefined : (result.errors?.[0] ?? "Failed to move selected files"),
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to move selected files";
+    return { success: false, movedCount: 0, skippedCount: 0, failedCount: keys.length, error: message };
   }
 }
 

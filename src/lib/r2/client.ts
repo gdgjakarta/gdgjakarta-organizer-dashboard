@@ -1,6 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 import type {
+  BulkMoveResult,
   CreateFolderResult,
   DeleteResult,
   FolderItem,
@@ -364,6 +365,55 @@ export async function renameOrMoveObject(sourceKey: string, destKey: string): Pr
     const message = err instanceof Error ? err.message : "Gagal memindahkan/mengubah nama file";
     return { success: false, error: message };
   }
+}
+
+/**
+ * Moves multiple file objects into a target directory prefix in bounded concurrency batches.
+ */
+export async function bulkMoveMediaObjects(sourceKeys: string[], destPrefix: string): Promise<BulkMoveResult> {
+  const uniqueKeys = Array.from(new Set(sourceKeys.filter((k) => Boolean(k) && !k.endsWith("/") && !k.includes(".."))));
+  if (uniqueKeys.length === 0) {
+    return { success: false, movedCount: 0, skippedCount: 0, failedCount: 0, errors: ["No valid files selected"] };
+  }
+
+  const normDest = normalizePrefix(destPrefix);
+  let movedCount = 0;
+  let skippedCount = 0;
+  const errors: string[] = [];
+
+  // Process in small batches to avoid exhausting Cloudflare Workers subrequest limits.
+  const BATCH_SIZE = 5;
+  for (let i = 0; i < uniqueKeys.length; i += BATCH_SIZE) {
+    const batch = uniqueKeys.slice(i, i + BATCH_SIZE);
+    const results = await Promise.all(
+      batch.map(async (sourceKey) => {
+        const { name, isFolder } = splitStorageKey(sourceKey);
+        const destKey = buildStorageKey(normDest, name, isFolder);
+        if (sourceKey === destKey) {
+          return { status: "skipped" as const, sourceKey };
+        }
+        const res = await renameOrMoveObject(sourceKey, destKey);
+        if (res.success) {
+          return { status: "moved" as const, sourceKey };
+        }
+        return { status: "failed" as const, sourceKey, error: res.error ?? "Failed to move file" };
+      }),
+    );
+
+    for (const r of results) {
+      if (r.status === "moved") movedCount++;
+      else if (r.status === "skipped") skippedCount++;
+      else errors.push(`${splitStorageKey(r.sourceKey).name}: ${r.error}`);
+    }
+  }
+
+  return {
+    success: movedCount > 0 || (skippedCount > 0 && errors.length === 0),
+    movedCount,
+    skippedCount,
+    failedCount: errors.length,
+    errors: errors.length > 0 ? errors : undefined,
+  };
 }
 
 /**

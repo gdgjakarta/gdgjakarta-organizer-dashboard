@@ -5,6 +5,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 
 import {
+  Download,
   FileArchive,
   FileText,
   FileVideo,
@@ -16,6 +17,7 @@ import {
   LayoutGrid,
   List,
   Loader2,
+  Move,
   RefreshCw,
   Search,
   Trash2,
@@ -79,10 +81,11 @@ export function MediaView({ initialContent }: MediaViewProps) {
   const [isCreateFolderOpen, setIsCreateFolderOpen] = React.useState(false);
   const [previewItem, setPreviewItem] = React.useState<MediaItem | null>(null);
   const [renamingItem, setRenamingItem] = React.useState<MediaItem | null>(null);
-  const [movingItem, setMovingItem] = React.useState<MediaItem | null>(null);
+  const [movingItems, setMovingItems] = React.useState<MediaItem[]>([]);
   const [deletingItem, setDeletingItem] = React.useState<MediaItem | null>(null);
   const [deletingFolder, setDeletingFolder] = React.useState<FolderItem | null>(null);
   const [isBulkDeleteOpen, setIsBulkDeleteOpen] = React.useState(false);
+  const [isBulkDownloading, setIsBulkDownloading] = React.useState(false);
 
   const searchInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -161,6 +164,58 @@ export function MediaView({ initialContent }: MediaViewProps) {
   const totalSizeBytes = React.useMemo(() => {
     return content.items.reduce((acc, it) => acc + it.size, 0);
   }, [content.items]);
+
+  const selectedItems = React.useMemo(() => {
+    return content.items.filter((item) => selectedKeys.has(item.key));
+  }, [content.items, selectedKeys]);
+
+  const handleBulkDownload = async () => {
+    if (selectedItems.length === 0 || isBulkDownloading) return;
+
+    if (selectedItems.length === 1) {
+      const single = selectedItems[0];
+      const downloadUrl = `${single.url}${single.url.includes("?") ? "&" : "?"}download=1`;
+      window.open(downloadUrl, "_blank");
+      return;
+    }
+
+    setIsBulkDownloading(true);
+    try {
+      const folderSegment = currentPrefix.replace(/\/+$/, "").split("/").filter(Boolean).pop();
+      const archiveName = folderSegment ? `gdg-jakarta-${folderSegment}` : "gdg-jakarta-media";
+
+      const response = await fetch("/api/media/bulk-download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          keys: selectedItems.map((it) => it.key),
+          archiveName,
+        }),
+      });
+
+      if (!response.ok) {
+        const errPayload = (await response.json().catch(() => null)) as { error?: string } | null;
+        toast.error(errPayload?.error ?? "Failed to download selected files");
+        return;
+      }
+
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = `${archiveName}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(blobUrl);
+
+      toast.success(`Downloaded ${selectedItems.length} files as ${archiveName}.zip`);
+    } catch {
+      toast.error("Network error while downloading files");
+    } finally {
+      setIsBulkDownloading(false);
+    }
+  };
 
   if (user && !isExecutiveOrganizer(user)) {
     return null;
@@ -342,6 +397,30 @@ export function MediaView({ initialContent }: MediaViewProps) {
             <Button variant="outline" size="xs" onClick={() => setSelectedKeys(new Set())} className="text-xs">
               Deselect All
             </Button>
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => void handleBulkDownload()}
+              disabled={isBulkDownloading}
+              className="gap-1 text-xs"
+            >
+              {isBulkDownloading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5" />
+              )}
+              {selectedKeys.size > 1 ? `Download ZIP (${selectedKeys.size})` : "Download"}
+            </Button>
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => setMovingItems(selectedItems)}
+              disabled={selectedItems.length === 0}
+              className="gap-1 text-xs"
+            >
+              <Move className="h-3.5 w-3.5" />
+              Move ({selectedKeys.size})
+            </Button>
             <Button variant="destructive" size="xs" onClick={() => setIsBulkDeleteOpen(true)} className="gap-1 text-xs">
               <Trash2 className="h-3.5 w-3.5" />
               Delete ({selectedKeys.size}) Files
@@ -441,7 +520,7 @@ export function MediaView({ initialContent }: MediaViewProps) {
                         onToggleSelect={toggleSelectKey}
                         onPreview={(it) => setPreviewItem(it)}
                         onRename={(it) => setRenamingItem(it)}
-                        onMove={(it) => setMovingItem(it)}
+                        onMove={(it) => setMovingItems([it])}
                         onDelete={(it) => setDeletingItem(it)}
                       />
                     ))}
@@ -464,7 +543,7 @@ export function MediaView({ initialContent }: MediaViewProps) {
             onDeleteFolder={(f) => setDeletingFolder(f)}
             onPreview={(it) => setPreviewItem(it)}
             onRename={(it) => setRenamingItem(it)}
-            onMove={(it) => setMovingItem(it)}
+            onMove={(it) => setMovingItems([it])}
             onDelete={(it) => setDeletingItem(it)}
           />
         );
@@ -490,7 +569,7 @@ export function MediaView({ initialContent }: MediaViewProps) {
         isOpen={Boolean(previewItem)}
         onOpenChange={(open) => !open && setPreviewItem(null)}
         onRename={(it) => setRenamingItem(it)}
-        onMove={(it) => setMovingItem(it)}
+        onMove={(it) => setMovingItems([it])}
         onDelete={(it) => setDeletingItem(it)}
       />
 
@@ -502,10 +581,11 @@ export function MediaView({ initialContent }: MediaViewProps) {
       />
 
       <MoveMediaDialog
-        item={movingItem}
+        items={movingItems}
+        currentPrefix={currentPrefix}
         availableFolders={content.folders}
-        isOpen={Boolean(movingItem)}
-        onOpenChange={(open) => !open && setMovingItem(null)}
+        isOpen={movingItems.length > 0}
+        onOpenChange={(open) => !open && setMovingItems([])}
         onSuccess={() => void refreshDirectory(currentPrefix)}
       />
 

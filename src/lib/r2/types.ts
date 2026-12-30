@@ -64,3 +64,11 @@ export interface RenameResult {
   item?: MediaItem;
   error?: string;
 }
+
+export interface BulkMoveResult {
+  success: boolean;
+  movedCount: number;
+  skippedCount: number;
+  failedCount: number;
+  errors?: string[];
+}
