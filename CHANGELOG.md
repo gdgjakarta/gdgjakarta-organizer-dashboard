@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.37] - 2026-12-30
+
+### Added
+- **Per-Event Merchandise Refund & Delivery Toggle (`/dashboard/events/[eventId]`)**: Added `merchandise_refund_delivery_enabled` to `FirestoreEvent` (with `firestore.rules` allowlist and boolean validation), an **Enable Merchandise Refund & Delivery** switch in the Merchandise Delivery configuration dialog, and a status badge in the Merchandise Delivery tab.
+- **Registration Merchandise Refund & Delivery Policy Note**: When enabled for an event, the event registration modal displays a policy callout explaining that merchandise may be refunded or delivered with a valid, reasonable reason if unable to attend, with delivery costs borne by the attendee.
+
+### Improved
+- **FAQ Merchandise Refund & Delivery Policy (`/faq`)**: Updated the merchandise refund/delivery FAQ item (both static accordion and CMS defaults) to clarify that refunds or delivery are unavailable by default unless explicitly stated on a specific event registration page with a valid and concrete reasonable reason.
+- **Post-Event Self-Service Merchandise Refund & Delivery Gating**: Gated post-event merchandise delivery and refund actions (UI and server actions) by `merchandise_refund_delivery_enabled`, while preserving read access to existing delivery or refund request statuses.
+
+---
+
 ## [1.1.36] - 2026-12-30
 
 ### Improved

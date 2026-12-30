@@ -16,10 +16,33 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.37",
+    releaseDate: "2026-12-30",
+    title: "Merchandise Refund & Delivery Policy Toggle and Registration Notice",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added a per-event Enable Merchandise Refund & Delivery toggle in the Merchandise Delivery configuration dialog, with status badge and Firestore security rules validation.",
+      },
+      {
+        category: "Added",
+        text: "Added a conditional Merchandise Refund & Delivery Policy note on the event registration modal when enabled, clarifying that merchandise may be refunded or delivered for a valid reasonable reason if unable to attend at the attendee's own delivery cost.",
+      },
+      {
+        category: "Improved",
+        text: "Updated the /faq merchandise refund and delivery policy (and CMS defaults) to clarify that exceptions apply only when explicitly stated on a specific event registration page with a valid and concrete reasonable reason.",
+      },
+      {
+        category: "Improved",
+        text: "Gated post-event self-service merchandise refund and delivery requests (UI and server actions) by the per-event toggle while preserving status visibility for existing requests.",
+      },
+    ],
+  },
+  {
     version: "1.1.36",
     releaseDate: "2026-12-30",
     title: "Brand Guidelines Co-Branding Copy & Clearspace Refresh",
-    badge: "Latest",
     items: [
       {
         category: "Improved",
