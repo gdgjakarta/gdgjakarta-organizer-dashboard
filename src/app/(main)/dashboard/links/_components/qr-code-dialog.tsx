@@ -118,20 +118,20 @@ export function QrCodeDialog({ open, onOpenChange, link }: QrCodeDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[400px]">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <div className="flex min-w-0 items-center gap-2 pr-6">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <QrCode className="size-4" />
             </div>
-            <div>
+            <div className="min-w-0 flex-1">
               <DialogTitle>QR Code</DialogTitle>
-              <DialogDescription className="max-w-[260px] truncate">{link.title ?? link.path}</DialogDescription>
+              <DialogDescription className="truncate">{link.title ?? link.path}</DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
         <div className="flex flex-col items-center justify-center gap-4 py-4">
           {qrResult.dataUrl ? (
-            <div className="flex size-64 items-center justify-center rounded-xl border bg-white p-3 shadow-sm">
+            <div className="flex size-56 max-w-full items-center justify-center rounded-xl border bg-white p-3 shadow-sm sm:size-64">
               {/* biome-ignore lint/performance/noImgElement: Offline generated inline SVG data URI */}
               <img src={qrResult.dataUrl} alt={`QR Code for ${link.shortURL}`} className="size-full object-contain" />
             </div>
@@ -145,8 +145,8 @@ export function QrCodeDialog({ open, onOpenChange, link }: QrCodeDialogProps) {
             </Alert>
           )}
 
-          <div className="flex w-full items-center justify-between rounded-lg border bg-muted/30 px-3 py-2 text-xs">
-            <span className="truncate font-medium font-mono text-foreground">{link.shortURL}</span>
+          <div className="flex w-full min-w-0 items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs">
+            <span className="min-w-0 truncate font-medium font-mono text-foreground">{link.shortURL}</span>
             <Button
               type="button"
               size="icon-xs"

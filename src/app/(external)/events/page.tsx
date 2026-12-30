@@ -55,8 +55,8 @@ export default async function EventsDirectoryPage() {
   return (
     <div className="container mx-auto px-4 py-12 sm:px-6 lg:px-8">
       <div className="mb-10 text-center">
-        <h1 className="font-extrabold text-4xl tracking-tight sm:text-5xl">Events Directory</h1>
-        <p className="mx-auto mt-4 max-w-2xl text-muted-foreground text-xl">
+        <h1 className="font-extrabold text-3xl tracking-tight break-words sm:text-5xl">Events Directory</h1>
+        <p className="mx-auto mt-4 max-w-2xl text-muted-foreground text-base break-words sm:text-xl">
           Discover all upcoming and past events hosted by GDG Jakarta.
         </p>
       </div>

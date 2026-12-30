@@ -21,13 +21,13 @@ export function MailInbox({ mails, onSelectMail }: MailInboxProps) {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 pt-3">
-      <div className="flex items-center justify-between gap-4 px-2">
-        <div className="flex items-center">
-          <SidebarTrigger />
+      <div className="flex items-center justify-between gap-2 px-2 sm:gap-4">
+        <div className="flex min-w-0 items-center">
+          <SidebarTrigger className="shrink-0" />
           <Separator orientation="vertical" className="mr-2 ml-1 h-4 data-vertical:self-center" />
-          <h1 className="font-medium text-xl leading-none">Inbox</h1>
+          <h1 className="truncate font-medium text-xl leading-none">Inbox</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <Button variant="ghost" size="icon-sm">
             <SlidersHorizontal />
           </Button>

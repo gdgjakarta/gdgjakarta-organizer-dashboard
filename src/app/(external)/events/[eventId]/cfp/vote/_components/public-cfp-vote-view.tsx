@@ -443,11 +443,11 @@ export function PublicCfpVoteView({
               />
             </div>
           ) : (
-            <div className="flex aspect-[2560/650] w-full flex-col items-center justify-center bg-linear-to-br from-blue-500/10 via-primary/5 to-emerald-500/10 p-6 text-center">
-              <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary sm:size-14">
+            <div className="flex aspect-[2560/650] min-h-40 w-full flex-col items-center justify-center bg-linear-to-br from-blue-500/10 via-primary/5 to-emerald-500/10 p-6 text-center sm:min-h-0">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary sm:size-14">
                 <Vote className="size-6 sm:size-7" aria-hidden="true" />
               </div>
-              <p className="mt-2 font-semibold text-foreground text-sm sm:text-base">{headline}</p>
+              <p className="mt-2 max-w-full break-words font-semibold text-foreground text-sm sm:text-base">{headline}</p>
             </div>
           )}
         </div>
@@ -455,55 +455,55 @@ export function PublicCfpVoteView({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="gap-1.5 font-medium">
-              <Calendar className="size-3" aria-hidden="true" />
+              <Calendar className="size-3 shrink-0" aria-hidden="true" />
               {formatWibDate(event.start_date)}
             </Badge>
-            <Badge variant="outline" className="gap-1.5">
+            <Badge variant="outline" className="max-w-full whitespace-normal text-left gap-1.5">
               {event.is_virtual ? (
-                <Globe className="size-3" aria-hidden="true" />
+                <Globe className="size-3 shrink-0" aria-hidden="true" />
               ) : (
-                <MapPin className="size-3" aria-hidden="true" />
+                <MapPin className="size-3 shrink-0" aria-hidden="true" />
               )}
               {venueLabel}
             </Badge>
             <Badge variant="outline" className={cn("gap-1.5 font-medium", statusMeta.className)}>
-              <StatusIcon className="size-3" aria-hidden="true" />
+              <StatusIcon className="size-3 shrink-0" aria-hidden="true" />
               {statusMeta.label}
             </Badge>
             {votingWindow.state === "upcoming" && pv?.open_at && (
               <Badge variant="outline" className="gap-1.5">
-                <Clock className="size-3" aria-hidden="true" />
+                <Clock className="size-3 shrink-0" aria-hidden="true" />
                 Opens {formatWibDateTime(pv.open_at)}
               </Badge>
             )}
             {votingWindow.state === "open" && pv?.close_at && (
               <Badge variant="outline" className="gap-1.5">
-                <Clock className="size-3" aria-hidden="true" />
+                <Clock className="size-3 shrink-0" aria-hidden="true" />
                 Closes {formatWibDateTime(pv.close_at)}
               </Badge>
             )}
             {votingWindow.state === "closed" && pv?.close_at && (
               <Badge variant="outline" className="gap-1.5">
-                <Clock className="size-3" aria-hidden="true" />
+                <Clock className="size-3 shrink-0" aria-hidden="true" />
                 Closed {formatWibDateTime(pv.close_at)}
               </Badge>
             )}
             {canShowCounts && typeof total === "number" && (
               <Badge variant="secondary" className="gap-1.5 font-medium tabular-nums">
-                <Vote className="size-3" aria-hidden="true" />
+                <Vote className="size-3 shrink-0" aria-hidden="true" />
                 {total} anonymous {total === 1 ? "vote" : "votes"} cast
               </Badge>
             )}
             {!votingWindow.canViewCounts && (
-              <Badge variant="outline" className="gap-1.5 text-muted-foreground">
-                <Lock className="size-3" aria-hidden="true" />
+              <Badge variant="outline" className="max-w-full whitespace-normal text-left gap-1.5 text-muted-foreground">
+                <Lock className="size-3 shrink-0" aria-hidden="true" />
                 Blind tally — counts revealed when voting closes
               </Badge>
             )}
           </div>
 
-          <h1 className="font-bold text-2xl tracking-tight sm:text-3xl">{headline}</h1>
-          <p className="text-muted-foreground text-sm">
+          <h1 className="break-words font-bold text-2xl tracking-tight sm:text-3xl">{headline}</h1>
+          <p className="break-words text-muted-foreground text-sm">
             Hosted by <span className="font-medium text-foreground">GDG Jakarta</span> (Google Developer Group Jakarta)
             ·{" "}
             <Link href={`/events/${eventId}`} className="underline underline-offset-4 hover:text-foreground">
@@ -512,7 +512,7 @@ export function PublicCfpVoteView({
           </p>
 
           {pv?.intro_text?.trim() && (
-            <p className="max-w-3xl whitespace-pre-wrap text-muted-foreground text-sm leading-relaxed">
+            <p className="max-w-3xl whitespace-pre-wrap break-words text-muted-foreground text-sm leading-relaxed">
               {pv.intro_text.trim()}
             </p>
           )}
@@ -520,11 +520,13 @@ export function PublicCfpVoteView({
 
         {/* Rules Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/30 px-4 py-3 text-xs sm:text-sm">
-          <div className="flex items-center gap-2 text-muted-foreground">
+          <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
             <ShieldCheck className="size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span>Anonymous voting · 1 vote per Google account (changeable until voting closes)</span>
+            <span className="break-words">
+              Anonymous voting · 1 vote per Google account (changeable until voting closes)
+            </span>
           </div>
-          <span className="font-medium text-foreground text-xs tabular-nums">
+          <span className="shrink-0 font-medium text-foreground text-xs tabular-nums">
             {proposals.length} curated {proposals.length === 1 ? "proposal" : "proposals"}
           </span>
         </div>
@@ -560,15 +562,15 @@ export function PublicCfpVoteView({
             aria-busy="true"
           >
             <div className="space-y-2">
-              <Skeleton className="h-5 w-48" />
+              <Skeleton className="h-5 w-48 max-w-full" />
               <Skeleton className="h-4 w-72 max-w-full" />
             </div>
-            <Skeleton className="h-11 w-48 rounded-lg" />
+            <Skeleton className="h-11 w-48 max-w-full rounded-lg" />
           </div>
         ) : !user ? (
           <Card className="border-border/70 bg-card shadow-2xs">
             <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <p className="font-semibold text-foreground text-sm">Sign in to vote or share feedback</p>
                 <p className="max-w-2xl text-muted-foreground text-xs leading-relaxed sm:text-sm">
                   Browse all curated proposals and feedback below. Sign in with Google to cast your anonymous vote or
@@ -583,7 +585,7 @@ export function PublicCfpVoteView({
             <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
               <div className="min-w-0 space-y-0.5">
                 <p className="flex items-center gap-1.5 font-medium text-primary text-xs uppercase tracking-wide">
-                  <Check className="size-3.5" aria-hidden="true" />
+                  <Check className="size-3.5 shrink-0" aria-hidden="true" />
                   Your current vote
                 </p>
                 <p className="truncate font-semibold text-foreground text-sm sm:text-base">
@@ -619,16 +621,16 @@ export function PublicCfpVoteView({
         ) : proposalRemovedNotice ? (
           <Card className="border-amber-500/40 bg-amber-500/10 shadow-2xs">
             <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-              <div className="flex items-start gap-2.5">
+              <div className="flex min-w-0 items-start gap-2.5">
                 <AlertTriangle
                   className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300"
                   aria-hidden="true"
                 />
-                <div className="space-y-0.5">
+                <div className="min-w-0 space-y-0.5">
                   <p className="font-semibold text-amber-800 text-sm dark:text-amber-200">
                     Your previous selection was removed
                   </p>
-                  <p className="text-amber-800/90 text-xs dark:text-amber-200/90">
+                  <p className="break-words text-amber-800/90 text-xs dark:text-amber-200/90">
                     {votingWindow.canVote
                       ? "That proposal is no longer in the showcase. You can pick another proposal while voting is open."
                       : "That proposal is no longer in the showcase."}
@@ -805,7 +807,7 @@ export function PublicCfpVoteView({
               <Card
                 key={proposal.id}
                 className={cn(
-                  "flex h-full flex-col rounded-2xl border p-5 transition-shadow hover:shadow-sm",
+                  "flex h-full min-w-0 flex-col rounded-2xl border p-5 transition-shadow hover:shadow-sm",
                   isVoted ? "border-primary bg-primary/[0.02] ring-1 ring-primary/30" : "border-border/70 bg-card",
                 )}
               >
@@ -822,7 +824,7 @@ export function PublicCfpVoteView({
                       <span className="truncate font-medium text-foreground text-sm">{proposal.speaker_name}</span>
                       {coSpeakerCount > 0 && (
                         <Badge variant="outline" className="gap-1 px-1.5 py-0 text-[10px] font-normal">
-                          <Users className="size-2.5" aria-hidden="true" />+{coSpeakerCount} co-speaker
+                          <Users className="size-2.5 shrink-0" aria-hidden="true" />+{coSpeakerCount} co-speaker
                           {coSpeakerCount === 1 ? "" : "s"}
                         </Badge>
                       )}
@@ -843,12 +845,12 @@ export function PublicCfpVoteView({
                 {/* Metadata Badges */}
                 <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
                   {proposal.track && (
-                    <Badge variant="secondary" className="font-normal text-[11px]">
+                    <Badge variant="secondary" className="max-w-full whitespace-normal font-normal text-[11px]">
                       {proposal.track}
                     </Badge>
                   )}
                   {(proposal.format || proposal.duration_minutes) && (
-                    <Badge variant="outline" className="font-normal text-[11px]">
+                    <Badge variant="outline" className="max-w-full whitespace-normal font-normal text-[11px]">
                       {proposal.format || `${proposal.duration_minutes} mins`}
                     </Badge>
                   )}
@@ -860,17 +862,19 @@ export function PublicCfpVoteView({
                 </div>
 
                 {/* Title & Abstract */}
-                <div className="mt-3 flex-1 space-y-2">
-                  <h2 className="font-semibold text-base leading-snug tracking-tight sm:text-lg">
+                <div className="mt-3 min-w-0 flex-1 space-y-2">
+                  <h2 className="break-words font-semibold text-base leading-snug tracking-tight sm:text-lg">
                     <button
                       type="button"
                       onClick={() => setActiveProposalId(proposal.id)}
-                      className="rounded-sm text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="break-words rounded-sm text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {proposal.title}
                     </button>
                   </h2>
-                  <p className="line-clamp-3 text-muted-foreground text-sm leading-relaxed">{proposal.abstract}</p>
+                  <p className="line-clamp-3 break-words text-muted-foreground text-sm leading-relaxed">
+                    {proposal.abstract}
+                  </p>
 
                   {visibleTags.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">

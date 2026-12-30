@@ -136,10 +136,10 @@ export function PublicEventDetailView({
       )}
 
       {/* ── 3. MAIN PAGE CONTENT ─────────────────────────────────────────── */}
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 md:py-8 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] sm:px-6 md:py-8 lg:px-8">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Main Content Column (Desktop 8 cols) */}
-          <div className="space-y-6 lg:col-span-8">
+          <div className="min-w-0 space-y-6 lg:col-span-8">
             <PublicEventHeader event={event} firestoreEvent={firestoreEvent} />
 
             <PublicEventHero event={event} />
@@ -170,7 +170,7 @@ export function PublicEventDetailView({
               <PublicEventCfpVotingCard eventId={String(event.id)} cfpConfig={firestoreEvent.cfp_config} />
             )}
 
-            <div id="public-event-tabs-container">
+            <div id="public-event-tabs-container" className="min-w-0">
               <PublicEventTabs
                 event={event}
                 firestoreSessions={firestoreEvent?.sessions}
@@ -183,7 +183,7 @@ export function PublicEventDetailView({
           </div>
 
           {/* Sidebar RSVP Column (Desktop 4 cols) */}
-          <div className="lg:col-span-4">
+          <div className="min-w-0 lg:col-span-4">
             <PublicEventRsvpCard
               event={event}
               firestoreEvent={firestoreEvent}

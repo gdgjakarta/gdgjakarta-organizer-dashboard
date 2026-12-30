@@ -9,7 +9,7 @@ export default function ExternalLayout({ children }: Readonly<{ children: ReactN
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <PublicHeader />
-      <main className="flex-1">{children}</main>
+      <main className="min-w-0 flex-1">{children}</main>
       <PublicFooter />
       <CookieConsent />
     </div>

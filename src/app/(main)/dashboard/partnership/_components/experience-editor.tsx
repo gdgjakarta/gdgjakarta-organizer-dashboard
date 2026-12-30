@@ -163,8 +163,8 @@ export function ExperienceEditor({ value, onChange }: ExperienceEditorProps) {
 
         {/* Event Format Tiles */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <h4 className="font-semibold text-sm">Event Format Tiles</h4>
               <p className="text-muted-foreground text-xs">Icon tiles row (max {MAX_FORMATS}).</p>
             </div>
@@ -182,7 +182,7 @@ export function ExperienceEditor({ value, onChange }: ExperienceEditorProps) {
                   ],
                 })
               }
-              className="h-8 gap-1 text-xs"
+              className="h-8 shrink-0 gap-1 text-xs"
             >
               <Plus className="size-3.5" />
               Add Format ({config.formats.length}/{MAX_FORMATS})
@@ -191,11 +191,11 @@ export function ExperienceEditor({ value, onChange }: ExperienceEditorProps) {
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {config.formats.map((format, idx) => (
-              <div key={format.id || idx} className="flex items-end gap-2 rounded-lg border bg-muted/20 p-3">
-                <div className="w-36 shrink-0 space-y-1">
+              <div key={format.id || idx} className="flex flex-wrap items-end gap-2 rounded-lg border bg-muted/20 p-3 sm:flex-nowrap">
+                <div className="w-full space-y-1 sm:w-36 sm:shrink-0">
                   <Label className="text-[11px] text-muted-foreground">Icon</Label>
                   <Select value={format.iconName} onValueChange={(iconName) => updateFormat(idx, { iconName })}>
-                    <SelectTrigger className="h-8 bg-background text-xs">
+                    <SelectTrigger className="h-8 w-full bg-background text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -207,7 +207,7 @@ export function ExperienceEditor({ value, onChange }: ExperienceEditorProps) {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="min-w-0 flex-1 space-y-1">
+                <div className="min-w-[100px] flex-1 space-y-1">
                   <Label className="text-[11px] text-muted-foreground">Label</Label>
                   <Input
                     value={format.label}
@@ -216,7 +216,7 @@ export function ExperienceEditor({ value, onChange }: ExperienceEditorProps) {
                     className="h-8 bg-background text-xs"
                   />
                 </div>
-                <div className="min-w-0 flex-1 space-y-1">
+                <div className="min-w-[100px] flex-1 space-y-1">
                   <Label className="text-[11px] text-muted-foreground">Tag</Label>
                   <Input
                     value={format.tag}
@@ -242,8 +242,8 @@ export function ExperienceEditor({ value, onChange }: ExperienceEditorProps) {
 
         {/* Activity Photos */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <h4 className="font-semibold text-sm">On-site Activity Photos</h4>
               <p className="text-muted-foreground text-xs">4:3 photo strip with labels (max {MAX_PHOTOS}).</p>
             </div>
@@ -314,7 +314,7 @@ export function ExperienceEditor({ value, onChange }: ExperienceEditorProps) {
                       className="h-7 bg-background text-xs"
                     />
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Label
                         htmlFor={`exp-upload-${photo.id}`}
                         className="inline-flex h-7 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-2.5 font-medium text-xs transition-colors hover:bg-accent"

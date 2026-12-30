@@ -11,7 +11,7 @@ export default function PublicVolunteerLoading() {
       {/* Back link & header */}
       <div className="mb-6 space-y-4">
         <Skeleton className="h-8 w-40 rounded-lg" />
-        <Skeleton className="aspect-[2560/650] w-full rounded-2xl" />
+        <Skeleton className="aspect-[2560/650] min-h-40 w-full rounded-2xl sm:min-h-0" />
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Skeleton className="h-6 w-32 rounded-full" />
           <Skeleton className="h-6 w-44 rounded-full" />

@@ -126,7 +126,7 @@ export function PaymentPolicyEditor() {
             <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-primary">/payment-policy</code>.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" asChild className="gap-1.5 text-xs">
             <Link href="/payment-policy" target="_blank">
               <ExternalLink className="size-3.5" />
@@ -214,17 +214,18 @@ export function PaymentPolicyEditor() {
       {/* Security Notice Banner */}
       <Card>
         <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
+          <div className="flex items-start justify-between gap-3 sm:items-center">
+            <div className="min-w-0 space-y-0.5">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <ShieldAlert className="size-4 text-amber-500" />
-                Anti-Fraud Verification Alert
+                <ShieldAlert className="size-4 shrink-0 text-amber-500" />
+                <span>Anti-Fraud Verification Alert</span>
               </CardTitle>
               <CardDescription className="text-xs">
                 Highlighted amber callout displayed prominently below the header.
               </CardDescription>
             </div>
             <Switch
+              className="shrink-0"
               checked={content.notice?.enabled ?? true}
               onCheckedChange={(checked) =>
                 setContent({
@@ -280,13 +281,13 @@ export function PaymentPolicyEditor() {
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-0.5">
+            <div className="min-w-0 space-y-0.5">
               <CardTitle className="text-sm font-semibold">Policy Content Sections</CardTitle>
               <CardDescription className="text-xs">
                 Numbered structured sections explaining commitment fees, merchandise, and anti-fraud rules.
               </CardDescription>
             </div>
-            <Button size="sm" onClick={handleAddSection} className="gap-1.5 text-xs">
+            <Button size="sm" onClick={handleAddSection} className="shrink-0 gap-1.5 self-start text-xs sm:self-auto">
               <Plus className="size-3.5" />
               Add Section
             </Button>

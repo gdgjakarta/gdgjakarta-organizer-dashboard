@@ -274,12 +274,12 @@ export function CapturedMomentsDashboard() {
     return (
       <div aria-busy="true" className="space-y-6 pb-24">
         <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-56" />
+          <div className="space-y-2 min-w-0">
+            <Skeleton className="h-8 w-56 max-w-full" />
             <Skeleton className="h-4 w-96 max-w-full" />
           </div>
-          <div className="flex gap-2">
-            <Skeleton className="h-9 w-48" />
+          <div className="flex flex-wrap gap-2">
+            <Skeleton className="h-9 w-48 max-w-full" />
             <Skeleton className="h-9 w-32" />
           </div>
         </div>
@@ -299,8 +299,8 @@ export function CapturedMomentsDashboard() {
     <div className="space-y-6 pb-28">
       {/* Header */}
       <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2.5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-semibold text-2xl tracking-tight">Captured Moments</h1>
             <Badge variant={content.enabled ? "default" : "secondary"}>
               {content.enabled ? "Visible on Home" : "Hidden"}
@@ -346,12 +346,12 @@ export function CapturedMomentsDashboard() {
 
       {/* Section Settings Card */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
-          <div>
+        <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="min-w-0">
             <CardTitle className="text-base">Section Settings</CardTitle>
             <CardDescription>Control visibility and heading copy on the public homepage.</CardDescription>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center justify-between gap-2.5 sm:justify-end">
             <Label htmlFor="captured-moments-enabled" className="text-sm font-medium">
               Show on Homepage
             </Label>
@@ -433,7 +433,7 @@ export function CapturedMomentsDashboard() {
               }
             }}
             className={cn(
-              "flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors",
+              "flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-5 text-center transition-colors sm:p-8",
               isDragging ? "border-primary bg-primary/5" : "border-border bg-muted/20 hover:border-primary/50",
             )}
           >
@@ -452,12 +452,13 @@ export function CapturedMomentsDashboard() {
             <div className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
               {uploading ? <Loader2 className="size-5 animate-spin" /> : <UploadCloud className="size-5" />}
             </div>
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <p className="font-medium text-sm">
                 {uploading ? "Uploading photos to Cloudflare R2..." : "Drag & drop activity photos, or browse files"}
               </p>
               <p className="text-muted-foreground text-xs">
-                JPG, PNG, or WebP recommended (4:3 landscape works best). Uploaded to <code>{R2_PREFIX}</code>.
+                JPG, PNG, or WebP recommended (4:3 landscape works best). Uploaded to{" "}
+                <code className="break-all">{R2_PREFIX}</code>.
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">

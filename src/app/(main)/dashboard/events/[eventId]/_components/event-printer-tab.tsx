@@ -258,19 +258,19 @@ export function EventPrinterTab({ event, registrations = [] }: EventPrinterTabPr
       {/* Header Overview Card */}
       <Card>
         <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Printer className="size-5 text-primary" />
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Printer className="size-5 shrink-0 text-primary" />
               <CardTitle className="text-xl">Event Badge Printer &amp; Label Template</CardTitle>
               <Badge variant={config.enabled ? "default" : "secondary"}>{config.enabled ? "Active" : "Disabled"}</Badge>
             </div>
-            <CardDescription>
+            <CardDescription className="break-words">
               Configure custom thermal badge sticker dimensions, drag &amp; drop answered registration form questions,
               and design layout for attendees checking into <strong>{event.title}</strong>.
             </CardDescription>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
@@ -295,30 +295,32 @@ export function EventPrinterTab({ event, registrations = [] }: EventPrinterTabPr
         <CardContent className="space-y-4 pt-2">
           {/* Quick controls row */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="flex items-center justify-between rounded-lg border p-3">
-              <div className="space-y-0.5">
+            <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+              <div className="min-w-0 space-y-0.5">
                 <Label className="font-medium text-xs">Enable Event Printing</Label>
                 <p className="text-[11px] text-muted-foreground">Print badges during attendee check-in</p>
               </div>
               <Switch
+                className="shrink-0"
                 checked={config.enabled}
                 onCheckedChange={(val) => setConfig((prev) => ({ ...prev, enabled: val }))}
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border p-3">
-              <div className="space-y-0.5">
+            <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+              <div className="min-w-0 space-y-0.5">
                 <Label className="font-medium text-xs">Auto-Print on Check-in</Label>
                 <p className="text-[11px] text-muted-foreground">Queue badge automatically on scanner check-in</p>
               </div>
               <Switch
+                className="shrink-0"
                 checked={config.auto_print_on_checkin}
                 onCheckedChange={(val) => setConfig((prev) => ({ ...prev, auto_print_on_checkin: val }))}
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border p-3">
-              <div className="space-y-0.5">
+            <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+              <div className="min-w-0 space-y-0.5">
                 <Label className="font-medium text-xs">Form Questions Available</Label>
                 <p className="text-[11px] text-muted-foreground">
                   {customQuestions.length > 0
@@ -326,7 +328,7 @@ export function EventPrinterTab({ event, registrations = [] }: EventPrinterTabPr
                     : "No registration form questions found"}
                 </p>
               </div>
-              <Badge variant="outline" className="font-mono text-xs">
+              <Badge variant="outline" className="shrink-0 font-mono text-xs">
                 {customQuestions.length}
               </Badge>
             </div>
@@ -334,10 +336,10 @@ export function EventPrinterTab({ event, registrations = [] }: EventPrinterTabPr
 
           {/* Paper and Dimensions Card */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label className="text-xs">Paper Preset</Label>
               <Select value={selectedPreset} onValueChange={handlePresetSelect}>
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger className="h-8 w-full min-w-0 text-xs">
                   <SelectValue placeholder="Select paper preset" />
                 </SelectTrigger>
                 <SelectContent>
@@ -350,7 +352,7 @@ export function EventPrinterTab({ event, registrations = [] }: EventPrinterTabPr
               </Select>
             </div>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <Label className="text-xs">Orientation</Label>
               <div className="flex gap-2">
                 <Button
@@ -375,7 +377,7 @@ export function EventPrinterTab({ event, registrations = [] }: EventPrinterTabPr
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label className="text-xs">Width (mm)</Label>
                 <Input
                   type="number"
@@ -386,7 +388,7 @@ export function EventPrinterTab({ event, registrations = [] }: EventPrinterTabPr
                   className="h-8 text-xs"
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label className="text-xs">Height (mm)</Label>
                 <Input
                   type="number"
@@ -406,12 +408,13 @@ export function EventPrinterTab({ event, registrations = [] }: EventPrinterTabPr
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <div>
+            <div className="min-w-0">
               <CardTitle className="text-lg">Badge Template Editor &amp; Live Preview</CardTitle>
-              <CardDescription>
+              <CardDescription className="break-words">
                 Customize HTML/CSS, drop tokens including answered form questions (e.g.{" "}
-                <code>[[company_or_institution]]</code>, <code>[[role_or_title]]</code>,{" "}
-                <code>[[years_of_experience]]</code>), and test live.
+                <code className="break-all">[[company_or_institution]]</code>,{" "}
+                <code className="break-all">[[role_or_title]]</code>,{" "}
+                <code className="break-all">[[years_of_experience]]</code>), and test live.
               </CardDescription>
             </div>
           </div>

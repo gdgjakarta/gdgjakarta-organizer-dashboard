@@ -177,10 +177,10 @@ export function PublicEventTabs({
   }, [setActiveTab]);
 
   return (
-    <div className="space-y-6">
-      <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="about" className="w-full">
+    <div className="min-w-0 space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} defaultValue="about" className="w-full min-w-0">
         {/* Tab Navigation Row */}
-        <div className="scrollbar-none -mx-4 w-[calc(100%+2rem)] overflow-x-auto border-border/70 border-b px-4 touch-pan-x sm:mx-0 sm:w-full sm:px-0">
+        <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade border-border/70 border-b touch-pan-x">
           <TabsList className="inline-flex h-12 w-max min-w-full items-center justify-start gap-1 rounded-none bg-transparent p-0 sm:gap-2">
             <TabsTrigger
               value="about"
@@ -249,18 +249,18 @@ export function PublicEventTabs({
         </div>
 
         {/* ── TAB 1: ABOUT ────────────────────────────────────────── */}
-        <TabsContent value="about" className="space-y-6 pt-4">
+        <TabsContent value="about" className="min-w-0 space-y-6 pt-4">
           {/* Highlight short description banner */}
           {event.description_short && (
             <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4 text-foreground/90 leading-relaxed shadow-2xs dark:bg-blue-500/10">
-              <p className="font-medium text-sm sm:text-base">{event.description_short}</p>
+              <p className="break-words font-medium text-sm sm:text-base">{event.description_short}</p>
             </div>
           )}
 
           {/* Full HTML Description */}
           {event.description ? (
             <div
-              className="prose dark:prose-invert max-w-none prose-img:rounded-xl prose-headings:font-bold text-foreground/90 text-sm leading-relaxed prose-headings:tracking-tight sm:text-base [&_a]:font-medium [&_a]:text-blue-600 dark:[&_a]:text-blue-400 [&_a]:underline [&_a]:underline-offset-2 [&_a]:transition-colors hover:[&_a]:text-blue-700 dark:hover:[&_a]:text-blue-300 [&_a_*]:text-blue-600 dark:[&_a_*]:text-blue-400 hover:[&_a_*]:text-blue-700 dark:hover:[&_a_*]:text-blue-300"
+              className="prose dark:prose-invert max-w-none break-words prose-img:rounded-xl prose-headings:font-bold text-foreground/90 text-sm leading-relaxed prose-headings:tracking-tight sm:text-base [&_a]:font-medium [&_a]:text-blue-600 dark:[&_a]:text-blue-400 [&_a]:underline [&_a]:underline-offset-2 [&_a]:transition-colors hover:[&_a]:text-blue-700 dark:hover:[&_a]:text-blue-300 [&_a_*]:text-blue-600 dark:[&_a_*]:text-blue-400 hover:[&_a_*]:text-blue-700 dark:hover:[&_a_*]:text-blue-300 [&_iframe]:max-w-full [&_img]:max-w-full [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
               // biome-ignore lint/security/noDangerouslySetInnerHtml: Bevy trusted description
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(event.description) }}
             />
@@ -295,7 +295,7 @@ export function PublicEventTabs({
         </TabsContent>
 
         {/* ── TAB 2: AGENDA ───────────────────────────────────────── */}
-        <TabsContent value="agenda" className="space-y-6 pt-4">
+        <TabsContent value="agenda" className="min-w-0 space-y-6 pt-4">
           <UnifiedAgendaTimeline
             bevyAgenda={event.agenda}
             speakers={allSpeakers}
@@ -305,14 +305,14 @@ export function PublicEventTabs({
         </TabsContent>
 
         {/* ── TAB 3: SPEAKERS ─────────────────────────────────────── */}
-        <TabsContent value="speakers" className="space-y-8 pt-4">
+        <TabsContent value="speakers" className="min-w-0 space-y-8 pt-4">
           {hasSpeakers ? (
             <div className="space-y-8">
               {speakerGroups.map((group) => (
                 <div key={group.type} className="space-y-4">
-                  <div className="flex items-center gap-2.5 border-border/60 border-b pb-2.5">
-                    <h3 className="font-bold text-foreground text-lg tracking-tight">{group.title}</h3>
-                    <Badge variant="secondary" className="px-2 py-0 text-xs">
+                  <div className="flex flex-wrap items-center gap-2.5 border-border/60 border-b pb-2.5">
+                    <h3 className="break-words font-bold text-foreground text-lg tracking-tight">{group.title}</h3>
+                    <Badge variant="secondary" className="shrink-0 px-2 py-0 text-xs">
                       {group.speakers.length}
                     </Badge>
                   </div>
@@ -342,14 +342,14 @@ export function PublicEventTabs({
         </TabsContent>
 
         {/* ── TAB 4: PARTNERS & SPONSORS ───────────────────────────── */}
-        <TabsContent value="partners" className="space-y-6 pt-4">
+        <TabsContent value="partners" className="min-w-0 space-y-6 pt-4">
           {hasPartners ? (
             <div className="space-y-8">
               {tierGroups.map((group) => (
                 <div key={group.tierName} className="space-y-3">
-                  <div className="flex items-center gap-2.5 border-border/60 border-b pb-2.5">
-                    <h3 className="font-bold text-foreground text-lg tracking-tight">{group.tierName}</h3>
-                    <Badge variant="secondary" className="px-2 py-0 text-xs">
+                  <div className="flex flex-wrap items-center gap-2.5 border-border/60 border-b pb-2.5">
+                    <h3 className="break-words font-bold text-foreground text-lg tracking-tight">{group.tierName}</h3>
+                    <Badge variant="secondary" className="shrink-0 px-2 py-0 text-xs">
                       {group.partners.length}
                     </Badge>
                   </div>
@@ -376,26 +376,28 @@ export function PublicEventTabs({
 
         {/* ── TAB 5: HIGHLIGHTS & MEDIA RECAP ──────────────────────── */}
         {hasHighlights && (
-          <TabsContent value="highlights" className="space-y-6 pt-4">
+          <TabsContent value="highlights" className="min-w-0 space-y-6 pt-4">
             {/* Embedded Highlight Video */}
             {parsedVideo && (
               <Card className="overflow-hidden border-border/60 bg-card shadow-2xs">
                 <div className="border-border/60 border-b p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex size-9 items-center justify-center rounded-xl bg-red-500/10 text-red-600 dark:text-red-400">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-red-600 dark:text-red-400">
                         <Video className="size-4.5" />
                       </div>
-                      <div>
-                        <h3 className="font-bold text-base text-foreground tracking-tight">{highlightVideoTitle}</h3>
+                      <div className="min-w-0">
+                        <h3 className="break-words font-bold text-base text-foreground tracking-tight">
+                          {highlightVideoTitle}
+                        </h3>
                         <p className="text-muted-foreground text-xs">Official event recap and session highlights</p>
                       </div>
                     </div>
                     {parsedVideo.originalUrl && (
-                      <Button variant="outline" size="sm" asChild className="gap-1.5 text-xs">
+                      <Button variant="outline" size="sm" asChild className="max-w-full gap-1.5 text-xs">
                         <a href={parsedVideo.originalUrl} target="_blank" rel="noopener noreferrer">
                           <span>Watch on {VIDEO_PLATFORM_LABELS[parsedVideo.type] ?? "Original"}</span>
-                          <ExternalLink className="size-3" />
+                          <ExternalLink className="size-3 shrink-0" />
                         </a>
                       </Button>
                     )}
@@ -450,20 +452,22 @@ export function PublicEventTabs({
             {parsedAlbum && (
               <Card className="border-border/60 bg-gradient-to-br from-card via-card to-muted/30 p-5 shadow-2xs sm:p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-start gap-4">
+                  <div className="flex min-w-0 items-start gap-3 sm:gap-4">
                     <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-border/60 bg-primary/10 text-primary shadow-2xs">
                       <Camera className="size-6" />
                     </div>
-                    <div className="space-y-1">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge
                           variant="secondary"
                           className="gap-1 border-primary/20 bg-primary/10 text-[11px] text-primary"
                         >
-                          <Sparkles className="size-3" />
+                          <Sparkles className="size-3 shrink-0" />
                           {parsedAlbum.label}
                         </Badge>
-                        <h3 className="font-bold text-base text-foreground tracking-tight">{photoAlbumTitle}</h3>
+                        <h3 className="break-words font-bold text-base text-foreground tracking-tight">
+                          {photoAlbumTitle}
+                        </h3>
                       </div>
                       <p className="max-w-xl text-muted-foreground text-xs leading-relaxed">
                         Browse high-resolution event photography, keynote presentations, networking snapshots, and
@@ -475,12 +479,12 @@ export function PublicEventTabs({
                   <Button
                     asChild
                     size="default"
-                    className="shrink-0 gap-2 self-start font-medium shadow-2xs sm:self-center"
+                    className="max-w-full shrink-0 gap-2 self-start font-medium shadow-2xs sm:self-center"
                   >
                     <a href={parsedAlbum.url} target="_blank" rel="noopener noreferrer">
-                      <Images className="size-4" />
+                      <Images className="size-4 shrink-0" />
                       <span>View Photo Album</span>
-                      <ExternalLink className="size-3.5" />
+                      <ExternalLink className="size-3.5 shrink-0" />
                     </a>
                   </Button>
                 </div>
@@ -492,11 +496,11 @@ export function PublicEventTabs({
               <Card className="border-border/60 bg-card p-5 shadow-2xs sm:p-6">
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 border-border/60 border-b pb-3">
-                    <FileText className="size-4 text-primary" />
+                    <FileText className="size-4 shrink-0 text-primary" />
                     <h3 className="font-bold text-base text-foreground tracking-tight">Event Recap & Notes</h3>
                   </div>
                   <div
-                    className="prose dark:prose-invert max-w-none text-foreground/90 text-sm leading-relaxed [&_a]:font-medium [&_a]:text-blue-600 dark:[&_a]:text-blue-400 [&_a]:underline [&_a]:underline-offset-2 [&_a]:transition-colors hover:[&_a]:text-blue-700 dark:hover:[&_a]:text-blue-300 [&_a_*]:text-blue-600 dark:[&_a_*]:text-blue-400 hover:[&_a_*]:text-blue-700 dark:hover:[&_a_*]:text-blue-300"
+                    className="prose dark:prose-invert max-w-none break-words text-foreground/90 text-sm leading-relaxed [&_a]:font-medium [&_a]:text-blue-600 dark:[&_a]:text-blue-400 [&_a]:underline [&_a]:underline-offset-2 [&_a]:transition-colors hover:[&_a]:text-blue-700 dark:hover:[&_a]:text-blue-300 [&_a_*]:text-blue-600 dark:[&_a_*]:text-blue-400 hover:[&_a_*]:text-blue-700 dark:hover:[&_a_*]:text-blue-300 [&_iframe]:max-w-full [&_img]:max-w-full [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
                     // biome-ignore lint/security/noDangerouslySetInnerHtml: Event organizer recap
                     dangerouslySetInnerHTML={{ __html: sanitizeHtml(recapDescription) }}
                   />
@@ -509,7 +513,7 @@ export function PublicEventTabs({
               <Card className="space-y-4 border-border/60 bg-card p-5 shadow-2xs sm:p-6">
                 <div className="border-border/60 border-b pb-3">
                   <div className="flex items-center gap-2">
-                    <Presentation className="size-4 text-primary" />
+                    <Presentation className="size-4 shrink-0 text-primary" />
                     <h3 className="font-bold text-base text-foreground tracking-tight">Speaker Slides & Resources</h3>
                   </div>
                   <p className="pt-0.5 text-muted-foreground text-xs">
@@ -521,12 +525,14 @@ export function PublicEventTabs({
                   {allSessionsWithSlides.map((sess) => (
                     <div
                       key={sess.id}
-                      className="flex flex-col justify-between space-y-3 rounded-xl border border-border/60 bg-muted/20 p-4"
+                      className="flex min-w-0 flex-col justify-between space-y-3 rounded-xl border border-border/60 bg-muted/20 p-4"
                     >
-                      <div>
-                        <span className="block font-semibold text-foreground text-sm leading-snug">{sess.title}</span>
+                      <div className="min-w-0">
+                        <span className="block break-words font-semibold text-foreground text-sm leading-snug">
+                          {sess.title}
+                        </span>
                         {sess.speaker_name && (
-                          <span className="mt-0.5 block text-muted-foreground text-xs">
+                          <span className="mt-0.5 block break-words text-muted-foreground text-xs">
                             Speaker: {sess.speaker_name}
                           </span>
                         )}
@@ -538,12 +544,12 @@ export function PublicEventTabs({
                             asChild
                             size="sm"
                             variant="outline"
-                            className="w-full gap-1.5 border-primary/30 text-primary text-xs hover:bg-primary/10"
+                            className="w-full min-w-0 max-w-full gap-1.5 border-primary/30 text-primary text-xs hover:bg-primary/10"
                           >
                             <a href={sess.slides_url} target="_blank" rel="noopener noreferrer">
-                              <Presentation className="size-3.5" />
-                              <span>{sess.slides_title ?? "Open Slides"}</span>
-                              <ExternalLink className="ml-auto size-3" />
+                              <Presentation className="size-3.5 shrink-0" />
+                              <span className="min-w-0 truncate">{sess.slides_title ?? "Open Slides"}</span>
+                              <ExternalLink className="ml-auto size-3 shrink-0" />
                             </a>
                           </Button>
                         )}
@@ -558,11 +564,11 @@ export function PublicEventTabs({
                                   href={link.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-card px-2 py-0.5 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                                  className="inline-flex max-w-full items-center gap-1 rounded-md border border-border/70 bg-card px-2 py-0.5 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-foreground"
                                 >
-                                  <Link2 className="size-2.5 text-primary" />
+                                  <Link2 className="size-2.5 shrink-0 text-primary" />
                                   <span className="max-w-[140px] truncate">{link.title || link.url}</span>
-                                  <ExternalLink className="size-2" />
+                                  <ExternalLink className="size-2 shrink-0" />
                                 </a>
                               );
                             })}
@@ -575,10 +581,10 @@ export function PublicEventTabs({
                   {allBevyItemsWithSlides.map((item) => (
                     <div
                       key={`${item.time}-${item.activity}`}
-                      className="flex flex-col justify-between space-y-3 rounded-xl border border-border/60 bg-muted/20 p-4"
+                      className="flex min-w-0 flex-col justify-between space-y-3 rounded-xl border border-border/60 bg-muted/20 p-4"
                     >
-                      <div>
-                        <span className="block font-semibold text-foreground text-sm leading-snug">
+                      <div className="min-w-0">
+                        <span className="block break-words font-semibold text-foreground text-sm leading-snug">
                           {item.activity}
                         </span>
                         {item.audience_type && (
@@ -594,12 +600,12 @@ export function PublicEventTabs({
                             asChild
                             size="sm"
                             variant="outline"
-                            className="w-full gap-1.5 border-primary/30 text-primary text-xs hover:bg-primary/10"
+                            className="w-full min-w-0 max-w-full gap-1.5 border-primary/30 text-primary text-xs hover:bg-primary/10"
                           >
                             <a href={item.slides_url} target="_blank" rel="noopener noreferrer">
-                              <Presentation className="size-3.5" />
-                              <span>{item.slides_title ?? "Open Slides"}</span>
-                              <ExternalLink className="ml-auto size-3" />
+                              <Presentation className="size-3.5 shrink-0" />
+                              <span className="min-w-0 truncate">{item.slides_title ?? "Open Slides"}</span>
+                              <ExternalLink className="ml-auto size-3 shrink-0" />
                             </a>
                           </Button>
                         )}
@@ -614,11 +620,11 @@ export function PublicEventTabs({
                                   href={link.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-card px-2 py-0.5 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                                  className="inline-flex max-w-full items-center gap-1 rounded-md border border-border/70 bg-card px-2 py-0.5 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-foreground"
                                 >
-                                  <Link2 className="size-2.5 text-primary" />
+                                  <Link2 className="size-2.5 shrink-0 text-primary" />
                                   <span className="max-w-[140px] truncate">{link.title || link.url}</span>
-                                  <ExternalLink className="size-2" />
+                                  <ExternalLink className="size-2 shrink-0" />
                                 </a>
                               );
                             })}
@@ -634,23 +640,25 @@ export function PublicEventTabs({
             {/* Attendance & Event Summary Cards */}
             {isEventPast && (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-border/60 bg-card p-4 text-center">
+                <div className="min-w-0 rounded-xl border border-border/60 bg-card p-3 text-center sm:p-4">
                   <span className="text-muted-foreground text-xs">Total Attendees</span>
                   <p className="font-bold text-foreground text-lg sm:text-xl">
                     {event.total_attendees ?? event.checkin_count ?? "-"}
                   </p>
                 </div>
-                <div className="rounded-xl border border-border/60 bg-card p-4 text-center">
+                <div className="min-w-0 rounded-xl border border-border/60 bg-card p-3 text-center sm:p-4">
                   <span className="text-muted-foreground text-xs">Total Agenda</span>
                   <p className="font-bold text-foreground text-lg sm:text-xl">{agendaBadgeCount || "-"}</p>
                 </div>
-                <div className="rounded-xl border border-border/60 bg-card p-4 text-center">
+                <div className="min-w-0 rounded-xl border border-border/60 bg-card p-3 text-center sm:p-4">
                   <span className="text-muted-foreground text-xs">Speakers</span>
                   <p className="font-bold text-foreground text-lg sm:text-xl">{totalSpeakersCount || "-"}</p>
                 </div>
-                <div className="rounded-xl border border-border/60 bg-card p-4 text-center">
+                <div className="min-w-0 rounded-xl border border-border/60 bg-card p-3 text-center sm:p-4">
                   <span className="text-muted-foreground text-xs">Status</span>
-                  <p className="font-bold text-emerald-600 text-lg sm:text-xl dark:text-emerald-400">Completed</p>
+                  <p className="break-words font-bold text-base text-emerald-600 sm:text-xl dark:text-emerald-400">
+                    Completed
+                  </p>
                 </div>
               </div>
             )}
@@ -836,7 +844,7 @@ function SpeakerCard({
                 See bio
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-lg sm:max-w-xl">
+            <DialogContent className="max-w-[calc(100vw-1.5rem)] sm:max-w-xl">
               <DialogHeader className="items-center text-center sm:items-start sm:text-left">
                 <div className="flex flex-col items-center gap-3.5 sm:flex-row sm:items-start">
                   <Avatar className="size-20 shrink-0 rounded-full border border-border/60 shadow-xs">
@@ -846,7 +854,7 @@ function SpeakerCard({
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1 space-y-1">
-                    <DialogTitle className="font-bold text-lg sm:text-xl text-foreground tracking-tight">
+                    <DialogTitle className="break-words font-bold text-foreground text-lg tracking-tight sm:text-xl">
                       {fullName}
                     </DialogTitle>
 
@@ -860,7 +868,7 @@ function SpeakerCard({
                           {ecosystemInfo.ecosystem}
                         </Badge>
                         {ecosystemInfo.details && (
-                          <span className="text-xs text-muted-foreground font-medium text-center sm:text-left">
+                          <span className="break-words text-center font-medium text-muted-foreground text-xs sm:text-left">
                             {ecosystemInfo.details.startsWith("(")
                               ? ecosystemInfo.details
                               : `(${ecosystemInfo.details})`}
@@ -870,10 +878,14 @@ function SpeakerCard({
                     )}
 
                     {speaker.company && (
-                      <p className="text-muted-foreground text-xs sm:text-sm leading-snug">{speaker.company}</p>
+                      <p className="break-words text-muted-foreground text-xs leading-snug sm:text-sm">
+                        {speaker.company}
+                      </p>
                     )}
                     {speaker.title && (
-                      <p className="font-medium text-foreground/80 text-xs sm:text-sm leading-snug">{speaker.title}</p>
+                      <p className="break-words font-medium text-foreground/80 text-xs leading-snug sm:text-sm">
+                        {speaker.title}
+                      </p>
                     )}
                     {hasSocials && (
                       <div className="flex items-center gap-2 pt-1.5 justify-center sm:justify-start">
@@ -908,7 +920,7 @@ function SpeakerCard({
 
               <div className="mt-2 max-h-[60vh] overflow-y-auto pr-1">
                 <div
-                  className="text-muted-foreground text-xs sm:text-sm leading-relaxed break-words prose prose-sm dark:prose-invert max-w-none [&_h1]:my-1 [&_h1]:text-sm [&_h1]:font-semibold [&_h1]:text-foreground [&_h2]:my-1 [&_h2]:text-sm [&_h2]:font-semibold [&_h2]:text-foreground [&_h3]:my-1 [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:text-foreground [&_h4]:my-1 [&_h4]:text-sm [&_h4]:font-semibold [&_h4]:text-foreground [&_p]:my-1.5 [&_strong]:font-semibold [&_strong]:text-foreground [&_a]:text-primary hover:[&_a]:underline"
+                  className="prose prose-sm dark:prose-invert max-w-none break-words text-muted-foreground text-xs leading-relaxed sm:text-sm [&_a]:text-primary hover:[&_a]:underline [&_h1]:my-1 [&_h1]:font-semibold [&_h1]:text-foreground [&_h1]:text-sm [&_h2]:my-1 [&_h2]:font-semibold [&_h2]:text-foreground [&_h2]:text-sm [&_h3]:my-1 [&_h3]:font-semibold [&_h3]:text-foreground [&_h3]:text-sm [&_h4]:my-1 [&_h4]:font-semibold [&_h4]:text-foreground [&_h4]:text-sm [&_img]:max-w-full [&_p]:my-1.5 [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_strong]:font-semibold [&_strong]:text-foreground [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
                   // biome-ignore lint/security/noDangerouslySetInnerHtml: Bevy verified speaker bio HTML
                   dangerouslySetInnerHTML={{ __html: sanitizeHtml(speaker.bio) }}
                 />
@@ -939,9 +951,9 @@ function PartnerCard({ partner }: { partner: BevyPartner }) {
 
   return (
     <Card className="flex flex-col justify-between border-border/60 bg-card p-4 shadow-2xs transition-all hover:bg-muted/10 sm:p-5">
-      <div className="space-y-3">
+      <div className="min-w-0 space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex items-start gap-3.5">
+          <div className="flex min-w-0 items-start gap-3.5">
             {logoUrl ? (
               <div className="relative h-14 w-28 shrink-0 overflow-hidden rounded-xl border border-border/60 bg-white p-2 dark:bg-white/95">
                 <Image src={logoUrl} alt={partner.company} fill className="object-contain p-1" sizes="112px" />
@@ -953,7 +965,7 @@ function PartnerCard({ partner }: { partner: BevyPartner }) {
             )}
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h4 className="font-bold text-base text-foreground tracking-tight">{partner.company}</h4>
+                <h4 className="break-words font-bold text-base text-foreground tracking-tight">{partner.company}</h4>
                 {partner.tier && (
                   <Badge variant="outline" className="font-medium text-[11px]">
                     {partner.tier}
@@ -965,17 +977,17 @@ function PartnerCard({ partner }: { partner: BevyPartner }) {
           </div>
 
           {partner.url && (
-            <Button variant="outline" size="sm" asChild className="shrink-0 gap-1.5 text-xs">
+            <Button variant="outline" size="sm" asChild className="shrink-0 self-start gap-1.5 text-xs">
               <a href={partner.url} target="_blank" rel="noopener noreferrer">
                 <span>Visit Website</span>
-                <ExternalLink className="size-3.5" />
+                <ExternalLink className="size-3.5 shrink-0" />
               </a>
             </Button>
           )}
         </div>
 
         {partner.description && (
-          <p className="text-muted-foreground text-xs leading-relaxed sm:text-sm">{partner.description}</p>
+          <p className="break-words text-muted-foreground text-xs leading-relaxed sm:text-sm">{partner.description}</p>
         )}
       </div>
     </Card>

@@ -14,25 +14,25 @@ export default function ProfileLoading() {
 
       {/* Profile Header Skeleton */}
       <div className="flex flex-col gap-4 px-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <Skeleton className="size-16 rounded-full" />
-          <div className="space-y-1.5">
-            <Skeleton className="h-6 w-48" />
-            <Skeleton className="h-4 w-36" />
+        <div className="flex min-w-0 items-center gap-4">
+          <Skeleton className="size-16 shrink-0 rounded-full" />
+          <div className="min-w-0 space-y-1.5">
+            <Skeleton className="h-6 w-48 max-w-full" />
+            <Skeleton className="h-4 w-36 max-w-full" />
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Skeleton className="h-9 w-24" />
           <Skeleton className="h-9 w-28" />
         </div>
       </div>
 
       {/* Tabs list skeleton */}
-      <div className="border-y px-4 py-2 flex gap-4">
-        <Skeleton className="h-6 w-20" />
-        <Skeleton className="h-6 w-20" />
-        <Skeleton className="h-6 w-24" />
-        <Skeleton className="h-6 w-20" />
+      <div className="flex gap-4 overflow-x-auto scrollbar-none border-y px-4 py-2">
+        <Skeleton className="h-6 w-20 shrink-0" />
+        <Skeleton className="h-6 w-20 shrink-0" />
+        <Skeleton className="h-6 w-24 shrink-0" />
+        <Skeleton className="h-6 w-20 shrink-0" />
       </div>
 
       {/* Content grid */}

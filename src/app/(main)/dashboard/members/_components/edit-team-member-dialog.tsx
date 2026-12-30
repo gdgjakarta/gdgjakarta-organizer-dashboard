@@ -167,7 +167,7 @@ export function EditTeamMemberDialog({ open, onOpenChange, member, onSuccess }: 
           </div>
 
           {/* First & Last Name Inputs */}
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="edit-first-name" className="text-xs font-semibold">
                 First Name <span className="text-destructive">*</span>
@@ -245,8 +245,8 @@ export function EditTeamMemberDialog({ open, onOpenChange, member, onSuccess }: 
 
           {/* Visibility and Notification Settings */}
           <div className="space-y-2 pt-1">
-            <div className="flex items-center justify-between rounded-lg border border-border/60 p-3">
-              <div className="space-y-0.5">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
+              <div className="min-w-0 space-y-0.5">
                 <Label htmlFor="edit-visible-toggle" className="cursor-pointer text-xs font-semibold">
                   Visible on Chapter Page
                 </Label>
@@ -254,11 +254,16 @@ export function EditTeamMemberDialog({ open, onOpenChange, member, onSuccess }: 
                   Display member publicly on the chapter team website.
                 </p>
               </div>
-              <Switch id="edit-visible-toggle" checked={isVisible} onCheckedChange={setIsVisible} />
+              <Switch
+                id="edit-visible-toggle"
+                checked={isVisible}
+                onCheckedChange={setIsVisible}
+                className="shrink-0"
+              />
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-border/60 p-3">
-              <div className="space-y-0.5">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
+              <div className="min-w-0 space-y-0.5">
                 <Label htmlFor="edit-send-emails-toggle" className="cursor-pointer text-xs font-semibold">
                   Send Chapter Team Emails
                 </Label>
@@ -266,7 +271,12 @@ export function EditTeamMemberDialog({ open, onOpenChange, member, onSuccess }: 
                   Forward chapter announcements and team notices to this member.
                 </p>
               </div>
-              <Switch id="edit-send-emails-toggle" checked={sendEmails} onCheckedChange={setSendEmails} />
+              <Switch
+                id="edit-send-emails-toggle"
+                checked={sendEmails}
+                onCheckedChange={setSendEmails}
+                className="shrink-0"
+              />
             </div>
           </div>
 

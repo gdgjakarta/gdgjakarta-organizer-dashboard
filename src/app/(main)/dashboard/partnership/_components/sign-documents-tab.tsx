@@ -875,7 +875,7 @@ export function SignDocumentsTab({
                     )}
                   </button>
                 </PopoverTrigger>
-                <PopoverContent align="start" className="w-80 text-xs space-y-2">
+                <PopoverContent align="start" className="w-[min(20rem,calc(100vw-2rem))] text-xs space-y-2">
                   <PopoverHeader>
                     <PopoverTitle className="flex items-center gap-1.5 text-sm font-semibold">
                       {certStatus.configured && !certStatus.isExpired ? (
@@ -958,7 +958,7 @@ export function SignDocumentsTab({
                     )}
                   </button>
                 </PopoverTrigger>
-                <PopoverContent align="start" className="w-80 text-xs space-y-2">
+                <PopoverContent align="start" className="w-[min(20rem,calc(100vw-2rem))] text-xs space-y-2">
                   <PopoverHeader>
                     <PopoverTitle className="flex items-center gap-1.5 text-sm font-semibold">
                       <Stamp className="h-4 w-4 text-emerald-600" />
@@ -1018,7 +1018,7 @@ export function SignDocumentsTab({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button
             type="button"
             variant={showWorkspace ? "default" : "outline"}
@@ -1057,7 +1057,7 @@ export function SignDocumentsTab({
 
       {editingDoc && showWorkspace && (
         <Alert className="border-primary/40 bg-primary/5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-0.5">
+          <div className="space-y-0.5 min-w-0">
             <AlertTitle className="text-xs font-semibold text-primary">
               Editing Signed Document: {editingDoc.document_title}
             </AlertTitle>
@@ -1065,7 +1065,7 @@ export function SignDocumentsTab({
               Upload a replacement PDF and re-sign to update the bucket file while keeping the same verification link.
             </AlertDescription>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {!pdfFile && (
               <Button
                 type="button"
@@ -1364,8 +1364,8 @@ export function SignDocumentsTab({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between rounded-lg border border-border bg-muted/30 px-3 py-2">
-                  <div className="space-y-0.5 pr-2">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2">
+                  <div className="min-w-0 space-y-0.5 pr-2">
                     <Label htmlFor="append-cert-page" className="text-xs font-medium cursor-pointer">
                       Append E-Certificate &amp; Audit Page
                     </Label>
@@ -1375,6 +1375,7 @@ export function SignDocumentsTab({
                   </div>
                   <Switch
                     id="append-cert-page"
+                    className="shrink-0"
                     checked={includeCertificatePage}
                     onCheckedChange={setIncludeCertificatePage}
                   />
@@ -1385,9 +1386,9 @@ export function SignDocumentsTab({
             {/* 3. Signature Creator Studio */}
             <Card>
               <CardHeader className="pb-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="flex items-center gap-1.5 text-sm">
-                    <PenTool className="h-4 w-4 text-primary" />
+                    <PenTool className="h-4 w-4 shrink-0 text-primary" />
                     Signature &amp; Initials Studio
                   </CardTitle>
                   {placementPagesSummary.count > 0 && (
@@ -1412,12 +1413,12 @@ export function SignDocumentsTab({
 
                 {/* Optional Official PERURI e-Meterai Section */}
                 <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
-                      <QrCode className="h-3.5 w-3.5 text-emerald-600" />
+                      <QrCode className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                       <span className="text-xs font-semibold text-foreground">Official e-Meterai (Resmi.ID)</span>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {emeteraiStatus?.configured && (
                         <Badge
                           variant="outline"
@@ -1452,7 +1453,7 @@ export function SignDocumentsTab({
                         onClick={handleAddEMeterai}
                         className="w-full h-8 text-xs gap-1.5 border-emerald-500/40 hover:bg-emerald-500/10"
                       >
-                        <Stamp className="h-3.5 w-3.5 text-emerald-600" />
+                        <Stamp className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                         Add e-Meterai (Rp10.000)
                       </Button>
                       {!emeteraiStatus?.configured && (
@@ -1464,7 +1465,7 @@ export function SignDocumentsTab({
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                         <span className="font-medium text-emerald-700 dark:text-emerald-300">
                           1 e-Meterai placed on Page {emeteraiPlacement.pageIndex + 1}
                         </span>
@@ -1506,7 +1507,7 @@ export function SignDocumentsTab({
                           onClick={handlePlaceSignatureOnEMeterai}
                           className="w-full h-7 text-[11px] gap-1.5 border-emerald-500/40 bg-background hover:bg-emerald-500/10"
                         >
-                          <PenTool className="h-3 w-3 text-emerald-600" />
+                          <PenTool className="h-3 w-3 shrink-0 text-emerald-600" />
                           Place Signature Beside e-Meterai
                         </Button>
                       )}
@@ -1524,7 +1525,7 @@ export function SignDocumentsTab({
                     type="button"
                     disabled={!pdfFile || placements.length === 0 || isSigningPdf}
                     onClick={() => void handleSignAndUpload(false)}
-                    className="w-full h-9 text-xs font-semibold gap-1.5"
+                    className="h-auto min-h-9 w-full whitespace-normal py-2 text-center text-xs font-semibold gap-1.5"
                   >
                     {isSigningPdf ? (
                       <>
@@ -1883,7 +1884,7 @@ export function SignDocumentsTab({
 
       {/* ── DOCUMENT DETAILS & PDF PREVIEW DIALOG ── */}
       <Dialog open={Boolean(previewingDoc)} onOpenChange={(open) => !open && setPreviewingDoc(null)}>
-        <DialogContent className="w-[95vw] max-w-6xl sm:max-w-6xl overflow-hidden">
+        <DialogContent className="max-h-[90dvh] w-[95vw] overflow-y-auto sm:max-w-6xl">
           <DialogHeader>
             <DialogTitle className="flex flex-wrap items-center gap-2 text-base">
               <FileText className="h-4 w-4 text-primary shrink-0" />
@@ -2068,10 +2069,10 @@ export function SignDocumentsTab({
 
       {/* ── POST-SIGN SUCCESS DIALOG ── */}
       <Dialog open={Boolean(resultDialogDoc)} onOpenChange={(open) => !open && setResultDialogDoc(null)}>
-        <DialogContent className="w-full max-w-lg overflow-hidden">
+        <DialogContent className="max-h-[90dvh] w-full overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
               Document Signed &amp; Uploaded to Bucket
             </DialogTitle>
             <DialogDescription>
@@ -2082,11 +2083,11 @@ export function SignDocumentsTab({
           </DialogHeader>
 
           {resultDialogDoc && (
-            <div className="space-y-4 py-1">
+            <div className="space-y-4 py-1 min-w-0">
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium">Bucket PDF URL (Ready to Send Back)</Label>
-                <div className="flex items-center gap-1.5">
-                  <Input readOnly value={resultDialogDoc.signed_pdf_url} className="h-8 font-mono text-xs" />
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <Input readOnly value={resultDialogDoc.signed_pdf_url} className="h-8 min-w-0 flex-1 font-mono text-xs" />
                   <Button
                     type="button"
                     variant="outline"
@@ -2107,8 +2108,8 @@ export function SignDocumentsTab({
 
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium">Public E-Certificate Verification Portal</Label>
-                <div className="flex items-center gap-1.5">
-                  <Input readOnly value={getVerifyUrl(resultDialogDoc.token)} className="h-8 font-mono text-xs" />
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <Input readOnly value={getVerifyUrl(resultDialogDoc.token)} className="h-8 min-w-0 flex-1 font-mono text-xs" />
                   <Button
                     type="button"
                     variant="outline"
@@ -2123,24 +2124,24 @@ export function SignDocumentsTab({
               </div>
 
               <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs space-y-1">
-                <div className="flex justify-between gap-2">
+                <div className="flex flex-wrap justify-between gap-2">
                   <span className="text-muted-foreground">Partner:</span>
-                  <span className="font-medium">{resultDialogDoc.company_name}</span>
+                  <span className="font-medium break-words">{resultDialogDoc.company_name}</span>
                 </div>
-                <div className="flex justify-between gap-2">
+                <div className="flex flex-wrap justify-between gap-2">
                   <span className="text-muted-foreground">Pages / Size:</span>
                   <span className="font-medium">
                     {resultDialogDoc.page_count} pages ({formatFileSize(resultDialogDoc.signed_pdf_size_bytes)})
                   </span>
                 </div>
-                <div className="flex justify-between gap-2">
+                <div className="flex flex-wrap justify-between gap-2">
                   <span className="text-muted-foreground">Signed SHA-256:</span>
                   <span className="font-mono text-[11px]">{resultDialogDoc.signed_sha256.slice(0, 20)}...</span>
                 </div>
                 {resultDialogDoc.emeterai_status && resultDialogDoc.emeterai_status !== "none" && (
-                  <div className="flex justify-between gap-2 pt-1 border-t border-border/60">
+                  <div className="flex flex-wrap justify-between gap-2 pt-1 border-t border-border/60">
                     <span className="text-muted-foreground">PERURI e-Meterai:</span>
-                    <span className="font-medium text-right">
+                    <span className="font-medium text-right break-words">
                       {resultDialogDoc.emeterai_status === "stamped"
                         ? `Stamped${resultDialogDoc.emeterai_serial_number ? ` (${resultDialogDoc.emeterai_serial_number})` : ""}`
                         : resultDialogDoc.emeterai_status === "failed"
@@ -2224,10 +2225,10 @@ export function SignDocumentsTab({
 
       {/* ── SEND EMAIL TO PARTNER DIALOG ── */}
       <Dialog open={Boolean(emailDialogDoc)} onOpenChange={(open) => !open && setEmailDialogDoc(null)}>
-        <DialogContent className="w-[95vw] sm:max-w-4xl overflow-hidden">
+        <DialogContent className="max-h-[90dvh] w-[95vw] overflow-y-auto sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Mail className="h-4 w-4 text-primary" />
+              <Mail className="h-4 w-4 shrink-0 text-primary" />
               Send Signed PDF to Partner
             </DialogTitle>
             <DialogDescription>
@@ -2308,19 +2309,21 @@ export function SignDocumentsTab({
                   }}
                   className="w-full gap-1.5"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <Label htmlFor="send-email-message" className="text-xs font-medium">
                       Custom Note (Optional)
                     </Label>
-                    <TabsList className="h-7 p-0.5">
-                      <TabsTrigger value="write" className="h-6 px-2 text-[11px]">
-                        Format
-                      </TabsTrigger>
-                      <TabsTrigger value="raw" className="h-6 gap-1 px-2 text-[11px]">
-                        <Code2 className="h-3 w-3" />
-                        Raw HTML
-                      </TabsTrigger>
-                    </TabsList>
+                    <div className="max-w-full overflow-x-auto scrollbar-none">
+                      <TabsList className="inline-flex h-7 w-max p-0.5">
+                        <TabsTrigger value="write" className="h-6 shrink-0 flex-none whitespace-nowrap px-2 text-[11px]">
+                          Format
+                        </TabsTrigger>
+                        <TabsTrigger value="raw" className="h-6 shrink-0 flex-none whitespace-nowrap gap-1 px-2 text-[11px]">
+                          <Code2 className="h-3 w-3" />
+                          Raw HTML
+                        </TabsTrigger>
+                      </TabsList>
+                    </div>
                   </div>
 
                   <TabsContent value="write" className="mt-0 space-y-1.5">

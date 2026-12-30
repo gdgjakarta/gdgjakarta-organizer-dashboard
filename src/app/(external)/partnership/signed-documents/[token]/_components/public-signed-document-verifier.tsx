@@ -85,31 +85,31 @@ export function PublicSignedDocumentVerifier({ document: doc }: PublicSignedDocu
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Official Verification Header Banner */}
       <Card className="overflow-hidden border-border">
-        <div className="bg-gradient-to-r from-blue-600 to-blue-800 px-6 py-6 text-white">
+        <div className="bg-gradient-to-r from-blue-600 to-blue-800 px-4 py-5 text-white sm:px-6 sm:py-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className="bg-white/15 text-white hover:bg-white/20 border-white/25 text-[11px] gap-1">
-                  <ShieldCheck className="h-3.5 w-3.5" />
+                <Badge className="h-auto max-w-full whitespace-normal bg-white/15 py-0.5 text-left text-white leading-snug hover:bg-white/20 border-white/25 text-[11px] gap-1">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                   Verified by Google Developer Group (GDG) Jakarta
                 </Badge>
-                <Badge className="bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/25 border-emerald-300/30 text-[11px]">
+                <Badge className="h-auto max-w-full whitespace-normal bg-emerald-500/20 py-0.5 text-emerald-100 hover:bg-emerald-500/25 border-emerald-300/30 text-[11px]">
                   {doc.ecert_status === "signed_p12" ? "X.509 PKCS#7 Certified" : "SHA-256 Tamper-Evident"}
                 </Badge>
                 {doc.emeterai_status === "stamped" && (
-                  <Badge className="bg-emerald-400/25 text-white hover:bg-emerald-400/30 border-emerald-200/40 text-[11px] gap-1">
-                    <Stamp className="h-3.5 w-3.5" />
+                  <Badge className="h-auto max-w-full whitespace-normal bg-emerald-400/25 py-0.5 text-white hover:bg-emerald-400/30 border-emerald-200/40 text-[11px] gap-1">
+                    <Stamp className="h-3.5 w-3.5 shrink-0" />
                     Official PERURI e-Meterai
                   </Badge>
                 )}
               </div>
-              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{doc.document_title}</h1>
-              <p className="text-xs text-blue-100">
+              <h1 className="break-words text-xl font-bold tracking-tight sm:text-2xl">{doc.document_title}</h1>
+              <p className="break-words text-xs text-blue-100">
                 Countersigned for <strong className="text-white">{doc.company_name}</strong> on {signedAtWib}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
               <Button
                 asChild
                 size="sm"
@@ -134,11 +134,11 @@ export function PublicSignedDocumentVerifier({ document: doc }: PublicSignedDocu
           </div>
         </div>
 
-        <CardContent className="p-6 space-y-6">
+        <CardContent className="p-4 space-y-6 sm:p-6">
           {(doc.emeterai_status === "queued" || doc.emeterai_status === "processing") && (
             <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs text-amber-900 dark:text-amber-200">
               <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
-              <div className="space-y-0.5">
+              <div className="min-w-0 space-y-0.5">
                 <p className="font-semibold">PERURI e-Meterai Stamping in Progress</p>
                 <p className="opacity-90">
                   Official Indonesian electronic stamp duty (e-Meterai) is currently finalizing via Resmi.ID / PERURI.
@@ -150,47 +150,47 @@ export function PublicSignedDocumentVerifier({ document: doc }: PublicSignedDocu
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             {/* Document & Signer Summary */}
-            <div className="space-y-3">
+            <div className="min-w-0 space-y-3">
               <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                <FileCheck2 className="h-4 w-4 text-primary" />
+                <FileCheck2 className="h-4 w-4 shrink-0 text-primary" />
                 Document &amp; Signatory Summary
               </h2>
               <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-2.5 text-xs">
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Verification ID</span>
-                  <span className="font-mono font-medium text-foreground">{doc.id}</span>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span className="shrink-0 text-muted-foreground">Verification ID</span>
+                  <span className="min-w-0 break-all font-mono font-medium text-foreground">{doc.id}</span>
                 </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Partner / Company</span>
-                  <span className="font-medium text-right text-foreground">{doc.company_name}</span>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span className="shrink-0 text-muted-foreground">Partner / Company</span>
+                  <span className="min-w-0 break-words font-medium sm:text-right text-foreground">{doc.company_name}</span>
                 </div>
                 {doc.event_title && (
-                  <div className="flex justify-between gap-3">
-                    <span className="text-muted-foreground">Event</span>
-                    <span className="font-medium text-right text-foreground">{doc.event_title}</span>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                    <span className="shrink-0 text-muted-foreground">Event</span>
+                    <span className="min-w-0 break-words font-medium sm:text-right text-foreground">{doc.event_title}</span>
                   </div>
                 )}
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Authorized Signer</span>
-                  <span className="font-medium text-right text-foreground">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span className="shrink-0 text-muted-foreground">Authorized Signer</span>
+                  <span className="min-w-0 break-words font-medium sm:text-right text-foreground">
                     {doc.signer_name} ({doc.signer_title})
                   </span>
                 </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Original File</span>
-                  <span className="font-mono text-right text-foreground truncate max-w-[200px]">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span className="shrink-0 text-muted-foreground">Original File</span>
+                  <span className="max-w-full min-w-0 font-mono sm:text-right text-foreground truncate sm:max-w-[200px]">
                     {doc.original_file_name}
                   </span>
                 </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Signed Output</span>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span className="shrink-0 text-muted-foreground">Signed Output</span>
                   <span className="font-medium text-foreground">
                     {doc.page_count} pages • {formatFileSize(doc.signed_pdf_size_bytes)}
                   </span>
                 </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Signature Methods</span>
-                  <span className="font-medium capitalize text-foreground">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span className="shrink-0 text-muted-foreground">Signature Methods</span>
+                  <span className="min-w-0 break-words font-medium capitalize text-foreground">
                     {doc.signature_methods_used.join(", ") || "signature"}
                   </span>
                 </div>
@@ -198,33 +198,33 @@ export function PublicSignedDocumentVerifier({ document: doc }: PublicSignedDocu
             </div>
 
             {/* Cryptographic E-Certificate Details */}
-            <div className="space-y-3">
+            <div className="min-w-0 space-y-3">
               <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                <Lock className="h-4 w-4 text-emerald-600" />
+                <Lock className="h-4 w-4 shrink-0 text-emerald-600" />
                 E-Certificate &amp; Cryptographic Digests
               </h2>
               <div className="rounded-lg border border-border bg-muted/30 p-4 space-y-2.5 text-xs">
                 {doc.ecert_metadata ? (
                   <>
-                    <div className="flex justify-between gap-3">
-                      <span className="text-muted-foreground">Certificate Subject</span>
-                      <span className="font-medium text-right text-foreground">{doc.ecert_metadata.subject_cn}</span>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                      <span className="shrink-0 text-muted-foreground">Certificate Subject</span>
+                      <span className="min-w-0 break-words font-medium sm:text-right text-foreground">{doc.ecert_metadata.subject_cn}</span>
                     </div>
-                    <div className="flex justify-between gap-3">
-                      <span className="text-muted-foreground">Issuer</span>
-                      <span className="font-medium text-right text-foreground">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                      <span className="shrink-0 text-muted-foreground">Issuer</span>
+                      <span className="min-w-0 break-words font-medium sm:text-right text-foreground">
                         {doc.ecert_metadata.issuer_cn}
                         {doc.ecert_metadata.is_self_signed ? " (Self-Signed)" : ""}
                       </span>
                     </div>
-                    <div className="flex justify-between gap-3">
-                      <span className="text-muted-foreground">Serial Number</span>
-                      <span className="font-mono text-[11px] text-right text-foreground truncate max-w-[190px]">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                      <span className="shrink-0 text-muted-foreground">Serial Number</span>
+                      <span className="max-w-full min-w-0 font-mono text-[11px] sm:text-right text-foreground truncate sm:max-w-[190px]">
                         {doc.ecert_metadata.serial_number}
                       </span>
                     </div>
-                    <div className="flex justify-between gap-3">
-                      <span className="text-muted-foreground">Validity Period</span>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                      <span className="shrink-0 text-muted-foreground">Validity Period</span>
                       <span className="font-medium text-foreground">
                         {doc.ecert_metadata.valid_from.slice(0, 10)} → {doc.ecert_metadata.valid_to.slice(0, 10)}
                       </span>
@@ -295,18 +295,18 @@ export function PublicSignedDocumentVerifier({ document: doc }: PublicSignedDocu
                     {doc.emeterai_serial_number || "Stamped (Serial Verified by PERURI)"}
                   </code>
                 </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Document Type</span>
-                  <span className="font-medium text-foreground">{doc.emeterai_doc_type || "Surat Perjanjian"}</span>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span className="shrink-0 text-muted-foreground">Document Type</span>
+                  <span className="min-w-0 break-words font-medium text-foreground">{doc.emeterai_doc_type || "Surat Perjanjian"}</span>
                 </div>
-                <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Gateway</span>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span className="shrink-0 text-muted-foreground">Gateway</span>
                   <span className="font-medium text-foreground">Resmi.ID / PERURI</span>
                 </div>
                 {doc.emeterai_stamped_at && (
-                  <div className="flex justify-between gap-3 sm:col-span-2">
-                    <span className="text-muted-foreground">Stamped At</span>
-                    <span className="font-medium text-foreground">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 sm:col-span-2">
+                    <span className="shrink-0 text-muted-foreground">Stamped At</span>
+                    <span className="min-w-0 break-words font-medium text-foreground">
                       {new Date(doc.emeterai_stamped_at).toLocaleString("en-GB", {
                         timeZone: "Asia/Jakarta",
                         day: "2-digit",
@@ -398,14 +398,14 @@ export function PublicSignedDocumentVerifier({ document: doc }: PublicSignedDocu
                   <ShieldAlert className="h-5 w-5 shrink-0 text-destructive mt-0.5" />
                 )}
                 <div className="space-y-1 min-w-0">
-                  <p className="font-bold text-sm">
+                  <p className="break-words font-bold text-sm">
                     {verdict.state === "match"
                       ? "Authentic — Exact Bit-for-Bit Match"
                       : verdict.state === "original_match"
                         ? "Unsigned Original Document Detected"
                         : "Mismatch — File Differs from Signed Record"}
                   </p>
-                  <p className="opacity-90">
+                  <p className="break-words opacity-90">
                     {verdict.state === "match"
                       ? `"${verdict.fileName}" matches the exact cryptographic SHA-256 hash recorded when GDG Jakarta signed this document.`
                       : verdict.state === "original_match"

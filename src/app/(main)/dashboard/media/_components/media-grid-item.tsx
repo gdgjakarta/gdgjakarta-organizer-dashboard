@@ -66,7 +66,7 @@ export function FolderCard({ folder, onOpen, onDelete }: FolderCardProps) {
         <DropdownMenu>
           <DropdownMenuTrigger
             onClick={(e) => e.stopPropagation()}
-            className="flex h-8 w-8 items-center justify-center rounded-md opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md opacity-100 transition-opacity hover:bg-muted sm:opacity-0 sm:group-hover:opacity-100"
           >
             <MoreVertical className="h-4 w-4 text-muted-foreground" />
           </DropdownMenuTrigger>
@@ -154,7 +154,7 @@ export function MediaCard({ item, isSelected, onToggleSelect, onPreview, onRenam
       {/* Checkbox overlay */}
       <div
         className={`absolute top-2.5 left-2.5 z-10 rounded-md bg-background/80 p-1 backdrop-blur-xs transition-opacity ${
-          isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+          isSelected ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
         }`}
       >
         <Checkbox
@@ -170,7 +170,7 @@ export function MediaCard({ item, isSelected, onToggleSelect, onPreview, onRenam
         <DropdownMenu>
           <DropdownMenuTrigger
             onClick={(e) => e.stopPropagation()}
-            className="flex h-7 w-7 items-center justify-center rounded-md bg-background/80 opacity-0 backdrop-blur-xs transition-opacity hover:bg-muted group-hover:opacity-100"
+            className="flex h-7 w-7 items-center justify-center rounded-md bg-background/80 opacity-100 backdrop-blur-xs transition-opacity hover:bg-muted sm:opacity-0 sm:group-hover:opacity-100"
           >
             <MoreVertical className="h-4 w-4 text-muted-foreground" />
           </DropdownMenuTrigger>
@@ -231,9 +231,9 @@ export function MediaCard({ item, isSelected, onToggleSelect, onPreview, onRenam
         <p className="truncate font-medium text-foreground text-xs" title={item.name}>
           {item.name}
         </p>
-        <div className="flex items-center justify-between text-muted-foreground text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-1 text-muted-foreground text-xs">
           <span>{formatFileSize(item.size)}</span>
-          <Badge variant="outline" className="px-1.5 py-0 text-[10px] uppercase">
+          <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-[10px] uppercase">
             {item.category}
           </Badge>
         </div>

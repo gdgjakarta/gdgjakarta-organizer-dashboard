@@ -35,7 +35,10 @@ export function MediaBreadcrumbs({ currentPrefix, onNavigate }: MediaBreadcrumbs
   };
 
   return (
-    <nav aria-label="Directory Breadcrumbs" className="flex items-center gap-1.5 overflow-x-auto py-1 text-sm">
+    <nav
+      aria-label="Directory Breadcrumbs"
+      className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto scrollbar-none tabs-scroll-fade py-1 text-sm"
+    >
       {currentPrefix && (
         <Button variant="outline" size="icon-xs" onClick={handleGoUp} title="Go up one level" className="mr-1 shrink-0">
           <ArrowUp className="h-3.5 w-3.5" />
@@ -46,11 +49,11 @@ export function MediaBreadcrumbs({ currentPrefix, onNavigate }: MediaBreadcrumbs
       <button
         type="button"
         onClick={() => onNavigate("")}
-        className={`flex items-center gap-1.5 rounded-md px-2 py-1 font-medium transition-colors hover:bg-muted ${
+        className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1 font-medium transition-colors hover:bg-muted ${
           !currentPrefix ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
         }`}
       >
-        <HardDrive className="h-4 w-4" />
+        <HardDrive className="h-4 w-4 shrink-0" />
         <span>Root</span>
       </button>
 
@@ -62,7 +65,7 @@ export function MediaBreadcrumbs({ currentPrefix, onNavigate }: MediaBreadcrumbs
             <button
               type="button"
               onClick={() => onNavigate(seg.prefix)}
-              className={`rounded-md px-2 py-1 font-medium transition-colors hover:bg-muted ${
+              className={`shrink-0 whitespace-nowrap rounded-md px-2 py-1 font-medium transition-colors hover:bg-muted ${
                 isLast ? "bg-muted font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
             >

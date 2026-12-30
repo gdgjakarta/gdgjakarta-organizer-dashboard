@@ -10,7 +10,7 @@ export default async function Layout({ children }: Readonly<{ children: ReactNod
     <div className="[--header-height:calc(--spacing(14))]">
       <SidebarProvider className="flex flex-col">
         <ChatHeader />
-        <div className="flex flex-1">
+        <div className="flex min-w-0 flex-1">
           <ChatSidebar />
           {children}
         </div>

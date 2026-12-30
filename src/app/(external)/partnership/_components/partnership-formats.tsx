@@ -48,12 +48,12 @@ export function PartnershipFormats() {
             return (
               <div
                 key={format.id || format.title || idx}
-                className="flex flex-col justify-between rounded-2xl border bg-background p-6 shadow-xs transition-all duration-300 hover:border-[var(--theme-primary)] hover:shadow-md"
+                className="flex min-w-0 flex-col justify-between rounded-2xl border bg-background p-5 shadow-xs transition-all duration-300 hover:border-[var(--theme-primary)] hover:shadow-md sm:p-6"
               >
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div
-                      className="flex size-11 items-center justify-center rounded-xl"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-xl"
                       style={{
                         backgroundColor: "var(--theme-bg-subtle)",
                         color: "var(--theme-primary)",

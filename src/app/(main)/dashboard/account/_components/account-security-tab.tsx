@@ -75,8 +75,8 @@ export function AccountSecurityTab({ user, member }: AccountSecurityTabProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-3 rounded-xl border border-border/50 bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-background shadow-2xs">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-background shadow-2xs">
                 {/* Google "G" icon */}
                 <svg className="size-5" viewBox="0 0 24 24" role="img" aria-label="Google Logo">
                   <path
@@ -97,8 +97,8 @@ export function AccountSecurityTab({ user, member }: AccountSecurityTabProps) {
                   />
                 </svg>
               </div>
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-foreground text-sm">Google Single Sign-On</span>
                   <Badge
                     variant="outline"
@@ -108,7 +108,7 @@ export function AccountSecurityTab({ user, member }: AccountSecurityTabProps) {
                     Verified
                   </Badge>
                 </div>
-                <p className="text-muted-foreground text-xs">{email}</p>
+                <p className="break-all text-muted-foreground text-xs">{email}</p>
               </div>
             </div>
             <span className="text-muted-foreground text-xs">Primary Login Provider</span>

@@ -126,8 +126,8 @@ export function MembersTable({
   const rowsPerPage = `${table.state.pagination.pageSize}`;
 
   return (
-    <div className="flex flex-1 flex-col gap-4">
-      <div>
+    <div className="flex min-w-0 flex-1 flex-col gap-4">
+      <div className="w-full min-w-0 overflow-x-auto">
         <Table className="**:data-[slot='table-cell']:px-4 **:data-[slot='table-head']:px-4">
           <TableHeader className="[&_tr]:border-t">
             {table.getHeaderGroups().map((headerGroup) => (
@@ -210,8 +210,8 @@ export function MembersTable({
 
       <Separator />
 
-      <div className="flex items-center justify-between px-4">
-        <div className="flex items-center gap-4 text-muted-foreground text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground text-sm">
           <div className="flex items-center gap-2">
             <span>Rows per page</span>
             <Select
@@ -237,8 +237,8 @@ export function MembersTable({
           </span>
         </div>
 
-        <Pagination className="mx-0 w-auto justify-start md:justify-end">
-          <PaginationContent>
+        <Pagination className="mx-0 w-auto max-w-full justify-start md:justify-end">
+          <PaginationContent className="flex-wrap">
             <PaginationItem>
               <PaginationPrevious
                 href="#"

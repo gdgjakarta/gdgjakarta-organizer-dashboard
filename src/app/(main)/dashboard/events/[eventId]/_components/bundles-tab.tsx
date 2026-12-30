@@ -391,9 +391,9 @@ export function BundlesTab({ event }: BundlesTabProps) {
       {/* Main Packages Management Card */}
       <Card>
         <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <PackageCheck className="size-5 text-primary" />
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <PackageCheck className="size-5 shrink-0 text-primary" />
               <CardTitle className="text-lg">Ticket & Merchandise Bundling Packages</CardTitle>
             </div>
             <CardDescription className="text-xs">
@@ -402,7 +402,7 @@ export function BundlesTab({ event }: BundlesTabProps) {
             </CardDescription>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Templates Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -411,7 +411,7 @@ export function BundlesTab({ event }: BundlesTabProps) {
                   Templates
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuContent align="end" className="w-[min(16rem,calc(100vw-1.5rem))]">
                 <DropdownMenuLabel className="text-xs">GDG Package Presets</DropdownMenuLabel>
                 {GDG_BUNDLE_TEMPLATES.map((tpl) => (
                   <DropdownMenuItem

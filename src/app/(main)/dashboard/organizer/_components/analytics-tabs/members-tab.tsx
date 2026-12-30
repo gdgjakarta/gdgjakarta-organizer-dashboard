@@ -71,8 +71,8 @@ export function MembersTab({ data, isExpanded }: { data: MemberAnalyticsPayload;
         />
       </div>
 
-      <div className="rounded-lg border bg-muted/20 p-3">
-        <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="min-w-0 rounded-lg border bg-muted/20 p-3">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <span className="font-medium text-foreground text-xs">New Chapter Member Joins (Bevy)</span>
           <span className="text-[11px] text-muted-foreground">vs {data.range.prevLabel}</span>
         </div>

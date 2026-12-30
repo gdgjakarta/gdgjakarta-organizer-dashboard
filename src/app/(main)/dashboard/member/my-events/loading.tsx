@@ -6,11 +6,11 @@ export default function MyEventsLoading() {
   return (
     <div className="flex h-full flex-col gap-6 p-4 md:p-6 lg:p-8">
       <div className="flex flex-col gap-2">
-        <Skeleton className="h-8 w-44" />
-        <Skeleton className="h-4 w-80" />
+        <Skeleton className="h-8 w-44 max-w-full" />
+        <Skeleton className="h-4 w-full max-w-80" />
       </div>
 
-      <Skeleton className="h-10 w-72" />
+      <Skeleton className="h-10 w-full max-w-72" />
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {EVENT_CARD_KEYS.map((key) => (

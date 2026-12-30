@@ -247,12 +247,12 @@ export function SpeakerAppreciationPanel({ event, confirmations }: SpeakerApprec
     <div className="space-y-4">
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Award className="size-4 text-primary" />
+          <div className="min-w-0 space-y-1">
+            <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+              <Award className="size-4 shrink-0 text-primary" />
               Speaker Appreciation Certificates &amp; Thank You Email
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="break-words">
               Generate Certificates of Appreciation and send the customizable{" "}
               <code className="rounded bg-muted px-1 text-xs">speaker_thank_you</code> email with the PDF attached.
             </CardDescription>
@@ -272,7 +272,7 @@ export function SpeakerAppreciationPanel({ event, confirmations }: SpeakerApprec
 
         <CardContent className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <div className="relative w-full min-w-0 sm:max-w-sm sm:flex-1">
               <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
               <Input
                 className="h-9 pl-8 text-xs"
@@ -318,11 +318,13 @@ export function SpeakerAppreciationPanel({ event, confirmations }: SpeakerApprec
 
           {bulkRunning && (
             <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="min-w-0 break-words font-medium">
                   Sending {bulkProgress.done} / {bulkProgress.total} — {bulkProgress.currentName}
                 </span>
-                <span>{Math.round((bulkProgress.done / Math.max(1, bulkProgress.total)) * 100)}%</span>
+                <span className="shrink-0">
+                  {Math.round((bulkProgress.done / Math.max(1, bulkProgress.total)) * 100)}%
+                </span>
               </div>
               <Progress value={(bulkProgress.done / Math.max(1, bulkProgress.total)) * 100} />
             </div>

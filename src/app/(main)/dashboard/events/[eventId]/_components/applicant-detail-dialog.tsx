@@ -1093,34 +1093,34 @@ export function ApplicantDetailDialog({
           {/* Scrollable Dossier Body */}
           <div className="min-h-0 flex-1 overflow-y-auto">
             {/* Header Bar */}
-            <div className="border-b bg-muted/20 px-6 pt-5 pb-4">
+            <div className="border-b bg-muted/20 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-4">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:pr-8">
-                <div className="flex items-start gap-3.5 pr-8 sm:pr-0">
+                <div className="flex min-w-0 items-start gap-3 pr-8 sm:gap-3.5 sm:pr-0">
                   <Avatar className="size-12 shrink-0 rounded-full border border-border shadow-xs">
                     <AvatarImage src={registration.member_avatar} alt={registration.member_name} />
                     <AvatarFallback className="font-semibold text-sm">
                       {getInitials(registration.member_name)}
                     </AvatarFallback>
                   </Avatar>
-                  <div className="space-y-1">
-                    <DialogTitle className="font-bold text-foreground text-lg tracking-tight">
+                  <div className="min-w-0 space-y-1">
+                    <DialogTitle className="break-words font-bold text-foreground text-lg tracking-tight">
                       {registration.member_name}
                     </DialogTitle>
                     <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
-                      <span className="flex items-center gap-1">
-                        <Mail className="size-3.5" />
-                        {registration.member_email}
+                      <span className="flex min-w-0 items-center gap-1 break-all">
+                        <Mail className="size-3.5 shrink-0" />
+                        <span>{registration.member_email}</span>
                       </span>
                       <span>•</span>
                       <span className="flex items-center gap-1">
-                        <Clock className="size-3.5" />
+                        <Clock className="size-3.5 shrink-0" />
                         {formattedDate}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex flex-wrap shrink-0 items-center gap-2">
                   {Boolean(registration.refund_request) && (
                     <Badge
                       variant="outline"
@@ -1390,7 +1390,7 @@ export function ApplicantDetailDialog({
 
                 {/* Invoice Number Reference */}
                 {Boolean(invoiceNumber) && (
-                  <div className="flex items-center justify-between rounded-lg border border-border/80 bg-muted/30 px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/80 bg-muted/30 px-3 py-2 text-xs">
                     <div className="flex min-w-0 items-center gap-1.5">
                       <FileText className="size-3.5 shrink-0 text-primary" />
                       <span className="shrink-0 text-[11px] text-muted-foreground">Invoice:</span>
@@ -1398,7 +1398,7 @@ export function ApplicantDetailDialog({
                         {invoiceNumber}
                       </span>
                     </div>
-                    <div className="flex items-center gap-1">
+                    <div className="flex shrink-0 items-center gap-1">
                       {(rawStatus === "waiting_for_payment" || rawStatus === "expired") && (
                         <Button
                           type="button"
@@ -2067,10 +2067,10 @@ export function ApplicantDetailDialog({
 
               {/* Expired Payment Notice Banner */}
               {(rawStatus === "expired" || deadlineInfo.isOverdue) && hasPayableItems && (
-                <div className="mt-3 flex items-center justify-between rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
+                <div className="mt-3 flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 items-center gap-2">
                     <Clock className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                    <div>
+                    <div className="min-w-0">
                       <span className="font-semibold text-amber-800 dark:text-amber-300">
                         Payment Deadline Expired {deadlineInfo.timeStatusText ? `(${deadlineInfo.timeStatusText})` : ""}
                       </span>
@@ -2083,7 +2083,7 @@ export function ApplicantDetailDialog({
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="h-7 shrink-0 border-amber-500/40 bg-background text-amber-700 text-xs hover:bg-amber-500/20 dark:text-amber-300"
+                    className="h-7 shrink-0 self-start border-amber-500/40 bg-background text-amber-700 text-xs hover:bg-amber-500/20 sm:self-auto dark:text-amber-300"
                     onClick={() => setIsResendPaymentOpen(true)}
                   >
                     <RefreshCw className="mr-1.5 size-3" />
@@ -2094,7 +2094,7 @@ export function ApplicantDetailDialog({
 
               {/* Active DOKU Payment Link Banner (Waiting for Payment) */}
               {effectivePaymentUrl && rawStatus === "waiting_for_payment" && (
-                <div className="mt-3 flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs">
+                <div className="mt-3 flex flex-col gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 items-center gap-2">
                     <QrCode className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     <div className="min-w-0 truncate">
@@ -2106,7 +2106,7 @@ export function ApplicantDetailDialog({
                       )}
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                     <Button
                       type="button"
                       size="sm"

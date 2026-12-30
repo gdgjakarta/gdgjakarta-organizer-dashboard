@@ -65,9 +65,9 @@ export function BevyEventSelector({
     }
 
     return (
-      <div className="flex items-center gap-2 py-1 text-muted-foreground text-sm">
-        <Calendar className="size-4 text-muted-foreground" />
-        <span>Select Bevy event to auto-fill details...</span>
+      <div className="flex min-w-0 items-center gap-2 py-1 text-muted-foreground text-sm">
+        <Calendar className="size-4 shrink-0 text-muted-foreground" />
+        <span className="truncate">Select Bevy event to auto-fill details...</span>
       </div>
     );
   };
@@ -91,7 +91,7 @@ export function BevyEventSelector({
             <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
+        <PopoverContent className="w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] p-0" align="start">
           <Command>
             <CommandInput placeholder="Search Bevy events by title or date..." />
             <CommandList className="max-h-80">

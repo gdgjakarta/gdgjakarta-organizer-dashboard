@@ -173,8 +173,8 @@ export function FaqDashboard() {
           </p>
         </div>
 
-        <div className="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto sm:flex-wrap">
-          <Button variant="outline" size="sm" asChild className="justify-center gap-1.5 text-xs">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <Button variant="outline" size="sm" asChild className="flex-1 justify-center gap-1.5 text-xs sm:flex-none">
             <Link href="/faq" target="_blank" rel="noopener noreferrer">
               <ExternalLink className="size-3.5" />
               <span>Preview Live FAQ</span>
@@ -185,7 +185,7 @@ export function FaqDashboard() {
             variant="outline"
             size="sm"
             onClick={() => setConfirmResetOpen(true)}
-            className="justify-center gap-1.5 text-muted-foreground text-xs hover:text-foreground"
+            className="flex-1 justify-center gap-1.5 text-muted-foreground text-xs hover:text-foreground sm:flex-none"
           >
             <RefreshCw className="size-3.5" />
             <span>Reset Defaults</span>
@@ -195,21 +195,21 @@ export function FaqDashboard() {
 
       {/* Main Tabs Navigation */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <div className="scrollbar-none -mx-1 w-full overflow-x-auto px-1 pb-1">
-          <TabsList className="inline-flex h-9 w-auto min-w-full justify-start gap-1 p-1 sm:min-w-0 sm:justify-center">
-            <TabsTrigger value="questions" className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+        <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+          <TabsList className="inline-flex h-9 w-max min-w-full justify-start gap-1 p-1 sm:min-w-0 sm:justify-center">
+            <TabsTrigger value="questions" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Questions ({content.items.length})
             </TabsTrigger>
-            <TabsTrigger value="notice" className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="notice" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Critical Payment Notice
             </TabsTrigger>
-            <TabsTrigger value="categories" className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="categories" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Categories ({content.categories.length - 1})
             </TabsTrigger>
-            <TabsTrigger value="header" className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="header" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Header & Support
             </TabsTrigger>
-            <TabsTrigger value="payment-policy" className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="payment-policy" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Payment Policy Page
             </TabsTrigger>
           </TabsList>
@@ -292,7 +292,7 @@ export function FaqDashboard() {
                     <p className="line-clamp-3 text-muted-foreground text-xs leading-relaxed">{item.answer}</p>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 border-t pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
                     <div className="flex items-center gap-1">
                       <Button
                         variant="outline"
@@ -643,9 +643,9 @@ export function FaqDashboard() {
                     return (
                       <div key={cat.key} className="flex items-center justify-between gap-3 p-3.5">
                         <div className="min-w-0 space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="truncate font-semibold text-foreground text-xs">{cat.label}</span>
-                            <Badge variant="secondary" className="px-1.5 py-0 font-normal text-[10px]">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="break-words font-semibold text-foreground text-xs">{cat.label}</span>
+                            <Badge variant="secondary" className="shrink-0 px-1.5 py-0 font-normal text-[10px]">
                               {count} {count === 1 ? "question" : "questions"}
                             </Badge>
                           </div>

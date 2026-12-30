@@ -299,17 +299,17 @@ export function StreamAccessTab({ eventId, event }: StreamAccessTabProps) {
           </div>
         </CardHeader>
         <CardContent className="space-y-5">
-          <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-3.5">
-            <div className="space-y-0.5">
+          <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3.5">
+            <div className="min-w-0 flex-1 space-y-0.5">
               <Label htmlFor="stream-enabled" className="font-medium text-sm">
                 Enable Watch Page
               </Label>
-              <p className="text-muted-foreground text-xs">
+              <p className="break-words text-muted-foreground text-xs">
                 When enabled, attendees can access this stream at{" "}
-                <code className="rounded bg-muted px-1 py-0.5 text-[11px]">{watchUrl}</code>.
+                <code className="break-all rounded bg-muted px-1 py-0.5 text-[11px]">{watchUrl}</code>.
               </p>
             </div>
-            <Switch id="stream-enabled" checked={enabled} onCheckedChange={setEnabled} />
+            <Switch className="shrink-0" id="stream-enabled" checked={enabled} onCheckedChange={setEnabled} />
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
@@ -362,7 +362,7 @@ export function StreamAccessTab({ eventId, event }: StreamAccessTabProps) {
                 }`}
               >
                 <Globe className="mt-0.5 size-5 shrink-0 text-primary" />
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                   <div className="font-medium text-sm">Public Stream</div>
                   <p className="text-muted-foreground text-xs">
                     Anyone with the watch link can view the embedded stream immediately without a code.
@@ -382,7 +382,7 @@ export function StreamAccessTab({ eventId, event }: StreamAccessTabProps) {
                 }`}
               >
                 <Lock className="mt-0.5 size-5 shrink-0 text-primary" />
-                <div className="space-y-1">
+                <div className="min-w-0 space-y-1">
                   <div className="font-medium text-sm">Whitelisted (Single-Use Email Code)</div>
                   <p className="text-muted-foreground text-xs">
                     Only whitelisted emails can request a 10-minute single-use code via email. Video ID is sealed
@@ -395,8 +395,8 @@ export function StreamAccessTab({ eventId, event }: StreamAccessTabProps) {
 
           {/* Watermark toggle only applies to whitelisted mode where viewer email is known (BUG-11) */}
           {accessMode === "whitelisted" && (
-            <div className="flex items-center justify-between rounded-lg border p-3.5">
-              <div className="space-y-0.5">
+            <div className="flex items-center justify-between gap-3 rounded-lg border p-3.5">
+              <div className="min-w-0 flex-1 space-y-0.5">
                 <Label htmlFor="stream-watermark" className="font-medium text-sm">
                   Dynamic Viewer Watermark
                 </Label>
@@ -405,7 +405,12 @@ export function StreamAccessTab({ eventId, event }: StreamAccessTabProps) {
                   screen recording and unauthorized sharing.
                 </p>
               </div>
-              <Switch id="stream-watermark" checked={watermarkEnabled} onCheckedChange={setWatermarkEnabled} />
+              <Switch
+                className="shrink-0"
+                id="stream-watermark"
+                checked={watermarkEnabled}
+                onCheckedChange={setWatermarkEnabled}
+              />
             </div>
           )}
         </CardContent>
@@ -415,9 +420,9 @@ export function StreamAccessTab({ eventId, event }: StreamAccessTabProps) {
       {accessMode === "whitelisted" && (
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Users className="size-4 text-primary" />
+                <Users className="size-4 shrink-0 text-primary" />
                 <CardTitle className="text-base">Email Whitelist</CardTitle>
               </div>
               <Badge variant="outline">{whitelistCount} active hashed email(s)</Badge>
@@ -428,8 +433,8 @@ export function StreamAccessTab({ eventId, event }: StreamAccessTabProps) {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-3.5">
-              <div className="space-y-0.5">
+            <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3.5">
+              <div className="min-w-0 flex-1 space-y-0.5">
                 <Label htmlFor="include-registrants" className="font-medium text-sm">
                   Auto-include Approved / Paid Event Registrants
                 </Label>
@@ -439,6 +444,7 @@ export function StreamAccessTab({ eventId, event }: StreamAccessTabProps) {
                 </p>
               </div>
               <Switch
+                className="shrink-0"
                 id="include-registrants"
                 checked={includeApprovedRegistrants}
                 onCheckedChange={setIncludeApprovedRegistrants}
@@ -446,7 +452,7 @@ export function StreamAccessTab({ eventId, event }: StreamAccessTabProps) {
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label htmlFor="manual-whitelist">Additional Manual Whitelist Emails</Label>
                 <span className="text-muted-foreground text-xs">
                   {parsedManual.valid.length} valid

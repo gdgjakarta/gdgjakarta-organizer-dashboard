@@ -159,7 +159,7 @@ export function CapturedMomentsSection() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div
           ref={scrollContainerRef}
-          className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="scrollbar-none tabs-scroll-fade flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4"
         >
           {photos.map((photo, index) => {
             const isLoaded = Boolean(loadedIds[photo.id]);
@@ -194,7 +194,7 @@ export function CapturedMomentsSection() {
       <Dialog open={activeIndex !== null} onOpenChange={(open) => !open && setActiveIndex(null)}>
         <DialogContent
           showCloseButton={false}
-          className="max-w-[95vw] border-white/10 bg-black/90 p-0 text-white shadow-2xl backdrop-blur-md sm:max-w-5xl"
+          className="max-h-[90dvh] max-w-[95vw] overflow-y-auto border-white/10 bg-black/90 p-0 text-white shadow-2xl backdrop-blur-md sm:max-w-5xl"
         >
           <DialogTitle className="sr-only">{activePhoto?.title || "Captured Moment"}</DialogTitle>
           <DialogDescription className="sr-only">
@@ -202,7 +202,7 @@ export function CapturedMomentsSection() {
           </DialogDescription>
 
           {activePhoto && (
-            <div className="relative flex flex-col">
+            <div className="relative flex min-w-0 flex-col">
               {/* Top Controls */}
               <div className="absolute top-3 right-3 left-3 z-20 flex items-center justify-between">
                 <span className="rounded-full bg-black/60 px-3 py-1 font-medium text-white/80 text-xs backdrop-blur-sm">
@@ -219,7 +219,7 @@ export function CapturedMomentsSection() {
               </div>
 
               {/* Main Image */}
-              <div className="relative aspect-[4/3] max-h-[75dvh] w-full overflow-hidden rounded-t-lg bg-black">
+              <div className="relative aspect-[4/3] max-h-[65dvh] w-full overflow-hidden rounded-t-lg bg-black sm:max-h-[75dvh]">
                 <Image
                   src={activePhoto.imageUrl}
                   alt={activePhoto.title || "Captured moment"}
@@ -252,17 +252,17 @@ export function CapturedMomentsSection() {
               </div>
 
               {/* Bottom-left Caption Bar */}
-              <div className="flex flex-col gap-1 border-t border-white/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
+              <div className="flex flex-col gap-1 border-t border-white/10 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-medium text-base text-white">{activePhoto.title || "Community Moment"}</p>
+                    <p className="break-words font-medium text-base text-white">{activePhoto.title || "Community Moment"}</p>
                     {activePhoto.eventName && (
-                      <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-medium text-white/90 text-xs">
+                      <span className="max-w-full rounded-full bg-white/15 px-2.5 py-0.5 font-medium text-white/90 text-xs">
                         {activePhoto.eventName}
                       </span>
                     )}
                   </div>
-                  {activePhoto.caption && <p className="mt-1 text-sm text-white/75">{activePhoto.caption}</p>}
+                  {activePhoto.caption && <p className="mt-1 break-words text-sm text-white/75">{activePhoto.caption}</p>}
                 </div>
               </div>
             </div>

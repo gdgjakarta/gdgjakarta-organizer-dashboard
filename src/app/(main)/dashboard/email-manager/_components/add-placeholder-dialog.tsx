@@ -202,7 +202,7 @@ export function AddPlaceholderDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg w-full overflow-hidden">
+      <DialogContent className="max-h-[90dvh] w-full overflow-y-auto sm:max-w-lg">
         <DialogHeader className="min-w-0">
           <div className="flex items-center gap-2">
             <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -233,16 +233,18 @@ export function AddPlaceholderDialog({
               }}
               className="w-full"
             >
-              <TabsList className="grid h-9 w-full grid-cols-2">
-                <TabsTrigger value="event" className="gap-1.5 text-xs">
-                  <Calendar className="size-3.5 text-sky-500" />
-                  Event Data Placeholder
-                </TabsTrigger>
-                <TabsTrigger value="attendee" className="gap-1.5 text-xs">
-                  <User className="size-3.5 text-emerald-500" />
-                  Attendee Data Placeholder
-                </TabsTrigger>
-              </TabsList>
+              <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+                <TabsList className="inline-flex h-9 w-max min-w-full justify-start sm:grid sm:w-full sm:grid-cols-2">
+                  <TabsTrigger value="event" className="shrink-0 flex-none whitespace-nowrap gap-1.5 px-3 text-xs">
+                    <Calendar className="size-3.5 text-sky-500" />
+                    Event Data Placeholder
+                  </TabsTrigger>
+                  <TabsTrigger value="attendee" className="shrink-0 flex-none whitespace-nowrap gap-1.5 px-3 text-xs">
+                    <User className="size-3.5 text-emerald-500" />
+                    Attendee Data Placeholder
+                  </TabsTrigger>
+                </TabsList>
+              </div>
             </Tabs>
           </div>
 
@@ -259,7 +261,7 @@ export function AddPlaceholderDialog({
                   type="button"
                   onClick={() => handleApplyPreset(preset)}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] transition-colors",
+                    "inline-flex max-w-full flex-wrap items-center gap-1 rounded-md border px-2 py-0.5 text-left text-[11px] transition-colors",
                     sanitizedKey === preset.key
                       ? "border-primary bg-primary/10 text-primary font-medium"
                       : "border-border/60 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -274,7 +276,7 @@ export function AddPlaceholderDialog({
 
           {/* Token Key & Live Badge Preview */}
           <div className="space-y-1.5 min-w-0">
-            <div className="flex items-center justify-between min-w-0">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
               <Label htmlFor={keyInputId} className="text-xs font-semibold">
                 Token Key <span className="text-destructive">*</span>
               </Label>

@@ -323,10 +323,10 @@ export function CfpDirectoryView({ active, upcoming, completed, loadError }: Cfp
       {votingOpenItems.length > 0 && (
         <section aria-labelledby="community-voting-heading" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <h2 id="community-voting-heading" className="flex items-center gap-2 font-bold text-2xl tracking-tight">
-                <Vote className="size-5 text-primary" aria-hidden="true" />
-                Community Voting Open
+                <Vote className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                <span>Community Voting Open</span>
               </h2>
               <p className="text-muted-foreground text-sm">
                 Help shape GDG Jakarta agendas — cast 1 anonymous vote per Google account and leave constructive
@@ -335,7 +335,7 @@ export function CfpDirectoryView({ active, upcoming, completed, loadError }: Cfp
             </div>
             <Badge
               variant="outline"
-              className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 text-xs dark:text-emerald-300"
+              className="shrink-0 border-emerald-500/40 bg-emerald-500/10 text-emerald-700 text-xs dark:text-emerald-300"
             >
               {votingOpenItems.length} open
             </Badge>
@@ -354,21 +354,21 @@ export function CfpDirectoryView({ active, upcoming, completed, loadError }: Cfp
                         variant="outline"
                         className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-[11px] text-emerald-700 dark:text-emerald-300"
                       >
-                        <Vote className="size-3" aria-hidden="true" />
+                        <Vote className="size-3 shrink-0" aria-hidden="true" />
                         Voting Open
                       </Badge>
                       <h3 className="truncate font-semibold text-base text-foreground">{item.event_title}</h3>
                       {votingCloseLabel && (
                         <p className="flex items-center gap-1.5 text-muted-foreground text-xs">
                           <Clock className="size-3 shrink-0" aria-hidden="true" />
-                          Closes: {votingCloseLabel}
+                          <span className="min-w-0 break-words">Closes: {votingCloseLabel}</span>
                         </p>
                       )}
                     </div>
-                    <Button asChild size="sm" className="shrink-0 gap-1.5">
+                    <Button asChild size="sm" className="w-full gap-1.5 sm:w-auto sm:shrink-0">
                       <Link href={`/events/${item.event_id}/cfp/vote`}>
                         Vote on Proposals
-                        <ArrowRight className="size-3.5" aria-hidden="true" />
+                        <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
                       </Link>
                     </Button>
                   </CardContent>

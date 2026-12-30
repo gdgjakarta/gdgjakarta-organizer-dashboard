@@ -102,11 +102,11 @@ export function ReferralLeaderboardView({ initialEntries, initialSettings }: Ref
   const topLeader = entries.length > 0 && entries[0].referral_points > 0 ? entries[0] : null;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-4 md:p-6 lg:p-8">
+    <div className="flex h-full min-w-0 flex-col gap-6 p-4 md:p-6 lg:p-8">
       {/* Header with Title & Action Controls */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-bold text-xl tracking-tight sm:text-2xl">Referral Leaderboard</h1>
             <Badge
               variant="outline"
@@ -155,12 +155,12 @@ export function ReferralLeaderboardView({ initialEntries, initialSettings }: Ref
       {/* Program Announcement Banner */}
       <div className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-background to-primary/5 p-4 shadow-xs sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
+          <div className="flex min-w-0 items-start gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-amber-950 shadow-xs">
               <Gift className="size-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <p className="font-semibold text-foreground text-sm">
                   Season Grand Prize: {settings?.merch_prize_description || "Exclusive GDG Jakarta Merchandise"}
                 </p>
@@ -185,13 +185,13 @@ export function ReferralLeaderboardView({ initialEntries, initialSettings }: Ref
       </div>
 
       {/* KPI Overview Cards */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="shadow-xs">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+            <CardTitle className="min-w-0 font-medium text-muted-foreground text-xs uppercase tracking-wider">
               Total Points Awarded
             </CardTitle>
-            <Trophy className="size-4 text-amber-500" />
+            <Trophy className="size-4 shrink-0 text-amber-500" />
           </CardHeader>
           <CardContent>
             <div className="font-bold text-2xl">{totalPoints.toLocaleString("id-ID")}</div>
@@ -200,11 +200,11 @@ export function ReferralLeaderboardView({ initialEntries, initialSettings }: Ref
         </Card>
 
         <Card className="shadow-xs">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+            <CardTitle className="min-w-0 font-medium text-muted-foreground text-xs uppercase tracking-wider">
               Tickets Referred
             </CardTitle>
-            <Ticket className="size-4 text-primary" />
+            <Ticket className="size-4 shrink-0 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="font-bold text-2xl">{totalReferrals.toLocaleString("id-ID")}</div>
@@ -213,11 +213,11 @@ export function ReferralLeaderboardView({ initialEntries, initialSettings }: Ref
         </Card>
 
         <Card className="shadow-xs">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+            <CardTitle className="min-w-0 font-medium text-muted-foreground text-xs uppercase tracking-wider">
               Active Referrers
             </CardTitle>
-            <Users className="size-4 text-emerald-600 dark:text-emerald-400" />
+            <Users className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
           </CardHeader>
           <CardContent>
             <div className="font-bold text-2xl">{activeReferrersCount}</div>
@@ -226,11 +226,11 @@ export function ReferralLeaderboardView({ initialEntries, initialSettings }: Ref
         </Card>
 
         <Card className="shadow-xs">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+            <CardTitle className="min-w-0 font-medium text-muted-foreground text-xs uppercase tracking-wider">
               Current Top Scorer
             </CardTitle>
-            <Crown className="size-4 text-amber-500" />
+            <Crown className="size-4 shrink-0 text-amber-500" />
           </CardHeader>
           <CardContent>
             <div className="line-clamp-1 font-bold text-base sm:text-lg">{topLeader ? topLeader.name : "None yet"}</div>

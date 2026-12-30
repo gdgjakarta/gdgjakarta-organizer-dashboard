@@ -222,7 +222,7 @@ export function EventShortLinkButton({ event, isOrganizer = true }: EventShortLi
           </Button>
         </DropdownMenuTrigger>
 
-        <DropdownMenuContent align="end" className="w-72">
+        <DropdownMenuContent align="end" className="w-[min(18rem,calc(100vw-2rem))]">
           {/* Section 1: Live Page */}
           <DropdownMenuLabel className="flex items-center justify-between font-normal text-muted-foreground text-xs">
             <span>Live Page Destination</span>
@@ -349,8 +349,8 @@ export function EventShortLinkButton({ event, isOrganizer = true }: EventShortLi
           <div className="space-y-4 py-2">
             <div className="space-y-2">
               <Label htmlFor="short-slug">Custom Slug</Label>
-              <div className="flex items-center rounded-md border border-input bg-muted/40 px-3 py-1 font-mono text-xs focus-within:ring-1 focus-within:ring-ring">
-                <span className="text-muted-foreground select-none">
+              <div className="flex min-w-0 items-center overflow-hidden rounded-md border border-input bg-muted/40 px-3 py-1 font-mono text-xs focus-within:ring-1 focus-within:ring-ring">
+                <span className="max-w-[55%] shrink-0 truncate text-muted-foreground select-none">
                   {editType === "live"
                     ? (liveShortLink?.shortURL.split("/").slice(0, 3).join("/") ?? "https://s.id")
                     : (bevyShortLink?.shortURL.split("/").slice(0, 3).join("/") ?? "https://s.id")}
@@ -361,7 +361,7 @@ export function EventShortLinkButton({ event, isOrganizer = true }: EventShortLi
                   value={slugInput}
                   onChange={(e) => setSlugInput(e.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))}
                   placeholder="custom-slug"
-                  className="h-8 border-0 bg-transparent p-0 font-mono text-xs shadow-none focus-visible:ring-0"
+                  className="h-8 min-w-0 flex-1 border-0 bg-transparent p-0 font-mono text-xs shadow-none focus-visible:ring-0"
                   autoFocus
                 />
               </div>

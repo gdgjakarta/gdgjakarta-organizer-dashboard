@@ -38,7 +38,7 @@ export function CommunityCtaBanner() {
         <Button
           asChild
           size="lg"
-          className="relative h-12 overflow-hidden rounded-full px-8 font-medium text-[14px] shadow-[var(--theme-shadow)] transition-all hover:scale-[1.02]"
+          className="relative h-12 max-w-full overflow-hidden rounded-full px-6 font-medium text-[14px] shadow-[var(--theme-shadow)] transition-all hover:scale-[1.02] sm:px-8"
           style={{
             backgroundColor: "var(--theme-primary)",
             color: "var(--theme-primary-foreground)",
@@ -46,7 +46,7 @@ export function CommunityCtaBanner() {
         >
           <Link href={getDashboardHomeUrl(user)} onClick={() => setIsNavigating(true)}>
             <span>Open Your Dashboard</span>
-            <ArrowRight className="ml-2 size-4" />
+            <ArrowRight className="ml-2 size-4 shrink-0" />
             {isNavigating && <div className="shimmer-wave" aria-hidden="true" />}
           </Link>
         </Button>
@@ -57,7 +57,7 @@ export function CommunityCtaBanner() {
       <GoogleButton
         size="lg"
         variant="default"
-        className="h-12 w-auto rounded-full px-8 font-medium text-[14px] shadow-[var(--theme-shadow)] transition-all hover:scale-[1.02]"
+        className="h-12 w-auto max-w-full rounded-full px-6 font-medium text-[14px] shadow-[var(--theme-shadow)] transition-all hover:scale-[1.02] sm:px-8"
         style={{
           backgroundColor: "var(--theme-primary)",
           color: "var(--theme-primary-foreground)",
@@ -71,7 +71,7 @@ export function CommunityCtaBanner() {
   return (
     <section className="container mx-auto px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
       <div
-        className="relative overflow-hidden rounded-[2.5rem] border p-8 text-center shadow-xl transition-all duration-500 sm:p-14 lg:p-20"
+        className="relative overflow-hidden rounded-3xl border p-6 text-center shadow-xl transition-all duration-500 sm:rounded-[2.5rem] sm:p-14 lg:p-20"
         style={{
           backgroundColor: "var(--theme-bg-subtle)",
           borderColor: "var(--theme-border)",
@@ -88,14 +88,14 @@ export function CommunityCtaBanner() {
 
         <div className="relative mx-auto max-w-3xl">
           <div
-            className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 font-medium text-xs shadow-xs"
+            className="inline-flex max-w-full items-center gap-2 rounded-full border px-4 py-1.5 font-medium text-xs shadow-xs"
             style={{
               borderColor: "var(--theme-border)",
               backgroundColor: "var(--background)",
               color: "var(--theme-text)",
             }}
           >
-            <Sparkles className="size-3.5" style={{ color: "var(--theme-primary)" }} />
+            <Sparkles className="size-3.5 shrink-0" style={{ color: "var(--theme-primary)" }} />
             <span>Open & Free Community</span>
           </div>
 
@@ -108,14 +108,14 @@ export function CommunityCtaBanner() {
             membership fees, maximum impact.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
             {renderDashboardAction()}
 
             <Button
               asChild
               variant="outline"
               size="lg"
-              className="h-12 rounded-full border-[var(--theme-border)] bg-background/80 px-8 font-medium text-[14px] backdrop-blur-xs transition-all hover:border-[var(--theme-primary)] hover:text-[var(--theme-text)]"
+              className="h-12 max-w-full rounded-full border-[var(--theme-border)] bg-background/80 px-6 font-medium text-[14px] backdrop-blur-xs transition-all hover:border-[var(--theme-primary)] hover:text-[var(--theme-text)] sm:px-8"
             >
               <Link href="/events">Browse Events</Link>
             </Button>

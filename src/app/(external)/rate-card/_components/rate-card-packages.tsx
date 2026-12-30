@@ -86,7 +86,7 @@ export function RateCardPackages({
                 </div>
                 <CardDescription className="leading-relaxed">{pkg.subtitle}</CardDescription>
                 <div className="pt-2">
-                  <p className="text-3xl font-bold tracking-tight tabular-nums text-foreground">
+                  <p className="break-words text-2xl font-bold tracking-tight tabular-nums text-foreground sm:text-3xl">
                     {formatRateCardIdr(price)}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -146,8 +146,8 @@ export function RateCardPackages({
       </div>
 
       <Card className="mt-5 rounded-2xl border-dashed border-border/80 bg-muted/20 shadow-xs transition-colors hover:border-primary/40">
-        <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1.5">
+        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-lg font-semibold tracking-tight text-foreground">Have a custom request?</h3>
               <Badge variant="outline" className="rounded-full bg-background/80 px-2.5 text-xs">
@@ -162,23 +162,23 @@ export function RateCardPackages({
           <Button
             asChild
             variant="outline"
-            className="h-10 shrink-0 gap-2 rounded-full border-border/80 bg-background/90 px-5 font-medium shadow-xs transition-all hover:border-border hover:bg-muted/80"
+            className="h-10 w-full gap-2 rounded-full border-border/80 bg-background/90 px-5 font-medium shadow-xs transition-all hover:border-border hover:bg-muted/80 sm:w-auto sm:shrink-0"
           >
             <a
               href={cta.ctaUrl}
               rel={isExternalCta ? "noopener noreferrer" : undefined}
               target={isExternalCta ? "_blank" : undefined}
             >
-              <Mail className="size-4 text-primary" aria-hidden="true" />
+              <Mail className="size-4 shrink-0 text-primary" aria-hidden="true" />
               <span>Contact Us</span>
-              <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden="true" />
+              <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </a>
           </Button>
         </CardContent>
       </Card>
 
       <div
-        className="prose prose-xs dark:prose-invert mt-6 max-w-none rounded-xl border border-border/60 bg-muted/30 px-4 py-3 text-xs leading-relaxed text-muted-foreground [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:my-1 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:pl-4"
+        className="prose prose-xs dark:prose-invert mt-6 max-w-none break-words rounded-xl border border-border/60 bg-muted/30 px-4 py-3 text-xs leading-relaxed text-muted-foreground [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:my-1 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:pl-4"
         // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML sanitized via sanitizeHtml()
         dangerouslySetInnerHTML={{ __html: sanitizeHtml(footnote) }}
       />

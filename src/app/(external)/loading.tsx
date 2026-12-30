@@ -30,13 +30,13 @@ export default function ExternalHomeLoading() {
             </div>
 
             {/* Right Column: Featured Event Showcase Card Skeleton */}
-            <div className="lg:col-span-5">
-              <div className="rounded-[2.5rem] border bg-card p-6 shadow-sm sm:p-8">
+            <div className="min-w-0 lg:col-span-5">
+              <div className="rounded-3xl border bg-card p-5 shadow-sm sm:rounded-[2.5rem] sm:p-8">
                 <div className="flex items-center gap-2.5">
-                  <Skeleton className="size-9 rounded-2xl" />
-                  <div className="space-y-1.5">
-                    <Skeleton className="h-3.5 w-36" />
-                    <Skeleton className="h-3 w-44" />
+                  <Skeleton className="size-9 shrink-0 rounded-2xl" />
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <Skeleton className="h-3.5 w-36 max-w-full" />
+                    <Skeleton className="h-3 w-44 max-w-full" />
                   </div>
                 </div>
                 <Skeleton className="mt-6 min-h-[220px] w-full rounded-2xl sm:min-h-[240px]" />
@@ -51,9 +51,9 @@ export default function ExternalHomeLoading() {
                     <Skeleton className="h-6 w-20 rounded-full" />
                   </div>
                 </div>
-                <div className="mt-6 flex items-center justify-between border-t pt-4">
-                  <Skeleton className="h-4 w-48" />
-                  <Skeleton className="size-4 rounded-full" />
+                <div className="mt-6 flex items-center justify-between gap-2 border-t pt-4">
+                  <Skeleton className="h-4 w-48 max-w-full" />
+                  <Skeleton className="size-4 shrink-0 rounded-full" />
                 </div>
               </div>
             </div>
@@ -71,12 +71,12 @@ export default function ExternalHomeLoading() {
           <Skeleton className="h-9 w-36 rounded-full" />
         </div>
 
-        <div className="mb-8 flex items-center justify-between gap-4">
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-52" />
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 space-y-2">
+            <Skeleton className="h-8 w-52 max-w-full" />
             <Skeleton className="h-4 w-72 max-w-full" />
           </div>
-          <Skeleton className="h-9 w-28 rounded-full" />
+          <Skeleton className="h-9 w-28 shrink-0 rounded-full" />
         </div>
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

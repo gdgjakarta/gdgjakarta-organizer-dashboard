@@ -9,7 +9,7 @@ export default async function Layout({ children }: Readonly<{ children: ReactNod
     <div className="relative h-full">
       <SidebarProvider className="h-full min-h-0">
         <MailSidebar />
-        <div className="size-full">{children}</div>
+        <div className="size-full min-w-0 flex-1">{children}</div>
       </SidebarProvider>
     </div>
   );

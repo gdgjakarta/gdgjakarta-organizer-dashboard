@@ -60,30 +60,30 @@ export function ChatThread({ contact, messages, onOpenContact, onBack, showBackB
   return (
     <div className={cn("flex h-full flex-col py-3", className)}>
       <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-4 px-2">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-2 px-2 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {showBackButton && (
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="md:hidden"
+                className="shrink-0 md:hidden"
                 aria-label="Back to conversations"
                 onClick={onBack}
               >
                 <ArrowLeft />
               </Button>
             )}
-            <Avatar className="size-8">
+            <Avatar className="size-8 shrink-0">
               <AvatarFallback className="bg-background text-foreground">{getInitials(contact.name)}</AvatarFallback>
               <AvatarBadge className="bg-green-600 dark:bg-green-800" />
             </Avatar>
-            <div>
-              <div className="font-medium text-sm">{contact.name}</div>
-              <div className="text-muted-foreground text-xs leading-3">{contact.role}</div>
+            <div className="min-w-0">
+              <div className="truncate font-medium text-sm">{contact.name}</div>
+              <div className="truncate text-muted-foreground text-xs leading-3">{contact.role}</div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button variant="ghost" size="icon-sm" aria-label="Call">
@@ -177,7 +177,7 @@ export function ChatThread({ contact, messages, onOpenContact, onBack, showBackB
                       <MessageContent>
                         <BubbleGroup>
                           <Bubble variant={isOutbound ? "default" : "muted"} align={message.align}>
-                            <BubbleContent>{message.text}</BubbleContent>
+                            <BubbleContent className="break-words">{message.text}</BubbleContent>
                             {message.reaction ? (
                               <BubbleReactions aria-label={`Reaction: ${message.reaction}`} align={reactionAlign}>
                                 <span>{message.reaction}</span>
@@ -197,11 +197,11 @@ export function ChatThread({ contact, messages, onOpenContact, onBack, showBackB
         </MessageScroller>
       </MessageScrollerProvider>
 
-      <div className="px-2">
+      <div className="px-2 pb-[env(safe-area-inset-bottom)]">
         <Tabs defaultValue="reply" className="gap-0 rounded-md border">
           <TabsList
             variant="line"
-            className="w-full justify-start gap-2 border-b px-3 **:data-[slot=tabs-trigger]:border-x-0 **:data-[slot=tabs-trigger]:px-6 group-data-horizontal/tabs:h-10"
+            className="w-full max-w-full justify-start gap-2 overflow-x-auto scrollbar-none tabs-scroll-fade border-b px-3 **:data-[slot=tabs-trigger]:shrink-0 **:data-[slot=tabs-trigger]:border-x-0 **:data-[slot=tabs-trigger]:px-4 sm:**:data-[slot=tabs-trigger]:px-6 group-data-horizontal/tabs:h-10"
           >
             <TabsTrigger value="reply" className="flex-none px-1">
               Reply
@@ -236,7 +236,7 @@ function MessageComposer({ placeholder }: { placeholder: string }) {
           placeholder={placeholder}
           className="min-h-14 px-3 py-2.5 text-sm ring-0 focus-visible:ring-0 aria-invalid:ring-0 dark:aria-invalid:ring-0"
         />
-        <InputGroupAddon align="block-end">
+        <InputGroupAddon align="block-end" className="flex-wrap">
           <InputGroupButton aria-label="Format" type="button" size="icon-sm">
             <Type />
           </InputGroupButton>

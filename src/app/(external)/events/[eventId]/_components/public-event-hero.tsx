@@ -30,12 +30,12 @@ export function PublicEventHero({ event }: PublicEventHeroProps) {
       : rawThumbnailUrl;
 
   let heroContent = (
-    <div className="relative aspect-[2560/650] w-full">
+    <div className="relative aspect-[2560/650] min-h-40 w-full sm:min-h-0">
       <div className="flex size-full flex-col items-center justify-center bg-linear-to-br from-blue-500/10 via-primary/5 to-purple-500/10 p-6 text-center">
-        <div className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary sm:size-16">
+        <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary sm:size-16">
           <Calendar className="size-7 sm:size-8" />
         </div>
-        <p className="mt-3 font-semibold text-foreground text-sm">{event.title}</p>
+        <p className="mt-3 max-w-full break-words font-semibold text-foreground text-sm">{event.title}</p>
       </div>
     </div>
   );

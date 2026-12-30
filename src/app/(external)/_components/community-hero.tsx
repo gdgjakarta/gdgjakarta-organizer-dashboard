@@ -126,7 +126,7 @@ export function CommunityHero({ liveStats }: CommunityHeroProps = {}) {
           asChild
           variant="outline"
           size="lg"
-          className="relative h-12 overflow-hidden rounded-full border-[var(--theme-border)] bg-background/80 px-8 font-medium text-[14px] backdrop-blur-xs transition-all duration-300 hover:border-[var(--theme-primary)] hover:bg-background hover:text-[var(--theme-text)]"
+          className="relative h-12 max-w-full overflow-hidden rounded-full border-[var(--theme-border)] bg-background/80 px-6 font-medium text-[14px] backdrop-blur-xs transition-all duration-300 hover:border-[var(--theme-primary)] hover:bg-background hover:text-[var(--theme-text)] sm:px-8"
         >
           <Link href={getDashboardHomeUrl(user)} onClick={() => setIsNavigating(true)}>
             <span>Go to Dashboard</span>
@@ -140,7 +140,7 @@ export function CommunityHero({ liveStats }: CommunityHeroProps = {}) {
       <GoogleButton
         size="lg"
         variant="outline"
-        className="h-12 w-auto rounded-full border-[var(--theme-border)] bg-background/80 px-8 font-medium text-[14px] backdrop-blur-xs transition-all duration-300 hover:border-[var(--theme-primary)] hover:bg-background hover:text-[var(--theme-text)]"
+        className="h-12 w-auto max-w-full rounded-full border-[var(--theme-border)] bg-background/80 px-6 font-medium text-[14px] backdrop-blur-xs transition-all duration-300 hover:border-[var(--theme-primary)] hover:bg-background hover:text-[var(--theme-text)] sm:px-8"
       >
         Join Community
       </GoogleButton>
@@ -149,7 +149,7 @@ export function CommunityHero({ liveStats }: CommunityHeroProps = {}) {
 
   return (
     <section
-      className="relative overflow-hidden border-b py-20 transition-colors duration-500 lg:py-28"
+      className="relative overflow-hidden border-b py-16 transition-colors duration-500 sm:py-20 lg:py-28"
       style={{
         backgroundColor: "var(--theme-bg-subtle)",
         borderColor: "var(--theme-border)",
@@ -164,29 +164,29 @@ export function CommunityHero({ liveStats }: CommunityHeroProps = {}) {
       />
 
       <div className="container relative mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
+        <div className="grid items-center gap-10 sm:gap-12 lg:grid-cols-12 lg:gap-16">
           {/* Left Column: Editorial Headline & CTAs */}
           <div
             className={cn(
-              "flex flex-col items-start transition-all duration-300",
+              "flex min-w-0 flex-col items-start transition-all duration-300",
               isFeaturedLoading || content.enabled ? "lg:col-span-7" : "lg:col-span-12 max-w-4xl",
             )}
           >
             {/* Top pill badge */}
             <div
-              className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 font-medium text-xs shadow-xs transition-colors"
+              className="inline-flex max-w-full items-center gap-2 rounded-full border px-4 py-1.5 font-medium text-xs shadow-xs transition-colors"
               style={{
                 borderColor: "var(--theme-border)",
                 backgroundColor: "var(--background)",
                 color: "var(--theme-text)",
               }}
             >
-              <Sparkles className="size-3.5" style={{ color: "var(--theme-primary)" }} />
+              <Sparkles className="size-3.5 shrink-0" style={{ color: "var(--theme-primary)" }} />
               <span>Official Chapter • GDG Jakarta</span>
             </div>
 
             {/* Oversized Display Typography */}
-            <h1 className="mt-6 text-left font-medium text-[48px] leading-[1.05] tracking-tight sm:text-[68px] lg:text-[96px]">
+            <h1 className="mt-6 max-w-full break-words text-left font-medium text-[36px] leading-[1.08] tracking-tight sm:text-[68px] sm:leading-[1.05] lg:text-[96px]">
               Where developer <br />
               <span
                 className="transition-colors duration-500"
@@ -207,11 +207,11 @@ export function CommunityHero({ liveStats }: CommunityHeroProps = {}) {
             </p>
 
             {/* Pill CTA Row */}
-            <div className="mt-8 flex flex-wrap items-center gap-4">
+            <div className="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
               <Button
                 asChild
                 size="lg"
-                className="group h-12 rounded-full px-8 font-medium text-[14px] shadow-[var(--theme-shadow)] transition-all duration-300 hover:scale-[1.02] hover:bg-[var(--theme-primary-hover)]"
+                className="group h-12 max-w-full rounded-full px-6 font-medium text-[14px] shadow-[var(--theme-shadow)] transition-all duration-300 hover:scale-[1.02] hover:bg-[var(--theme-primary-hover)] sm:px-8"
                 style={{
                   backgroundColor: "var(--theme-primary)",
                   color: "var(--theme-primary-foreground)",
@@ -219,7 +219,7 @@ export function CommunityHero({ liveStats }: CommunityHeroProps = {}) {
               >
                 <Link href="/events" className="flex items-center gap-2">
                   <span>Explore Events</span>
-                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                  <ArrowRight className="size-4 shrink-0 transition-transform group-hover:translate-x-1" />
                 </Link>
               </Button>
 
@@ -227,23 +227,23 @@ export function CommunityHero({ liveStats }: CommunityHeroProps = {}) {
             </div>
 
             {/* Social Proof Stats Pill */}
-            <div className="mt-10 flex flex-wrap items-center gap-6 text-muted-foreground text-[14px]">
+            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-muted-foreground text-[14px]">
               <div className="flex items-center gap-2">
-                <Users className="size-4" style={{ color: "var(--theme-primary)" }} />
+                <Users className="size-4 shrink-0" style={{ color: "var(--theme-primary)" }} />
                 <span>
                   <strong className="text-foreground">{membersDisplay}</strong> Members
                 </span>
               </div>
-              <div className="h-4 w-px bg-border" />
+              <div className="hidden h-4 w-px bg-border sm:block" />
               <div className="flex items-center gap-2">
-                <Calendar className="size-4" style={{ color: "var(--theme-primary)" }} />
+                <Calendar className="size-4 shrink-0" style={{ color: "var(--theme-primary)" }} />
                 <span>
                   <strong className="text-foreground">{eventsDisplay}</strong> Activities Hosted
                 </span>
               </div>
-              <div className="h-4 w-px bg-border" />
+              <div className="hidden h-4 w-px bg-border sm:block" />
               <div className="flex items-center gap-2">
-                <Heart className="size-4" style={{ color: "var(--theme-primary)" }} />
+                <Heart className="size-4 shrink-0" style={{ color: "var(--theme-primary)" }} />
                 <span>
                   <strong className="text-foreground">Community-First</strong> & Non-Profit
                 </span>
@@ -254,13 +254,13 @@ export function CommunityHero({ liveStats }: CommunityHeroProps = {}) {
           {/* Right Column: Shimmer Skeleton while loading, or Featured Event Showcase Card when enabled */}
           {isFeaturedLoading ? (
             <div
-              className="relative lg:col-span-5"
+              className="relative min-w-0 lg:col-span-5"
               role="status"
               aria-busy="true"
               aria-label="Loading highlighted event"
             >
               <div
-                className="relative overflow-hidden rounded-[2.5rem] border bg-background/90 p-6 shadow-xl backdrop-blur-md sm:p-8"
+                className="relative overflow-hidden rounded-3xl border bg-background/90 p-5 shadow-xl backdrop-blur-md sm:rounded-[2.5rem] sm:p-8"
                 style={{
                   borderColor: "var(--theme-border)",
                   boxShadow: "var(--theme-shadow)",
@@ -310,20 +310,20 @@ export function CommunityHero({ liveStats }: CommunityHeroProps = {}) {
             </div>
           ) : (
             content.enabled && (
-              <div className="relative lg:col-span-5">
+              <div className="relative min-w-0 lg:col-span-5">
                 {/* Visual Glass Card */}
                 <div
-                  className="relative overflow-hidden rounded-[2.5rem] border bg-background/90 p-6 shadow-xl backdrop-blur-md transition-all duration-500 sm:p-8"
+                  className="relative overflow-hidden rounded-3xl border bg-background/90 p-5 shadow-xl backdrop-blur-md transition-all duration-500 sm:rounded-[2.5rem] sm:p-8"
                   style={{
                     borderColor: "var(--theme-border)",
                     boxShadow: "var(--theme-shadow)",
                   }}
                 >
                   {/* Card Header */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       <div
-                        className="flex size-9 items-center justify-center rounded-2xl"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-2xl"
                         style={{
                           backgroundColor: "var(--theme-bg-subtle)",
                           color: "var(--theme-primary)",
@@ -331,9 +331,9 @@ export function CommunityHero({ liveStats }: CommunityHeroProps = {}) {
                       >
                         <Code className="size-5" />
                       </div>
-                      <div>
-                        <p className="font-medium text-[14px]">GDG Jakarta Community</p>
-                        <p className="text-muted-foreground text-xs">Empowering Indonesian Builders</p>
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-[14px]">GDG Jakarta Community</p>
+                        <p className="truncate text-muted-foreground text-xs">Empowering Indonesian Builders</p>
                       </div>
                     </div>
                   </div>
@@ -465,10 +465,10 @@ export function CommunityHero({ liveStats }: CommunityHeroProps = {}) {
                   <div className="mt-6 border-t pt-4" style={{ borderColor: "var(--theme-border)" }}>
                     <Link
                       href={content.ctaUrl || "/events"}
-                      className="flex items-center justify-between font-medium text-[14px] transition-colors hover:text-[var(--theme-text)]"
+                      className="flex items-center justify-between gap-3 font-medium text-[14px] transition-colors hover:text-[var(--theme-text)]"
                     >
-                      <span>{content.ctaText || "Browse all upcoming activities"}</span>
-                      <ArrowRight className="size-4" />
+                      <span className="min-w-0 break-words">{content.ctaText || "Browse all upcoming activities"}</span>
+                      <ArrowRight className="size-4 shrink-0" />
                     </Link>
                   </div>
                 </div>

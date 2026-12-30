@@ -142,7 +142,7 @@ export function EventsDirectory({ initialEvents, totalCount, pageSize = 15 }: Ev
 
   if (events.length === 0 && !isLoadingMore) {
     return (
-      <div className="rounded-xl border border-dashed p-16 text-center">
+      <div className="rounded-xl border border-dashed p-8 text-center sm:p-16">
         <Calendar className="mx-auto mb-4 size-12 text-muted-foreground/50" />
         <h3 className="font-semibold text-xl">No events found</h3>
         <p className="mt-2 text-muted-foreground">Check back later for new activities and meetups.</p>
@@ -191,10 +191,10 @@ export function EventsDirectory({ initialEvents, totalCount, pageSize = 15 }: Ev
 
       {/* Zero State for Search Filter */}
       {filteredEvents.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-12 text-center">
+        <div className="rounded-xl border border-dashed p-8 text-center sm:p-12">
           <Search className="mx-auto mb-3 size-10 text-muted-foreground/40" />
           <h3 className="font-semibold text-lg">No events found</h3>
-          <p className="mt-1 text-muted-foreground text-sm">
+          <p className="mt-1 break-words text-muted-foreground text-sm">
             We couldn&apos;t find any events matching &quot;{searchQuery}&quot;.
           </p>
           <Button variant="outline" size="sm" onClick={handleClearSearch} className="mt-4 cursor-pointer">
@@ -240,7 +240,7 @@ export function EventsDirectory({ initialEvents, totalCount, pageSize = 15 }: Ev
                   priority={index < 4}
                   loading={index < 4 ? "eager" : "lazy"}
                 >
-                  <div className="absolute top-3 left-3 z-20 flex gap-1.5">
+                  <div className="absolute top-3 left-3 z-20 flex flex-wrap gap-1.5">
                     <Badge variant="secondary" className="bg-background/85 text-[10px] backdrop-blur-xs">
                       {audienceLabel}
                     </Badge>
@@ -256,8 +256,8 @@ export function EventsDirectory({ initialEvents, totalCount, pageSize = 15 }: Ev
                 </EventCardImage>
 
                 <CardHeader>
-                  <Link href={`/events/${event.id}`} className="group/title">
-                    <CardTitle className="line-clamp-2 text-xl transition-colors group-hover/title:text-primary">
+                  <Link href={`/events/${event.id}`} className="group/title min-w-0">
+                    <CardTitle className="line-clamp-2 break-words text-xl transition-colors group-hover/title:text-primary">
                       {event.title}
                     </CardTitle>
                   </Link>
@@ -265,7 +265,7 @@ export function EventsDirectory({ initialEvents, totalCount, pageSize = 15 }: Ev
                 </CardHeader>
 
                 <CardContent className="flex-1">
-                  <p className="line-clamp-3 text-muted-foreground text-sm">
+                  <p className="line-clamp-3 break-words text-muted-foreground text-sm">
                     {event.description_short || "Join us for this exciting GDG Jakarta event!"}
                   </p>
                 </CardContent>
@@ -313,7 +313,7 @@ export function EventsDirectory({ initialEvents, totalCount, pageSize = 15 }: Ev
               Showing <span className="font-semibold text-foreground">{events.length}</span> of{" "}
               <span className="font-semibold text-foreground">{total}</span> events
             </p>
-            <div className="h-1.5 w-48 overflow-hidden rounded-full bg-muted">
+            <div className="h-1.5 w-48 max-w-full overflow-hidden rounded-full bg-muted">
               <div
                 className="h-full bg-primary transition-all duration-300"
                 style={{
@@ -340,16 +340,16 @@ export function EventsDirectory({ initialEvents, totalCount, pageSize = 15 }: Ev
               size="lg"
               onClick={handleLoadMore}
               disabled={isLoadingMore}
-              className="cursor-pointer rounded-full px-8 py-6 font-medium text-base shadow-sm transition-all hover:bg-accent hover:shadow"
+              className="h-auto min-h-12 max-w-full cursor-pointer whitespace-normal rounded-full px-5 py-3 text-center font-medium text-sm shadow-sm transition-all hover:bg-accent hover:shadow sm:px-8 sm:py-6 sm:text-base"
             >
               {isLoadingMore ? (
                 <>
-                  <Loader2 className="mr-2 size-5 animate-spin" />
+                  <Loader2 className="mr-2 size-5 shrink-0 animate-spin" />
                   Loading more events...
                 </>
               ) : (
                 <>
-                  <ChevronDown className="mr-2 size-5" />
+                  <ChevronDown className="mr-2 size-5 shrink-0" />
                   Load More Events ({Math.min(pageSize, total - events.length)} more)
                 </>
               )}

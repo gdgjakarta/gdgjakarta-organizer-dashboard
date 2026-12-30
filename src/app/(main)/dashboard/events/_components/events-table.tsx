@@ -84,8 +84,8 @@ export function EventsTable({ table }: { table: ReactTable<DataTableFeatures, Ev
 
       <Separator />
 
-      <div className="flex items-center justify-between px-4">
-        <div className="flex items-center gap-4 text-muted-foreground text-sm">
+      <div className="flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground text-sm">
           <div className="flex items-center gap-2">
             <span>Rows per page</span>
             <Select
@@ -111,7 +111,7 @@ export function EventsTable({ table }: { table: ReactTable<DataTableFeatures, Ev
           </span>
         </div>
 
-        <Pagination className="mx-0 w-auto justify-start md:justify-end">
+        <Pagination className="mx-0 w-auto flex-wrap justify-start sm:justify-end">
           <PaginationContent>
             <PaginationItem>
               <PaginationPrevious

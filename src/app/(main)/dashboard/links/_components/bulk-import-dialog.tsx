@@ -75,7 +75,7 @@ export function BulkImportDialog({ open, onOpenChange, onImported }: Props) {
             type="file"
             accept=".csv,text/csv"
             aria-label="CSV file"
-            className="text-sm"
+            className="w-full min-w-0 max-w-full text-sm"
             onChange={(e) => void handleFile(e.target.files?.[0])}
           />
           <Textarea
@@ -91,9 +91,11 @@ export function BulkImportDialog({ open, onOpenChange, onImported }: Props) {
           {parsed.length > 0 && !results && (
             <div className="max-h-40 overflow-y-auto rounded-md border text-xs">
               {parsed.map((p) => (
-                <div key={p.line} className="flex justify-between gap-2 border-b px-2 py-1 last:border-0">
-                  <span className="truncate">{p.row.originalURL}</span>
-                  <span className={p.error ? "text-destructive" : "text-emerald-600"}>{p.error ?? "OK"}</span>
+                <div key={p.line} className="flex min-w-0 justify-between gap-2 border-b px-2 py-1 last:border-0">
+                  <span className="min-w-0 truncate">{p.row.originalURL}</span>
+                  <span className={`shrink-0 ${p.error ? "text-destructive" : "text-emerald-600"}`}>
+                    {p.error ?? "OK"}
+                  </span>
                 </div>
               ))}
             </div>
@@ -103,10 +105,10 @@ export function BulkImportDialog({ open, onOpenChange, onImported }: Props) {
               {results.map((r, i) => (
                 <div
                   key={`${r.originalURL}-${i}`}
-                  className="flex justify-between gap-2 border-b px-2 py-1 last:border-0"
+                  className="flex min-w-0 justify-between gap-2 border-b px-2 py-1 last:border-0"
                 >
-                  <span className="truncate">{r.originalURL}</span>
-                  <span className={r.ok ? "text-emerald-600" : "text-destructive"}>
+                  <span className="min-w-0 truncate">{r.originalURL}</span>
+                  <span className={`shrink-0 ${r.ok ? "text-emerald-600" : "text-destructive"}`}>
                     {r.ok ? "Created" : (r.error ?? "Failed")}
                   </span>
                 </div>

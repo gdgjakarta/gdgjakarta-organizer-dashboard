@@ -52,15 +52,15 @@ export function CommunityPillarsSection() {
           return (
             <div
               key={pillar.title}
-              className="group flex flex-col justify-between rounded-[2rem] border bg-card p-8 shadow-xs transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl"
+              className="group flex min-w-0 flex-col justify-between rounded-[2rem] border bg-card p-6 shadow-xs transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl sm:p-8"
               style={{
                 borderColor: "var(--theme-border)",
               }}
             >
               <div>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div
-                    className="flex size-14 items-center justify-center rounded-2xl transition-colors duration-300"
+                    className="flex size-14 shrink-0 items-center justify-center rounded-2xl transition-colors duration-300"
                     style={{
                       backgroundColor: "var(--theme-bg-subtle)",
                       color: "var(--theme-primary)",

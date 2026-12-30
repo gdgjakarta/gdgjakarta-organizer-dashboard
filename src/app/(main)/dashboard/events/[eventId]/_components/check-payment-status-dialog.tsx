@@ -160,15 +160,15 @@ export function CheckPaymentStatusDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl md:max-w-2xl">
+      <DialogContent className="flex max-h-[90dvh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-xl md:max-w-2xl">
         {/* Sticky Header */}
-        <div className="shrink-0 border-b bg-muted/20 px-6 py-4">
-          <div className="flex items-center justify-between pr-8">
-            <div className="flex items-center gap-3">
+        <div className="shrink-0 border-b bg-muted/20 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex flex-wrap items-start justify-between gap-2 pr-8">
+            <div className="flex min-w-0 items-start gap-3 sm:items-center">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <CreditCard className="size-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <DialogTitle className="text-base sm:text-lg">Check DOKU Payment Status</DialogTitle>
                 <DialogDescription className="text-xs">
                   Query live DOKU Check Status API & synchronize registration
@@ -182,22 +182,24 @@ export function CheckPaymentStatusDialog({
         </div>
 
         {/* Scrollable Content Body */}
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3 sm:px-6 sm:py-4">
           {/* Attendee Overview if available */}
           {registration && (
             <div className="space-y-2.5 rounded-lg border bg-muted/40 p-3.5 text-xs">
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                 <span className="shrink-0 text-muted-foreground">Attendee</span>
-                <span className="text-right font-semibold text-foreground">
+                <span className="min-w-0 break-words text-right font-semibold text-foreground">
                   {registration.member_name || "Unknown"}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                 <span className="shrink-0 text-muted-foreground">Email</span>
-                <span className="text-right font-medium text-foreground">{registration.member_email || "-"}</span>
+                <span className="min-w-0 break-all text-right font-medium text-foreground">
+                  {registration.member_email || "-"}
+                </span>
               </div>
               {effectiveInvoice && (
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                   <span className="shrink-0 text-muted-foreground">Invoice Number</span>
                   <div className="flex min-w-0 items-center gap-1.5 font-mono">
                     <span className="truncate font-medium text-[11px] text-foreground">{effectiveInvoice}</span>
@@ -216,7 +218,7 @@ export function CheckPaymentStatusDialog({
                     <button
                       type="button"
                       onClick={() => setIsEditingInvoice((prev) => !prev)}
-                      className="ml-1 text-[10px] text-primary hover:underline"
+                      className="ml-1 shrink-0 text-[10px] text-primary hover:underline"
                     >
                       {isEditingInvoice ? "Hide" : "Edit"}
                     </button>
@@ -224,9 +226,11 @@ export function CheckPaymentStatusDialog({
                 </div>
               )}
               {registration.ticket_name && (
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                   <span className="shrink-0 text-muted-foreground">Ticket Type</span>
-                  <span className="text-right font-medium text-foreground">{registration.ticket_name}</span>
+                  <span className="min-w-0 break-words text-right font-medium text-foreground">
+                    {registration.ticket_name}
+                  </span>
                 </div>
               )}
             </div>
@@ -451,7 +455,7 @@ export function CheckPaymentStatusDialog({
         </div>
 
         {/* Sticky Footer */}
-        <div className="flex shrink-0 items-center justify-between border-t bg-muted/20 px-6 py-3">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t bg-muted/20 px-4 py-3 sm:px-6">
           <Button
             type="button"
             variant="outline"

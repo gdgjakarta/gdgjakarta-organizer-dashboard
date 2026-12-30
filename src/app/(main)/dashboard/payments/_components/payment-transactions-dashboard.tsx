@@ -395,20 +395,20 @@ export function PaymentTransactionsDashboard({ initialTransactions = [] }: Payme
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Page Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="flex items-center gap-2 font-bold text-2xl tracking-tight">
-            <ReceiptText className="size-6 text-primary" />
-            Transactions & QRIS Payments
+        <div className="min-w-0">
+          <h1 className="flex items-start gap-2 font-bold text-xl leading-tight tracking-tight sm:items-center sm:text-2xl">
+            <ReceiptText className="mt-0.5 size-6 shrink-0 text-primary sm:mt-0" />
+            <span className="min-w-0 break-words">Transactions & QRIS Payments</span>
           </h1>
           <p className="mt-0.5 text-muted-foreground text-sm">
             Real-time feed of DOKU QRIS payments, webhook notifications, and operational email dispatch status.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing} className="gap-2">
             <RefreshCw className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
             {isRefreshing ? "Refreshing..." : "Refresh"}
@@ -430,14 +430,14 @@ export function PaymentTransactionsDashboard({ initialTransactions = [] }: Payme
             <CardDescription className="font-medium text-xs uppercase tracking-wider">
               Total Revenue Collected
             </CardDescription>
-            <CardTitle className="font-bold text-2xl text-foreground">
+            <CardTitle className="break-words font-bold text-2xl text-foreground">
               Rp {metrics.totalRevenue.toLocaleString("id-ID")}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4 pt-0">
             <p className="flex items-center gap-1 text-muted-foreground text-xs">
-              <TrendingUp className="size-3.5 text-emerald-500" />
-              Across {metrics.paidCount} successful payments
+              <TrendingUp className="size-3.5 shrink-0 text-emerald-500" />
+              <span>Across {metrics.paidCount} successful payments</span>
             </p>
           </CardContent>
         </Card>
@@ -451,8 +451,8 @@ export function PaymentTransactionsDashboard({ initialTransactions = [] }: Payme
           </CardHeader>
           <CardContent className="p-4 pt-0">
             <p className="flex items-center gap-1 text-muted-foreground text-xs">
-              <QrCode className="size-3.5 text-primary" />
-              Incoming DOKU QRIS notifications
+              <QrCode className="size-3.5 shrink-0 text-primary" />
+              <span>Incoming DOKU QRIS notifications</span>
             </p>
           </CardContent>
         </Card>
@@ -468,8 +468,8 @@ export function PaymentTransactionsDashboard({ initialTransactions = [] }: Payme
           </CardHeader>
           <CardContent className="p-4 pt-0">
             <p className="flex items-center gap-1 text-muted-foreground text-xs">
-              <CheckCircle2 className="size-3.5 text-emerald-500" />
-              {conversionText}
+              <CheckCircle2 className="size-3.5 shrink-0 text-emerald-500" />
+              <span>{conversionText}</span>
             </p>
           </CardContent>
         </Card>
@@ -479,7 +479,7 @@ export function PaymentTransactionsDashboard({ initialTransactions = [] }: Payme
             <CardDescription className="font-medium text-xs uppercase tracking-wider">
               Email Alerts Dispatched
             </CardDescription>
-            <CardTitle className="flex items-center gap-2 font-bold text-2xl text-foreground">
+            <CardTitle className="flex flex-wrap items-center gap-2 font-bold text-2xl text-foreground">
               {metrics.emailSentCount}
               <Badge
                 variant="outline"
@@ -490,9 +490,9 @@ export function PaymentTransactionsDashboard({ initialTransactions = [] }: Payme
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4 pt-0">
-            <p className="flex items-center gap-1 truncate text-muted-foreground text-xs">
-              <MailCheck className="size-3.5 text-emerald-500" />
-              Relayed to payment@gdgjakarta.org
+            <p className="flex min-w-0 items-center gap-1 text-muted-foreground text-xs">
+              <MailCheck className="size-3.5 shrink-0 text-emerald-500" />
+              <span className="min-w-0 truncate">Relayed to payment@gdgjakarta.org</span>
             </p>
           </CardContent>
         </Card>
@@ -502,8 +502,8 @@ export function PaymentTransactionsDashboard({ initialTransactions = [] }: Payme
       <Card>
         <CardHeader className="flex flex-col gap-3">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="text-lg">
+            <div className="min-w-0">
+              <CardTitle className="break-words text-lg">
                 Transactions & QRIS Filtration ({filteredTransactions.length}
                 {transactions.length > 0 && filteredTransactions.length !== transactions.length
                   ? ` of ${transactions.length}`
@@ -728,7 +728,7 @@ export function PaymentTransactionsDashboard({ initialTransactions = [] }: Payme
           </div>
 
           {/* Table Container (matching registrants-tab: rounded-md border) */}
-          <div className="rounded-md border">
+          <div className="w-full min-w-0 overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>

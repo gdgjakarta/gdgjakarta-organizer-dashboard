@@ -83,12 +83,14 @@ export function PrintWorkerStatus({ health, isChecking, onRecheck, onOpenSetupGu
           </span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-88 space-y-3">
+      <PopoverContent align="end" className="w-[min(22rem,calc(100vw-1rem))] space-y-3">
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-semibold text-sm">
-              <Apple className="size-4 text-primary" />
-              {isConnected ? "GDG Print Station App Connected" : "Print Station App Not Detected"}
+            <div className="flex min-w-0 items-center gap-1.5 font-semibold text-sm">
+              <Apple className="size-4 shrink-0 text-primary" />
+              <span className="truncate">
+                {isConnected ? "GDG Print Station App Connected" : "Print Station App Not Detected"}
+              </span>
             </div>
             {isConnected && (
               <Badge
@@ -142,21 +144,23 @@ export function PrintWorkerStatus({ health, isChecking, onRecheck, onOpenSetupGu
 
         {isConnected ? (
           <div className="space-y-2.5 text-xs">
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-md bg-muted/40 p-2">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-md bg-muted/40 p-2">
               <dt className="text-muted-foreground">Device</dt>
-              <dd className="truncate font-medium">
+              <dd className="min-w-0 truncate font-medium">
                 {health.device?.computerName ?? "This Mac"}
                 {health.device?.model ? ` (${health.device.model})` : ""}
               </dd>
               <dt className="text-muted-foreground">Loopback</dt>
-              <dd className="truncate font-mono text-[11px]">{workerUrl}</dd>
+              <dd className="min-w-0 truncate font-mono text-[11px]">{workerUrl}</dd>
               <dt className="text-muted-foreground">Mode</dt>
-              <dd className="flex items-center gap-1">
-                <Sparkles className="size-3 text-emerald-500" />
-                {health.device?.appMode === "cli" ? "CLI Service" : "macOS Menu Bar + Notch HUD"}
+              <dd className="flex min-w-0 items-center gap-1">
+                <Sparkles className="size-3 shrink-0 text-emerald-500" />
+                <span className="truncate">
+                  {health.device?.appMode === "cli" ? "CLI Service" : "macOS Menu Bar + Notch HUD"}
+                </span>
               </dd>
               <dt className="text-muted-foreground">In-flight</dt>
-              <dd>{health.queued} queued in local pool</dd>
+              <dd className="min-w-0">{health.queued} queued in local pool</dd>
             </dl>
             <div className="space-y-1">
               <div className="font-medium text-[11px] text-muted-foreground uppercase tracking-wider">

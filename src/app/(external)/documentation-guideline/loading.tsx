@@ -4,14 +4,14 @@ export default function Loading() {
   return (
     <div aria-busy="true" className="container mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6 lg:px-8">
       {/* Top utility row */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Skeleton className="h-8 w-32" />
         <Skeleton className="h-8 w-36" />
       </div>
 
       {/* Hero skeleton */}
       <div className="space-y-4">
-        <Skeleton className="h-6 w-52 rounded-full" />
+        <Skeleton className="h-6 w-52 max-w-full rounded-full" />
         <Skeleton className="h-11 w-80 max-w-full" />
         <Skeleton className="h-5 w-full max-w-2xl" />
         <div className="flex flex-wrap gap-2 pt-2">

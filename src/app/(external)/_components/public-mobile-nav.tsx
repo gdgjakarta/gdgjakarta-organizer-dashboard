@@ -40,11 +40,11 @@ export function PublicMobileNav({ authAction }: PublicMobileNavProps) {
         </Button>
       </SheetTrigger>
 
-      <SheetContent side="right" className="w-[85%] gap-0 sm:max-w-xs">
+      <SheetContent side="right" className="w-[85%] max-w-xs gap-0">
         <SheetHeader className="border-b">
-          <SheetTitle className="flex items-center gap-3">
+          <SheetTitle className="flex min-w-0 items-center gap-3">
             <GdgLogo size={48} className="h-7 w-auto shrink-0" />
-            <span className="font-medium text-base tracking-tight">{APP_CONFIG.name}</span>
+            <span className="truncate font-medium text-base tracking-tight">{APP_CONFIG.name}</span>
           </SheetTitle>
           <SheetDescription className="sr-only">Site navigation</SheetDescription>
         </SheetHeader>
@@ -61,15 +61,15 @@ export function PublicMobileNav({ authAction }: PublicMobileNavProps) {
                       href={item.href}
                       aria-current={isActive ? "page" : undefined}
                       className={cn(
-                        "flex items-center justify-between rounded-xl px-4 py-3 font-medium text-[15px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                        "flex items-center justify-between gap-2 rounded-xl px-4 py-3 font-medium text-[15px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                         isActive
                           ? "bg-muted text-foreground"
                           : "text-foreground/70 hover:bg-muted/60 hover:text-foreground",
                       )}
                     >
-                      {item.title}
+                      <span className="min-w-0 break-words">{item.title}</span>
                       <ChevronRight
-                        className={cn("size-4", isActive ? "text-foreground" : "text-muted-foreground")}
+                        className={cn("size-4 shrink-0", isActive ? "text-foreground" : "text-muted-foreground")}
                         aria-hidden="true"
                       />
                     </Link>
@@ -80,7 +80,9 @@ export function PublicMobileNav({ authAction }: PublicMobileNavProps) {
           </ul>
         </nav>
 
-        <SheetFooter className="border-t sm:hidden [&_a]:w-full [&_button]:w-full">{authAction}</SheetFooter>
+        <SheetFooter className="border-t pb-[max(1rem,env(safe-area-inset-bottom))] sm:hidden [&_a]:w-full [&_button]:w-full">
+          {authAction}
+        </SheetFooter>
       </SheetContent>
     </Sheet>
   );

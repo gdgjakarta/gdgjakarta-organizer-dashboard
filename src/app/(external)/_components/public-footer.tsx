@@ -12,7 +12,7 @@ export function PublicFooter() {
           <p className="font-medium text-[14px]">{APP_CONFIG.name}</p>
           <p className="text-muted-foreground text-xs">{APP_CONFIG.copyright}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-6 text-[14px] text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3 text-[14px] text-muted-foreground sm:gap-x-6 md:justify-end">
           <Link href="/partnership" className="transition-colors hover:text-foreground">
             Partnership
           </Link>

@@ -608,11 +608,11 @@ export function CertificatesTab({ event, registrations }: CertificatesTabProps) 
       {/* Wrap-Up Status & Override Card */}
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="flex items-center gap-2 text-lg">
-                <Award className="size-5 text-primary" />
-                Event Certificates &amp; Wrap-Up Release
+                <Award className="size-5 shrink-0 text-primary" />
+                <span>Event Certificates &amp; Wrap-Up Release</span>
               </CardTitle>
               <Badge variant={isUnlocked ? "default" : config.attendance?.paused ? "destructive" : "secondary"}>
                 {config.attendance?.paused
@@ -622,7 +622,7 @@ export function CertificatesTab({ event, registrations }: CertificatesTabProps) 
                     : "Locked Until Wrap-Up"}
               </Badge>
             </div>
-            <CardDescription>
+            <CardDescription className="min-w-0 break-words">
               {checkedInCount} checked-in attendees eligible &bull; {certificates.length} certificates issued so far
               (lazy on-demand generation cached in Cloudflare R2).
             </CardDescription>
@@ -674,11 +674,19 @@ export function CertificatesTab({ event, registrations }: CertificatesTabProps) 
         </CardHeader>
         <CardContent>
           <Tabs value={activeSubTab} onValueChange={(v) => setActiveSubTab(v as CertificateType)}>
-            <TabsList className="mb-4 flex-wrap">
-              <TabsTrigger value="attendance">Attendance Certificate</TabsTrigger>
-              <TabsTrigger value="speaker">Speaker Appreciation</TabsTrigger>
-              <TabsTrigger value="volunteer">Volunteer Appreciation</TabsTrigger>
-            </TabsList>
+            <div className="mb-4 w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+              <TabsList className="inline-flex h-9 w-max">
+                <TabsTrigger value="attendance" className="shrink-0">
+                  Attendance Certificate
+                </TabsTrigger>
+                <TabsTrigger value="speaker" className="shrink-0">
+                  Speaker Appreciation
+                </TabsTrigger>
+                <TabsTrigger value="volunteer" className="shrink-0">
+                  Volunteer Appreciation
+                </TabsTrigger>
+              </TabsList>
+            </div>
             <TabsContent value="attendance">{renderTemplatePanel("attendance")}</TabsContent>
             <TabsContent value="speaker">{renderTemplatePanel("speaker")}</TabsContent>
             <TabsContent value="volunteer">{renderTemplatePanel("volunteer")}</TabsContent>
@@ -689,24 +697,24 @@ export function CertificatesTab({ event, registrations }: CertificatesTabProps) 
       {/* Issued Certificates Audit Table */}
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+          <div className="min-w-0">
             <CardTitle className="text-base">Issued Certificates ({filteredCertificates.length})</CardTitle>
-            <CardDescription>
+            <CardDescription className="min-w-0 break-words">
               Audit, download, copy verification links, regenerate, or revoke issued PDFs.
             </CardDescription>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <div className="relative min-w-0 flex-1 sm:w-48 sm:flex-none">
               <Search className="pointer-events-none absolute top-2.5 left-2.5 size-3.5 text-muted-foreground" />
               <Input
-                className="h-8 w-48 pl-8 text-xs"
+                className="h-8 w-full pl-8 text-xs"
                 placeholder="Search name, email, ID..."
                 value={certSearch}
                 onChange={(e) => setCertSearch(e.target.value)}
               />
             </div>
             <Select value={certTypeFilter} onValueChange={(v) => setCertTypeFilter(v as "all" | CertificateType)}>
-              <SelectTrigger className="h-8 w-32 text-xs">
+              <SelectTrigger className="h-8 w-32 shrink-0 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

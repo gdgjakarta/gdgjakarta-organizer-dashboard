@@ -8,11 +8,11 @@ export default function RateCardDashboardLoading() {
   return (
     <div aria-busy="true" aria-live="polite" className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <Shimmer className="h-6 w-40" />
-          <Skeleton className="h-4 w-80" />
+        <div className="min-w-0 space-y-2">
+          <Shimmer className="h-6 w-40 max-w-full" />
+          <Skeleton className="h-4 w-80 max-w-full" />
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Shimmer className="h-9 w-32 rounded-md" />
           <Shimmer className="h-9 w-32 rounded-md" />
         </div>

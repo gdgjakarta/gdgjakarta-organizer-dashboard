@@ -1234,7 +1234,7 @@ export function MemberEventDetail({ event, initialRegistration = null, from }: M
           {/* Registration Card */}
           <Card className="bg-card shadow-xs">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center justify-between text-base">
+              <CardTitle className="flex flex-wrap items-center justify-between gap-2 text-base">
                 <span>Registration Status</span>
                 {statusBadgeNode}
               </CardTitle>
@@ -1245,23 +1245,23 @@ export function MemberEventDetail({ event, initialRegistration = null, from }: M
               {registeredSessionTitle && (
                 <div className="flex items-center gap-2.5 rounded-lg border border-primary/20 bg-primary/5 p-2.5 text-xs">
                   <Layers className="size-4 shrink-0 text-primary" />
-                  <div>
+                  <div className="min-w-0">
                     <span className="block font-medium text-[10px] text-muted-foreground uppercase">
                       Your Selected Session Track
                     </span>
-                    <strong className="text-foreground">{registeredSessionTitle}</strong>
+                    <strong className="break-words text-foreground">{registeredSessionTitle}</strong>
                   </div>
                 </div>
               )}
 
               <div className="space-y-2 rounded-lg bg-muted/30 p-3.5 text-xs">
-                <div className="flex items-center justify-between gap-2 text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
                   <span className="shrink-0">Capacity / RSVPs</span>
                   <strong className="text-right text-foreground">
                     {currentEvent.total_registrations || event.total_registrations || 0} registered
                   </strong>
                 </div>
-                <div className="flex items-center justify-between gap-2 text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground">
                   <span className="shrink-0">Entry Fee</span>
                   {getEventEntryFeeDisplay(currentEvent, registration)}
                 </div>
@@ -1275,9 +1275,9 @@ export function MemberEventDetail({ event, initialRegistration = null, from }: M
           {((registration?.selected_merchandise?.length ?? 0) > 0 || eventOtsOrders.length > 0) && (
             <Card className="bg-card shadow-xs">
               <CardHeader className="pb-3">
-                <CardTitle className="text-base flex items-center justify-between">
+                <CardTitle className="flex items-center justify-between gap-2 text-base">
                   <span>Your Event Merchandise</span>
-                  <ShoppingBag className="size-4 text-primary" />
+                  <ShoppingBag className="size-4 shrink-0 text-primary" />
                 </CardTitle>
                 <CardDescription className="text-xs">Merchandise items acquired for this event.</CardDescription>
               </CardHeader>
@@ -1285,7 +1285,7 @@ export function MemberEventDetail({ event, initialRegistration = null, from }: M
                 {/* 1. Pre-event registration items */}
                 {registration?.selected_merchandise && registration.selected_merchandise.length > 0 && (
                   <div className="space-y-1.5 rounded-lg border bg-muted/20 p-2.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <Badge
                         variant="outline"
                         className="border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300 text-[10px] font-semibold"
@@ -1305,7 +1305,7 @@ export function MemberEventDetail({ event, initialRegistration = null, from }: M
                       return (
                         <div
                           key={idx}
-                          className="flex items-center justify-between text-xs pt-1 border-t border-border/40 first:border-0 first:pt-0"
+                          className="flex flex-wrap items-center justify-between gap-1.5 border-border/40 border-t pt-1 text-xs first:border-0 first:pt-0"
                         >
                           <span className="font-medium text-foreground">
                             {m.quantity || 1}x {m.name || m.merchandise_title}
@@ -1325,7 +1325,7 @@ export function MemberEventDetail({ event, initialRegistration = null, from }: M
 
                   return (
                     <div key={order.id} className="space-y-1.5 rounded-lg border bg-muted/20 p-2.5">
-                      <div className="flex items-center justify-between gap-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <Badge
                           variant="outline"
                           className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px] font-semibold"
@@ -1360,7 +1360,7 @@ export function MemberEventDetail({ event, initialRegistration = null, from }: M
                         return (
                           <div
                             key={idx}
-                            className="flex items-center justify-between text-xs pt-1 border-t border-border/40 first:border-0 first:pt-0"
+                            className="flex flex-wrap items-center justify-between gap-1.5 border-border/40 border-t pt-1 text-xs first:border-0 first:pt-0"
                           >
                             <span className="font-medium text-foreground">
                               {it.quantity}x {it.name}

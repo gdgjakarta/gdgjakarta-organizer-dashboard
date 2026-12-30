@@ -384,13 +384,13 @@ export function ReferralTable({ entries, onDataMutated }: ReferralTableProps) {
           if (!next && !resetting) setResetTarget(null);
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <div className="flex items-center gap-2">
-              <div className="flex size-9 items-center justify-center rounded-xl bg-destructive/10 text-destructive shadow-xs">
+            <div className="flex min-w-0 items-center gap-2 pr-6">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive shadow-xs">
                 <RotateCcw className="size-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <DialogTitle className="text-base text-destructive">Reset Member Referral Stats?</DialogTitle>
                 <DialogDescription className="text-xs">
                   This will reset accumulated referral points and tickets count to 0 for this member.
@@ -403,8 +403,8 @@ export function ReferralTable({ entries, onDataMutated }: ReferralTableProps) {
             <div className="space-y-3 py-2">
               <div className="rounded-lg border bg-muted/30 p-3 text-xs space-y-1">
                 <p className="font-semibold text-foreground">{resetTarget.name}</p>
-                <p className="text-[11px] text-muted-foreground">{resetTarget.email}</p>
-                <div className="mt-2 flex items-center gap-3 font-mono text-[11px] text-foreground">
+                <p className="break-all text-[11px] text-muted-foreground">{resetTarget.email}</p>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-foreground">
                   <span>
                     Current Points: <strong>{resetTarget.referral_points}</strong>
                   </span>

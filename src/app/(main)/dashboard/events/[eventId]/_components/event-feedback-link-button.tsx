@@ -90,8 +90,8 @@ export function EventFeedbackLinkButton({ event, isOrganizer = true }: EventFeed
             <span className="sm:hidden">QR</span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-80 space-y-3 p-4">
-          <div className="flex items-center justify-between">
+        <PopoverContent align="end" className="w-[min(20rem,calc(100vw-2rem))] space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-foreground text-xs">Feedback Form QR</span>
             <div className="inline-flex rounded-md border bg-muted p-0.5">
               <button
@@ -145,8 +145,8 @@ export function EventFeedbackLinkButton({ event, isOrganizer = true }: EventFeed
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={handleCopy} className="gap-1.5 text-xs">
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={handleCopy} className="flex-1 gap-1.5 text-xs">
               {copied ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
               {copied ? "Copied" : "Copy Link"}
             </Button>
@@ -156,7 +156,7 @@ export function EventFeedbackLinkButton({ event, isOrganizer = true }: EventFeed
               size="sm"
               onClick={handleDownloadPng}
               disabled={!qrDataUrl || isLoading}
-              className="gap-1.5 text-xs"
+              className="flex-1 gap-1.5 text-xs"
             >
               <ImageDown className="size-3.5" />
               Download PNG

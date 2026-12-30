@@ -5,8 +5,8 @@ export default function AuthLoading() {
     <div className="flex min-h-[60vh] w-full items-center justify-center p-4">
       <div className="w-full max-w-sm rounded-xl border bg-card p-6 shadow-xs space-y-6">
         <div className="space-y-2 text-center">
-          <Skeleton className="mx-auto h-8 w-44" />
-          <Skeleton className="mx-auto h-4 w-60" />
+          <Skeleton className="mx-auto h-8 w-44 max-w-full" />
+          <Skeleton className="mx-auto h-4 w-60 max-w-full" />
         </div>
         <div className="space-y-4">
           <div className="space-y-2">

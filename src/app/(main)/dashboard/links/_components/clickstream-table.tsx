@@ -43,13 +43,13 @@ export function ClickstreamTable({
   return (
     <Card className="p-4">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 p-0 pb-3">
-        <div className="flex items-center gap-2">
-          <Activity className="size-4 text-primary" />
+        <div className="flex min-w-0 items-center gap-2">
+          <Activity className="size-4 shrink-0 text-primary" />
           <CardTitle className="text-sm">Real-time Clickstream</CardTitle>
         </div>
 
         {provider === "cloudflare" && onRefresh && (
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2">
               <Switch
                 id={autoRefreshId}
@@ -90,7 +90,7 @@ export function ClickstreamTable({
           <p className="py-4 text-center text-muted-foreground text-xs">No recent clickstream events recorded yet.</p>
         )}
         {provider === "cloudflare" && entries.length > 0 && (
-          <section aria-label="Real-time clickstream events" className="rounded-md border">
+          <section aria-label="Real-time clickstream events" className="w-full min-w-0 overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>

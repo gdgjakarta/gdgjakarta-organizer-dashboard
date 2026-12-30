@@ -371,8 +371,8 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
           </p>
         </div>
 
-        <div className="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto sm:flex-wrap">
-          <Button variant="outline" size="sm" asChild className="justify-center gap-1.5 text-xs">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <Button variant="outline" size="sm" asChild className="flex-1 justify-center gap-1.5 text-xs sm:flex-none">
             <Link href="/partnership" target="_blank" rel="noopener noreferrer">
               <ExternalLink className="size-3.5" />
               <span>Preview Live</span>
@@ -383,7 +383,7 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
             variant="outline"
             size="sm"
             onClick={() => setConfirmResetOpen(true)}
-            className="justify-center gap-1.5 text-muted-foreground text-xs hover:text-foreground"
+            className="flex-1 justify-center gap-1.5 text-muted-foreground text-xs hover:text-foreground sm:flex-none"
           >
             <RefreshCw className="size-3.5" />
             <span>Reset Defaults</span>
@@ -393,30 +393,30 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
 
       {/* Main Tabs Navigation - Horizontally scrollable on mobile */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <div className="-mx-1 w-full overflow-x-auto px-1 pb-1 sm:mx-0 sm:px-0">
+        <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
           <TabsList className="inline-flex h-9 w-max items-center justify-start rounded-lg bg-muted p-1 text-muted-foreground">
-            <TabsTrigger value="sponsors" className="whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="sponsors" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Partners & Sponsors
             </TabsTrigger>
-            <TabsTrigger value="documents" className="whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="documents" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Document Templates
             </TabsTrigger>
-            <TabsTrigger value="sign-documents" className="whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="sign-documents" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Sign Partner PDFs
             </TabsTrigger>
-            <TabsTrigger value="hero" className="whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="hero" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Hero & Metrics
             </TabsTrigger>
-            <TabsTrigger value="tiers" className="whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="tiers" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Sponsorship Tiers ({content.tiers.length})
             </TabsTrigger>
-            <TabsTrigger value="formats" className="whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="formats" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Featured Event & Formats
             </TabsTrigger>
-            <TabsTrigger value="whyus" className="whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="whyus" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Brand Benefits & Why Us
             </TabsTrigger>
-            <TabsTrigger value="contact" className="whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="contact" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Sponsor FAQ & Contact
             </TabsTrigger>
           </TabsList>
@@ -573,14 +573,14 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
 
             {/* Metrics Pills */}
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-3">
-                <div>
+              <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
                   <CardTitle className="text-base">Key Metrics & Social Proof Pills</CardTitle>
                   <CardDescription className="text-xs">
                     Stats rendered as highlights underneath the hero section (Quota: max 6 items).
                   </CardDescription>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
@@ -965,7 +965,7 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
           <Card>
             <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pb-3">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <CardTitle className="text-base">Featured Event Spotlight</CardTitle>
                   <Badge
                     variant={content.devfest.visible !== false ? "default" : "outline"}
@@ -982,7 +982,7 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
                   tracks from event tags, or override manually.
                 </CardDescription>
               </div>
-              <div className="flex items-center gap-3 self-start sm:self-auto">
+              <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
                 <div className="flex items-center gap-2 rounded-md border border-[var(--theme-border)] bg-muted/40 px-2.5 py-1">
                   <span className="text-xs font-medium text-foreground">Visible on Page</span>
                   <Switch
@@ -1009,7 +1009,7 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
             <CardContent className="space-y-4">
               {/* Bevy Event Linker Selector */}
               <div className="space-y-1.5 rounded-lg border border-[var(--theme-border)] bg-muted/30 p-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label className="font-semibold text-xs text-foreground">
                     Link Actual Published Event (Bevy API)
                   </Label>
@@ -1058,7 +1058,7 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1">
                   <Label htmlFor="df-desc" className="text-xs">
                     Event Narrative (from event description, overridable)
                   </Label>
@@ -1076,7 +1076,7 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1">
                   <Label htmlFor="df-tracks" className="text-xs">
                     Event Technology Focus & Tracks (comma separated, sourced from event tags)
                   </Label>
@@ -1204,19 +1204,19 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
                             : `Click to add ${tok.label} (${tok.preview}) as a highlight card`
                         }
                         className={cn(
-                          "inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] text-foreground shadow-xs transition-all active:scale-95",
+                          "inline-flex max-w-full cursor-pointer flex-wrap items-center gap-1 rounded-md border px-2 py-0.5 text-left font-mono text-[11px] text-foreground shadow-xs transition-all active:scale-95",
                           alreadyApplied
                             ? "border-primary/40 bg-primary/10"
                             : "border-[var(--theme-border)] bg-background hover:border-[var(--theme-primary)] hover:bg-muted",
                         )}
                       >
                         {alreadyApplied ? (
-                          <Check className="size-3 text-primary" />
+                          <Check className="size-3 shrink-0 text-primary" />
                         ) : (
-                          <Plus className="size-3 text-muted-foreground" />
+                          <Plus className="size-3 shrink-0 text-muted-foreground" />
                         )}
                         <span className="font-semibold text-[var(--theme-primary)]">{tok.tag}</span>
-                        <span className="text-muted-foreground">({tok.preview})</span>
+                        <span className="break-words text-muted-foreground">({tok.preview})</span>
                       </button>
                     );
                   })}
@@ -1326,7 +1326,7 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
                   )}
                 >
                   <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
                         <Badge variant="secondary" className="text-[10px]">
                           {fmt.tag}
@@ -1776,10 +1776,10 @@ export function PartnershipDashboard({ initialEvents = [] }: PartnershipDashboar
                         });
                       }}
                       title={`Click to copy token (${item.token} -> ${item.val})`}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[var(--theme-border)] bg-background px-2 py-0.5 font-mono text-[11px] text-foreground shadow-xs transition-all hover:border-[var(--theme-primary)] hover:bg-muted active:scale-95"
+                      className="inline-flex max-w-full cursor-pointer flex-wrap items-center gap-1 rounded-md border border-[var(--theme-border)] bg-background px-2 py-0.5 text-left font-mono text-[11px] text-foreground shadow-xs transition-all hover:border-[var(--theme-primary)] hover:bg-muted active:scale-95"
                     >
                       <span className="font-semibold text-[var(--theme-primary)]">{item.token}</span>
-                      <span className="text-muted-foreground">({item.val})</span>
+                      <span className="break-words text-muted-foreground">({item.val})</span>
                     </button>
                   ))}
                 </div>

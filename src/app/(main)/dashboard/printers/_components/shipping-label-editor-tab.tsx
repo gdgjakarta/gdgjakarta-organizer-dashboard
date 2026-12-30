@@ -127,8 +127,8 @@ export function ShippingLabelEditorTab({
   return (
     <Card>
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <CardTitle className="flex items-center gap-2 text-base">
+        <div className="min-w-0 space-y-1">
+          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
             Shipping Label HTML Template &amp; Live Preview
             {customDefaultHtml?.trim() && (
               <Badge variant="outline" className="text-[10px] text-emerald-700 dark:text-emerald-300">
@@ -213,10 +213,10 @@ export function ShippingLabelEditorTab({
 
         {/* Side-by-Side Editor & Live Preview */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="flex flex-col overflow-hidden rounded-lg border lg:col-span-7">
-            <div className="flex items-center justify-between border-b bg-muted/40 px-3 py-1.5 text-xs">
+          <div className="flex min-w-0 flex-col overflow-hidden rounded-lg border lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-3 py-1.5 text-xs">
               <span className="flex items-center gap-1.5 font-medium">
-                <Code className="size-3.5 text-muted-foreground" />
+                <Code className="size-3.5 shrink-0 text-muted-foreground" />
                 Shipping Label HTML / CSS
               </span>
               <span className="font-mono text-[11px] text-muted-foreground">
@@ -243,10 +243,10 @@ export function ShippingLabelEditorTab({
             />
           </div>
 
-          <div className="flex flex-col overflow-hidden rounded-lg border lg:col-span-5">
-            <div className="flex items-center justify-between border-b bg-muted/40 px-3 py-1.5 text-xs">
+          <div className="flex min-w-0 flex-col overflow-hidden rounded-lg border lg:col-span-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-3 py-1.5 text-xs">
               <span className="flex items-center gap-1.5 font-medium">
-                <Eye className="size-3.5 text-muted-foreground" />
+                <Eye className="size-3.5 shrink-0 text-muted-foreground" />
                 Live Thermal Preview
               </span>
               <label
@@ -259,9 +259,9 @@ export function ShippingLabelEditorTab({
               </label>
             </div>
 
-            <div className="flex flex-1 flex-col items-center justify-center bg-muted/20 p-6">
+            <div className="flex flex-1 flex-col justify-center overflow-x-auto bg-muted/20 p-4 sm:p-6">
               <div
-                className="overflow-hidden rounded-md border bg-white shadow-md"
+                className="mx-auto shrink-0 overflow-hidden rounded-md border bg-white shadow-md"
                 style={{
                   width: `${Math.round(rawW * previewScale)}px`,
                   height: `${Math.round(rawH * previewScale)}px`,

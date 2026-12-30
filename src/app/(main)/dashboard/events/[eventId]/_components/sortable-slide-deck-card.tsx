@@ -257,9 +257,9 @@ export function SortableSlideDeckCard({
               {index + 1}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <span
-                className="font-semibold text-foreground text-sm max-w-[280px] sm:max-w-[340px] truncate"
+                className="max-w-[calc(100vw-8rem)] truncate font-semibold text-foreground text-sm sm:max-w-[340px]"
                 title={slide.title}
               >
                 {slide.title}
@@ -287,7 +287,7 @@ export function SortableSlideDeckCard({
                       <ChevronDown className="size-2.5 opacity-60" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-80 max-h-64 overflow-y-auto">
+                  <DropdownMenuContent align="start" className="w-[min(20rem,calc(100vw-2rem))] max-h-64 overflow-y-auto">
                     <DropdownMenuLabel className="text-xs">Bind to Bevy Agenda Activity</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {agendaActivities.map((act) => {
@@ -469,7 +469,7 @@ export function SortableSlideDeckCard({
         {/* Speaker & Slides Form Inputs */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <FieldLabel className="text-xs">
                 Speakers, Panelists & Facilitators {effectiveSpeakers.length > 0 && `(${effectiveSpeakers.length})`}
               </FieldLabel>
@@ -477,14 +477,14 @@ export function SortableSlideDeckCard({
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline cursor-pointer"
+                    className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-primary hover:underline cursor-pointer"
                   >
                     <Plus className="size-3" />
                     <span>Add Presenter</span>
                     <ChevronDown className="size-2.5 opacity-60" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-88 max-h-96 overflow-y-auto">
+                <DropdownMenuContent align="end" className="w-[min(22rem,calc(100vw-2rem))] max-h-96 overflow-y-auto">
                   <DropdownMenuLabel className="text-xs">
                     Attach Presenter ({speakers?.length ?? 0} Event Speakers)
                   </DropdownMenuLabel>
@@ -759,14 +759,14 @@ export function SortableSlideDeckCard({
           </Field>
 
           <Field className="sm:col-span-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-1">
               <FieldLabel className="text-xs">Presentation Slides URL</FieldLabel>
               {availableConfirmationSlide && (
                 <button
                   type="button"
                   onClick={() => onUpdate(slide.id, { slides_url: availableConfirmationSlide.url })}
                   className={cn(
-                    "text-[11px] hover:underline cursor-pointer inline-flex items-center gap-1 font-medium transition-colors",
+                    "text-[11px] hover:underline cursor-pointer inline-flex items-center gap-1 text-left font-medium transition-colors",
                     slide.slides_url === availableConfirmationSlide.url
                       ? "text-emerald-600 dark:text-emerald-400"
                       : "text-primary hover:text-primary/80",
@@ -777,7 +777,7 @@ export function SortableSlideDeckCard({
                       : `Click to fill URL from ${availableConfirmationSlide.speakerName}'s confirmation`
                   }
                 >
-                  <Sparkles className="size-3" />
+                  <Sparkles className="size-3 shrink-0" />
                   <span>
                     {slide.slides_url === availableConfirmationSlide.url
                       ? "Matches confirmed slides"
@@ -786,8 +786,8 @@ export function SortableSlideDeckCard({
                 </button>
               )}
             </div>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="relative min-w-0 flex-1">
                 <Presentation className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={slide.slides_url ?? ""}
@@ -797,7 +797,7 @@ export function SortableSlideDeckCard({
                 />
               </div>
               {slide.slides_url && (
-                <Button asChild size="sm" variant="outline" className="h-8 shrink-0 gap-1 text-xs">
+                <Button asChild size="sm" variant="outline" className="h-8 shrink-0 self-start gap-1 text-xs sm:self-auto">
                   <a href={slide.slides_url} target="_blank" rel="noopener noreferrer">
                     <span>Test Link</span>
                     <ExternalLink className="size-3" />
@@ -810,16 +810,16 @@ export function SortableSlideDeckCard({
 
         {/* Related Resource Links Sub-List */}
         <div className="space-y-2.5 rounded-lg border border-border/50 bg-muted/20 p-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5 font-medium text-muted-foreground text-xs">
-              <Link2 className="size-3 text-primary" />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 font-medium text-muted-foreground text-xs">
+              <Link2 className="size-3 shrink-0 text-primary" />
               <span>Additional Resource Links (Codelabs, Repositories, Documentation)</span>
             </div>
             <Button
               type="button"
               size="sm"
               variant="ghost"
-              className="h-6 gap-1 text-[11px] text-primary hover:bg-primary/5"
+              className="h-6 shrink-0 gap-1 text-[11px] text-primary hover:bg-primary/5"
               onClick={() => onAddRelatedLink(slide.id)}
             >
               <Plus className="size-3" />
@@ -833,18 +833,21 @@ export function SortableSlideDeckCard({
             <div className="space-y-2">
               {links.map((link, lIdx) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: order of inputs corresponds to array indices
-                <div key={`${link.url || link.title || "link"}-${lIdx}`} className="flex items-center gap-2">
+                <div
+                  key={`${link.url || link.title || "link"}-${lIdx}`}
+                  className="flex flex-wrap items-center gap-2 sm:flex-nowrap"
+                >
                   <Input
                     value={link.url}
                     onChange={(e) => onUpdateRelatedLink(slide.id, lIdx, "url", e.target.value)}
                     placeholder="https://... (Resource URL)"
-                    className="h-7 flex-1 font-mono text-xs"
+                    className="h-7 w-full min-w-0 font-mono text-xs sm:flex-1"
                   />
                   <Input
                     value={link.title}
                     onChange={(e) => onUpdateRelatedLink(slide.id, lIdx, "title", e.target.value)}
                     placeholder="Display Name (e.g. Open Codelabs)"
-                    className="h-7 w-1/3 min-w-[140px] text-xs"
+                    className="h-7 min-w-0 flex-1 text-xs sm:w-1/3 sm:min-w-[140px] sm:flex-none"
                   />
                   {link.url && (
                     <Button

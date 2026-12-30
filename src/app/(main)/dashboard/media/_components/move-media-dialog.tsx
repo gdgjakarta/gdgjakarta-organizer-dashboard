@@ -76,7 +76,8 @@ export function MoveMediaDialog({ item, availableFolders, isOpen, onOpenChange, 
               Move File
             </DialogTitle>
             <DialogDescription>
-              Select destination folder to move file <span className="font-medium text-foreground">{item.name}</span>.
+              Select destination folder to move file{" "}
+              <span className="break-all font-medium text-foreground">{item.name}</span>.
             </DialogDescription>
           </DialogHeader>
 
@@ -89,14 +90,14 @@ export function MoveMediaDialog({ item, availableFolders, isOpen, onOpenChange, 
             >
               {/* Root option */}
               <div
-                className={`flex items-center space-x-2.5 rounded-md p-2 transition-colors hover:bg-muted ${
+                className={`flex min-w-0 items-center space-x-2.5 rounded-md p-2 transition-colors hover:bg-muted ${
                   selectedFolderPrefix === "" ? "bg-muted font-medium" : ""
                 }`}
               >
-                <RadioGroupItem value="" id="folder-root" />
-                <Label htmlFor="folder-root" className="flex cursor-pointer items-center gap-2 font-normal text-xs">
-                  <HardDrive className="h-4 w-4 text-muted-foreground" />
-                  <span>/ (Root Directory)</span>
+                <RadioGroupItem value="" id="folder-root" className="shrink-0" />
+                <Label htmlFor="folder-root" className="flex min-w-0 cursor-pointer items-center gap-2 font-normal text-xs">
+                  <HardDrive className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span className="truncate">/ (Root Directory)</span>
                 </Label>
               </div>
 
@@ -104,14 +105,14 @@ export function MoveMediaDialog({ item, availableFolders, isOpen, onOpenChange, 
               {availableFolders.map((folder) => (
                 <div
                   key={folder.prefix}
-                  className={`flex items-center space-x-2.5 rounded-md p-2 transition-colors hover:bg-muted ${
+                  className={`flex min-w-0 items-center space-x-2.5 rounded-md p-2 transition-colors hover:bg-muted ${
                     selectedFolderPrefix === folder.prefix ? "bg-muted font-medium" : ""
                   }`}
                 >
-                  <RadioGroupItem value={folder.prefix} id={`folder-${folder.prefix}`} />
+                  <RadioGroupItem value={folder.prefix} id={`folder-${folder.prefix}`} className="shrink-0" />
                   <Label
                     htmlFor={`folder-${folder.prefix}`}
-                    className="flex cursor-pointer items-center gap-2 truncate font-normal text-xs"
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 truncate font-normal text-xs"
                   >
                     <Folder className="h-4 w-4 shrink-0 fill-primary/20 text-primary" />
                     <span className="truncate">/{folder.prefix}</span>

@@ -310,10 +310,10 @@ export function ProtectedYoutubePlayer({
         {loadError ? (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex max-w-sm flex-col items-center gap-3 rounded-xl bg-black/85 p-5 text-center text-white backdrop-blur-sm"
+            className="flex max-w-[calc(100%-2rem)] flex-col items-center gap-2 rounded-xl bg-black/85 p-3 text-center text-white backdrop-blur-sm sm:max-w-sm sm:gap-3 sm:p-5"
           >
-            <AlertTriangle className="size-7 text-amber-400" />
-            <p className="text-xs text-white/90">{loadError}</p>
+            <AlertTriangle className="size-6 shrink-0 text-amber-400 sm:size-7" />
+            <p className="line-clamp-3 text-xs text-white/90">{loadError}</p>
             <Button
               type="button"
               size="sm"
@@ -337,7 +337,7 @@ export function ProtectedYoutubePlayer({
       {watermarkEnabled && viewerEmail && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute z-20 rounded bg-black/35 px-2.5 py-1 font-mono text-[11px] text-white/60 backdrop-blur-[1px] transition-all duration-700 ${WATERMARK_POSITIONS[wmIndex]}`}
+          className={`pointer-events-none absolute z-20 max-w-[calc(100%-1.5rem)] truncate rounded bg-black/35 px-2.5 py-1 font-mono text-[11px] text-white/60 backdrop-blur-[1px] transition-all duration-700 ${WATERMARK_POSITIONS[wmIndex]}`}
         >
           {viewerEmail}
           {shortSession ? ` • #${shortSession}` : ""}
@@ -348,7 +348,7 @@ export function ProtectedYoutubePlayer({
       {/* Custom accessible control bar */}
       <div
         onContextMenu={(e) => e.preventDefault()}
-        className="absolute right-0 bottom-0 left-0 z-30 flex items-center gap-2 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-3 pt-6 pb-2.5 text-white"
+        className="absolute right-0 bottom-0 left-0 z-30 flex items-center gap-1 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-1.5 pt-6 pb-2 text-white sm:gap-2 sm:px-3 sm:pb-2.5"
       >
         <Button
           type="button"
@@ -356,7 +356,7 @@ export function ProtectedYoutubePlayer({
           size="icon"
           onClick={togglePlay}
           disabled={!ready}
-          className="size-8 text-white hover:bg-white/15 hover:text-white"
+          className="size-8 shrink-0 text-white hover:bg-white/15 hover:text-white"
           aria-label={playing ? "Pause" : "Play"}
         >
           {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
@@ -368,7 +368,7 @@ export function ProtectedYoutubePlayer({
           size="icon"
           onClick={toggleMute}
           disabled={!ready}
-          className="size-8 text-white hover:bg-white/15 hover:text-white"
+          className="size-8 shrink-0 text-white hover:bg-white/15 hover:text-white"
           aria-label={muted ? "Unmute" : "Mute"}
         >
           {muted || volume === 0 ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
@@ -382,12 +382,12 @@ export function ProtectedYoutubePlayer({
           value={muted ? 0 : volume}
           onChange={(e) => handleVolumeChange(Number(e.target.value))}
           aria-label="Volume"
-          className="h-1 w-14 cursor-pointer accent-white disabled:opacity-40 sm:w-16"
+          className="hidden h-1 w-16 cursor-pointer accent-white disabled:opacity-40 sm:block"
         />
 
         {duration > 0 ? (
-          <div className="flex flex-1 items-center gap-2 px-1">
-            <span className="font-mono text-[11px] text-white/80">{formatTime(currentTime)}</span>
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 px-1 sm:gap-2">
+            <span className="shrink-0 font-mono text-[11px] text-white/80">{formatTime(currentTime)}</span>
             <input
               type="range"
               min={0}
@@ -396,13 +396,13 @@ export function ProtectedYoutubePlayer({
               value={Math.min(Math.floor(currentTime), Math.floor(duration))}
               onChange={(e) => handleSeek(Number(e.target.value))}
               aria-label="Seek timeline"
-              className="h-1 flex-1 cursor-pointer accent-white disabled:opacity-40"
+              className="h-1 min-w-0 flex-1 cursor-pointer accent-white disabled:opacity-40"
             />
-            <span className="font-mono text-[11px] text-white/80">{formatTime(duration)}</span>
+            <span className="shrink-0 font-mono text-[11px] text-white/80">{formatTime(duration)}</span>
           </div>
         ) : (
-          <div className="flex flex-1 items-center gap-1.5 px-2">
-            <span className="size-2 rounded-full bg-red-500" />
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 px-2">
+            <span className="size-2 shrink-0 rounded-full bg-red-500" />
             <span className="font-medium text-xs text-white/90">LIVE</span>
           </div>
         )}
@@ -412,7 +412,7 @@ export function ProtectedYoutubePlayer({
           variant="ghost"
           size="icon"
           onClick={() => void toggleFullscreen()}
-          className="size-8 text-white hover:bg-white/15 hover:text-white"
+          className="size-8 shrink-0 text-white hover:bg-white/15 hover:text-white"
           aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
         >
           {isFullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}

@@ -9,7 +9,7 @@ export default function SpeakerFeedbackLoading() {
       aria-busy="true"
       aria-label="Loading speaker feedback form"
     >
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Skeleton className="h-8 w-28 rounded-md" />
         <Skeleton className="h-5 w-32 rounded-full" />
       </div>
@@ -17,9 +17,9 @@ export default function SpeakerFeedbackLoading() {
       {/* Header Card Skeleton */}
       <Card>
         <CardHeader className="space-y-3">
-          <div className="flex gap-3">
-            <Skeleton className="h-4 w-40" />
-            <Skeleton className="h-4 w-28" />
+          <div className="flex flex-wrap gap-3">
+            <Skeleton className="h-4 w-40 max-w-full" />
+            <Skeleton className="h-4 w-28 max-w-full" />
           </div>
           <Skeleton className="h-8 w-3/5" />
           <Skeleton className="h-4 w-full" />
@@ -30,7 +30,7 @@ export default function SpeakerFeedbackLoading() {
       {/* Privacy Gate Card Skeleton */}
       <Card>
         <CardHeader className="space-y-2 pb-3">
-          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-5 w-48 max-w-full" />
           <Skeleton className="h-4 w-3/4" />
         </CardHeader>
         <CardContent className="space-y-3">
@@ -46,8 +46,8 @@ export default function SpeakerFeedbackLoading() {
       {[1, 2, 3].map((idx) => (
         <Card key={idx}>
           <CardHeader className="space-y-2 pb-4">
-            <Skeleton className="h-6 w-44" />
-            <Skeleton className="h-4 w-64" />
+            <Skeleton className="h-6 w-44 max-w-full" />
+            <Skeleton className="h-4 w-64 max-w-full" />
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="space-y-2">

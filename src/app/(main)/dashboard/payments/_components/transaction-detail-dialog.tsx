@@ -112,11 +112,11 @@ export function TransactionDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] w-full overflow-y-auto sm:max-w-2xl md:max-w-3xl">
+      <DialogContent className="max-h-[90vh] w-full max-w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-2xl md:max-w-3xl">
         <DialogHeader>
           <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
-            <DialogTitle className="flex items-center gap-2 font-bold text-lg">
-              <CreditCard className="size-5 text-primary" />
+            <DialogTitle className="flex min-w-0 items-center gap-2 font-bold text-lg">
+              <CreditCard className="size-5 shrink-0 text-primary" />
               Transaction Details
             </DialogTitle>
             <div className="flex items-center gap-2">
@@ -150,7 +150,7 @@ export function TransactionDetailDialog({
                   {copiedInvoice ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
                 </Button>
               </div>
-              <div className="mt-2 flex items-center gap-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Badge variant="outline" className="text-[10px] py-0 font-normal">
                   Source: {transaction.source_type?.replace(/_/g, " ") || "QRIS Webhook"}
                 </Badge>
@@ -171,12 +171,12 @@ export function TransactionDetailDialog({
 
           {/* Operational Email Notification Status Card */}
           <div className="space-y-3 rounded-xl border bg-background p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
                 {isEmailSent ? (
-                  <MailCheck className="size-5 text-emerald-500" />
+                  <MailCheck className="size-5 shrink-0 text-emerald-500" />
                 ) : (
-                  <MailX className="size-5 text-amber-500" />
+                  <MailX className="size-5 shrink-0 text-amber-500" />
                 )}
                 <h4 className="font-semibold text-sm">Operational Email Notification</h4>
               </div>
@@ -250,8 +250,8 @@ export function TransactionDetailDialog({
                       rel="noopener noreferrer"
                       className="flex items-center gap-1 text-primary hover:underline"
                     >
-                      <Phone className="size-3" />
-                      {transaction.customer_phone}
+                      <Phone className="size-3 shrink-0" />
+                      <span className="break-all">{transaction.customer_phone}</span>
                     </a>
                   ) : (
                     "N/A"
@@ -268,15 +268,15 @@ export function TransactionDetailDialog({
               Payment Gateway Details
             </h4>
             <div className="grid grid-cols-2 gap-3 pt-1 text-xs sm:grid-cols-4">
-              <div>
+              <div className="min-w-0">
                 <span className="text-muted-foreground">Payment Channel</span>
-                <p className="mt-0.5 font-medium text-foreground">{transaction.payment_channel || "QRIS"}</p>
+                <p className="mt-0.5 break-words font-medium text-foreground">{transaction.payment_channel || "QRIS"}</p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-muted-foreground">Issuer / Bank</span>
-                <p className="mt-0.5 font-medium text-foreground">{transaction.issuer || "DOKU QRIS"}</p>
+                <p className="mt-0.5 break-words font-medium text-foreground">{transaction.issuer || "DOKU QRIS"}</p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-muted-foreground">Transaction Time</span>
                 <p className="mt-0.5 font-medium text-foreground">
                   {new Date(transaction.transaction_date).toLocaleString("en-US", {
@@ -286,16 +286,16 @@ export function TransactionDetailDialog({
                   })}
                 </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-muted-foreground">Approval Code</span>
-                <p className="mt-0.5 font-mono text-foreground">{transaction.approval_code || "N/A"}</p>
+                <p className="mt-0.5 break-all font-mono text-foreground">{transaction.approval_code || "N/A"}</p>
               </div>
             </div>
           </div>
 
           {/* Raw Payload Accordion */}
           <div className="rounded-xl border bg-muted/20 p-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Button
                 variant="ghost"
                 size="sm"
@@ -312,7 +312,7 @@ export function TransactionDetailDialog({
               )}
             </div>
             {showRawPayload && (
-              <pre className="mt-2 max-h-48 overflow-x-auto rounded-lg border bg-black/90 p-3 font-mono text-[11px] text-white">
+              <pre className="mt-2 max-h-48 max-w-full overflow-x-auto whitespace-pre-wrap break-all rounded-lg border bg-black/90 p-3 font-mono text-[11px] text-white">
                 {JSON.stringify(transaction.raw_payload ?? transaction, null, 2)}
               </pre>
             )}
@@ -320,7 +320,7 @@ export function TransactionDetailDialog({
         </div>
 
         <DialogFooter className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               variant="outline"
               size="sm"

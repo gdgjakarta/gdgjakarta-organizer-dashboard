@@ -60,7 +60,7 @@ export default async function EventWatchPage({ params }: EventWatchPageProps) {
               <Radio className="size-5 text-muted-foreground" />
             </div>
             <CardTitle>Stream Not Active</CardTitle>
-            <CardDescription>
+            <CardDescription className="break-words">
               The livestream for <strong>{event?.title ?? "this event"}</strong> is not currently enabled.
             </CardDescription>
           </CardHeader>

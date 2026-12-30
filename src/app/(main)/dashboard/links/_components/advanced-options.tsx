@@ -123,11 +123,11 @@ export function AdvancedOptions({ value, onChange, provider = "shortio", disable
 
         <div className="grid gap-2">
           <div className="grid gap-1.5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Label htmlFor={`${idPrefix}-adv-password`} className="text-xs">
                 {hasPassword ? "Password (leave empty to keep current)" : "Password protection"}
               </Label>
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1">
                 {value.password && (
                   <Button
                     type="button"

@@ -68,7 +68,10 @@ export function ChatProfileDetails({ contact, onClose }: ChatProfileDetailsProps
       </div>
 
       <Tabs defaultValue="details">
-        <TabsList variant="line" className="w-full justify-between border-b px-0 **:data-[slot=tabs-trigger]:flex-1">
+        <TabsList
+          variant="line"
+          className="w-full max-w-full justify-start overflow-x-auto scrollbar-none tabs-scroll-fade border-b px-0 sm:justify-between **:data-[slot=tabs-trigger]:flex-1"
+        >
           <TabsTrigger value="details">Details</TabsTrigger>
           <TabsTrigger value="files">Files</TabsTrigger>
           <TabsTrigger value="activity">Activity</TabsTrigger>
@@ -77,66 +80,66 @@ export function ChatProfileDetails({ contact, onClose }: ChatProfileDetailsProps
 
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 text-sm">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Mail className="size-4 shrink-0 text-muted-foreground" />
-            <span className="text-muted-foreground text-sm">Email</span>
-            <span className="ml-auto truncate text-sm">{contact.email}</span>
+            <span className="shrink-0 text-muted-foreground text-sm">Email</span>
+            <span className="ml-auto min-w-0 truncate text-sm">{contact.email}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Phone className="size-4 shrink-0 text-muted-foreground" />
-            <span className="text-muted-foreground text-sm">Phone</span>
-            <span className="ml-auto truncate text-sm">{contact.phone}</span>
+            <span className="shrink-0 text-muted-foreground text-sm">Phone</span>
+            <span className="ml-auto min-w-0 truncate text-sm">{contact.phone}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Globe className="size-4 shrink-0 text-muted-foreground" />
-            <span className="text-muted-foreground text-sm">Website</span>
-            <span className="ml-auto truncate text-sm">{contact.website}</span>
+            <span className="shrink-0 text-muted-foreground text-sm">Website</span>
+            <span className="ml-auto min-w-0 truncate text-sm">{contact.website}</span>
           </div>
         </div>
 
         <Separator />
 
         <div className="flex flex-col gap-3 text-sm">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Building2 className="size-4 shrink-0 text-muted-foreground" />
-            <span className="text-muted-foreground text-sm">Company</span>
-            <span className="ml-auto truncate text-sm">{contact.company}</span>
+            <span className="shrink-0 text-muted-foreground text-sm">Company</span>
+            <span className="ml-auto min-w-0 truncate text-sm">{contact.company}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <UserRound className="size-4 shrink-0 text-muted-foreground" />
-            <span className="text-muted-foreground text-sm">Role</span>
-            <span className="ml-auto truncate text-sm">{contact.role}</span>
+            <span className="shrink-0 text-muted-foreground text-sm">Role</span>
+            <span className="ml-auto min-w-0 truncate text-sm">{contact.role}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <CheckCircle2 className="size-4 shrink-0 text-muted-foreground" />
-            <span className="text-muted-foreground text-sm">Stage</span>
-            <Badge variant="secondary" className="ml-auto">
+            <span className="shrink-0 text-muted-foreground text-sm">Stage</span>
+            <Badge variant="secondary" className="ml-auto shrink-0">
               {contact.status}
             </Badge>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Calendar className="size-4 shrink-0 text-muted-foreground" />
-            <span className="text-muted-foreground text-sm">Qualified since</span>
-            <span className="ml-auto truncate text-sm">{contact.qualifiedAt}</span>
+            <span className="shrink-0 text-muted-foreground text-sm">Qualified since</span>
+            <span className="ml-auto min-w-0 truncate text-sm">{contact.qualifiedAt}</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Monitor className="size-4 shrink-0 text-muted-foreground" />
-            <span className="text-muted-foreground text-sm">Timezone</span>
-            <span className="ml-auto truncate text-sm">{contact.timezone}</span>
+            <span className="shrink-0 text-muted-foreground text-sm">Timezone</span>
+            <span className="ml-auto min-w-0 truncate text-sm">{contact.timezone}</span>
           </div>
         </div>
 
         <Separator />
 
         <div className="flex flex-col gap-3 text-sm">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <MapPin className="size-4 shrink-0 text-muted-foreground" />
-            <span className="text-muted-foreground text-sm">Location</span>
-            <span className="ml-auto truncate text-sm">{contact.location}</span>
+            <span className="shrink-0 text-muted-foreground text-sm">Location</span>
+            <span className="ml-auto min-w-0 truncate text-sm">{contact.location}</span>
           </div>
           <div className="flex items-start gap-2">
             <Tag className="size-4 shrink-0 text-muted-foreground" />
-            <span className="text-muted-foreground text-sm">Tags</span>
+            <span className="shrink-0 text-muted-foreground text-sm">Tags</span>
             <div className="ml-auto flex flex-wrap justify-end gap-1">
               {contact.tags.map((tag) => (
                 <Badge key={tag} variant="outline">

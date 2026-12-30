@@ -84,9 +84,9 @@ function ActivityCard({ photo, index }: { photo: PartnershipBrandVisibilityPhoto
       )}
 
       {photo.label && (
-        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-background/95 px-3 py-1 font-semibold text-foreground text-xs shadow-sm ring-1 ring-border/60 backdrop-blur-xs">
-          <span className="size-1.5 rounded-full" style={{ backgroundColor: "var(--theme-primary)" }} />
-          {photo.label}
+        <span className="absolute bottom-3 left-3 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full bg-background/95 px-3 py-1 font-semibold text-foreground text-xs shadow-sm ring-1 ring-border/60 backdrop-blur-xs">
+          <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: "var(--theme-primary)" }} />
+          <span className="truncate">{photo.label}</span>
         </span>
       )}
     </div>

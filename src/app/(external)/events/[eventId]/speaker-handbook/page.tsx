@@ -78,12 +78,15 @@ export default async function SpeakerHandbookPage({ params, searchParams }: Page
   return (
     <div className="font-sans mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
       {/* Breadcrumb / Top bar */}
-      <div className="mb-4 flex items-center gap-1.5 text-muted-foreground text-xs">
-        <Link href={`/events/${eventId}`} className="hover:text-foreground hover:underline">
+      <div className="mb-4 flex flex-wrap items-center gap-1.5 text-muted-foreground text-xs">
+        <Link
+          href={`/events/${eventId}`}
+          className="max-w-[200px] min-w-0 truncate hover:text-foreground hover:underline sm:max-w-none"
+        >
           {event.title}
         </Link>
-        <ChevronRight className="size-3.5" />
-        <span className="font-medium text-foreground">Speaker Handbook</span>
+        <ChevronRight className="size-3.5 shrink-0" />
+        <span className="shrink-0 font-medium text-foreground">Speaker Handbook</span>
       </div>
 
       <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
@@ -100,19 +103,21 @@ export default async function SpeakerHandbookPage({ params, searchParams }: Page
         </div>
 
         {/* Header Title & Event Metadata Pill */}
-        <div className="border-b bg-muted/20 px-6 py-5 sm:px-8 sm:py-6">
+        <div className="border-b bg-muted/20 px-4 py-5 sm:px-8 sm:py-6">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 font-semibold text-primary text-xs uppercase tracking-wider">
-              <Mic className="size-3.5" />
+              <Mic className="size-3.5 shrink-0" />
               Official Speaker Handbook
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 font-medium text-[11px] text-emerald-600 dark:text-emerald-400">
-              <Sparkles className="size-3" />
+              <Sparkles className="size-3 shrink-0" />
               Verified Event Access
             </span>
           </div>
 
-          <h1 className="mt-2.5 font-bold text-xl text-foreground tracking-tight sm:text-2xl">{event.title}</h1>
+          <h1 className="mt-2.5 break-words font-bold text-foreground text-xl tracking-tight sm:text-2xl">
+            {event.title}
+          </h1>
           <p className="mt-1 text-muted-foreground text-xs sm:text-sm">
             Guidelines, slide dimensions, stage equipment, and logistics for confirmed speakers.
           </p>
@@ -121,7 +126,7 @@ export default async function SpeakerHandbookPage({ params, searchParams }: Page
           <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-muted-foreground text-xs">
             {event.start_date && (
               <div className="flex items-center gap-1.5">
-                <Calendar className="size-3.5 text-primary" />
+                <Calendar className="size-3.5 shrink-0 text-primary" />
                 <span>
                   {new Date(event.start_date).toLocaleDateString("en-US", {
                     weekday: "long",
@@ -133,23 +138,23 @@ export default async function SpeakerHandbookPage({ params, searchParams }: Page
               </div>
             )}
             {venueDisplayName && (
-              <div className="flex items-center gap-1.5">
-                <MapPin className="size-3.5 text-primary" />
+              <div className="flex min-w-0 items-center gap-1.5 break-words">
+                <MapPin className="size-3.5 shrink-0 text-primary" />
                 <span>{venueDisplayName}</span>
               </div>
             )}
             <div className="flex items-center gap-1.5">
-              <Presentation className="size-3.5 text-primary" />
+              <Presentation className="size-3.5 shrink-0 text-primary" />
               <span>16:9 Widescreen Slides</span>
             </div>
           </div>
         </div>
 
         {/* Handbook Content Card Body */}
-        <div className="space-y-6 p-5 sm:p-8">
+        <div className="space-y-6 p-4 sm:p-8">
           {/* Handbook Body */}
           <div
-            className="prose prose-neutral dark:prose-invert max-w-none space-y-3 prose-p:my-1.5 prose-p:leading-normal prose-headings:my-2 prose-ul:my-1.5 prose-li:my-0.5"
+            className="prose prose-neutral dark:prose-invert max-w-none space-y-3 break-words prose-headings:my-2 prose-li:my-0.5 prose-p:my-1.5 prose-p:leading-normal prose-ul:my-1.5 [&_iframe]:max-w-full [&_img]:max-w-full [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
             // biome-ignore lint/security/noDangerouslySetInnerHtml: Sanitized markdown to HTML for speaker handbook
             dangerouslySetInnerHTML={{ __html: contentHtml }}
           />
@@ -159,13 +164,16 @@ export default async function SpeakerHandbookPage({ params, searchParams }: Page
             <h3 className="mb-2 font-semibold text-foreground text-xs uppercase tracking-wider">
               Official Slide Decks &amp; Resources
             </h3>
-            {/* biome-ignore lint/security/noDangerouslySetInnerHtml: Sanitized slide templates HTML */}
-            <div dangerouslySetInnerHTML={{ __html: slidesHtml }} />
+            <div
+              className="min-w-0 break-words [&_a]:break-all [&_img]:max-w-full [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
+              // biome-ignore lint/security/noDangerouslySetInnerHtml: Sanitized slide templates HTML
+              dangerouslySetInnerHTML={{ __html: slidesHtml }}
+            />
           </div>
         </div>
 
         {/* Bottom GDG Signature Footer */}
-        <div className="border-t bg-muted/30 px-6 py-4 text-center sm:px-8">
+        <div className="border-t bg-muted/30 px-4 py-4 text-center sm:px-8">
           <div className="flex flex-col items-center justify-center gap-2">
             <Image
               alt="GDG Jakarta"

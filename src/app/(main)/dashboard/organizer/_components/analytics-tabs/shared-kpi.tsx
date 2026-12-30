@@ -89,7 +89,7 @@ export function MetricInfoPopup({ title, description }: { title: string; descrip
           <Info className="size-3" aria-hidden="true" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-64 space-y-1 p-3 text-xs">
+      <PopoverContent align="start" className="w-64 max-w-[calc(100vw-2rem)] space-y-1 p-3 text-xs">
         <div className="font-semibold text-foreground">{title}</div>
         <p className="text-muted-foreground leading-relaxed">{description}</p>
       </PopoverContent>
@@ -113,15 +113,20 @@ export function KpiTile({
   title?: string;
 }) {
   return (
-    <div className="flex flex-col justify-between gap-2.5 rounded-lg border bg-muted/30 p-3.5" title={title}>
-      <div className="flex items-center justify-between gap-2">
+    <div
+      className="flex min-w-0 flex-col justify-between gap-2.5 rounded-lg border bg-muted/30 p-3 sm:p-3.5"
+      title={title}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
         <div className="flex min-w-0 items-center gap-1">
           <span className="truncate font-medium text-[11px] text-muted-foreground">{label}</span>
           {info ? <MetricInfoPopup title={label} description={info} /> : null}
         </div>
         <DeltaBadge deltaPct={deltaPct} />
       </div>
-      <div className="font-bold text-foreground text-xl tabular-nums leading-none tracking-tight">{value}</div>
+      <div className="break-words font-bold text-foreground text-lg tabular-nums leading-tight tracking-tight sm:text-xl">
+        {value}
+      </div>
       {subtext ? <div className="truncate text-[11px] text-muted-foreground tabular-nums">{subtext}</div> : null}
     </div>
   );

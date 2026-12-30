@@ -176,8 +176,8 @@ export function ChapterTeamTab({ initialTeamMembers }: ChapterTeamTabProps) {
     <div className="space-y-6 pb-20">
       {/* Action Bar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 items-center gap-2">
-          <div className="relative w-full max-w-sm">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className="relative min-w-0 flex-1 sm:max-w-sm">
             <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={searchQuery}
@@ -200,7 +200,7 @@ export function ChapterTeamTab({ initialTeamMembers }: ChapterTeamTabProps) {
           </Button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
             onClick={() => setIsAddOpen(true)}

@@ -114,7 +114,7 @@ export function BulkEmailCampaignList() {
   return (
     <Card className="shadow-xs">
       <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1">
           <CardTitle className="text-base">Bulk email campaigns</CardTitle>
           <CardDescription className="text-xs">
             Newest first. Select a campaign to see its queue, sent and failed counts, and worker state.
@@ -124,7 +124,7 @@ export function BulkEmailCampaignList() {
           type="button"
           variant="ghost"
           size="icon"
-          className="size-8"
+          className="size-8 shrink-0"
           aria-label="Refresh campaigns"
           onClick={() => void load()}
           disabled={isRefreshing}
@@ -153,7 +153,7 @@ export function BulkEmailCampaignList() {
                   </div>
                   <Skeleton className="h-5 w-20 rounded-full" />
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <Skeleton className="h-3 w-24" />
                   <Skeleton className="h-5 w-28 rounded-full" />
                   <Skeleton className="h-3 w-36" />
@@ -191,8 +191,8 @@ export function BulkEmailCampaignList() {
               onClick={() => setSelectedId(c.campaignId)}
               className="flex w-full flex-col gap-2 rounded-md border p-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+              <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:gap-3">
+                <div className="w-full min-w-0">
                   <p className="truncate font-medium text-sm">{campaignDisplayTitle(c)}</p>
                   <p className="truncate text-muted-foreground text-xs">{c.subject}</p>
                 </div>

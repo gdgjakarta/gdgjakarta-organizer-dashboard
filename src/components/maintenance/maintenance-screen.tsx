@@ -100,14 +100,14 @@ export function MaintenanceScreen({ config, onRefresh }: MaintenanceScreenProps)
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center overflow-hidden"
       >
-        <div className="h-[420px] w-[500px] rounded-full bg-primary/5 blur-[120px] dark:bg-primary/10" />
+        <div className="h-[420px] w-[500px] max-w-full rounded-full bg-primary/5 blur-[120px] dark:bg-primary/10" />
       </div>
 
       {/* Header bar */}
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6 md:px-8">
-        <div className="flex items-center gap-3">
-          <GdgLogo size={42} className="h-7 w-auto" />
-          <div className="flex flex-col">
+      <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-6 md:px-8">
+        <div className="flex min-w-0 items-center gap-3">
+          <GdgLogo size={42} className="h-7 w-auto shrink-0" />
+          <div className="flex min-w-0 flex-col">
             <span className="font-semibold text-foreground text-sm tracking-tight sm:text-base">
               Google Developer Group
             </span>
@@ -117,7 +117,7 @@ export function MaintenanceScreen({ config, onRefresh }: MaintenanceScreenProps)
 
         <Badge
           variant="outline"
-          className="gap-1.5 border-amber-500/40 bg-amber-500/10 px-3 py-1 font-medium text-amber-700 text-xs dark:text-amber-400"
+          className="shrink-0 gap-1.5 border-amber-500/40 bg-amber-500/10 px-3 py-1 font-medium text-amber-700 text-xs dark:text-amber-400"
         >
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
@@ -128,7 +128,7 @@ export function MaintenanceScreen({ config, onRefresh }: MaintenanceScreenProps)
       </header>
 
       {/* Main hero card */}
-      <main className="mx-auto my-auto flex w-full max-w-3xl flex-col items-center px-6 py-10 text-center md:py-16">
+      <main className="mx-auto my-auto flex w-full max-w-3xl flex-col items-center px-4 py-8 text-center sm:px-6 sm:py-10 md:py-16">
         {/* Animated Icon badge */}
         <div className="relative mb-6 flex h-20 w-20 items-center justify-center rounded-3xl border border-border/80 bg-card p-4 shadow-sm">
           <div className="absolute inset-0 rounded-3xl bg-gradient-to-tr from-[#4285F4]/10 via-[#EA4335]/10 to-[#FBBC04]/10" />
@@ -138,7 +138,7 @@ export function MaintenanceScreen({ config, onRefresh }: MaintenanceScreenProps)
           </span>
         </div>
 
-        <h1 className="font-extrabold text-3xl tracking-tight sm:text-4xl md:text-5xl">
+        <h1 className="break-words font-extrabold text-3xl tracking-tight sm:text-4xl md:text-5xl">
           {config.title || "Under Scheduled Maintenance"}
         </h1>
 
@@ -153,37 +153,37 @@ export function MaintenanceScreen({ config, onRefresh }: MaintenanceScreenProps)
 
         {/* Live Countdown & End Time display */}
         {config.estimatedEndTime && timeLeft && (
-          <div className="mt-8 flex w-full max-w-md flex-col items-center rounded-2xl border border-border/70 bg-card/60 p-5 shadow-xs backdrop-blur-xs">
+          <div className="mt-8 flex w-full max-w-md flex-col items-center rounded-2xl border border-border/70 bg-card/60 p-4 shadow-xs backdrop-blur-xs sm:p-5">
             <div className="flex items-center gap-1.5 font-medium text-muted-foreground text-xs">
-              <Clock className="h-3.5 w-3.5 text-primary" />
+              <Clock className="h-3.5 w-3.5 shrink-0 text-primary" />
               <span>{timeLeft.isPast ? "Finalizing Updates" : "Estimated Completion Countdown"}</span>
             </div>
 
             {!timeLeft.isPast ? (
-              <div className="mt-3 grid grid-cols-4 gap-2 text-center sm:gap-3">
-                <div className="flex flex-col rounded-xl border border-border/60 bg-background/80 p-2 sm:p-2.5">
-                  <span className="font-bold text-foreground text-xl tracking-tight sm:text-2xl">
+              <div className="mt-3 grid w-full grid-cols-4 gap-1.5 text-center sm:gap-3">
+                <div className="flex min-w-0 flex-col rounded-xl border border-border/60 bg-background/80 p-1.5 sm:p-2.5">
+                  <span className="font-bold text-foreground text-lg tracking-tight tabular-nums sm:text-2xl">
                     {String(timeLeft.days).padStart(2, "0")}
                   </span>
-                  <span className="font-medium text-[10px] text-muted-foreground uppercase">Days</span>
+                  <span className="font-medium text-[9px] text-muted-foreground uppercase sm:text-[10px]">Days</span>
                 </div>
-                <div className="flex flex-col rounded-xl border border-border/60 bg-background/80 p-2 sm:p-2.5">
-                  <span className="font-bold text-foreground text-xl tracking-tight sm:text-2xl">
+                <div className="flex min-w-0 flex-col rounded-xl border border-border/60 bg-background/80 p-1.5 sm:p-2.5">
+                  <span className="font-bold text-foreground text-lg tracking-tight tabular-nums sm:text-2xl">
                     {String(timeLeft.hours).padStart(2, "0")}
                   </span>
-                  <span className="font-medium text-[10px] text-muted-foreground uppercase">Hours</span>
+                  <span className="font-medium text-[9px] text-muted-foreground uppercase sm:text-[10px]">Hours</span>
                 </div>
-                <div className="flex flex-col rounded-xl border border-border/60 bg-background/80 p-2 sm:p-2.5">
-                  <span className="font-bold text-foreground text-xl tracking-tight sm:text-2xl">
+                <div className="flex min-w-0 flex-col rounded-xl border border-border/60 bg-background/80 p-1.5 sm:p-2.5">
+                  <span className="font-bold text-foreground text-lg tracking-tight tabular-nums sm:text-2xl">
                     {String(timeLeft.minutes).padStart(2, "0")}
                   </span>
-                  <span className="font-medium text-[10px] text-muted-foreground uppercase">Mins</span>
+                  <span className="font-medium text-[9px] text-muted-foreground uppercase sm:text-[10px]">Mins</span>
                 </div>
-                <div className="flex flex-col rounded-xl border border-border/60 bg-background/80 p-2 sm:p-2.5">
-                  <span className="font-bold text-[#4285F4] text-xl tracking-tight sm:text-2xl">
+                <div className="flex min-w-0 flex-col rounded-xl border border-border/60 bg-background/80 p-1.5 sm:p-2.5">
+                  <span className="font-bold text-[#4285F4] text-lg tracking-tight tabular-nums sm:text-2xl">
                     {String(timeLeft.seconds).padStart(2, "0")}
                   </span>
-                  <span className="font-medium text-[10px] text-muted-foreground uppercase">Secs</span>
+                  <span className="font-medium text-[9px] text-muted-foreground uppercase sm:text-[10px]">Secs</span>
                 </div>
               </div>
             ) : (
@@ -246,7 +246,7 @@ export function MaintenanceScreen({ config, onRefresh }: MaintenanceScreenProps)
 
       {/* Footer & Organizer Access */}
       <footer className="border-border/40 border-t py-5 text-center">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-6 text-muted-foreground text-xs sm:flex-row md:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-muted-foreground text-xs sm:flex-row sm:px-6 md:px-8">
           <p>© {new Date().getFullYear()} GDG Jakarta. Built with Google developer community spirit.</p>
 
           {/* Discreet Organizer Entry to prevent lockouts */}

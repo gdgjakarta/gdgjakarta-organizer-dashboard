@@ -2888,8 +2888,8 @@ export function EventRegistrationModal({
           </DialogTrigger>
         )}
 
-        <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden p-0 sm:max-w-2xl">
-          <div className="shrink-0 border-b bg-muted/20 px-4 pt-5 pb-4 sm:px-6 sm:pt-6">
+        <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden p-0 sm:max-w-2xl">
+          <div className="shrink-0 border-b bg-muted/20 px-4 pt-5 pr-10 pb-4 sm:px-6 sm:pt-6 sm:pr-12">
             <DialogHeader>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline" className="text-[10px]">
@@ -4751,11 +4751,11 @@ export function EventRegistrationModal({
                                         }
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="group inline-flex items-center gap-1.5 rounded-md border border-primary/25 bg-primary/5 px-2.5 py-1 text-xs font-medium text-primary shadow-2xs transition-all hover:border-primary/50 hover:bg-primary/10"
+                                        className="group inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-md border border-primary/25 bg-primary/5 px-2.5 py-1 text-xs font-medium text-primary shadow-2xs transition-all hover:border-primary/50 hover:bg-primary/10"
                                         title={`Open ${q.helper_link_label || "Reference Link"} in new tab`}
                                       >
                                         <ExternalLink className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                                        <span className="truncate max-w-[280px] sm:max-w-md">
+                                        <span className="min-w-0 max-w-full truncate sm:max-w-md">
                                           {q.helper_link_label?.trim()
                                             ? q.helper_link_label
                                             : "Reference Link / Guidelines"}
@@ -5437,10 +5437,10 @@ export function EventRegistrationModal({
 
       {/* Sizing & Product Guideline Dialog */}
       <Dialog open={Boolean(viewingGuidelineItem)} onOpenChange={(isOpen) => !isOpen && setViewingGuidelineItem(null)}>
-        <DialogContent className="inset-0 m-auto h-fit max-h-[90vh] translate-x-0 translate-y-0 overflow-y-auto sm:max-w-md [transform:none]">
+        <DialogContent className="inset-0 m-auto h-fit max-h-[90dvh] translate-x-0 translate-y-0 overflow-y-auto sm:max-w-md [transform:none]">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Ruler className="size-5 text-primary" />
+            <DialogTitle className="flex items-center gap-2 pr-6">
+              <Ruler className="size-5 shrink-0 text-primary" />
               {viewingGuidelineItem?.guideline?.title || "Product Sizing Guideline"}
             </DialogTitle>
             <DialogDescription>Measurements, specs, and details for {viewingGuidelineItem?.name}</DialogDescription>

@@ -123,15 +123,15 @@ export function UploadMediaDialog({ currentPrefix, isOpen, onOpenChange, onSucce
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <UploadCloud className="h-5 w-5 text-primary" />
+            <UploadCloud className="h-5 w-5 shrink-0 text-primary" />
             Upload Files to R2
           </DialogTitle>
           <DialogDescription>
             Upload files to directory{" "}
-            <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">
+            <code className="break-all rounded bg-muted px-1 py-0.5 font-mono text-xs">
               {currentPrefix ? `/${currentPrefix}` : "/ (Root)"}
             </code>
             . File names will be automatically converted to lowercase and hyphen-separated (-).
@@ -145,7 +145,7 @@ export function UploadMediaDialog({ currentPrefix, isOpen, onOpenChange, onSucce
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className={`flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
+          className={`flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition-colors sm:p-6 ${
             isDragging
               ? "border-primary bg-primary/5"
               : "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/30"
@@ -172,12 +172,12 @@ export function UploadMediaDialog({ currentPrefix, isOpen, onOpenChange, onSucce
           <div className="flex max-h-56 flex-col gap-2 overflow-y-auto pr-1">
             <p className="font-medium text-foreground text-xs">Selected Files ({fileList.length})</p>
             {fileList.map((item) => (
-              <div key={item.id} className="flex items-center justify-between rounded-lg border bg-card p-2 text-xs">
-                <div className="flex items-center gap-2.5 overflow-hidden">
+              <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border bg-card p-2 text-xs">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden">
                   <FileIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  <div className="overflow-hidden">
+                  <div className="min-w-0 overflow-hidden">
                     <p className="truncate font-medium text-foreground">{item.sanitizedName}</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="truncate text-[11px] text-muted-foreground">
                       Original: {item.file.name} • {formatFileSize(item.file.size)}
                     </p>
                   </div>

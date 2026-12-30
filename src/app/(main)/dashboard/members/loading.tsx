@@ -21,10 +21,10 @@ export default function DashboardMembersLoading() {
             <Skeleton className="h-6 w-32" />
             <Skeleton className="h-5 w-12 rounded-full" />
           </div>
-          <Skeleton className="h-4 w-60" />
+          <Skeleton className="h-4 w-full max-w-60" />
         </div>
         <CardAction className="flex flex-wrap items-center gap-2">
-          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-8 w-full max-w-56 sm:w-56" />
           <Skeleton className="h-8 w-24" />
           <Skeleton className="h-8 w-28" />
         </CardAction>
@@ -39,32 +39,32 @@ export default function DashboardMembersLoading() {
         </div>
 
         {/* Table Skeleton */}
-        <div className="border-y">
+        <div className="overflow-hidden border-y">
           <div className="flex h-10 items-center border-b bg-muted/40 px-4">
-            <Skeleton className="h-4 w-4" />
-            <Skeleton className="ml-4 h-4 w-32" />
+            <Skeleton className="h-4 w-4 shrink-0" />
+            <Skeleton className="ml-4 h-4 w-32 max-w-full" />
             <Skeleton className="ml-auto hidden h-4 w-28 sm:block" />
             <Skeleton className="ml-12 hidden h-4 w-20 md:block" />
-            <Skeleton className="ml-12 h-4 w-12" />
+            <Skeleton className="ml-auto h-4 w-12 shrink-0 sm:ml-12" />
           </div>
           <div className="divide-y">
             {MEMBER_ROW_KEYS.map((key) => (
-              <div key={key} className="flex h-14 items-center px-4">
-                <Skeleton className="h-4 w-4" />
+              <div key={key} className="flex h-14 min-w-0 items-center px-4">
+                <Skeleton className="h-4 w-4 shrink-0" />
                 <Skeleton className="ml-4 h-9 w-9 shrink-0 rounded-full" />
-                <div className="ml-3 space-y-1">
-                  <Skeleton className="h-4 w-40 sm:w-52" />
-                  <Skeleton className="h-3 w-28" />
+                <div className="ml-3 min-w-0 flex-1 space-y-1">
+                  <Skeleton className="h-4 w-40 max-w-full sm:w-52" />
+                  <Skeleton className="h-3 w-28 max-w-full" />
                 </div>
                 <Skeleton className="ml-auto hidden h-6 w-16 rounded-full sm:block" />
                 <Skeleton className="ml-12 hidden h-4 w-24 md:block" />
-                <Skeleton className="ml-12 h-8 w-8 rounded-md" />
+                <Skeleton className="ml-auto h-8 w-8 shrink-0 rounded-md sm:ml-12" />
               </div>
             ))}
           </div>
         </div>
 
-        <div className="flex items-center justify-between px-4 pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-2">
           <Skeleton className="h-4 w-32" />
           <div className="flex items-center gap-2">
             <Skeleton className="h-8 w-20" />

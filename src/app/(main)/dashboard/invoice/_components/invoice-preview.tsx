@@ -28,10 +28,10 @@ export function InvoicePreview({ invoice }: { invoice: InvoiceFormValues }) {
   return (
     <>
       <PrintInvoice invoice={invoice} />
-      <div className="flex flex-col rounded-xl bg-card shadow-xs">
-        <div className="flex items-center justify-between px-4 py-4">
+      <div className="flex min-w-0 flex-col rounded-xl bg-card shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-4">
           <h2 className="font-medium text-lg">Preview</h2>
-          <ButtonGroup>
+          <ButtonGroup className="max-w-full flex-wrap">
             <Button type="button" variant="outline" onClick={handlePrint}>
               <Printer data-icon="inline-start" />
               Print
@@ -45,7 +45,7 @@ export function InvoicePreview({ invoice }: { invoice: InvoiceFormValues }) {
 
         <div
           ref={previewBodyRef}
-          className="@container/preview relative min-h-[calc(100svh-15rem)] flex-1 rounded-b-xl bg-stone-200 p-4 dark:bg-stone-800"
+          className="@container/preview relative min-h-[calc(100svh-15rem)] flex-1 overflow-x-auto overflow-y-hidden rounded-b-xl bg-stone-200 p-4 dark:bg-stone-800"
         >
           {paperLayout === null ? (
             <div className="absolute inset-0 p-6" role="status" aria-busy="true" aria-label="Loading Preview">

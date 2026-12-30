@@ -40,7 +40,7 @@ export function RateCardCollapsibleCard({
             <CollapsibleTrigger asChild>
               <button
                 type="button"
-                className="flex min-w-0 flex-1 items-center gap-2 text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <ChevronDown
                   className={cn(
@@ -49,7 +49,7 @@ export function RateCardCollapsibleCard({
                   )}
                   aria-hidden="true"
                 />
-                <CardTitle className="truncate text-base">{title}</CardTitle>
+                <CardTitle className="min-w-0 truncate text-base">{title}</CardTitle>
                 {badges}
               </button>
             </CollapsibleTrigger>

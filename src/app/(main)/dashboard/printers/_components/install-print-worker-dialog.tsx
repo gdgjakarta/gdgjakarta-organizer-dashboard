@@ -146,7 +146,7 @@ function MenuBarPopoverPreview({ health }: { health: PrintWorkerHealth | null })
   return (
     <div className="overflow-hidden rounded-xl border bg-zinc-900 text-zinc-100 shadow-lg">
       {/* Simulated macOS Menu Bar strip */}
-      <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-950/90 px-3 py-1.5 text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 bg-zinc-950/90 px-3 py-1.5 text-[11px]">
         <div className="flex items-center gap-3 text-zinc-400">
           <span className="font-semibold text-zinc-200"></span>
           <span>Safari / Chrome</span>
@@ -165,11 +165,13 @@ function MenuBarPopoverPreview({ health }: { health: PrintWorkerHealth | null })
 
       {/* Actual native NSMenu layout from GDG Print Station.app */}
       <div className="grid grid-cols-1 gap-3.5 p-3.5 md:grid-cols-12">
-        <div className="md:col-span-7">
+        <div className="min-w-0 md:col-span-7">
           <div className="rounded-xl border border-white/15 bg-zinc-800/95 p-1.5 font-sans text-[12px] text-zinc-100 shadow-2xl backdrop-blur-md">
             {/* Disabled menu header lines */}
             <div className="px-2.5 py-0.5 text-zinc-400">GDG Print Station • v{version}</div>
-            <div className="px-2.5 pb-1.5 text-[11px] text-zinc-400">Online on 127.0.0.1:17777 ({computerName})</div>
+            <div className="break-words px-2.5 pb-1.5 text-[11px] text-zinc-400">
+              Online on 127.0.0.1:17777 ({computerName})
+            </div>
 
             <div className="my-1 border-t border-white/10" />
 
@@ -213,36 +215,36 @@ function MenuBarPopoverPreview({ health }: { health: PrintWorkerHealth | null })
 
             <div className="my-1 border-t border-white/10" />
 
-            <div className="flex items-center justify-between rounded-md px-2.5 py-1 hover:bg-blue-600 hover:text-white">
-              <span>Scan &amp; Connect Bluetooth CT221B…</span>
-              <span className="font-mono text-[11px] text-zinc-400">⌘B</span>
+            <div className="flex items-center justify-between gap-2 rounded-md px-2.5 py-1 hover:bg-blue-600 hover:text-white">
+              <span className="min-w-0">Scan &amp; Connect Bluetooth CT221B…</span>
+              <span className="shrink-0 font-mono text-[11px] text-zinc-400">⌘B</span>
             </div>
-            <div className="flex items-center justify-between rounded-md px-2.5 py-1 hover:bg-blue-600 hover:text-white">
-              <span>Refresh Printers &amp; Auto-Fix USB Ports</span>
-              <span className="font-mono text-[11px] text-zinc-400">⌘R</span>
+            <div className="flex items-center justify-between gap-2 rounded-md px-2.5 py-1 hover:bg-blue-600 hover:text-white">
+              <span className="min-w-0">Refresh Printers &amp; Auto-Fix USB Ports</span>
+              <span className="shrink-0 font-mono text-[11px] text-zinc-400">⌘R</span>
             </div>
-            <div className="flex items-center justify-between rounded-md px-2.5 py-1 hover:bg-blue-600 hover:text-white">
-              <span>Test Print Sample Badge (50×30mm)</span>
-              <span className="font-mono text-[11px] text-zinc-400">⌘T</span>
+            <div className="flex items-center justify-between gap-2 rounded-md px-2.5 py-1 hover:bg-blue-600 hover:text-white">
+              <span className="min-w-0">Test Print Sample Badge (50×30mm)</span>
+              <span className="shrink-0 font-mono text-[11px] text-zinc-400">⌘T</span>
             </div>
-            <div className="flex items-center justify-between rounded-md px-2.5 py-1 hover:bg-blue-600 hover:text-white">
-              <span>Clear Stuck CUPS Print Queues</span>
+            <div className="flex items-center justify-between gap-2 rounded-md px-2.5 py-1 hover:bg-blue-600 hover:text-white">
+              <span className="min-w-0">Clear Stuck CUPS Print Queues</span>
             </div>
-            <div className="flex items-center justify-between rounded-md px-2.5 py-1 hover:bg-blue-600 hover:text-white">
-              <span>Open Dashboard Printers Page…</span>
-              <span className="font-mono text-[11px] text-zinc-400">⌘O</span>
+            <div className="flex items-center justify-between gap-2 rounded-md px-2.5 py-1 hover:bg-blue-600 hover:text-white">
+              <span className="min-w-0">Open Dashboard Printers Page…</span>
+              <span className="shrink-0 font-mono text-[11px] text-zinc-400">⌘O</span>
             </div>
 
             <div className="my-1 border-t border-white/10" />
 
-            <div className="flex items-center justify-between rounded-md px-2.5 py-1 hover:bg-blue-600 hover:text-white">
-              <span>Quit GDG Print Station</span>
-              <span className="font-mono text-[11px] text-zinc-400">⌘Q</span>
+            <div className="flex items-center justify-between gap-2 rounded-md px-2.5 py-1 hover:bg-blue-600 hover:text-white">
+              <span className="min-w-0">Quit GDG Print Station</span>
+              <span className="shrink-0 font-mono text-[11px] text-zinc-400">⌘Q</span>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col justify-between space-y-2 text-xs text-zinc-300 md:col-span-5">
+        <div className="flex min-w-0 flex-col justify-between space-y-2 text-xs text-zinc-300 md:col-span-5">
           <div className="space-y-1.5">
             <div className="font-semibold text-zinc-100">Native macOS Menu Bar Controls</div>
             <p className="text-[11px] text-zinc-400 leading-relaxed">
@@ -280,8 +282,8 @@ function DynamicIslandHudPreview() {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {/* MacBook with Camera Notch — matches NotchDynamicIslandController (.printing / .failed) */}
-      <div className="overflow-hidden rounded-xl border bg-zinc-900 p-3 text-zinc-100">
-        <div className="mb-2 flex items-center justify-between">
+      <div className="min-w-0 overflow-hidden rounded-xl border bg-zinc-900 p-3 text-zinc-100">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
           <span className="font-semibold text-xs text-zinc-200">MacBook with Camera Notch</span>
           <Badge variant="outline" className="border-zinc-700 text-[10px] text-zinc-300">
             Below Camera Notch (`safeAreaInsets.top`)
@@ -319,8 +321,8 @@ function DynamicIslandHudPreview() {
       </div>
 
       {/* Macs without a Notch / External Monitor — matches NotchDynamicIslandController (.completed) */}
-      <div className="overflow-hidden rounded-xl border bg-zinc-900 p-3 text-zinc-100">
-        <div className="mb-2 flex items-center justify-between">
+      <div className="min-w-0 overflow-hidden rounded-xl border bg-zinc-900 p-3 text-zinc-100">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
           <span className="font-semibold text-xs text-zinc-200">iMac / Mac mini / External Monitor</span>
           <Badge variant="outline" className="border-zinc-700 text-[10px] text-zinc-300">
             <Monitor className="mr-1 size-2.5" />
@@ -486,17 +488,17 @@ export function InstallPrintWorkerDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <Tabs defaultValue="usb" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="usb" className="gap-1.5 text-xs">
+          <Tabs defaultValue="usb" className="w-full min-w-0">
+            <TabsList className="w-full max-w-full justify-start overflow-x-auto scrollbar-none tabs-scroll-fade sm:grid sm:grid-cols-3">
+              <TabsTrigger value="usb" className="shrink-0 gap-1.5 text-xs">
                 <Usb className="size-3.5" />
                 macOS App (USB)
               </TabsTrigger>
-              <TabsTrigger value="worker-ble" className="gap-1.5 text-xs">
+              <TabsTrigger value="worker-ble" className="shrink-0 gap-1.5 text-xs">
                 <Bluetooth className="size-3.5 text-blue-500" />
                 macOS App (Bluetooth)
               </TabsTrigger>
-              <TabsTrigger value="web-ble" className="gap-1.5 text-xs">
+              <TabsTrigger value="web-ble" className="shrink-0 gap-1.5 text-xs">
                 <Globe className="size-3.5 text-emerald-500" />
                 Browser Bluetooth
               </TabsTrigger>
@@ -702,11 +704,11 @@ export function InstallPrintWorkerDialog({
                       {workerBtDevices.map((dev) => (
                         <li
                           key={dev.id}
-                          className="flex items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs"
                         >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 font-medium">
-                              <Bluetooth className="size-3.5 text-blue-500" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5 font-medium">
+                              <Bluetooth className="size-3.5 shrink-0 text-blue-500" />
                               <span className="truncate">{dev.name}</span>
                               {typeof dev.batteryPercent === "number" && (
                                 <Badge variant="outline" className="gap-0.5 px-1 py-0 font-mono text-[10px]">
@@ -839,11 +841,11 @@ export function InstallPrintWorkerDialog({
                         return (
                           <li
                             key={bt.id}
-                            className="flex items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs"
                           >
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 font-medium">
-                                <Bluetooth className="size-3.5 text-blue-500" />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5 font-medium">
+                                <Bluetooth className="size-3.5 shrink-0 text-blue-500" />
                                 <span className="truncate">{bt.name}</span>
                                 <Badge
                                   variant="outline"

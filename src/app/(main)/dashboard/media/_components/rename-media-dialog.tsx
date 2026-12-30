@@ -101,7 +101,7 @@ export function RenameMediaDialog({ item, isOpen, onOpenChange, onSuccess }: Ren
             {sanitized && sanitized !== item.name && (
               <div className="rounded-lg border bg-muted/40 p-3 text-xs">
                 <span className="text-muted-foreground">Preview new name: </span>
-                <span className="font-medium font-mono text-foreground">{sanitized}</span>
+                <span className="break-all font-medium font-mono text-foreground">{sanitized}</span>
               </div>
             )}
           </div>

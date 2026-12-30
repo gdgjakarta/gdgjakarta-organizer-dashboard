@@ -161,17 +161,17 @@ export function ConfigurePrinterTemplateDataDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
         {/* Header */}
-        <DialogHeader className="p-6 pb-4 border-b">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <DialogTitle className="text-xl font-semibold flex items-center gap-2">
-                <SlidersHorizontal className="size-5 text-primary" />
+        <DialogHeader className="border-b p-4 pb-4 sm:p-6">
+          <div className="flex flex-col gap-3 pr-7 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:pr-8">
+            <div className="min-w-0">
+              <DialogTitle className="flex flex-wrap items-center gap-2 font-semibold text-lg sm:text-xl">
+                <SlidersHorizontal className="size-5 shrink-0 text-primary" />
                 <span>Configure Template Data</span>
-                <Badge variant="outline" className="font-normal text-xs bg-muted/50">
+                <Badge variant="outline" className="bg-muted/50 font-normal text-xs">
                   Thermal Badge Label
                 </Badge>
               </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground mt-1">
+              <DialogDescription className="mt-1 text-muted-foreground text-xs">
                 Customize simulated variables and answered registration form questions. Changes are reflected
                 immediately in the live badge preview and test prints.
               </DialogDescription>
@@ -185,7 +185,7 @@ export function ConfigurePrinterTemplateDataDialog({
                   onResetSampleData();
                   toast.info("Sample template data reset to default.");
                 }}
-                className="shrink-0 text-xs h-8 gap-1.5 font-medium"
+                className="h-8 w-fit shrink-0 gap-1.5 font-medium text-xs"
               >
                 <RotateCcwIcon className="size-3.5" />
                 <span>Reset Default</span>
@@ -195,22 +195,22 @@ export function ConfigurePrinterTemplateDataDialog({
         </DialogHeader>
 
         {/* Scrollable Form Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
           {/* Quick Picker from Event Registrants (Only rendered when event registrations exist) */}
           {registrations.length > 0 && (
-            <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-2">
-              <div className="flex items-center justify-between">
+            <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <UserCheckIcon className="size-4 text-primary" />
-                  <Label htmlFor={attendeePickerId} className="text-sm font-semibold text-foreground">
+                  <UserCheckIcon className="size-4 shrink-0 text-primary" />
+                  <Label htmlFor={attendeePickerId} className="font-semibold text-foreground text-sm">
                     Quick Pick from Event Registrants
                   </Label>
                 </div>
-                <Badge variant="secondary" className="text-[11px] h-5">
+                <Badge variant="secondary" className="h-5 text-[11px]">
                   {registrations.length} registered
                 </Badge>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-muted-foreground text-xs">
                 Select an existing event registrant to automatically populate their name, email, role, company, ticket
                 code, and answered form questions.
               </p>
@@ -219,7 +219,7 @@ export function ConfigurePrinterTemplateDataDialog({
                   id={attendeePickerId}
                   defaultValue=""
                   onChange={(e) => handleQuickSelectAttendee(e.target.value)}
-                  className="w-full h-8 text-xs bg-background border border-input rounded-md px-2.5 focus:outline-none focus:ring-1 focus:ring-ring"
+                  className="h-8 w-full rounded-md border border-input bg-background px-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-ring"
                 >
                   <option value="" disabled>
                     Choose an existing attendee to populate fields...
@@ -237,12 +237,12 @@ export function ConfigurePrinterTemplateDataDialog({
 
           {/* Section 1: Attendee Information */}
           <div className="space-y-4 rounded-xl border bg-card/60 p-4">
-            <div className="flex items-center justify-between border-b pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 border-b pb-2">
               <div className="flex items-center gap-2">
-                <UserIcon className="size-4 text-emerald-500" />
-                <h4 className="text-sm font-semibold text-foreground">Attendee &amp; Identity Variables</h4>
+                <UserIcon className="size-4 shrink-0 text-emerald-500" />
+                <h4 className="font-semibold text-foreground text-sm">Attendee &amp; Identity Variables</h4>
               </div>
-              <span className="text-[11px] text-muted-foreground font-mono">
+              <span className="break-words font-mono text-[11px] text-muted-foreground">
                 [[Name]], [[title]], [[company]], [[ticketCode]], [[attendeeId]]
               </span>
             </div>
@@ -359,29 +359,29 @@ export function ConfigurePrinterTemplateDataDialog({
           {/* Section 2: Answered Registration Form Questions (If questions are available) */}
           {customQuestions.length > 0 && (
             <div className="space-y-4 rounded-xl border bg-card/60 p-4">
-              <div className="flex items-center justify-between border-b pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 border-b pb-2">
                 <div className="flex items-center gap-2">
-                  <HelpCircleIcon className="size-4 text-amber-500" />
-                  <h4 className="text-sm font-semibold text-foreground">Answered Registration Form Questions</h4>
+                  <HelpCircleIcon className="size-4 shrink-0 text-amber-500" />
+                  <h4 className="font-semibold text-foreground text-sm">Answered Registration Form Questions</h4>
                 </div>
-                <Badge variant="outline" className="text-[11px] font-mono">
+                <Badge variant="outline" className="font-mono text-[11px]">
                   {customQuestions.length} Questions
                 </Badge>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
                 {customQuestions.map((q) => {
                   const currentVal =
                     sampleData.answers?.[q.id] !== undefined
                       ? String(sampleData.answers[q.id] ?? "")
                       : String(sampleData[q.id] ?? "");
                   return (
-                    <div key={q.id} className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <Label className="text-xs font-medium truncate" title={q.label}>
+                    <div key={q.id} className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <Label className="truncate font-medium text-xs" title={q.label}>
                           {q.label}
                         </Label>
-                        <code className="text-[10px] text-muted-foreground font-mono bg-muted/60 px-1 py-0.5 rounded">
+                        <code className="shrink-0 rounded bg-muted/60 px-1 py-0.5 font-mono text-[10px] text-muted-foreground">
                           [[{q.id}]]
                         </code>
                       </div>
@@ -409,12 +409,12 @@ export function ConfigurePrinterTemplateDataDialog({
 
           {/* Section 3: Event Variables */}
           <div className="space-y-4 rounded-xl border bg-card/60 p-4">
-            <div className="flex items-center justify-between border-b pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 border-b pb-2">
               <div className="flex items-center gap-2">
-                <CalendarIcon className="size-4 text-sky-500" />
-                <h4 className="text-sm font-semibold text-foreground">Event &amp; QR Parameters</h4>
+                <CalendarIcon className="size-4 shrink-0 text-sky-500" />
+                <h4 className="font-semibold text-foreground text-sm">Event &amp; QR Parameters</h4>
               </div>
-              <span className="text-[11px] text-muted-foreground font-mono">
+              <span className="break-words font-mono text-[11px] text-muted-foreground">
                 [[EventName]], [[eventId]], [[EventDate]], [[EventTime]], [[EventVenue]]
               </span>
             </div>

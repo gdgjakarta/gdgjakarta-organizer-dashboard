@@ -52,7 +52,7 @@ export function CommunityOrganizersWidget({ organizers, members }: RecentMembers
     <Card>
       <CardHeader>
         <CardTitle className="text-sm">Community Organizers</CardTitle>
-        <CardAction className="flex items-center gap-2">
+        <CardAction className="flex flex-wrap items-center justify-end gap-2">
           <Link
             href="/dashboard/members?tab=team"
             className="flex items-center gap-1 font-medium text-primary text-xs hover:underline"

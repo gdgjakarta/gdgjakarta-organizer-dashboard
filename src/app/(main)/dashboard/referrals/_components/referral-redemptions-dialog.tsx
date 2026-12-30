@@ -112,12 +112,12 @@ export function ReferralRedemptionsDialog({ entry, open, onOpenChange }: Referra
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90vh] w-full flex-col overflow-hidden p-0 sm:max-h-[85vh] sm:max-w-4xl lg:max-w-5xl">
+      <DialogContent className="flex max-h-[90vh] w-full max-w-[calc(100vw-2rem)] flex-col overflow-hidden p-0 sm:max-h-[85vh] sm:max-w-4xl lg:max-w-5xl">
         {/* Dialog Header */}
-        <DialogHeader className="border-b px-5 py-4 shrink-0 bg-muted/20">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <Avatar className="size-10 border border-border/80">
+        <DialogHeader className="shrink-0 border-b bg-muted/20 px-4 py-4 sm:px-5">
+          <div className="flex flex-col gap-3 pr-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <Avatar className="size-10 shrink-0 border border-border/80">
                 <AvatarImage src={entry.avatar_url ?? undefined} alt={entry.name} />
                 <AvatarFallback className="text-xs font-semibold">
                   {entry.name
@@ -127,8 +127,8 @@ export function ReferralRedemptionsDialog({ entry, open, onOpenChange }: Referra
                     .join("")}
                 </AvatarFallback>
               </Avatar>
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <DialogTitle className="text-base font-bold text-foreground">{entry.name}</DialogTitle>
                   {entry.role && (
                     <Badge variant="secondary" className="px-1.5 py-0 text-[10px] capitalize">
@@ -171,7 +171,7 @@ export function ReferralRedemptionsDialog({ entry, open, onOpenChange }: Referra
           </div>
 
           {/* Quick Metrics Strip */}
-          <div className="mt-3 grid grid-cols-3 gap-2 border-t pt-3 text-xs">
+          <div className="mt-3 grid grid-cols-1 gap-2 border-t pt-3 text-xs sm:grid-cols-3">
             <div className="flex items-center gap-2 rounded-md bg-muted/40 p-2">
               <Users className="size-4 text-primary shrink-0" />
               <div>
@@ -201,7 +201,7 @@ export function ReferralRedemptionsDialog({ entry, open, onOpenChange }: Referra
         </DialogHeader>
 
         {/* Search bar */}
-        <div className="border-b px-5 py-2.5 bg-background shrink-0">
+        <div className="shrink-0 border-b bg-background px-4 py-2.5 sm:px-5">
           <div className="relative w-full">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 size-3.5 text-muted-foreground" />
             <Input
@@ -214,7 +214,7 @@ export function ReferralRedemptionsDialog({ entry, open, onOpenChange }: Referra
         </div>
 
         {/* Content Table / Body */}
-        <div className="flex-1 overflow-y-auto min-h-[220px]">
+        <div className="min-h-[220px] flex-1 overflow-auto">
           {loading && (
             <div className="space-y-2.5 py-4" role="status" aria-busy="true" aria-label="Loading attendees">
               <Shimmer className="h-14 w-full" />
@@ -347,7 +347,7 @@ export function ReferralRedemptionsDialog({ entry, open, onOpenChange }: Referra
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t px-5 py-2.5 bg-muted/20 text-xs text-muted-foreground shrink-0">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t bg-muted/20 px-4 py-2.5 text-muted-foreground text-xs sm:px-5">
           <span>
             Showing <strong>{filteredRedemptions.length}</strong> of <strong>{redemptions.length}</strong> redemptions
           </span>

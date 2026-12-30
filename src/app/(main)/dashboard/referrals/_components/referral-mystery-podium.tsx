@@ -79,7 +79,7 @@ export function ReferralMysteryPodium({
       </div>
 
       {/* 1st Place (Gold Champion & Merch Winner) - Elevated Center */}
-      <div className="order-1 -mt-4 md:order-2 md:-mt-8">
+      <div className="order-1 md:order-2 md:-mt-8">
         <PodiumCard
           rank={1}
           entry={first}
@@ -145,7 +145,7 @@ function PodiumCard({
   return (
     <div
       className={cn(
-        "relative flex flex-col items-center overflow-hidden rounded-3xl border bg-slate-900/90 p-6 text-center backdrop-blur-xl transition-all duration-700",
+        "relative flex flex-col items-center overflow-hidden rounded-3xl border bg-slate-900/90 p-4 text-center backdrop-blur-xl transition-all duration-700 sm:p-6",
         borderColor,
         isChampion ? "shadow-2xl shadow-amber-500/20 md:py-8" : "shadow-black/40 shadow-lg",
       )}
@@ -159,7 +159,7 @@ function PodiumCard({
       />
 
       {/* Podium Top Badge */}
-      <div className="z-10 mb-5 flex items-center justify-between gap-2">
+      <div className="z-10 mb-5 flex flex-wrap items-center justify-center gap-2">
         <Badge className={cn("px-3 py-1 font-semibold text-xs shadow-sm", badgeColor)}>
           {accentIcon}
           <span className="ml-1.5">{rankTitle}</span>
@@ -168,7 +168,7 @@ function PodiumCard({
 
       {/* Mystery State */}
       {!isRevealed ? (
-        <div className="z-10 flex flex-col items-center">
+        <div className="z-10 flex w-full flex-col items-center">
           {/* Mystery Pulsing Avatar Frame */}
           <div className="relative mb-4 flex items-center justify-center">
             <div
@@ -199,19 +199,19 @@ function PodiumCard({
           </div>
 
           <div className="mt-5 grid w-full grid-cols-2 divide-x divide-slate-800 rounded-2xl border border-slate-800 bg-slate-950/60 px-2 py-3 text-xs">
-            <div className="flex flex-col items-center justify-center px-3 text-center">
-              <p className="text-[10px] text-slate-500 uppercase tracking-wider whitespace-nowrap">Points</p>
+            <div className="flex flex-col items-center justify-center px-1.5 text-center sm:px-3">
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Points</p>
               <p className="mt-1 font-bold font-mono text-slate-400 text-base">••••</p>
             </div>
-            <div className="flex flex-col items-center justify-center px-3 text-center">
-              <p className="text-[10px] text-slate-500 uppercase tracking-wider whitespace-nowrap">Referrals</p>
+            <div className="flex flex-col items-center justify-center px-1.5 text-center sm:px-3">
+              <p className="text-[10px] text-slate-500 uppercase tracking-wider">Referrals</p>
               <p className="mt-1 font-bold font-mono text-slate-400 text-base">••</p>
             </div>
           </div>
         </div>
       ) : (
         /* Revealed Winner State */
-        <div className="fade-in zoom-in-95 z-10 flex animate-in flex-col items-center duration-500">
+        <div className="fade-in zoom-in-95 z-10 flex w-full animate-in flex-col items-center duration-500">
           {/* Crown for Champion */}
           {isChampion && (
             <div className="-mt-3 mb-1 animate-bounce">
@@ -244,7 +244,7 @@ function PodiumCard({
           </div>
 
           {/* Winner Details */}
-          <div className="space-y-1">
+          <div className="max-w-full space-y-1">
             <h4
               className={cn(
                 "line-clamp-1 font-bold text-foreground text-white",
@@ -253,7 +253,7 @@ function PodiumCard({
             >
               {entry ? entry.name : "Winner"}
             </h4>
-            <div className="flex items-center justify-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
               <span className="font-mono text-slate-400 text-xs">{entry?.referral_code}</span>
               {isChampion && (
                 <Badge
@@ -269,7 +269,7 @@ function PodiumCard({
 
           {/* Prize description for Champion */}
           {isChampion && merchPrizeDescription && (
-            <div className="mt-3 flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-center text-amber-200 text-xs">
+            <div className="mt-3 flex max-w-full items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-center text-amber-200 text-xs">
               <Trophy className="size-3.5 shrink-0 text-amber-400" />
               <span className="line-clamp-1 font-medium">{merchPrizeDescription}</span>
             </div>
@@ -284,10 +284,10 @@ function PodiumCard({
                 : "border border-slate-800 bg-slate-950/70 divide-slate-800 text-slate-300",
             )}
           >
-            <div className="flex flex-col items-center justify-center px-3 text-center">
+            <div className="flex flex-col items-center justify-center px-1.5 text-center sm:px-3">
               <p
                 className={cn(
-                  "text-[10px] uppercase tracking-wider whitespace-nowrap",
+                  "text-[10px] uppercase tracking-wider",
                   isChampion ? "font-semibold text-amber-300" : "text-slate-400",
                 )}
               >
@@ -297,10 +297,10 @@ function PodiumCard({
                 {entry?.referral_points?.toLocaleString("id-ID") ?? 0}
               </p>
             </div>
-            <div className="flex flex-col items-center justify-center px-3 text-center">
+            <div className="flex flex-col items-center justify-center px-1.5 text-center sm:px-3">
               <p
                 className={cn(
-                  "text-[10px] uppercase tracking-wider whitespace-nowrap",
+                  "text-[10px] uppercase tracking-wider",
                   isChampion ? "font-semibold text-amber-300" : "text-slate-400",
                 )}
               >

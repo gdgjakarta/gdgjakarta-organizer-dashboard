@@ -1227,9 +1227,9 @@ export function CustomFormTab({ event, onSwitchTab }: CustomFormTabProps) {
       {/* ── 1. REGISTRATION SCHEDULE & PUBLISHING CONTROLS ─────────────── */}
       <Card className="border-border/80 shadow-xs">
         <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-0.5">
+          <div className="min-w-0 space-y-0.5">
             <div className="flex items-center gap-2">
-              <CalendarClock className="size-4 text-primary" />
+              <CalendarClock className="size-4 shrink-0 text-primary" />
               <CardTitle className="text-base">Registration Schedule & Publishing Status</CardTitle>
             </div>
             <CardDescription className="text-xs">
@@ -1237,7 +1237,7 @@ export function CustomFormTab({ event, onSwitchTab }: CustomFormTabProps) {
             </CardDescription>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {registrationStatus === "Draft" && (
               <Button
                 size="sm"
@@ -1253,7 +1253,7 @@ export function CustomFormTab({ event, onSwitchTab }: CustomFormTabProps) {
               </Button>
             )}
             {registrationStatus === "Published" && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <Button
                   size="sm"
                   variant="outline"
@@ -1280,7 +1280,7 @@ export function CustomFormTab({ event, onSwitchTab }: CustomFormTabProps) {
               </div>
             )}
             {registrationStatus !== "Draft" && registrationStatus !== "Published" && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <Button
                   size="sm"
                   variant="outline"
@@ -1961,7 +1961,7 @@ export function CustomFormTab({ event, onSwitchTab }: CustomFormTabProps) {
 
       {/* ── UNSAVED CHANGES EXIT CONFIRMATION DIALOG ──────────────────── */}
       <Dialog open={showUnsavedDialog} onOpenChange={setShowUnsavedDialog}>
-        <DialogContent className="max-w-md gap-4 sm:max-w-lg">
+        <DialogContent className="gap-4 sm:max-w-lg">
           <DialogHeader className="gap-1.5">
             <div className="flex size-10 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
               <AlertTriangle className="size-5" />

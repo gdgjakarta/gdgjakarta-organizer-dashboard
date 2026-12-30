@@ -404,10 +404,10 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
   }, [eventId, clearEventSidebar]);
 
   return (
-    <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full space-y-6">
+    <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full min-w-0 space-y-6">
       {hasTeamAccess && (
         <>
-          <TabsContent value="registrants" className="space-y-4">
+          <TabsContent value="registrants" className="min-w-0 space-y-4">
             <RegistrantsTab
               eventId={eventId}
               registrations={activeRegistrations}
@@ -416,15 +416,15 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
             />
           </TabsContent>
 
-          <TabsContent value="breakout-sessions" className="space-y-4">
+          <TabsContent value="breakout-sessions" className="min-w-0 space-y-4">
             <BreakoutSessionsTab eventId={eventId} event={activeEvent} registrations={activeRegistrations} />
           </TabsContent>
 
-          <TabsContent value="live-agenda" className="space-y-4">
+          <TabsContent value="live-agenda" className="min-w-0 space-y-4">
             <LiveAgendaTab eventId={eventId} event={activeEvent} isExecutiveOrganizer={isOrganizer} />
           </TabsContent>
 
-          <TabsContent value="ots-merch" className="space-y-4">
+          <TabsContent value="ots-merch" className="min-w-0 space-y-4">
             <OnTheSpotMerchTab event={activeEvent} registrations={activeRegistrations} />
           </TabsContent>
         </>
@@ -432,47 +432,47 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
 
       {isOrganizer && (
         <>
-          <TabsContent value="form" className="space-y-4">
+          <TabsContent value="form" className="min-w-0 space-y-4">
             <CustomFormTab event={activeEvent} onSwitchTab={handleTabChange} />
           </TabsContent>
 
-          <TabsContent value="tickets" className="space-y-4">
+          <TabsContent value="tickets" className="min-w-0 space-y-4">
             <TicketsTab event={activeEvent} />
           </TabsContent>
 
-          <TabsContent value="speakers" className="space-y-4">
+          <TabsContent value="speakers" className="min-w-0 space-y-4">
             <SpeakersTab eventId={eventId} event={activeEvent} />
           </TabsContent>
 
-          <TabsContent value="sponsors" className="space-y-4">
+          <TabsContent value="sponsors" className="min-w-0 space-y-4">
             <SponsorsTab event={activeEvent} />
           </TabsContent>
 
-          <TabsContent value="merch" className="space-y-4">
+          <TabsContent value="merch" className="min-w-0 space-y-4">
             <MerchandiseTab event={activeEvent} />
           </TabsContent>
 
-          <TabsContent value="bundles" className="space-y-4">
+          <TabsContent value="bundles" className="min-w-0 space-y-4">
             <BundlesTab event={activeEvent} />
           </TabsContent>
 
           {hasMerchandise && (
-            <TabsContent value="delivery" className="space-y-4">
+            <TabsContent value="delivery" className="min-w-0 space-y-4">
               <MerchandiseDeliveryTab event={activeEvent} eventId={eventId} />
             </TabsContent>
           )}
 
           {hasPaidFeatures && (
             <>
-              <TabsContent value="refunds" className="space-y-4">
+              <TabsContent value="refunds" className="min-w-0 space-y-4">
                 <RefundsTab event={activeEvent} eventId={eventId} registrations={activeRegistrations} />
               </TabsContent>
 
-              <TabsContent value="vouchers" className="space-y-4">
+              <TabsContent value="vouchers" className="min-w-0 space-y-4">
                 <VouchersTab event={activeEvent} registrations={activeRegistrations} />
               </TabsContent>
 
-              <TabsContent value="payment" className="space-y-4">
+              <TabsContent value="payment" className="min-w-0 space-y-4">
                 <PaymentGatewayTab event={activeEvent} />
               </TabsContent>
             </>
@@ -481,46 +481,46 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
       )}
 
       {hasTeamAccess && (
-        <TabsContent value="cfp" className="space-y-4">
+        <TabsContent value="cfp" className="min-w-0 space-y-4">
           <CfpTab eventId={eventId} event={activeEvent} isExecutiveOrganizer={isOrganizer} />
         </TabsContent>
       )}
 
-      <TabsContent value="agenda" className="space-y-4">
+      <TabsContent value="agenda" className="min-w-0 space-y-4">
         <AgendaTab event={activeEvent} />
       </TabsContent>
 
-      <TabsContent value="highlights" className="space-y-4">
+      <TabsContent value="highlights" className="min-w-0 space-y-4">
         <HighlightsMediaTab event={activeEvent} />
       </TabsContent>
 
       {isOrganizer && (
         <>
-          <TabsContent value="volunteers" className="space-y-4">
+          <TabsContent value="volunteers" className="min-w-0 space-y-4">
             <VolunteersTab eventId={eventId} event={activeEvent} />
           </TabsContent>
 
-          <TabsContent value="emails" className="space-y-4">
+          <TabsContent value="emails" className="min-w-0 space-y-4">
             <EmailTemplatesTab event={activeEvent} />
           </TabsContent>
 
-          <TabsContent value="printer" className="space-y-4">
+          <TabsContent value="printer" className="min-w-0 space-y-4">
             <EventPrinterTab event={activeEvent} registrations={activeRegistrations} />
           </TabsContent>
 
-          <TabsContent value="certificates" className="space-y-4">
+          <TabsContent value="certificates" className="min-w-0 space-y-4">
             <CertificatesTab event={activeEvent} registrations={activeRegistrations} />
           </TabsContent>
 
-          <TabsContent value="stream" className="space-y-4">
+          <TabsContent value="stream" className="min-w-0 space-y-4">
             <StreamAccessTab eventId={eventId} event={activeEvent} />
           </TabsContent>
 
-          <TabsContent value="feedback" className="space-y-4">
+          <TabsContent value="feedback" className="min-w-0 space-y-4">
             <FeedbackTab event={activeEvent} />
           </TabsContent>
 
-          <TabsContent value="report" className="space-y-4">
+          <TabsContent value="report" className="min-w-0 space-y-4">
             <EventReportTab event={activeEvent} registrations={activeRegistrations} />
           </TabsContent>
         </>

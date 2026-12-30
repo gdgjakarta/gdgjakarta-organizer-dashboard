@@ -740,7 +740,7 @@ export function VenueTicketDriveDialog({
       onOpenChange={(next) => !isSyncing && !isBulkSending && !isCheckingAccess && onOpenChange(next)}
     >
       <DialogContent className="flex max-h-[90vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl md:max-w-4xl">
-        <DialogHeader className="shrink-0 border-b bg-muted/20 px-6 py-4">
+        <DialogHeader className="shrink-0 border-b bg-muted/20 px-4 py-3 pr-10 sm:px-6 sm:py-4 sm:pr-12">
           <div className="flex items-center gap-2.5">
             <div className="flex size-9 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
               <Ticket className="size-4.5" />
@@ -889,7 +889,7 @@ export function VenueTicketDriveDialog({
                     )
                   }
                 >
-                  <SelectTrigger className="h-7 w-[185px] text-xs">
+                  <SelectTrigger className="h-7 w-full min-w-0 sm:w-[185px] text-xs">
                     <Filter className="mr-1.5 size-3 shrink-0 text-muted-foreground" />
                     <SelectValue placeholder="Filter delivery status" />
                   </SelectTrigger>
@@ -905,7 +905,7 @@ export function VenueTicketDriveDialog({
                 </Select>
                 {seqRangeOptions.length > 1 && (
                   <Select value={seqRangeOption} onValueChange={handleSeqRangeChange}>
-                    <SelectTrigger className="h-7 w-[160px] text-xs tabular-nums">
+                    <SelectTrigger className="h-7 w-full min-w-0 sm:w-[160px] text-xs tabular-nums">
                       <SelectValue placeholder="All Sequence No." />
                     </SelectTrigger>
                     <SelectContent>

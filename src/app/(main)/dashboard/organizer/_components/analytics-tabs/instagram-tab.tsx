@@ -90,14 +90,14 @@ function PostList({
               href={post.permalink}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-2.5 rounded-md border bg-background/60 p-2 transition-colors hover:bg-muted/40"
+              className="group flex flex-wrap items-start gap-2.5 rounded-md border bg-background/60 p-2 transition-colors hover:bg-muted/40 sm:flex-nowrap sm:items-center"
             >
               <Avatar className="size-10 shrink-0 rounded-md">
                 <AvatarImage src={post.thumbnailUrl ?? undefined} alt={post.caption} className="object-cover" />
                 <AvatarFallback className="rounded-md text-[10px]">IG</AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <Badge
                     variant="outline"
                     className={cn("shrink-0 px-1.5 py-0 text-[9px]", getMediaTypeBadgeClass(post.mediaType))}
@@ -128,13 +128,13 @@ function PostList({
                       </span>
                     </Badge>
                   ) : null}
-                  <span className="truncate font-medium text-foreground text-xs group-hover:underline">
+                  <span className="min-w-0 truncate font-medium text-foreground text-xs group-hover:underline">
                     {post.caption}
                   </span>
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-muted-foreground tabular-nums">
                   <span>{formatHumanDate(post.timestamp)}</span>
-                  <span className="inline-flex items-center gap-2.5">
+                  <span className="inline-flex flex-wrap items-center gap-2.5">
                     <span className="inline-flex items-center gap-1" title="Likes">
                       <Heart className="size-3" aria-hidden="true" />
                       {formatCompactNumber(post.likes)}
@@ -154,7 +154,7 @@ function PostList({
                   </span>
                 </div>
               </div>
-              <div className="shrink-0 text-right tabular-nums">
+              <div className="flex w-full items-center justify-between gap-2 pl-12.5 text-left tabular-nums sm:block sm:w-auto sm:shrink-0 sm:pl-0 sm:text-right">
                 <div className="flex items-center justify-end font-semibold text-foreground text-xs">
                   {highlightMetric === "interactions" ? (
                     <span className="inline-flex items-center gap-1" title="Total interactions">
@@ -206,12 +206,12 @@ export function InstagramTab({ data, isExpanded }: { data: InstagramAnalyticsPay
   if (!data.configured) {
     return (
       <div className="space-y-3">
-        <div className="flex items-center justify-between rounded-lg border bg-muted/20 p-3">
-          <div className="flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-pink-500/10 text-pink-600 dark:text-pink-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/20 p-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pink-500/10 text-pink-600 dark:text-pink-400">
               <SimpleIcon icon={siInstagram} className="size-4 fill-current" aria-hidden="true" />
             </div>
-            <div>
+            <div className="min-w-0">
               <a
                 href="https://instagram.com/gdgjakarta"
                 target="_blank"
@@ -219,12 +219,12 @@ export function InstagramTab({ data, isExpanded }: { data: InstagramAnalyticsPay
                 className="inline-flex items-center gap-1 font-semibold text-foreground text-xs hover:underline"
               >
                 @gdgjakarta
-                <ExternalLink className="size-3 text-muted-foreground" aria-hidden="true" />
+                <ExternalLink className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
               </a>
               <p className="text-[11px] text-muted-foreground">Instagram Business Insights</p>
             </div>
           </div>
-          <Badge variant="outline" className="text-[10px]">
+          <Badge variant="outline" className="shrink-0 text-[10px]">
             Not Connected
           </Badge>
         </div>
@@ -373,11 +373,11 @@ export function InstagramTab({ data, isExpanded }: { data: InstagramAnalyticsPay
       {/* Followers vs Non-Followers % Split Bar */}
       {split && split.metricSource !== "none" ? (
         <div className="space-y-1.5 rounded-lg border bg-muted/20 p-3 text-xs">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium text-foreground">
               Audience Split ({split.metricSource === "views" ? "Views" : "Reach"})
             </span>
-            <div className="flex items-center gap-3 tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
               <span className="text-pink-600 dark:text-pink-400">Followers {split.followersPct}%</span>
               <span className="text-indigo-600 dark:text-indigo-400">Non-Followers {split.nonFollowersPct}%</span>
             </div>
@@ -396,8 +396,8 @@ export function InstagramTab({ data, isExpanded }: { data: InstagramAnalyticsPay
 
       {/* Daily Reach Chart + Interaction Mix */}
       <div className={cn("grid gap-4", isExpanded ? "grid-cols-1 lg:grid-cols-12" : "grid-cols-1")}>
-        <div className={cn("rounded-lg border bg-muted/20 p-3", isExpanded && "lg:col-span-8")}>
-          <div className="mb-2 flex items-center justify-between gap-2">
+        <div className={cn("min-w-0 rounded-lg border bg-muted/20 p-3", isExpanded && "lg:col-span-8")}>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium text-foreground text-xs">Daily Reach</span>
             <span className="text-[11px] text-muted-foreground">Meta insights lag up to 48h</span>
           </div>
@@ -425,7 +425,7 @@ export function InstagramTab({ data, isExpanded }: { data: InstagramAnalyticsPay
         </div>
 
         {rates && rates.interactionMix.length > 0 ? (
-          <div className={cn("rounded-lg border bg-muted/20 p-3", isExpanded && "lg:col-span-4")}>
+          <div className={cn("min-w-0 rounded-lg border bg-muted/20 p-3", isExpanded && "lg:col-span-4")}>
             <div className="mb-2 font-medium text-foreground text-xs">Interaction Mix</div>
             <div className="space-y-2">
               {rates.interactionMix.map((item) => {
@@ -435,7 +435,7 @@ export function InstagramTab({ data, isExpanded }: { data: InstagramAnalyticsPay
                 else if (item.key === "shares") mixIcon = <Share2 className="size-3.5" aria-hidden="true" />;
                 else if (item.key === "saves") mixIcon = <Bookmark className="size-3.5" aria-hidden="true" />;
                 return (
-                  <div key={item.key} className="flex items-center justify-between text-xs tabular-nums">
+                  <div key={item.key} className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
                     <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                       {mixIcon}
                       <span>{item.label}</span>
@@ -477,7 +477,7 @@ export function InstagramTab({ data, isExpanded }: { data: InstagramAnalyticsPay
                     return <div key={g.key} className={cn("h-full", barColor)} style={{ width: `${g.pct}%` }} />;
                   })}
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
+                <div className="grid grid-cols-1 gap-2 text-xs tabular-nums sm:grid-cols-3">
                   {data.demographics.gender.map((g) => {
                     let dotColor = "bg-slate-400";
                     if (g.key === "M") dotColor = "bg-indigo-500";
@@ -485,7 +485,7 @@ export function InstagramTab({ data, isExpanded }: { data: InstagramAnalyticsPay
                     return (
                       <div key={g.key} className="rounded-md border bg-background/60 px-2 py-1.5">
                         <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                          <span className={cn("size-2 rounded-full", dotColor)} />
+                          <span className={cn("size-2 shrink-0 rounded-full", dotColor)} />
                           <span>{g.label}</span>
                         </div>
                         <div className="mt-0.5 font-semibold text-foreground">
@@ -547,14 +547,14 @@ export function InstagramTab({ data, isExpanded }: { data: InstagramAnalyticsPay
       {data.adsSummary && (data.boostedPosts?.length ?? 0) > 0 ? (
         <div className="rounded-lg border bg-muted/20 p-3">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 font-medium text-foreground text-xs">
-              <Megaphone className="size-3.5 text-orange-600 dark:text-orange-400" aria-hidden="true" />
+            <div className="flex flex-wrap items-center gap-1.5 font-medium text-foreground text-xs">
+              <Megaphone className="size-3.5 shrink-0 text-orange-600 dark:text-orange-400" aria-hidden="true" />
               <span>Boosted Posts (Meta Ads)</span>
               <Badge variant="secondary" className="px-1.5 py-0 text-[10px] tabular-nums">
                 {data.boostedPosts?.length ?? 0} posts · {data.adsSummary.totalAdsCount} ads
               </Badge>
             </div>
-            <div className="flex items-center gap-2 text-xs tabular-nums">
+            <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
               {data.adsSummary.activeAdsCount > 0 ? (
                 <Badge
                   variant="outline"
@@ -579,14 +579,14 @@ export function InstagramTab({ data, isExpanded }: { data: InstagramAnalyticsPay
                 href={bp.permalink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center gap-2.5 rounded-md border bg-background/60 p-2 transition-colors hover:bg-muted/40"
+                className="group flex flex-wrap items-start gap-2.5 rounded-md border bg-background/60 p-2 transition-colors hover:bg-muted/40 sm:flex-nowrap sm:items-center"
               >
                 <Avatar className="size-10 shrink-0 rounded-md">
                   <AvatarImage src={bp.thumbnailUrl ?? undefined} alt={bp.caption} className="object-cover" />
                   <AvatarFallback className="rounded-md text-[10px]">AD</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {bp.mediaType ? (
                       <Badge
                         variant="outline"
@@ -611,7 +611,7 @@ export function InstagramTab({ data, isExpanded }: { data: InstagramAnalyticsPay
                           : `${bp.adCount} ad${bp.adCount > 1 ? "s" : ""}`}
                       </span>
                     </Badge>
-                    <span className="truncate font-medium text-foreground text-xs group-hover:underline">
+                    <span className="min-w-0 truncate font-medium text-foreground text-xs group-hover:underline">
                       {bp.caption}
                     </span>
                   </div>
@@ -631,7 +631,7 @@ export function InstagramTab({ data, isExpanded }: { data: InstagramAnalyticsPay
                     ) : null}
                   </div>
                 </div>
-                <div className="shrink-0 text-right tabular-nums">
+                <div className="flex w-full items-center justify-between gap-2 pl-12.5 text-left tabular-nums sm:block sm:w-auto sm:shrink-0 sm:pl-0 sm:text-right">
                   <div className="font-semibold text-foreground text-xs">{formatAdSpend(bp.spend, bp.currency)}</div>
                   <div className="text-[10px] text-muted-foreground">
                     {data.adsSummary && data.adsSummary.totalSpend > 0

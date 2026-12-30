@@ -188,8 +188,8 @@ const FAQ_DATA: FaqItem[] = [
           <strong>ONLY</strong> come from our verified email addresses:
         </p>
         <div className="flex flex-wrap gap-2 my-2">
-          <code className="rounded bg-muted px-2 py-1 font-mono text-xs text-foreground">info@gdgjakarta.org</code>
-          <code className="rounded bg-muted px-2 py-1 font-mono text-xs text-foreground">info@gdgjakarta.com</code>
+          <code className="max-w-full break-all rounded bg-muted px-2 py-1 font-mono text-xs text-foreground">info@gdgjakarta.org</code>
+          <code className="max-w-full break-all rounded bg-muted px-2 py-1 font-mono text-xs text-foreground">info@gdgjakarta.com</code>
         </div>
         <p>
           Any payment request originating from free Gmail accounts, WhatsApp messages, Telegram groups, or Instagram DMs
@@ -213,7 +213,7 @@ const FAQ_DATA: FaqItem[] = [
         <ul className="list-disc pl-5 space-y-1">
           <li>
             Email:{" "}
-            <a href="mailto:info@gdgjakarta.org" className="font-medium text-primary hover:underline">
+            <a href="mailto:info@gdgjakarta.org" className="break-all font-medium text-primary hover:underline">
               info@gdgjakarta.org
             </a>
           </li>
@@ -242,7 +242,8 @@ const FAQ_DATA: FaqItem[] = [
         <p>All official information and communication from GDG Jakarta will come from our verified platforms only:</p>
         <ul className="list-disc pl-5 space-y-1">
           <li>
-            <strong>Email:</strong> <code>info@gdgjakarta.org</code> or <code>info@gdgjakarta.com</code>
+            <strong>Email:</strong> <code className="break-all">info@gdgjakarta.org</code> or{" "}
+            <code className="break-all">info@gdgjakarta.com</code>
           </li>
           <li>
             <strong>Instagram:</strong>{" "}
@@ -261,7 +262,7 @@ const FAQ_DATA: FaqItem[] = [
               href="https://gdg.community.dev/gdg-jakarta/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline"
+              className="break-all text-primary hover:underline"
             >
               gdg.community.dev/gdg-jakarta
             </a>
@@ -439,7 +440,7 @@ export function FaqAccordion() {
       </div>
 
       {/* Results Header */}
-      <div className="flex items-center justify-between border-b pb-3 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3 text-xs text-muted-foreground">
         <span>
           Showing <strong className="text-foreground">{filteredFaqs.length}</strong>{" "}
           {filteredFaqs.length === 1 ? "question" : "questions"}
@@ -462,12 +463,12 @@ export function FaqAccordion() {
             <AccordionItem
               key={faq.id}
               value={faq.id}
-              className="rounded-xl border border-border/60 bg-card/50 px-5 transition-all data-[state=open]:border-primary/40 data-[state=open]:bg-card data-[state=open]:shadow-xs"
+              className="rounded-xl border border-border/60 bg-card/50 px-4 transition-all sm:px-5 data-[state=open]:border-primary/40 data-[state=open]:bg-card data-[state=open]:shadow-xs"
             >
               <AccordionTrigger className="text-left font-medium text-foreground py-4 hover:no-underline">
-                <div className="flex flex-col gap-1 pr-4 sm:flex-row sm:items-center sm:gap-3">
-                  <span className="text-sm font-semibold">{faq.question}</span>
-                  <Badge variant="secondary" className="w-fit text-[11px] font-normal py-0 h-5">
+                <div className="flex min-w-0 flex-col gap-1 pr-4 sm:flex-row sm:items-center sm:gap-3">
+                  <span className="break-words text-sm font-semibold">{faq.question}</span>
+                  <Badge variant="secondary" className="w-fit shrink-0 text-[11px] font-normal py-0 h-5">
                     {faq.categoryLabel}
                   </Badge>
                 </div>
@@ -477,7 +478,7 @@ export function FaqAccordion() {
           ))}
         </Accordion>
       ) : (
-        <div className="rounded-xl border border-dashed p-12 text-center">
+        <div className="rounded-xl border border-dashed p-6 text-center sm:p-12">
           <HelpCircle className="mx-auto mb-3 size-10 text-muted-foreground/40" />
           <h3 className="font-semibold text-foreground text-sm">No matching questions found</h3>
           <p className="mt-1 text-muted-foreground text-xs">
@@ -501,21 +502,21 @@ export function FaqAccordion() {
       <div className="grid gap-4 pt-6 sm:grid-cols-2">
         <Card className="border-primary/20 bg-primary/5">
           <CardContent className="pt-6">
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+              <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2 font-semibold text-foreground text-sm">
-                  <CreditCard className="size-4 text-primary" />
-                  Official Payment Policy
+                  <CreditCard className="size-4 shrink-0 text-primary" />
+                  <span>Official Payment Policy</span>
                 </div>
                 <p className="text-muted-foreground text-xs leading-normal">
                   Read the complete official terms regarding commitment fees, non-attendance forfeiture, and verified
                   emails.
                 </p>
               </div>
-              <Button size="sm" asChild variant="default" className="shrink-0 gap-1.5 text-xs">
+              <Button size="sm" asChild variant="default" className="w-fit gap-1.5 text-xs sm:shrink-0">
                 <Link href="/payment-policy">
                   Read Policy
-                  <ArrowRight className="size-3.5" />
+                  <ArrowRight className="size-3.5 shrink-0" />
                 </Link>
               </Button>
             </div>
@@ -524,20 +525,20 @@ export function FaqAccordion() {
 
         <Card className="border-border/70 bg-card/50">
           <CardContent className="pt-6">
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+              <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-2 font-semibold text-foreground text-sm">
-                  <ShieldCheck className="size-4 text-emerald-500" />
-                  Suspicious Activity?
+                  <ShieldCheck className="size-4 shrink-0 text-emerald-500" />
+                  <span>Suspicious Activity?</span>
                 </div>
-                <p className="text-muted-foreground text-xs leading-normal">
+                <p className="break-words text-muted-foreground text-xs leading-normal">
                   Received an unverified request? Contact us immediately at{" "}
-                  <code className="text-xs">info@gdgjakarta.org</code> before paying.
+                  <code className="break-all text-xs">info@gdgjakarta.org</code> before paying.
                 </p>
               </div>
-              <Button size="sm" asChild variant="outline" className="shrink-0 gap-1.5 text-xs">
+              <Button size="sm" asChild variant="outline" className="w-fit gap-1.5 text-xs sm:shrink-0">
                 <a href="mailto:info@gdgjakarta.org">
-                  <Mail className="size-3.5" />
+                  <Mail className="size-3.5 shrink-0" />
                   Verify Email
                 </a>
               </Button>

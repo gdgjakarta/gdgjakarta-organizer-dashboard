@@ -445,7 +445,7 @@ export function ResendPaymentLinkDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={handleClose}>
-        <DialogContent className="max-w-lg sm:max-w-xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
             <div className="flex items-center gap-2">
               <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -660,16 +660,16 @@ export function ResendPaymentLinkDialog({
 
               {/* Expiration Deadline Selection */}
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <Label className="text-xs font-medium flex items-center gap-1.5">
-                    <CalendarClock className="size-3.5 text-primary" />
+                    <CalendarClock className="size-3.5 shrink-0 text-primary" />
                     Select New Payment Deadline
                   </Label>
                   <span className="text-[11px] text-muted-foreground">Duration from now</span>
                 </div>
 
                 {/* Preset buttons */}
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {PRESET_DEADLINES.map((preset) => {
                     const isSelected = !isCustom && selectedMinutes === preset.minutes;
                     return (
@@ -692,7 +692,7 @@ export function ResendPaymentLinkDialog({
 
                 {/* Custom Minutes Input */}
                 <div className="pt-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
                       variant={isCustom ? "default" : "outline"}
@@ -756,10 +756,10 @@ export function ResendPaymentLinkDialog({
 
                 {sendEmail && (
                   <div className="border-t pt-2.5 space-y-1">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
                       <Label className="text-[11px] font-medium text-muted-foreground">Email Template:</Label>
                       <Select value={emailTemplate} onValueChange={setEmailTemplate}>
-                        <SelectTrigger className="h-7 w-48 text-xs">
+                        <SelectTrigger className="h-7 w-full min-w-0 text-xs sm:w-48">
                           <SelectValue placeholder="Select template" />
                         </SelectTrigger>
                         <SelectContent>
@@ -816,13 +816,13 @@ export function ResendPaymentLinkDialog({
       </Dialog>
 
       <AlertDialog open={isConfirmOpen} onOpenChange={(val) => !isSubmitting && setIsConfirmOpen(val)}>
-        <AlertDialogContent className="data-[size=default]:max-w-md sm:max-w-lg data-[size=default]:sm:max-w-lg">
+        <AlertDialogContent className="data-[size=default]:max-w-[calc(100vw-1.5rem)] sm:max-w-lg data-[size=default]:sm:max-w-lg">
           <AlertDialogHeader>
             <div className="flex items-center gap-2.5 text-amber-600 dark:text-amber-400">
-              <div className="rounded-full bg-amber-500/10 p-2">
+              <div className="shrink-0 rounded-full bg-amber-500/10 p-2">
                 <AlertTriangle className="size-5" />
               </div>
-              <AlertDialogTitle className="font-semibold text-base">
+              <AlertDialogTitle className="min-w-0 font-semibold text-base">
                 {isBulk ? "Regenerate Active Payment Links?" : "Regenerate Active Payment Link?"}
               </AlertDialogTitle>
             </div>

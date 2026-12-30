@@ -202,12 +202,12 @@ export function DocumentationGuidelineView() {
   if (loading) {
     return (
       <div aria-busy="true" className="container mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Skeleton className="h-8 w-32" />
           <Skeleton className="h-8 w-36" />
         </div>
         <div className="space-y-4">
-          <Skeleton className="h-6 w-52 rounded-full" />
+          <Skeleton className="h-6 w-52 max-w-full rounded-full" />
           <Skeleton className="h-11 w-80 max-w-full" />
           <Skeleton className="h-5 w-full max-w-2xl" />
         </div>
@@ -224,7 +224,7 @@ export function DocumentationGuidelineView() {
   return (
     <div className="container mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6 lg:px-8">
       {/* Top Utility Bar */}
-      <div className="flex items-center justify-between print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Button variant="ghost" size="sm" asChild className="gap-2 text-muted-foreground hover:text-foreground">
           <Link href="/">
             <ArrowLeft className="size-4" />
@@ -240,13 +240,13 @@ export function DocumentationGuidelineView() {
 
       {/* Hero Section */}
       <header className="space-y-4">
-        <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 font-medium text-primary text-xs">
-          <Camera className="size-3.5" />
+        <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 font-medium text-primary text-xs">
+          <Camera className="size-3.5 shrink-0" />
           <span>{content.header.badge || "GDG Jakarta Documentation Brief"}</span>
         </div>
 
         <div className="space-y-2">
-          <h1 className="font-extrabold text-3xl text-foreground tracking-tight sm:text-4xl lg:text-5xl">
+          <h1 className="break-words font-extrabold text-3xl text-foreground tracking-tight sm:text-4xl lg:text-5xl">
             {content.header.title || "Documentation Guideline"}
           </h1>
           <p className="max-w-3xl text-muted-foreground text-sm leading-relaxed sm:text-base">
@@ -307,48 +307,48 @@ export function DocumentationGuidelineView() {
       {/* 2. Organizer Google Drive Policy Banner */}
       {(content.drivePolicy.enabled ?? true) && (
         <section id="drive-policy" className="scroll-mt-8">
-          <Alert className="break-inside-avoid border-amber-500/30 bg-amber-500/10 p-5 text-amber-950 dark:text-amber-200">
+          <Alert className="break-inside-avoid border-amber-500/30 bg-amber-500/10 p-4 text-amber-950 sm:p-5 dark:text-amber-200">
             <ShieldAlert className="size-5 shrink-0 text-amber-600 dark:text-amber-400" />
-            <div className="space-y-3">
+            <div className="min-w-0 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <AlertTitle className="font-bold text-amber-900 text-base dark:text-amber-100">
                   {content.drivePolicy.title}
                 </AlertTitle>
                 <Badge
                   variant="outline"
-                  className="border-amber-500/40 bg-amber-500/15 text-amber-900 text-[11px] dark:text-amber-200"
+                  className="h-auto max-w-full whitespace-normal border-amber-500/40 bg-amber-500/15 py-0.5 text-amber-900 text-[11px] dark:text-amber-200"
                 >
                   {content.drivePolicy.badge}
                 </Badge>
               </div>
-              <AlertDescription className="space-y-4 text-amber-900 text-xs leading-relaxed sm:text-sm dark:text-amber-200/90">
+              <AlertDescription className="min-w-0 space-y-4 text-amber-900 text-xs leading-relaxed sm:text-sm dark:text-amber-200/90">
                 <p>{content.drivePolicy.description}</p>
                 <div className="grid gap-4 pt-1 sm:grid-cols-2">
-                  <div className="space-y-1.5 rounded-lg border border-emerald-500/25 bg-background/60 p-3">
+                  <div className="min-w-0 space-y-1.5 rounded-lg border border-emerald-500/25 bg-background/60 p-3">
                     <p className="flex items-center gap-1.5 font-semibold text-emerald-700 text-xs dark:text-emerald-400">
-                      <CheckCircle2 className="size-3.5" />
+                      <CheckCircle2 className="size-3.5 shrink-0" />
                       <span>Do</span>
                     </p>
                     <ul className="space-y-1 text-foreground text-xs">
                       {content.drivePolicy.doItems.map((item, idx) => (
                         <li key={idx} className="flex items-start gap-1.5">
                           <span className="mt-1 size-1 shrink-0 rounded-full bg-emerald-500" />
-                          <span>{item}</span>
+                          <span className="min-w-0 break-words">{item}</span>
                         </li>
                       ))}
                     </ul>
                   </div>
 
-                  <div className="space-y-1.5 rounded-lg border border-destructive/25 bg-background/60 p-3">
+                  <div className="min-w-0 space-y-1.5 rounded-lg border border-destructive/25 bg-background/60 p-3">
                     <p className="flex items-center gap-1.5 font-semibold text-destructive text-xs">
-                      <XCircle className="size-3.5" />
+                      <XCircle className="size-3.5 shrink-0" />
                       <span>Don&apos;t</span>
                     </p>
                     <ul className="space-y-1 text-foreground text-xs">
                       {content.drivePolicy.dontItems.map((item, idx) => (
                         <li key={idx} className="flex items-start gap-1.5">
                           <span className="mt-1 size-1 shrink-0 rounded-full bg-destructive" />
-                          <span>{item}</span>
+                          <span className="min-w-0 break-words">{item}</span>
                         </li>
                       ))}
                     </ul>
@@ -364,20 +364,20 @@ export function DocumentationGuidelineView() {
       <section id="best-photos" className="scroll-mt-8 space-y-5">
         <Card className="break-inside-avoid border-primary/25 bg-primary/5">
           <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className="text-xs">{content.bestPhotosSpec.badge}</Badge>
-                <Badge variant="outline" className="font-mono text-xs">
+                <Badge className="h-auto max-w-full whitespace-normal py-0.5 text-xs">{content.bestPhotosSpec.badge}</Badge>
+                <Badge variant="outline" className="h-auto max-w-full whitespace-normal break-all py-0.5 font-mono text-xs">
                   Folder: {content.bestPhotosSpec.targetFolderName}
                 </Badge>
               </div>
-              <h2 className="font-bold text-foreground text-xl sm:text-2xl">{content.bestPhotosSpec.title}</h2>
+              <h2 className="break-words font-bold text-foreground text-xl sm:text-2xl">{content.bestPhotosSpec.title}</h2>
               <p className="max-w-3xl text-muted-foreground text-xs leading-relaxed sm:text-sm">
                 {content.bestPhotosSpec.description}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-3 rounded-xl border bg-background px-4 py-3">
-              <FolderCheck className="size-6 text-primary" />
+            <div className="flex w-fit shrink-0 items-center gap-3 rounded-xl border bg-background px-4 py-3">
+              <FolderCheck className="size-6 shrink-0 text-primary" />
               <div>
                 <p className="font-bold font-mono text-foreground text-2xl leading-none">
                   {content.bestPhotosSpec.targetCount}
@@ -392,7 +392,7 @@ export function DocumentationGuidelineView() {
           {activeCriteria.map((criterion, index) => (
             <Card key={criterion.id} className="break-inside-avoid">
               <CardHeader className="pb-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge variant="secondary" className="font-mono text-[11px]">
                     Criteria #{index + 1}
                   </Badge>
@@ -400,7 +400,7 @@ export function DocumentationGuidelineView() {
                     <span className="text-[11px] text-muted-foreground">Min {criterion.minCount} shots</span>
                   )}
                 </div>
-                <CardTitle className="text-base sm:text-lg">{criterion.title}</CardTitle>
+                <CardTitle className="break-words text-base sm:text-lg">{criterion.title}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <p className="text-muted-foreground text-xs leading-relaxed sm:text-sm">{criterion.description}</p>
@@ -445,7 +445,7 @@ export function DocumentationGuidelineView() {
         </div>
 
         {/* Category Filter Pills */}
-        <div className="scrollbar-none -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 print:hidden">
+        <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade flex items-center gap-2 pb-1 print:hidden">
           {categoryFilters.map((cat) => {
             const isActive = selectedCategory === cat.key;
             const count =
@@ -525,7 +525,7 @@ export function DocumentationGuidelineView() {
               {content.folderStructure.notes.map((note, idx) => (
                 <p key={idx} className="flex items-start gap-2">
                   <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
-                  <span>{note}</span>
+                  <span className="min-w-0 break-words">{note}</span>
                 </p>
               ))}
             </CardContent>
@@ -535,52 +535,52 @@ export function DocumentationGuidelineView() {
 
       {/* 6. Contact Card */}
       <section id="contact" className="scroll-mt-8">
-        <div className="break-inside-avoid rounded-2xl border bg-card p-6 sm:p-8">
+        <div className="break-inside-avoid rounded-2xl border bg-card p-5 sm:p-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <div className="flex items-center gap-2 text-primary">
-                <Users className="size-4" />
-                <span className="font-semibold text-xs uppercase tracking-wider">
+                <Users className="size-4 shrink-0" />
+                <span className="min-w-0 break-words font-semibold text-xs uppercase tracking-wider">
                   {content.contact.picName || "GDG Jakarta Documentation & Media Team"}
                 </span>
               </div>
-              <h3 className="font-bold text-foreground text-lg sm:text-xl">{content.contact.title}</h3>
+              <h3 className="break-words font-bold text-foreground text-lg sm:text-xl">{content.contact.title}</h3>
               <p className="max-w-md text-muted-foreground text-xs sm:text-sm">{content.contact.description}</p>
             </div>
 
             <div className="flex flex-wrap gap-2.5 print:hidden">
               {content.contact.email && (
-                <Button size="sm" asChild>
+                <Button size="sm" asChild className="h-auto min-h-8 max-w-full py-1.5 whitespace-normal break-all">
                   <a href={`mailto:${content.contact.email}`} className="gap-2">
-                    <Mail className="size-3.5" />
+                    <Mail className="size-3.5 shrink-0" />
                     <span>{content.contact.email}</span>
                   </a>
                 </Button>
               )}
 
               {whatsappClean && (
-                <Button size="sm" variant="outline" asChild>
+                <Button size="sm" variant="outline" asChild className="max-w-full">
                   <a
                     href={`https://wa.me/${whatsappClean}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="gap-2"
                   >
-                    <MessageCircle className="size-3.5" />
+                    <MessageCircle className="size-3.5 shrink-0" />
                     <span>WhatsApp PIC</span>
                   </a>
                 </Button>
               )}
 
               {instagramHandle && (
-                <Button size="sm" variant="outline" asChild>
+                <Button size="sm" variant="outline" asChild className="max-w-full">
                   <a
                     href={`https://instagram.com/${instagramHandle}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="gap-2"
                   >
-                    <InstagramIcon className="size-3.5" />
+                    <InstagramIcon className="size-3.5 shrink-0" />
                     <span>@{instagramHandle}</span>
                   </a>
                 </Button>
@@ -592,12 +592,12 @@ export function DocumentationGuidelineView() {
 
       {/* Lightbox Dialog */}
       <Dialog open={Boolean(currentLightboxPhoto)} onOpenChange={(open) => !open && setLightboxIndex(null)}>
-        <DialogContent className="sm:max-w-4xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-4xl">
           {currentLightboxPhoto && (
             <>
               <DialogHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Badge variant="secondary" className="text-xs">
                       {categoryLabelMap.get(currentLightboxPhoto.category) ?? currentLightboxPhoto.categoryLabel}
                     </Badge>
@@ -606,9 +606,9 @@ export function DocumentationGuidelineView() {
                     </span>
                   </div>
                 </div>
-                <DialogTitle className="text-base sm:text-lg">{currentLightboxPhoto.title}</DialogTitle>
+                <DialogTitle className="break-words text-base sm:text-lg">{currentLightboxPhoto.title}</DialogTitle>
                 {currentLightboxPhoto.caption && (
-                  <DialogDescription className="text-xs sm:text-sm">{currentLightboxPhoto.caption}</DialogDescription>
+                  <DialogDescription className="break-words text-xs sm:text-sm">{currentLightboxPhoto.caption}</DialogDescription>
                 )}
               </DialogHeader>
 
@@ -619,16 +619,16 @@ export function DocumentationGuidelineView() {
                   alt={currentLightboxPhoto.title}
                   onLoad={() => setLightboxImageLoaded(true)}
                   className={cn(
-                    "max-h-[65dvh] w-full object-contain transition-opacity duration-200",
+                    "max-h-[60dvh] w-full object-contain transition-opacity duration-200 sm:max-h-[65dvh]",
                     lightboxImageLoaded ? "opacity-100" : "opacity-0",
                   )}
                 />
               </div>
 
               {filteredPhotos.length > 1 && (
-                <div className="flex items-center justify-between pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <Button type="button" variant="outline" size="sm" onClick={handlePrev} className="gap-1.5 text-xs">
-                    <ChevronLeft className="size-4" />
+                    <ChevronLeft className="size-4 shrink-0" />
                     <span>Previous</span>
                   </Button>
                   <span className="hidden text-muted-foreground text-xs sm:inline">
@@ -636,7 +636,7 @@ export function DocumentationGuidelineView() {
                   </span>
                   <Button type="button" variant="outline" size="sm" onClick={handleNext} className="gap-1.5 text-xs">
                     <span>Next</span>
-                    <ChevronRight className="size-4" />
+                    <ChevronRight className="size-4 shrink-0" />
                   </Button>
                 </div>
               )}

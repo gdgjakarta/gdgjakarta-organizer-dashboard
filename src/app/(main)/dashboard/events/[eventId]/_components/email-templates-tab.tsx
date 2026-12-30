@@ -1081,10 +1081,10 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {/* Template Selector Dropdown */}
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
             <Label className="text-xs font-medium text-muted-foreground whitespace-nowrap">Email Template:</Label>
             <Select value={activeKey} onValueChange={(val) => setActiveKey(val as EmailTemplateKey)}>
-              <SelectTrigger className="h-9 w-full min-w-[260px] sm:w-[320px] text-xs bg-background shadow-xs">
+              <SelectTrigger className="h-9 w-full min-w-0 sm:w-[320px] text-xs bg-background shadow-xs">
                 <SelectValue placeholder="Select email template" />
               </SelectTrigger>
               <SelectContent>
@@ -1240,10 +1240,10 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
           <div className="grid min-h-[640px] grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
             {/* LEFT: Code Editor */}
             <div className="flex h-full flex-col overflow-hidden rounded-xl border bg-card focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
-              <div className="flex items-center justify-between border-b bg-muted/40 px-3 py-2">
-                <div className="flex items-center gap-1.5">
-                  <Code2 className="size-3.5 text-muted-foreground" />
-                  <Label className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-3 py-2">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <Code2 className="size-3.5 shrink-0 text-muted-foreground" />
+                  <Label className="break-words font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                     HTML Source ({activeMeta.name})
                   </Label>
                 </div>
@@ -1290,8 +1290,8 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
             {/* RIGHT: Live Responsive Preview */}
             <div className="flex h-full flex-col overflow-hidden rounded-xl border bg-card">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-3 py-2">
-                <div className="flex items-center gap-2">
-                  <Eye className="size-3.5 text-muted-foreground" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <Eye className="size-3.5 shrink-0 text-muted-foreground" />
                   <Label className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                     Live Email Preview
                   </Label>
@@ -1323,7 +1323,7 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {/* Configure Data Dialog Modal Button */}
                   {previewMode === "simulated" && (
                     <Button
@@ -1365,7 +1365,7 @@ export function EmailTemplatesTab({ event }: EmailTemplatesTabProps) {
               </div>
 
               {/* Preview Canvas Container */}
-              <div className="relative flex min-h-[580px] flex-1 items-center justify-center overflow-auto bg-muted/20 p-4">
+              <div className="relative flex min-h-[580px] flex-1 items-center justify-center overflow-auto bg-muted/20 p-2 sm:p-4">
                 <div
                   className={cn(
                     "relative h-full min-h-[560px] w-full overflow-hidden rounded-lg border bg-white shadow-sm transition-all duration-300",

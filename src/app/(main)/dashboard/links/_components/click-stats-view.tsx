@@ -38,9 +38,9 @@ function Breakdown({ title, rows }: { title: string; rows: { label: string; scor
         {rows.length === 0 && <p className="text-muted-foreground text-xs">No data yet</p>}
         {rows.slice(0, 6).map((r) => (
           <div key={r.label} className="grid gap-1">
-            <div className="flex justify-between text-xs">
-              <span className="truncate">{r.label || "Direct / unknown"}</span>
-              <span className="font-medium tabular-nums">{r.score}</span>
+            <div className="flex min-w-0 items-center justify-between gap-2 text-xs">
+              <span className="min-w-0 truncate">{r.label || "Direct / unknown"}</span>
+              <span className="shrink-0 font-medium tabular-nums">{r.score}</span>
             </div>
             <div className="h-1.5 rounded-full bg-muted">
               <div className="h-full rounded-full bg-primary" style={{ width: `${(r.score / max) * 100}%` }} />
@@ -120,7 +120,7 @@ export function ClickStatsView({
   const splitVariants = stats?.splitVariants ?? [];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-4">
       <Select value={period} onValueChange={(v) => setPeriod(v as StatsPeriod)}>
         <SelectTrigger className="w-44" aria-label="Period">
           <SelectValue />
@@ -137,7 +137,7 @@ export function ClickStatsView({
       {error && <p className="text-destructive text-sm">{error}</p>}
       {loading && !stats && <Skeleton className="h-60 w-full" />}
       {stats && (
-        <div className={loading ? "grid gap-4 opacity-60" : "grid gap-4"}>
+        <div className={loading ? "grid min-w-0 gap-4 opacity-60" : "grid min-w-0 gap-4"}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Card className="p-4">
               <p className="text-muted-foreground text-xs">Total clicks</p>
@@ -159,7 +159,7 @@ export function ClickStatsView({
             {series.length === 0 ? (
               <p className="text-muted-foreground text-xs">No clicks in this period</p>
             ) : (
-              <ChartContainer config={chartConfig} className="h-48 w-full">
+              <ChartContainer config={chartConfig} className="h-48 w-full min-w-0">
                 <BarChart data={series}>
                   <CartesianGrid vertical={false} />
                   <XAxis dataKey="date" tickLine={false} axisLine={false} minTickGap={24} />
@@ -177,15 +177,15 @@ export function ClickStatsView({
               </CardHeader>
               <CardContent className="grid gap-3 p-0">
                 {splitVariants.map((variant) => (
-                  <div key={variant.variantLabel} className="grid gap-1.5">
+                  <div key={variant.variantLabel} className="grid min-w-0 gap-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
+                      <div className="flex min-w-0 max-w-full items-center gap-2">
+                        <Badge variant="outline" className="shrink-0 px-1.5 py-0 text-[10px]">
                           {variant.variantLabel}
                         </Badge>
                         {variant.targetUrl && (
                           <span
-                            className="truncate font-mono text-[11px] text-muted-foreground"
+                            className="min-w-0 truncate font-mono text-[11px] text-muted-foreground"
                             title={variant.targetUrl}
                           >
                             {variant.targetUrl}

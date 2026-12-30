@@ -779,10 +779,10 @@ export function GoogleMapsPinpointDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl p-4 sm:p-5">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:max-w-xl sm:p-5">
         <DialogHeader className="space-y-1">
-          <div className="flex items-center gap-2 text-primary">
-            <MapPin className="size-4" />
+          <div className="flex items-center gap-2 pr-6 text-primary">
+            <MapPin className="size-4 shrink-0" />
             <DialogTitle className="text-base font-semibold">{title}</DialogTitle>
           </div>
           <DialogDescription className="text-xs">{description}</DialogDescription>
@@ -901,14 +901,14 @@ export function GoogleMapsPinpointDialog({
 
           {/* Direct link fallback input */}
           <div className="space-y-1">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium text-foreground text-xs">Or Paste Custom Google Maps Link</span>
               {manualLink && (
                 <a
                   href={manualLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
+                  className="inline-flex shrink-0 items-center gap-1 text-[11px] text-primary hover:underline"
                 >
                   Open Link <ExternalLink className="size-3" />
                 </a>
@@ -923,7 +923,7 @@ export function GoogleMapsPinpointDialog({
           </div>
         </div>
 
-        <DialogFooter className="mt-2 flex-row justify-end gap-2">
+        <DialogFooter className="mt-2 flex-row flex-wrap justify-end gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)} className="h-8 text-xs">
             Cancel
           </Button>

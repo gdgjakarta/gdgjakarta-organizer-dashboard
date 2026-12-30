@@ -18,8 +18,8 @@ export function MaintenanceBanner({ onDismiss }: MaintenanceBannerProps) {
   if (!visible) return null;
 
   return (
-    <div className="relative z-50 flex items-center justify-between border-amber-500/30 border-b bg-amber-500/15 px-4 py-2 font-medium text-amber-950 text-xs backdrop-blur-md dark:bg-amber-500/20 dark:text-amber-200">
-      <div className="flex flex-1 items-center justify-center gap-2 text-center sm:justify-start">
+    <div className="relative z-50 flex flex-wrap items-center justify-between gap-2 border-amber-500/30 border-b bg-amber-500/15 px-3 py-2 font-medium text-amber-950 text-xs backdrop-blur-md sm:px-4 dark:bg-amber-500/20 dark:text-amber-200">
+      <div className="flex min-w-0 flex-1 items-center justify-center gap-2 text-center sm:justify-start sm:text-left">
         <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
         <span>
           <strong className="font-semibold">Maintenance Mode is ACTIVE:</strong> Public users are seeing the maintenance

@@ -18,7 +18,7 @@ export function OrganizerHeader() {
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div className="space-y-1">
-        <h1 className="font-semibold text-3xl tracking-tight">Welcome back, {displayName} 👋</h1>
+        <h1 className="break-words font-semibold text-2xl tracking-tight sm:text-3xl">Welcome back, {displayName} 👋</h1>
         <p className="text-muted-foreground text-sm">
           Here is what is happening across GDG Jakarta events, community registrations, and members.
         </p>

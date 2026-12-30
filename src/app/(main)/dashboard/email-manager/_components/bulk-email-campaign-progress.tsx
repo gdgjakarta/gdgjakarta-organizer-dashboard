@@ -230,7 +230,7 @@ export function BulkEmailCampaignProgress({
             </div>
             <Skeleton className="h-2 w-full rounded-full" />
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-3 sm:gap-3">
             {[0, 1, 2].map((i) => (
               <div key={i} className="flex flex-col gap-2 rounded-md border p-3">
                 <Skeleton className="h-3 w-12" />
@@ -296,15 +296,15 @@ export function BulkEmailCampaignProgress({
 
   return (
     <Card className="shadow-xs">
-      <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
+      <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Mail className="size-4 text-muted-foreground" />
+          <CardTitle className="flex min-w-0 items-center gap-2 text-base">
+            <Mail className="size-4 shrink-0 text-muted-foreground" />
             <span className="truncate">{displayTitle}</span>
           </CardTitle>
           <CardDescription className="truncate text-xs">{campaign.subject}</CardDescription>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Badge variant="outline" className={cn("gap-1 border-transparent font-semibold text-xs", badge.className)}>
             {isActive && !dailyCapReached ? (
               <Loader2 className="size-3 animate-spin" />
@@ -343,20 +343,20 @@ export function BulkEmailCampaignProgress({
           <Progress value={percent} className="h-2" aria-label="Campaign progress" />
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-md border p-3">
+        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-3 sm:gap-3">
+          <div className="min-w-0 rounded-md border p-2.5 sm:p-3">
             <p className="text-muted-foreground text-xs">Queued</p>
-            <p className="font-semibold text-lg tabular-nums">{campaign.queued.toLocaleString()}</p>
+            <p className="font-semibold text-base tabular-nums sm:text-lg">{campaign.queued.toLocaleString()}</p>
           </div>
-          <div className="rounded-md border p-3">
+          <div className="min-w-0 rounded-md border p-2.5 sm:p-3">
             <p className="text-muted-foreground text-xs">Sent</p>
-            <p className="font-semibold text-lg text-emerald-600 tabular-nums dark:text-emerald-400">
+            <p className="font-semibold text-base text-emerald-600 tabular-nums sm:text-lg dark:text-emerald-400">
               {campaign.sent.toLocaleString()}
             </p>
           </div>
-          <div className="rounded-md border p-3">
+          <div className="min-w-0 rounded-md border p-2.5 sm:p-3">
             <p className="text-muted-foreground text-xs">Failed</p>
-            <p className={cn("font-semibold text-lg tabular-nums", campaign.failed > 0 && "text-destructive")}>
+            <p className={cn("font-semibold text-base tabular-nums sm:text-lg", campaign.failed > 0 && "text-destructive")}>
               {campaign.failed.toLocaleString()}
             </p>
           </div>
@@ -364,7 +364,7 @@ export function BulkEmailCampaignProgress({
 
         {isActive && budget ? (
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
               <span className="text-muted-foreground">Daily relay budget (rolling 24h)</span>
               <span
                 className={cn(
@@ -427,7 +427,7 @@ export function BulkEmailCampaignProgress({
 
         {campaign.lastError && !isPaused && !dailyCapReached ? (
           <p className="text-muted-foreground text-xs">
-            Last relay error: <span className="font-mono">{campaign.lastError}</span>
+            Last relay error: <span className="break-all font-mono">{campaign.lastError}</span>
           </p>
         ) : null}
 
@@ -446,14 +446,14 @@ export function BulkEmailCampaignProgress({
         ) : null}
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
-          <span className="flex flex-wrap items-center gap-2">
-            <span>
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="break-all">
               Campaign <span className="font-mono">{campaign.campaignId}</span>
             </span>
             <span aria-hidden="true">·</span>
             {boundEventId ? (
               <>
-                <span>
+                <span className="break-all">
                   Event <span className="font-mono">{boundEventId}</span>
                 </span>
                 <Button
@@ -490,7 +490,7 @@ export function BulkEmailCampaignProgress({
       </CardContent>
 
       <AlertDialog open={confirmUnbindOpen} onOpenChange={(next) => !isUnbinding && setConfirmUnbindOpen(next)}>
-        <AlertDialogContent className="data-[size=default]:max-w-md sm:max-w-lg data-[size=default]:sm:max-w-lg">
+        <AlertDialogContent className="data-[size=default]:max-w-[calc(100vw-1.5rem)] sm:max-w-lg data-[size=default]:sm:max-w-lg">
           <AlertDialogHeader>
             <AlertDialogMedia className="bg-amber-500/10 text-amber-600 dark:text-amber-500">
               <Unlink />
@@ -524,7 +524,7 @@ export function BulkEmailCampaignProgress({
       </AlertDialog>
 
       <AlertDialog open={confirmRetryOpen} onOpenChange={(next) => !isRetrying && setConfirmRetryOpen(next)}>
-        <AlertDialogContent className="data-[size=default]:max-w-md sm:max-w-lg data-[size=default]:sm:max-w-lg">
+        <AlertDialogContent className="data-[size=default]:max-w-[calc(100vw-1.5rem)] sm:max-w-lg data-[size=default]:sm:max-w-lg">
           <AlertDialogHeader>
             <AlertDialogMedia className="bg-blue-500/10 text-blue-600 dark:text-blue-400">
               <RotateCcw />

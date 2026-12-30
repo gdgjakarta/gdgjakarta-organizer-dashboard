@@ -64,9 +64,9 @@ export function RefundStatusDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pr-6">
             <span
               className={cn(
                 "flex size-8 shrink-0 items-center justify-center rounded-lg",
@@ -79,7 +79,7 @@ export function RefundStatusDialog({
               {isApproved && <CheckCircle2 className="size-4" />}
               {isRejected && <XCircle className="size-4" />}
             </span>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="text-base sm:text-lg">Refund Request Status</DialogTitle>
               <DialogDescription className="text-xs">{registration.event_title || event?.title}</DialogDescription>
             </div>
@@ -90,13 +90,13 @@ export function RefundStatusDialog({
           {/* Status Badge banner */}
           <div
             className={cn(
-              "flex items-center justify-between rounded-lg border p-3",
+              "flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3",
               isPending && "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200",
               isApproved && "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200",
               isRejected && "border-destructive/30 bg-destructive/10 text-destructive",
             )}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-xs">Status:</span>
               <Badge
                 variant="outline"
@@ -161,16 +161,16 @@ export function RefundStatusDialog({
 
               {refundReq.completion_proof_url && (
                 <div className="mt-2 rounded-md border border-border/80 bg-background p-2.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 font-medium text-foreground">
-                      <FileText className="size-3.5 text-primary" />
+                      <FileText className="size-3.5 shrink-0 text-primary" />
                       Proof of Transfer Receipt
                     </span>
                     <a
                       href={refundReq.completion_proof_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-semibold text-[11px] text-primary hover:underline"
+                      className="inline-flex shrink-0 items-center gap-1 font-semibold text-[11px] text-primary hover:underline"
                     >
                       <span>View Receipt</span>
                       <ExternalLink className="size-3" />
@@ -192,7 +192,7 @@ export function RefundStatusDialog({
               )}
 
               <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                <Lock className="size-3 text-muted-foreground" />
+                <Lock className="size-3 shrink-0 text-muted-foreground" />
                 <span>This registration is finalized and cannot be modified.</span>
               </div>
             </div>
@@ -202,7 +202,7 @@ export function RefundStatusDialog({
           <div className="space-y-2.5 rounded-lg border border-border/70 bg-muted/20 p-3.5 text-xs">
             <h4 className="font-semibold text-foreground text-xs">Beneficiary Bank Details</h4>
 
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
               <div>
                 <span className="text-[10px] text-muted-foreground">Bank Provider:</span>
                 <p className="font-medium text-foreground">{refundReq.bank_name}</p>
@@ -211,9 +211,9 @@ export function RefundStatusDialog({
                 <span className="text-[10px] text-muted-foreground">Account Holder:</span>
                 <p className="font-medium text-foreground">{refundReq.bank_account_name}</p>
               </div>
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <span className="text-[10px] text-muted-foreground">Account Number:</span>
-                <p className="font-mono font-semibold text-foreground tracking-wider">
+                <p className="break-all font-mono font-semibold text-foreground tracking-wider">
                   {refundReq.bank_account_number}
                 </p>
               </div>
@@ -234,17 +234,17 @@ export function RefundStatusDialog({
                     href={refundReq.proof_media_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-primary text-xs hover:underline"
+                    className="inline-flex max-w-full items-center gap-1.5 text-primary text-xs hover:underline"
                   >
-                    <FileText className="size-3.5" />
-                    <span>{refundReq.proof_media_name ?? "View proof document"}</span>
-                    <ExternalLink className="size-3" />
+                    <FileText className="size-3.5 shrink-0" />
+                    <span className="min-w-0 break-all">{refundReq.proof_media_name ?? "View proof document"}</span>
+                    <ExternalLink className="size-3 shrink-0" />
                   </a>
                 </div>
               </div>
             )}
 
-            <div className="flex items-center justify-between border-border/50 border-t pt-2 text-[10px] text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-1 border-border/50 border-t pt-2 text-[10px] text-muted-foreground">
               <span>Submitted: {formattedDate}</span>
               {refundReq.resubmitted_at && (
                 <span>Resubmitted: {formatFirestoreDate(refundReq.resubmitted_at, "dd MMM yyyy", "")}</span>

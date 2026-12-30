@@ -263,12 +263,12 @@ export function MerchandiseDeliveryStatusDialog({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-primary">
-              <Truck className="size-5" />
+          <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
+            <div className="flex min-w-0 items-center gap-2 text-primary">
+              <Truck className="size-5 shrink-0" />
               <DialogTitle className="text-lg">Package Delivery Status</DialogTitle>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <Badge variant="outline" className={cn("px-2.5 py-0.5 font-medium text-xs", statusConfig.badgeClass)}>
                 <StatusIcon className="mr-1 size-3.5" />
                 {statusConfig.label}
@@ -322,7 +322,7 @@ export function MerchandiseDeliveryStatusDialog({
 
           {(req.status === "approved" || req.status === "delivered") && (
             <div className="space-y-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3.5">
-              <div className="flex items-center justify-between border-border/40 border-b pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-border/40 border-b pb-2">
                 <span className="text-muted-foreground">Courier Service:</span>
                 <Badge variant="secondary" className="font-semibold text-[11px] tracking-wider">
                   {formatCourierName(req.courier_type, "Standard Courier")}
@@ -330,15 +330,15 @@ export function MerchandiseDeliveryStatusDialog({
               </div>
 
               {req.tracking_number && (
-                <div className="flex items-center justify-between border-border/40 border-b pb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-border/40 border-b pb-2">
                   <span className="text-muted-foreground">Delivery ID / Resi:</span>
-                  <div className="flex items-center gap-1.5 font-mono font-semibold text-foreground">
-                    <span>{req.tracking_number}</span>
+                  <div className="flex min-w-0 items-center gap-1.5 font-mono font-semibold text-foreground">
+                    <span className="break-all">{req.tracking_number}</span>
                     <Button
                       variant="ghost"
                       size="icon"
                       onClick={handleCopyResi}
-                      className="size-6 text-muted-foreground hover:text-foreground"
+                      className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
                       title="Copy Tracking ID"
                     >
                       {copiedResi ? (
@@ -352,21 +352,21 @@ export function MerchandiseDeliveryStatusDialog({
               )}
 
               {formattedRequestedDate && (
-                <div className="flex items-center justify-between border-border/40 border-b pb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-border/40 border-b pb-2">
                   <span className="text-muted-foreground">Requested On:</span>
                   <span className="font-medium text-foreground">{formattedRequestedDate}</span>
                 </div>
               )}
 
               {formattedDispatchedDate && (
-                <div className="flex items-center justify-between border-border/40 border-b pb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-border/40 border-b pb-2">
                   <span className="text-muted-foreground">Dispatched On:</span>
                   <span className="font-medium text-foreground">{formattedDispatchedDate}</span>
                 </div>
               )}
 
               {req.status === "delivered" && formattedDeliveredDate && (
-                <div className="flex items-center justify-between border-border/40 border-b pb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-border/40 border-b pb-2">
                   <span className="text-muted-foreground">Delivered On:</span>
                   <span className="font-medium text-emerald-600 dark:text-emerald-400">{formattedDeliveredDate}</span>
                 </div>
@@ -395,7 +395,7 @@ export function MerchandiseDeliveryStatusDialog({
                     )}
 
                     {hasSecondary && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {externalTrackingUrl && (
                           <Button
                             asChild
@@ -442,9 +442,9 @@ export function MerchandiseDeliveryStatusDialog({
 
           {/* Destination Details */}
           <div className="rounded-lg border border-border/80 bg-muted/20 p-3">
-            <div className="flex items-center justify-between font-medium text-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-medium text-foreground">
               <div className="flex items-center gap-1.5">
-                <MapPin className="size-3.5 text-primary" />
+                <MapPin className="size-3.5 shrink-0 text-primary" />
                 Delivery Address:
               </div>
               {formattedRequestedDate && (
@@ -458,14 +458,14 @@ export function MerchandiseDeliveryStatusDialog({
                   variant="outline"
                   size="xs"
                   onClick={onPrintLabel}
-                  className="h-6 gap-1 px-2 text-[10px]"
+                  className="h-6 shrink-0 gap-1 px-2 text-[10px]"
                 >
                   <Printer className="size-3" />
                   Print Label
                 </Button>
               )}
             </div>
-            <div className="mt-1 text-muted-foreground leading-relaxed">
+            <div className="mt-1 break-words text-muted-foreground leading-relaxed">
               <span className="font-medium text-foreground">{req.recipient_name}</span> ({req.recipient_phone})<br />
               {req.shipping_address}
               <br />
@@ -477,9 +477,9 @@ export function MerchandiseDeliveryStatusDialog({
                   href={req.maps_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                  className="inline-flex items-center gap-1 break-all font-medium text-primary hover:underline"
                 >
-                  <ExternalLink className="size-3" />
+                  <ExternalLink className="size-3 shrink-0" />
                   View Google Maps Pinpoint
                 </a>
               </div>

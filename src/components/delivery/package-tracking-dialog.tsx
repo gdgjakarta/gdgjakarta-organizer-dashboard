@@ -138,14 +138,14 @@ export function PackageTrackingDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden sm:max-w-2xl">
-        <DialogHeader className="p-6 pb-4 border-b">
-          <div className="flex items-center justify-between pr-6">
-            <div className="flex items-center gap-2.5">
-              <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+      <DialogContent className="flex max-h-[90dvh] flex-col overflow-hidden p-0 sm:max-w-2xl">
+        <DialogHeader className="border-b p-4 pb-3 sm:p-6 sm:pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pr-8">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Truck className="size-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <DialogTitle className="text-lg">Package Shipment Tracking</DialogTitle>
                 <DialogDescription className="text-xs">
                   Live Indonesian courier tracking integration via CekResi API
@@ -155,7 +155,7 @@ export function PackageTrackingDialog({
             {trackingData?.status && (
               <Badge
                 className={cn(
-                  "px-2.5 py-0.5 text-xs font-semibold capitalize",
+                  "shrink-0 px-2.5 py-0.5 text-xs font-semibold capitalize",
                   getStatusBadgeVariant(trackingData.status),
                 )}
               >
@@ -165,7 +165,7 @@ export function PackageTrackingDialog({
           </div>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto space-y-6 p-4 sm:p-6">
           {/* Search Bar / Input Controls */}
           {allowManualSearch && (
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 p-3.5 bg-muted/40 rounded-xl border">
@@ -222,16 +222,16 @@ export function PackageTrackingDialog({
           {/* Quick Resi Header when search bar is not shown */}
           {!allowManualSearch && trackingNumber && (
             <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-muted/30 rounded-xl border">
-              <div className="space-y-0.5">
+              <div className="min-w-0 space-y-0.5">
                 <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
                   Tracking Number ({formatCourierName(courier)})
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-bold text-base">{trackingNumber}</span>
+                  <span className="break-all font-mono font-bold text-base">{trackingNumber}</span>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="size-6 text-muted-foreground hover:text-foreground"
+                    className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
                     onClick={() => handleCopyResi(trackingNumber)}
                     title="Copy Tracking Number"
                   >
@@ -240,7 +240,7 @@ export function PackageTrackingDialog({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -311,7 +311,7 @@ export function PackageTrackingDialog({
             <div className="space-y-5">
               {/* Delivery Meta Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <div className="p-3 rounded-lg border bg-card space-y-0.5">
+                <div className="min-w-0 rounded-lg border bg-card p-3 space-y-0.5">
                   <span className="text-[11px] text-muted-foreground font-medium">Courier</span>
                   <p className="font-semibold text-sm truncate">
                     {courier && courier.toLowerCase() !== "other"
@@ -319,13 +319,13 @@ export function PackageTrackingDialog({
                       : trackingData.expedisi || courier.toUpperCase()}
                   </p>
                 </div>
-                <div className="p-3 rounded-lg border bg-card space-y-0.5">
+                <div className="min-w-0 rounded-lg border bg-card p-3 space-y-0.5">
                   <span className="text-[11px] text-muted-foreground font-medium">Destination / Recipient</span>
                   <p className="font-semibold text-sm leading-snug break-words">
                     {recipientName ?? (trackingData.tujuan !== "-" ? trackingData.tujuan : "As per Order Address")}
                   </p>
                 </div>
-                <div className="p-3 rounded-lg border bg-card space-y-0.5 col-span-2 sm:col-span-1">
+                <div className="col-span-2 min-w-0 rounded-lg border bg-card p-3 space-y-0.5 sm:col-span-1">
                   <span className="text-[11px] text-muted-foreground font-medium">Status</span>
                   <p className="font-semibold text-sm text-primary leading-snug break-words">
                     {trackingData.status || "In Transit"}
@@ -335,9 +335,9 @@ export function PackageTrackingDialog({
 
               {/* Journey Timeline */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Clock className="size-4 text-muted-foreground" />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Clock className="size-4 shrink-0 text-muted-foreground" />
                     <span className="font-semibold text-xs text-muted-foreground uppercase tracking-wider">
                       Shipment Journey History ({trackingData.perjalanan.length} Checkpoints)
                     </span>

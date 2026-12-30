@@ -77,13 +77,14 @@ export function DeleteMediaDialog({ item, folder, isOpen, onOpenChange, onSucces
             {isFolderDelete ? (
               <span>
                 Are you sure you want to delete folder{" "}
-                <span className="font-semibold text-foreground">/{targetName}</span>? All files and subfolders within it
+                <span className="break-all font-semibold text-foreground">/{targetName}</span>? All files and subfolders within it
                 will be permanently deleted from Cloudflare R2.
               </span>
             ) : (
               <span>
-                Are you sure you want to delete file <span className="font-semibold text-foreground">{targetName}</span>
-                ? This action cannot be undone.
+                Are you sure you want to delete file{" "}
+                <span className="break-all font-semibold text-foreground">{targetName}</span>? This action cannot be
+                undone.
               </span>
             )}
           </DialogDescription>

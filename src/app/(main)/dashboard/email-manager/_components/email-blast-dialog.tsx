@@ -39,19 +39,19 @@ export function EmailBlastDialog({ trigger }: EmailBlastDialogProps) {
         className={cn(
           "overflow-y-auto p-0 transition-all duration-200",
           isExpanded
-            ? "h-[95vh] max-h-[95vh] w-[95vw] max-w-[95vw] sm:max-w-[95vw]"
-            : "max-h-[90vh] max-w-5xl sm:max-w-5xl",
+            ? "h-[95dvh] max-h-[95dvh] w-[95vw] max-w-[95vw] sm:max-w-[95vw]"
+            : "max-h-[90dvh] sm:max-w-5xl",
         )}
       >
-        <div className="border-b bg-muted/30 p-6">
+        <div className="border-b bg-muted/30 p-4 sm:p-6">
           <DialogHeader className="pr-8">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <div className="flex min-w-0 items-center justify-between gap-2 sm:gap-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <Mail className="size-5" />
                 </div>
-                <div>
-                  <DialogTitle className="text-xl">Email Composer</DialogTitle>
+                <div className="min-w-0">
+                  <DialogTitle className="text-lg sm:text-xl">Email Composer</DialogTitle>
                   <DialogDescription className="text-xs">
                     Compose and dispatch single quick emails or bulk campaigns using Bevy event audiences or Google
                     Sheets.
@@ -63,7 +63,7 @@ export function EmailBlastDialog({ trigger }: EmailBlastDialogProps) {
                 variant="ghost"
                 size="icon-sm"
                 onClick={() => setIsExpanded(!isExpanded)}
-                className="mr-2 shrink-0 text-muted-foreground hover:text-foreground"
+                className="mr-1 shrink-0 text-muted-foreground hover:text-foreground sm:mr-2"
                 title={isExpanded ? "Collapse modal size" : "Expand modal size"}
               >
                 {isExpanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -72,7 +72,7 @@ export function EmailBlastDialog({ trigger }: EmailBlastDialogProps) {
             </div>
           </DialogHeader>
         </div>
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <EmailBlastForm showHeader={false} onSuccess={() => setOpen(false)} />
         </div>
       </DialogContent>

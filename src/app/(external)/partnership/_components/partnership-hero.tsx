@@ -59,19 +59,19 @@ export function PartnershipHero({ liveStats }: PartnershipHeroProps = {}) {
         <div className="mx-auto max-w-4xl text-center">
           {/* Announcement Badge */}
           <div
-            className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 font-medium text-xs shadow-xs"
+            className="inline-flex max-w-full items-center gap-2 rounded-full border px-4 py-1.5 font-medium text-xs shadow-xs"
             style={{
               borderColor: "var(--theme-border)",
               backgroundColor: "var(--theme-bg-subtle)",
               color: "var(--theme-text)",
             }}
           >
-            <Sparkles className="size-3.5" style={{ color: "var(--theme-primary)" }} />
+            <Sparkles className="size-3.5 shrink-0" style={{ color: "var(--theme-primary)" }} />
             <span>{content.hero.badge || "Brand Collaboration & Sponsorship"}</span>
           </div>
 
           {/* Main Headline */}
-          <h1 className="mt-6 font-extrabold text-3xl tracking-tight sm:text-5xl lg:text-6xl lg:leading-[1.1]">
+          <h1 className="mt-6 break-words font-extrabold text-3xl tracking-tight sm:text-5xl lg:text-6xl lg:leading-[1.1]">
             {content.hero.title || "Empower Indonesia's Premier Developer Community"}
           </h1>
 
@@ -93,14 +93,14 @@ export function PartnershipHero({ liveStats }: PartnershipHeroProps = {}) {
             <Button
               asChild
               size="lg"
-              className="h-12 rounded-full px-7 font-medium text-[14px] shadow-md transition-all duration-200 hover:scale-[1.02] active:scale-95"
+              className="h-12 max-w-full rounded-full px-6 font-medium text-[14px] shadow-md transition-all duration-200 hover:scale-[1.02] active:scale-95 sm:px-7"
               style={{
                 backgroundColor: "var(--theme-primary)",
                 color: "var(--theme-primary-foreground)",
               }}
             >
               <a href="#tiers" className="inline-flex items-center gap-2">
-                <Trophy className="size-4" />
+                <Trophy className="size-4 shrink-0" />
                 <span>Explore Packages</span>
               </a>
             </Button>
@@ -112,13 +112,13 @@ export function PartnershipHero({ liveStats }: PartnershipHeroProps = {}) {
           {effectiveStats.map((stat, i) => (
             <div
               key={stat.id || i}
-              className="flex w-[calc(50%-0.375rem)] min-w-[140px] max-w-[280px] flex-1 flex-col items-center justify-center rounded-2xl border p-5 text-center shadow-xs transition-all sm:w-auto"
+              className="flex w-[calc(50%-0.375rem)] min-w-0 max-w-[280px] flex-1 flex-col items-center justify-center rounded-2xl border p-4 text-center shadow-xs transition-all sm:w-auto sm:min-w-[140px] sm:p-5"
               style={{
                 backgroundColor: "var(--theme-bg-subtle)",
                 borderColor: "var(--theme-border)",
               }}
             >
-              <span className="font-extrabold text-2xl tracking-tight sm:text-3xl text-foreground">{stat.value}</span>
+              <span className="font-extrabold text-xl tracking-tight sm:text-3xl text-foreground">{stat.value}</span>
               <span className="mt-1 font-medium text-muted-foreground text-xs sm:text-sm">{stat.label}</span>
             </div>
           ))}

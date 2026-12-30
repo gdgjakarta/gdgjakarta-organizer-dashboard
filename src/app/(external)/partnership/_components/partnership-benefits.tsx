@@ -47,7 +47,7 @@ export function PartnershipBenefits() {
           return (
             <div
               key={benefit.id || benefit.title || idx}
-              className="flex flex-col justify-between rounded-2xl border bg-card p-6 sm:p-8 shadow-xs transition-all duration-300 hover:border-[var(--theme-primary)] hover:shadow-md"
+              className="flex min-w-0 flex-col justify-between rounded-2xl border bg-card p-5 sm:p-8 shadow-xs transition-all duration-300 hover:border-[var(--theme-primary)] hover:shadow-md"
               style={{
                 borderColor: "var(--theme-border)",
               }}
@@ -55,7 +55,7 @@ export function PartnershipBenefits() {
               <div>
                 <div className="flex items-center gap-3">
                   <div
-                    className="flex size-11 items-center justify-center rounded-xl"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-xl"
                     style={{
                       backgroundColor: "var(--theme-bg-subtle)",
                       color: "var(--theme-primary)",
@@ -63,11 +63,11 @@ export function PartnershipBenefits() {
                   >
                     <Icon className="size-5" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <span className="font-medium text-[11px] uppercase tracking-wider text-[var(--theme-primary)]">
                       {benefit.category}
                     </span>
-                    <h3 className="font-bold text-foreground text-lg sm:text-xl">{benefit.title}</h3>
+                    <h3 className="break-words font-bold text-foreground text-lg sm:text-xl">{benefit.title}</h3>
                   </div>
                 </div>
 

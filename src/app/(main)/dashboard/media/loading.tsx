@@ -10,7 +10,7 @@ export default function MediaLoading() {
           <Skeleton className="h-8 w-48" />
           <Skeleton className="h-4 w-96 max-w-full" />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Skeleton className="h-9 w-28" />
           <Skeleton className="h-9 w-32" />
         </div>
@@ -36,8 +36,8 @@ export default function MediaLoading() {
       {/* Toolbar & Breadcrumbs Skeleton */}
       <Card>
         <CardContent className="flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between">
-          <Skeleton className="h-9 w-64" />
-          <div className="flex items-center gap-2">
+          <Skeleton className="h-9 w-full sm:w-64" />
+          <div className="flex flex-wrap items-center gap-2">
             <Skeleton className="h-9 w-36" />
             <Skeleton className="h-9 w-24" />
           </div>

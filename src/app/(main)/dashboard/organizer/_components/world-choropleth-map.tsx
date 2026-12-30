@@ -164,8 +164,8 @@ export function WorldChoroplethMap({ countries, primaryMetricLabel, isExpanded =
         </svg>
 
         {hoveredFeature ? (
-          <div className="pointer-events-none absolute bottom-2 left-2 rounded-md border bg-popover/95 px-2.5 py-1.5 text-popover-foreground text-xs shadow-sm backdrop-blur-xs">
-            <div className="font-medium">{hoveredCountry?.name ?? hoveredFeature.name}</div>
+          <div className="pointer-events-none absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-md border bg-popover/95 px-2.5 py-1.5 text-popover-foreground text-xs shadow-sm backdrop-blur-xs">
+            <div className="truncate font-medium">{hoveredCountry?.name ?? hoveredFeature.name}</div>
             <div className="text-[11px] text-muted-foreground tabular-nums">
               {hoveredCountry
                 ? `${(metricMode === "primary" ? hoveredCountry.usersOrVisits : hoveredCountry.pageViews).toLocaleString()} ${metricMode === "primary" ? primaryMetricLabel.toLowerCase() : "views"} (${hoveredCountry.pct}%)`
@@ -175,10 +175,10 @@ export function WorldChoroplethMap({ countries, primaryMetricLabel, isExpanded =
         ) : null}
 
         {maxVal > 0 ? (
-          <div className="pointer-events-none absolute right-2 bottom-2 flex items-center gap-1.5 rounded-md border bg-popover/90 px-2 py-1 text-[10px] text-muted-foreground tabular-nums">
+          <div className="pointer-events-none absolute right-2 bottom-2 flex max-w-[calc(100%-1rem)] items-center gap-1.5 rounded-md border bg-popover/90 px-2 py-1 text-[10px] text-muted-foreground tabular-nums">
             <span>0</span>
-            <div className="h-1.5 w-14 rounded-full bg-gradient-to-r from-indigo-200 via-indigo-400 to-indigo-600 dark:from-indigo-900 dark:via-indigo-600 dark:to-indigo-400" />
-            <span>{maxVal.toLocaleString()}</span>
+            <div className="h-1.5 w-14 shrink-0 rounded-full bg-gradient-to-r from-indigo-200 via-indigo-400 to-indigo-600 dark:from-indigo-900 dark:via-indigo-600 dark:to-indigo-400" />
+            <span className="truncate">{maxVal.toLocaleString()}</span>
           </div>
         ) : null}
       </div>
@@ -190,9 +190,9 @@ export function WorldChoroplethMap({ countries, primaryMetricLabel, isExpanded =
             return (
               <div
                 key={c.code}
-                className="flex items-center justify-between rounded-md border bg-background/60 px-2.5 py-1.5 text-xs"
+                className="flex min-w-0 items-center justify-between gap-2 rounded-md border bg-background/60 px-2.5 py-1.5 text-xs"
               >
-                <span className="truncate font-medium text-foreground">{c.name}</span>
+                <span className="min-w-0 truncate font-medium text-foreground">{c.name}</span>
                 <span className="shrink-0 text-muted-foreground tabular-nums">
                   {val.toLocaleString()} <span className="text-[10px]">({c.pct}%)</span>
                 </span>

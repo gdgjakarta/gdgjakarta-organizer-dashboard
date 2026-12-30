@@ -704,12 +704,13 @@ export function CreateEventDialog() {
 
           {/* Visibility & Testing Flags */}
           <div className="space-y-2 rounded-lg border bg-card p-3">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <div className="font-medium text-sm">Test Event</div>
                 <div className="text-muted-foreground text-xs">Mark event as test (excluded from public listings)</div>
               </div>
               <Switch
+                className="shrink-0"
                 checked={isTest}
                 onCheckedChange={(checked) => {
                   setIsTest(checked);
@@ -720,12 +721,12 @@ export function CreateEventDialog() {
               />
             </div>
 
-            <div className="flex items-center justify-between border-t pt-2">
-              <div>
+            <div className="flex items-center justify-between gap-3 border-t pt-2">
+              <div className="min-w-0 flex-1">
                 <div className="font-medium text-sm">Hide this event on public pages</div>
                 <div className="text-muted-foreground text-xs">You will need the URL to access.</div>
               </div>
-              <Switch checked={isHidden} onCheckedChange={setIsHidden} />
+              <Switch className="shrink-0" checked={isHidden} onCheckedChange={setIsHidden} />
             </div>
 
             {/* Sub-options when hidden is active */}

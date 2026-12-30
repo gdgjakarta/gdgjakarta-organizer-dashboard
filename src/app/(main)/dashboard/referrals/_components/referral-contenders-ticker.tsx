@@ -48,17 +48,17 @@ export function ReferralContendersTicker({ entries, isRevealed = false }: Referr
   return (
     <div className="relative w-full overflow-hidden py-3">
       {/* Title & Speed Controls */}
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-6 text-slate-400 text-xs">
-        <div className="flex items-center gap-2">
-          <Users className="size-3.5 text-blue-400" />
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-3 text-slate-400 text-xs sm:px-6">
+        <div className="flex min-w-0 items-center gap-2">
+          <Users className="size-3.5 shrink-0 text-blue-400" />
           <span className="font-semibold text-slate-300 uppercase tracking-wider">
             Official Contenders Spotlight ({entries.length} members)
           </span>
         </div>
 
         {/* Speed & Playback Controls */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1 rounded-full border border-slate-800 bg-slate-900/90 p-1 shadow-xs backdrop-blur-md">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex max-w-full flex-wrap items-center gap-1 rounded-full border border-slate-800 bg-slate-900/90 p-1 shadow-xs backdrop-blur-md">
             <button
               type="button"
               onClick={() => setIsPaused((prev) => !prev)}

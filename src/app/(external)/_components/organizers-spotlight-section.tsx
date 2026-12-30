@@ -90,7 +90,7 @@ export async function OrganizersSpotlightSection({
 
       {/* Organizers Grid */}
       {displayOrganizers.length > 0 ? (
-        <div className="mt-16 grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 lg:gap-8">
+        <div className="mt-16 grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-4 lg:gap-8">
           {displayOrganizers.map((member, index) => {
             const name = member.name;
             const avatar = member.avatar;
@@ -100,14 +100,14 @@ export async function OrganizersSpotlightSection({
             return (
               <div
                 key={itemKey}
-                className="group flex flex-col items-center rounded-3xl border bg-card p-6 text-center shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+                className="group flex min-w-0 flex-col items-center rounded-3xl border bg-card p-4 text-center shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-lg sm:p-6"
                 style={{
                   borderColor: "var(--theme-border)",
                 }}
               >
                 {/* Circular Avatar */}
                 <div
-                  className="relative mb-4 size-32 overflow-hidden rounded-full border-2 bg-muted shadow-sm transition-all duration-300 group-hover:scale-105 sm:size-36"
+                  className="relative mb-3 size-20 overflow-hidden rounded-full border-2 bg-muted shadow-sm transition-all duration-300 group-hover:scale-105 sm:mb-4 sm:size-32 md:size-36"
                   style={{
                     borderColor: "var(--theme-border)",
                   }}
@@ -116,19 +116,19 @@ export async function OrganizersSpotlightSection({
                     <Image src={avatar} alt={name} fill className="object-cover" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
-                      <Users className="size-10 text-muted-foreground/30" />
+                      <Users className="size-8 text-muted-foreground/30 sm:size-10" />
                     </div>
                   )}
                 </div>
 
                 {/* Name */}
-                <h3 className="font-medium text-[22.66px] leading-tight transition-colors group-hover:text-[var(--theme-text)]">
+                <h3 className="w-full break-words font-medium text-base leading-tight transition-colors group-hover:text-[var(--theme-text)] sm:text-[22.66px]">
                   {name}
                 </h3>
 
                 {/* Role Pill */}
                 <span
-                  className="mt-2 line-clamp-1 rounded-full px-2.5 py-0.5 font-medium text-[14px] transition-colors"
+                  className="mt-2 max-w-full truncate rounded-full px-2.5 py-0.5 font-medium text-xs transition-colors sm:text-[14px]"
                   style={{
                     backgroundColor: "var(--theme-bg-subtle)",
                     color: "var(--theme-text)",

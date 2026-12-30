@@ -188,7 +188,7 @@ export function PartnershipDevfest({ demographics, liveStats, allTimeTracks = []
   return (
     <section id="featured-event" className="container mx-auto px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
       <div
-        className="relative overflow-hidden rounded-[2.5rem] border p-8 sm:p-12 lg:p-16 shadow-xl"
+        className="relative overflow-hidden rounded-3xl border p-5 sm:rounded-[2.5rem] sm:p-12 lg:p-16 shadow-xl"
         style={{
           backgroundColor: "var(--theme-bg-subtle)",
           borderColor: "var(--theme-border)",
@@ -203,22 +203,22 @@ export function PartnershipDevfest({ demographics, liveStats, allTimeTracks = []
           aria-hidden="true"
         />
 
-        <div className="relative grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
+        <div className="relative grid grid-cols-1 gap-10 sm:gap-12 lg:grid-cols-12 lg:items-center">
           {/* Left Column: Featured Event Narrative */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="min-w-0 lg:col-span-7 space-y-6">
             <div
-              className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1 font-medium text-xs shadow-xs"
+              className="inline-flex max-w-full items-center gap-2 rounded-full border px-3.5 py-1 font-medium text-xs shadow-xs"
               style={{
                 borderColor: "var(--theme-border)",
                 backgroundColor: "var(--background)",
                 color: "var(--theme-text)",
               }}
             >
-              <Sparkles className="size-3.5" style={{ color: "var(--theme-primary)" }} />
+              <Sparkles className="size-3.5 shrink-0" style={{ color: "var(--theme-primary)" }} />
               <span>{displayBadge}</span>
             </div>
 
-            <h2 className="font-extrabold text-3xl tracking-tight sm:text-4xl lg:text-5xl leading-tight">
+            <h2 className="break-words font-extrabold text-2xl tracking-tight sm:text-4xl lg:text-5xl leading-tight">
               {displayTitle}
             </h2>
 
@@ -239,13 +239,13 @@ export function PartnershipDevfest({ demographics, liveStats, allTimeTracks = []
                       <div className="flex items-center gap-2.5 font-bold text-foreground text-sm">
                         <Cpu className="size-4 shrink-0 text-[var(--theme-primary)]" />
                         {valuePending ? (
-                          <Skeleton className="h-4 w-32" />
+                          <Skeleton className="h-4 w-32 max-w-full" />
                         ) : (
                           <span>{resolveEventTokens(h.value, eventContext)}</span>
                         )}
                       </div>
                       {labelPending ? (
-                        <Skeleton className="mt-1.5 h-3.5 w-24" />
+                        <Skeleton className="mt-1.5 h-3.5 w-24 max-w-full" />
                       ) : (
                         <p className="mt-1 text-muted-foreground text-xs leading-relaxed">
                           {resolveEventTokens(h.label, eventContext)}
@@ -269,10 +269,10 @@ export function PartnershipDevfest({ demographics, liveStats, allTimeTracks = []
                   {effectiveTracks.map((track, idx) => (
                     <span
                       key={idx}
-                      className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium"
+                      className="inline-flex max-w-full items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-xs font-medium"
                     >
-                      <Bot className="size-3.5 text-blue-600 dark:text-blue-400" />
-                      {track}
+                      <Bot className="size-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
+                      <span>{track}</span>
                     </span>
                   ))}
                 </div>
@@ -281,11 +281,11 @@ export function PartnershipDevfest({ demographics, liveStats, allTimeTracks = []
           </div>
 
           {/* Right Column: All-Time Audience Breakdown Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl border bg-background p-6 sm:p-8 shadow-md space-y-6">
-              <div className="flex items-center justify-between gap-2 border-b pb-4">
-                <div className="flex items-center gap-2">
-                  <Users className="size-5 text-[var(--theme-primary)]" />
+          <div className="min-w-0 lg:col-span-5">
+            <div className="rounded-2xl border bg-background p-5 sm:p-8 shadow-md space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-4">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Users className="size-5 shrink-0 text-[var(--theme-primary)]" />
                   <h3 className="font-bold text-foreground text-base">Participant Demographics</h3>
                 </div>
                 <span className="text-muted-foreground text-xs shrink-0">
@@ -296,9 +296,9 @@ export function PartnershipDevfest({ demographics, liveStats, allTimeTracks = []
               {/* Progress bars for demographics */}
               <div className="space-y-4">
                 <div>
-                  <div className="flex justify-between text-xs font-medium mb-1">
-                    <span className="text-foreground">Engineering Density</span>
-                    <span className="font-bold text-[var(--theme-primary)]">{formatPct(engPct)}</span>
+                  <div className="flex justify-between gap-2 text-xs font-medium mb-1">
+                    <span className="min-w-0 text-foreground">Engineering Density</span>
+                    <span className="shrink-0 font-bold text-[var(--theme-primary)]">{formatPct(engPct)}</span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                     <div
@@ -310,9 +310,9 @@ export function PartnershipDevfest({ demographics, liveStats, allTimeTracks = []
                 </div>
 
                 <div>
-                  <div className="flex justify-between text-xs font-medium mb-1">
-                    <span className="text-foreground">Cross-Disciplinary Blend</span>
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400">{formatPct(crossPct)}</span>
+                  <div className="flex justify-between gap-2 text-xs font-medium mb-1">
+                    <span className="min-w-0 text-foreground">Cross-Disciplinary Blend</span>
+                    <span className="shrink-0 font-bold text-emerald-600 dark:text-emerald-400">{formatPct(crossPct)}</span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                     <div
@@ -324,9 +324,9 @@ export function PartnershipDevfest({ demographics, liveStats, allTimeTracks = []
                 </div>
 
                 <div>
-                  <div className="flex justify-between text-xs font-medium mb-1">
-                    <span className="text-foreground">Student Potential & Mentorship</span>
-                    <span className="font-bold text-amber-500">{formatPct(studentPct)}</span>
+                  <div className="flex justify-between gap-2 text-xs font-medium mb-1">
+                    <span className="min-w-0 text-foreground">Student Potential & Mentorship</span>
+                    <span className="shrink-0 font-bold text-amber-500">{formatPct(studentPct)}</span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                     <div

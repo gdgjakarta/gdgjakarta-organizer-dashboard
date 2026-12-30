@@ -692,9 +692,9 @@ export function EditRegistrationModal({
     <>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>{triggerButton || children || defaultTrigger}</DialogTrigger>
-        <DialogContent className="flex max-h-[90vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl md:max-w-3xl lg:max-w-4xl">
+        <DialogContent className="flex max-h-[90dvh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl md:max-w-3xl lg:max-w-4xl">
           {/* Sticky Header */}
-          <div className="shrink-0 border-b bg-muted/20 px-6 pt-6 pb-4">
+          <div className="shrink-0 border-b bg-muted/20 px-4 pt-5 pr-10 pb-4 sm:px-6 sm:pt-6 sm:pr-12">
             <DialogHeader>
               <div className="flex flex-wrap items-center gap-2 pb-1">
                 <DialogTitle className="font-bold text-lg leading-tight sm:text-xl">
@@ -731,7 +731,7 @@ export function EditRegistrationModal({
           </div>
 
           {/* Scrollable Body */}
-          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
+          <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
             {/* Status Explanation Banner */}
             {statusBanner}
 
@@ -1208,11 +1208,11 @@ export function EditRegistrationModal({
                                     }
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="group inline-flex items-center gap-1.5 rounded-md border border-primary/25 bg-primary/5 px-2.5 py-1 font-medium text-primary text-xs shadow-2xs transition-all hover:border-primary/50 hover:bg-primary/10"
+                                    className="group inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-md border border-primary/25 bg-primary/5 px-2.5 py-1 font-medium text-primary text-xs shadow-2xs transition-all hover:border-primary/50 hover:bg-primary/10"
                                     title={`Open ${q.helper_link_label || "Reference Link"} in new tab`}
                                   >
                                     <ExternalLink className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                                    <span className="max-w-[280px] truncate sm:max-w-md">
+                                    <span className="min-w-0 max-w-full truncate sm:max-w-md">
                                       {q.helper_link_label?.trim()
                                         ? q.helper_link_label
                                         : "Reference Link / Guidelines"}
@@ -1686,7 +1686,7 @@ export function EditRegistrationModal({
           </div>
 
           {/* Sticky Footer */}
-          <div className="flex shrink-0 items-center justify-between gap-2 border-t bg-muted/20 px-6 py-3.5">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t bg-muted/20 px-4 py-3 sm:px-6 sm:py-3.5">
             {canEdit && (
               <Button
                 type="button"
@@ -1695,12 +1695,12 @@ export function EditRegistrationModal({
                 onClick={() => setIsCancelConfirmOpen(true)}
                 className="gap-1.5 text-destructive text-xs hover:bg-destructive/10 hover:text-destructive"
               >
-                <UserX className="size-3.5" />
+                <UserX className="size-3.5 shrink-0" />
                 Cancel Registration
               </Button>
             )}
 
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex flex-wrap items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
                 {canEdit ? "Cancel" : "Close"}
               </Button>

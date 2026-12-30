@@ -1127,8 +1127,8 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
 
           {/* Media Mentions URL List */}
           <div className="space-y-2.5 rounded-lg border bg-muted/20 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   #Media Mentions
                 </p>
@@ -1141,7 +1141,7 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
                 variant="outline"
                 size="sm"
                 onClick={() => setReport((prev) => ({ ...prev, media_mentions: [...(prev.media_mentions ?? []), ""] }))}
-                className="h-7 gap-1 text-xs"
+                className="h-7 shrink-0 gap-1 text-xs"
               >
                 <Plus className="size-3.5" />
                 Add Link
@@ -1407,8 +1407,8 @@ export function EventReportTab({ event, registrations }: EventReportTabProps) {
       <Dialog open={aiDialogOpen} onOpenChange={setAiDialogOpen}>
         <DialogContent className="flex max-h-[85vh] flex-col sm:max-w-4xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Sparkles className="size-4 text-primary" />
+            <DialogTitle className="flex flex-wrap items-center gap-2">
+              <Sparkles className="size-4 shrink-0 text-primary" />
               Generate Insights &amp; Highlights with AI
             </DialogTitle>
             <DialogDescription>

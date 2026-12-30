@@ -72,10 +72,7 @@ export function MoveFolderDialog({ open, onOpenChange, link, folders, onLinkMove
             </div>
             <div className="min-w-0 flex-1 overflow-hidden">
               <DialogTitle className="truncate">Move to Folder</DialogTitle>
-              <DialogDescription
-                className="block max-w-[270px] truncate sm:max-w-[290px]"
-                title={link ? link.shortURL : undefined}
-              >
+              <DialogDescription className="block w-full truncate" title={link ? link.shortURL : undefined}>
                 {link ? link.shortURL : "Organize short link"}
               </DialogDescription>
             </div>

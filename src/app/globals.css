@@ -169,6 +169,39 @@ These serve as the fallback; there is no separate default.css file. */
     font-family: var(--font-google-sans-flex), system-ui, sans-serif;
     font-size: 14px;
     line-height: 1.618;
+    overflow-wrap: break-word;
+  }
+
+  /* Systemic mobile layout guards for read-only shadcn primitives */
+  [data-slot="card"],
+  [data-slot="card-content"],
+  [data-slot="card-footer"],
+  [data-slot="tabs"],
+  [data-slot="tabs-content"] {
+    min-width: 0;
+  }
+
+  [data-slot="card-header"] {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  [data-slot="card-header"] > * {
+    min-width: 0;
+  }
+
+  [data-slot="tabs-list"] {
+    max-width: 100%;
+  }
+
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-slot="dialog-content"] > *,
+  [data-slot="alert-dialog-content"] > * {
+    min-width: 0;
   }
 
   h1,
@@ -814,4 +847,104 @@ div[class*="supports-backdrop-filter"][class*="fixed"][class*="inset-0"] {
   pointer-events: auto !important;
   max-width: calc(100vw - 32px) !important;
   max-height: calc(100vh - 32px) !important;
+}
+
+/* ==========================================================================
+   Systemic Mobile Safety: CardHeader, Dialogs, Popovers & Horizontal Tabs
+   Unlayered so these override Tailwind @layer utilities where needed without
+   modifying read-only src/components/ui primitives.
+   ========================================================================== */
+
+/* Override card.tsx's grid-cols-[1fr_auto] (1fr = minmax(auto, 1fr)) unless a caller opts into grid-cols-1 on mobile */
+[data-slot="card-header"]:has([data-slot="card-action"]):not([class*="grid-cols-1"]) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+@media (min-width: 768px) {
+  [data-slot="card-header"]:has([data-slot="card-action"]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+@media (max-width: 639px) {
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"] {
+    max-width: calc(100vw - 1.5rem);
+    max-height: 90dvh;
+  }
+
+  /* Leave .overflow-hidden flex dialogs alone so their internal scroll containers work */
+  [data-slot="dialog-content"]:not(.overflow-hidden),
+  [data-slot="alert-dialog-content"]:not(.overflow-hidden) {
+    overflow-y: auto;
+  }
+
+  [data-slot="popover-content"] {
+    max-width: calc(100vw - 1rem);
+  }
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes reveal-fade-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+
+@keyframes hide-fade-end {
+  from {
+    --fade-end: var(--fade-size);
+  }
+}
+
+.tabs-scroll-fade {
+  scroll-padding-inline: 2.5rem;
+}
+
+@supports (animation-timeline: scroll()) {
+  .tabs-scroll-fade {
+    --fade-size: 2.5rem;
+    --fade-dir: right;
+    --fade-start-pos: 0;
+    --fade-end-pos: 100%;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat
+        no-clip,
+      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat
+        no-clip;
+    animation:
+      reveal-fade-start linear both,
+      hide-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 var(--fade-size),
+      calc(100% - var(--fade-size)) 100%;
+  }
+
+  .tabs-scroll-fade:dir(rtl) {
+    --fade-dir: left;
+    --fade-start-pos: 100%;
+    --fade-end-pos: 0;
+  }
 }

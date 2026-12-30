@@ -734,38 +734,38 @@ export function Members({
   }, []);
 
   return (
-    <div className="space-y-6">
-      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-6">
-        <div className="w-full rounded-xl border border-border/70 bg-white p-1 shadow-xs dark:bg-card">
-          <TabsList className="grid h-10 w-full grid-cols-3 rounded-lg bg-transparent p-0">
+    <div className="min-w-0 space-y-6">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="min-w-0 space-y-6">
+        <div className="scrollbar-none tabs-scroll-fade w-full max-w-full overflow-x-auto rounded-xl border border-border/70 bg-white p-1 shadow-xs dark:bg-card">
+          <TabsList className="inline-flex h-10 w-max min-w-full rounded-lg bg-transparent p-0 sm:grid sm:w-full sm:grid-cols-3">
             <TabsTrigger
               value="members"
-              className="gap-2 rounded-md font-medium text-xs transition-all data-active:border-border/60 data-active:bg-background data-active:text-foreground data-active:shadow-xs sm:text-sm dark:data-active:border-border dark:data-active:bg-muted"
+              className="shrink-0 gap-2 rounded-md font-medium text-xs transition-all data-active:border-border/60 data-active:bg-background data-active:text-foreground data-active:shadow-xs sm:text-sm dark:data-active:border-border dark:data-active:bg-muted"
             >
               <Users className="size-4 shrink-0" />
-              <span className="truncate">Community Members</span>
-              <Badge variant="secondary" className="ml-1 h-5 rounded-md px-1.5 font-normal text-[11px]">
+              <span className="whitespace-nowrap sm:truncate">Community Members</span>
+              <Badge variant="secondary" className="ml-1 h-5 shrink-0 rounded-md px-1.5 font-normal text-[11px]">
                 {countToDisplay.toLocaleString()}
               </Badge>
             </TabsTrigger>
             <TabsTrigger
               value="team"
-              className="gap-2 rounded-md font-medium text-xs transition-all data-active:border-border/60 data-active:bg-background data-active:text-foreground data-active:shadow-xs sm:text-sm dark:data-active:border-border dark:data-active:bg-muted"
+              className="shrink-0 gap-2 rounded-md font-medium text-xs transition-all data-active:border-border/60 data-active:bg-background data-active:text-foreground data-active:shadow-xs sm:text-sm dark:data-active:border-border dark:data-active:bg-muted"
             >
               <Shield className="size-4 shrink-0" />
-              <span className="truncate">Chapter Team</span>
-              <Badge variant="secondary" className="ml-1 h-5 rounded-md px-1.5 font-normal text-[11px]">
+              <span className="whitespace-nowrap sm:truncate">Chapter Team</span>
+              <Badge variant="secondary" className="ml-1 h-5 shrink-0 rounded-md px-1.5 font-normal text-[11px]">
                 {teamMembers.length}
               </Badge>
             </TabsTrigger>
             <TabsTrigger
               value="leave-feedback"
-              className="gap-2 rounded-md font-medium text-xs transition-all data-active:border-border/60 data-active:bg-background data-active:text-foreground data-active:shadow-xs sm:text-sm dark:data-active:border-border dark:data-active:bg-muted"
+              className="shrink-0 gap-2 rounded-md font-medium text-xs transition-all data-active:border-border/60 data-active:bg-background data-active:text-foreground data-active:shadow-xs sm:text-sm dark:data-active:border-border dark:data-active:bg-muted"
             >
               <UserMinus className="size-4 shrink-0" />
-              <span className="truncate">Leave Feedback</span>
+              <span className="whitespace-nowrap sm:truncate">Leave Feedback</span>
               {leaveFeedbackCount !== null && (
-                <Badge variant="secondary" className="ml-1 h-5 rounded-md px-1.5 font-normal text-[11px]">
+                <Badge variant="secondary" className="ml-1 h-5 shrink-0 rounded-md px-1.5 font-normal text-[11px]">
                   {leaveFeedbackCount.toLocaleString()}
                 </Badge>
               )}

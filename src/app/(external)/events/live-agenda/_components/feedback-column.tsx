@@ -53,11 +53,11 @@ export function FeedbackColumn({
     <section
       aria-label="Feedback form"
       className={cn(
-        "flex flex-col items-center justify-center gap-6 text-center",
+        "flex min-w-0 flex-col items-center justify-center gap-6 text-center",
         colClassName ?? "lg:col-start-3 lg:row-start-1",
       )}
     >
-      <h2 className="text-balance font-bold text-2xl text-shadow-[0_2px_16px] text-shadow-black/50 leading-tight tracking-tight">
+      <h2 className="max-w-full text-balance break-words font-bold text-2xl text-shadow-[0_2px_16px] text-shadow-black/50 leading-tight tracking-tight">
         {title?.trim() || `Thank you for attending ${eventName || "our event"}`}
       </h2>
 
@@ -67,7 +67,7 @@ export function FeedbackColumn({
         rel="noopener noreferrer"
         aria-label="Open the feedback form"
         className={cn(
-          "flex flex-col items-center gap-2 rounded-2xl bg-white p-4 shadow-lg outline-none focus-visible:ring-4 focus-visible:ring-white/60",
+          "flex max-w-full flex-col items-center gap-2 rounded-2xl bg-white p-4 shadow-lg outline-none focus-visible:ring-4 focus-visible:ring-white/60",
           cardTextClass,
         )}
       >
@@ -77,12 +77,14 @@ export function FeedbackColumn({
           alt="QR code to the feedback form"
           width={256}
           height={256}
-          className="size-56 sm:size-64"
+          className="size-48 max-w-full sm:size-64"
         />
-        <span className="max-w-64 break-all font-medium text-sm">{safeFeedbackUrl.replace(/^https?:\/\//, "")}</span>
+        <span className="w-full max-w-64 break-all font-medium text-sm">
+          {safeFeedbackUrl.replace(/^https?:\/\//, "")}
+        </span>
       </a>
 
-      <h3 className="text-balance font-medium text-base text-shadow-[0_2px_16px] text-shadow-black/50 text-white/90">
+      <h3 className="max-w-full text-balance break-words font-medium text-base text-shadow-[0_2px_16px] text-shadow-black/50 text-white/90">
         {subtitle?.trim() || "Please take a moment to fill our feedback form"}
       </h3>
     </section>

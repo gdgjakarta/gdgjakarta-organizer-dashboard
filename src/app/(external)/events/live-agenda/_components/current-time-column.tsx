@@ -115,7 +115,7 @@ export function CurrentTimeColumn({
   return (
     <section
       aria-label="Current time and live agenda"
-      className={cn("flex flex-col justify-center gap-8", colClassName ?? "lg:col-start-2 lg:row-start-1")}
+      className={cn("flex min-w-0 flex-col justify-center gap-8", colClassName ?? "lg:col-start-2 lg:row-start-1")}
     >
       <header className="flex justify-center">
         {effectiveLogoUrl && failedLogoUrl !== effectiveLogoUrl ? (
@@ -127,21 +127,21 @@ export function CurrentTimeColumn({
             className="h-16 w-auto max-w-full object-contain sm:h-20"
           />
         ) : (
-          <div className="flex flex-col items-center gap-1.5 text-center text-shadow-[0_2px_16px] text-shadow-black/50">
+          <div className="flex min-w-0 flex-col items-center gap-1.5 text-center text-shadow-[0_2px_16px] text-shadow-black/50">
             <p className="font-semibold text-xs text-white/80 uppercase tracking-[0.2em]">
               Google Developer Group Jakarta
             </p>
-            <h1 className="text-balance font-bold text-3xl leading-tight tracking-tight sm:text-4xl">
+            <h1 className="max-w-full text-balance break-words font-bold text-2xl leading-tight tracking-tight sm:text-4xl">
               {eventName || "GDG Jakarta"}
             </h1>
           </div>
         )}
       </header>
 
-      <div className="flex flex-col items-center gap-1 rounded-2xl border border-white/30 bg-white/15 p-6 text-center shadow-2xs backdrop-blur-sm">
+      <div className="flex flex-col items-center gap-1 rounded-2xl border border-white/30 bg-white/15 p-4 text-center shadow-2xs backdrop-blur-sm sm:p-6">
         <time
           dateTime={now?.toISOString()}
-          className="font-bold text-5xl tabular-nums tracking-tight sm:text-6xl"
+          className="font-bold text-4xl tabular-nums tracking-tight min-[400px]:text-5xl sm:text-6xl"
           suppressHydrationWarning
         >
           {now ? formatClock(now) : "--:--:--"}
@@ -219,12 +219,12 @@ export function CurrentTimeColumn({
                         </Badge>
                       ) : null}
                     </div>
-                    <h3 className="text-balance font-bold text-2xl leading-snug tracking-tight">
+                    <h3 className="text-balance break-words font-bold text-2xl leading-snug tracking-tight">
                       {state.pauseMessage || "Session temporarily paused"}
                     </h3>
                     {config.show_up_next !== false && state.upNext ? (
-                      <div className="mx-auto mt-1 flex max-w-md flex-col gap-0.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-center text-shadow-none backdrop-blur-xs">
-                        <p className="text-xs text-white/90">
+                      <div className="mx-auto mt-1 flex w-full max-w-md flex-col gap-0.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-center text-shadow-none backdrop-blur-xs">
+                        <p className="break-words text-xs text-white/90">
                           <span className="font-semibold text-white/75 uppercase tracking-wide">Up next</span>
                           {state.upNext.shiftedTimeLabel || state.upNext.item.time ? (
                             <span className="font-semibold tabular-nums">
@@ -236,7 +236,7 @@ export function CurrentTimeColumn({
                           <span className="font-medium text-white">{state.upNext.item.activity}</span>
                         </p>
                         {config.show_speakers !== false && state.upNext.item.speakers?.length ? (
-                          <p className="text-[11px] text-white/75">
+                          <p className="break-words text-[11px] text-white/75">
                             {state.upNext.item.speakers.map((speaker) => speaker.name).join(", ")}
                           </p>
                         ) : null}
@@ -245,11 +245,11 @@ export function CurrentTimeColumn({
                   </>
                 ) : state.current ? (
                   <>
-                    <h3 className="text-balance font-bold text-2xl leading-snug tracking-tight">
+                    <h3 className="text-balance break-words font-bold text-2xl leading-snug tracking-tight">
                       {state.current.item.activity}
                     </h3>
                     {config.show_speakers !== false && state.current.item.speakers?.length ? (
-                      <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-sm text-white/90">
+                      <p className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 break-words text-sm text-white/90">
                         <Mic className="size-3.5 shrink-0 text-white/75" aria-hidden="true" />
                         <span>{formatSpeakersLine(state.current.item.speakers)}</span>
                       </p>
@@ -277,8 +277,8 @@ export function CurrentTimeColumn({
                       ) : null}
                     </div>
                     {config.show_up_next !== false && state.upNext ? (
-                      <div className="mx-auto mt-1 flex max-w-md flex-col gap-0.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-center text-shadow-none backdrop-blur-xs">
-                        <p className="text-xs text-white/90">
+                      <div className="mx-auto mt-1 flex w-full max-w-md flex-col gap-0.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-center text-shadow-none backdrop-blur-xs">
+                        <p className="break-words text-xs text-white/90">
                           <span className="font-semibold text-white/75 uppercase tracking-wide">Up next</span>
                           {state.upNext.shiftedTimeLabel || state.upNext.item.time ? (
                             <span className="font-semibold tabular-nums">
@@ -290,7 +290,7 @@ export function CurrentTimeColumn({
                           <span className="font-medium text-white">{state.upNext.item.activity}</span>
                         </p>
                         {config.show_speakers !== false && state.upNext.item.speakers?.length ? (
-                          <p className="text-[11px] text-white/75">
+                          <p className="break-words text-[11px] text-white/75">
                             {state.upNext.item.speakers.map((speaker) => speaker.name).join(", ")}
                           </p>
                         ) : null}

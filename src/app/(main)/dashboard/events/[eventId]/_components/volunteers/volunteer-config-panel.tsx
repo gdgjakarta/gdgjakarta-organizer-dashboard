@@ -343,14 +343,15 @@ export function VolunteerConfigPanel({
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="flex items-center justify-between rounded-lg border border-border/60 p-3">
-              <div>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
+              <div className="min-w-0 flex-1">
                 <Label htmlFor="vol-enabled" className="text-xs font-medium">
                   Enable Volunteers
                 </Label>
                 <p className="text-[11px] text-muted-foreground">Publish public route</p>
               </div>
               <Switch
+                className="shrink-0"
                 id="vol-enabled"
                 checked={publicDraft.enabled}
                 onCheckedChange={(v) => setPublicDraft((p) => ({ ...p, enabled: v }))}
@@ -832,7 +833,9 @@ export function VolunteerConfigPanel({
                     const rolePlatforms = publicDraft.role_required_social_platforms?.[role.id] ?? [];
                     return (
                       <div key={role.id} className="flex flex-wrap items-center gap-1.5">
-                        <span className="min-w-[160px] text-[11px] font-medium text-foreground">{role.name}:</span>
+                        <span className="w-full text-[11px] font-medium text-foreground sm:w-auto sm:min-w-[160px]">
+                          {role.name}:
+                        </span>
                         {(["linkedin", "instagram", "x", "github", "website"] as VolunteerSocialPlatform[]).map(
                           (platform) => {
                             const selected = rolePlatforms.includes(platform);

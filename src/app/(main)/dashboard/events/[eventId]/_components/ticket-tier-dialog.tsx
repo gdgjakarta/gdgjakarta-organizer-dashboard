@@ -354,12 +354,12 @@ export function TicketTierDialog({ open, onOpenChange, ticket, eventMerchandise 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="inset-0 m-auto h-fit max-h-[90vh] translate-x-0 translate-y-0 overflow-y-auto sm:max-w-[620px] [transform:none]">
-        <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <DialogHeader className="pr-8">
+          <div className="flex items-start gap-2 sm:items-center">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Ticket className="size-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="text-lg">
                 {ticket ? "Edit Ticket Tier" : "Create New Registration Ticket"}
               </DialogTitle>
@@ -374,7 +374,7 @@ export function TicketTierDialog({ open, onOpenChange, ticket, eventMerchandise 
           {/* Ticket Type Selector (Free, Paid, Commitment Fee) */}
           <div className="space-y-2">
             <Label className="font-medium text-xs">Ticket Type</Label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {(["free", "paid", "commitment_fee"] as TicketType[]).map((t) => {
                 const info = TICKET_TYPE_INFO[t];
                 const isSelected = type === t;

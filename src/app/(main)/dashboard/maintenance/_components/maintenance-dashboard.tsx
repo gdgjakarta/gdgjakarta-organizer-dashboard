@@ -156,7 +156,7 @@ export function MaintenanceDashboard({ initialConfig }: MaintenanceDashboardProp
       {/* Top Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-bold text-2xl text-foreground tracking-tight sm:text-3xl">Maintenance Mode</h1>
             <Badge
               variant="outline"
@@ -182,7 +182,7 @@ export function MaintenanceDashboard({ initialConfig }: MaintenanceDashboardProp
         }`}
       >
         <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3 sm:items-center">
+          <div className="flex min-w-0 items-start gap-3 sm:items-center">
             <div
               className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
                 config.enabled ? "bg-amber-500 text-white shadow-sm" : "bg-muted text-muted-foreground"
@@ -190,8 +190,8 @@ export function MaintenanceDashboard({ initialConfig }: MaintenanceDashboardProp
             >
               {config.enabled ? <AlertTriangle className="h-6 w-6" /> : <Wrench className="h-6 w-6" />}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-base text-foreground">
                   {config.enabled ? "Maintenance Mode is currently ENABLED" : "Maintenance Mode is DISABLED"}
                 </span>
@@ -204,7 +204,7 @@ export function MaintenanceDashboard({ initialConfig }: MaintenanceDashboardProp
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <Label htmlFor="master-toggle" className="cursor-pointer font-semibold text-sm">
               {config.enabled ? "Active" : "Inactive"}
             </Label>
@@ -220,13 +220,13 @@ export function MaintenanceDashboard({ initialConfig }: MaintenanceDashboardProp
 
       {/* Tabs: Settings vs Preview */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <div className="flex items-center justify-between">
-          <TabsList>
-            <TabsTrigger value="settings" className="gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <TabsList className="w-full max-w-full justify-start overflow-x-auto scrollbar-none tabs-scroll-fade sm:w-fit">
+            <TabsTrigger value="settings" className="shrink-0 gap-2">
               <Wrench className="h-4 w-4" />
               Settings & Content
             </TabsTrigger>
-            <TabsTrigger value="preview" className="gap-2">
+            <TabsTrigger value="preview" className="shrink-0 gap-2">
               <Eye className="h-4 w-4" />
               Live Preview
             </TabsTrigger>
@@ -382,10 +382,10 @@ export function MaintenanceDashboard({ initialConfig }: MaintenanceDashboardProp
                 <CardDescription>Control organizer preview permissions and emergency support contact.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-5">
-                <div className="flex items-center justify-between rounded-xl border border-border/70 p-4">
-                  <div className="space-y-0.5">
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-4">
+                  <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <Shield className="h-4 w-4 text-primary" />
+                      <Shield className="h-4 w-4 shrink-0 text-primary" />
                       <Label htmlFor="organizer-bypass" className="font-medium text-sm">
                         Executive Organizer Bypass
                       </Label>
@@ -416,8 +416,8 @@ export function MaintenanceDashboard({ initialConfig }: MaintenanceDashboardProp
                     />
                   </div>
 
-                  <div className="flex items-center justify-between rounded-xl border border-border/70 p-4">
-                    <div className="space-y-0.5">
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 p-4">
+                    <div className="min-w-0 flex-1 space-y-0.5">
                       <Label htmlFor="socialLinks" className="font-medium text-sm">
                         Show Community Links
                       </Label>
@@ -439,16 +439,16 @@ export function MaintenanceDashboard({ initialConfig }: MaintenanceDashboardProp
 
         {/* Live Preview Tab */}
         <TabsContent value="preview" className="space-y-4">
-          <div className="flex items-center justify-between rounded-xl border border-border/60 bg-card p-3">
-            <div className="flex items-center gap-2 text-muted-foreground text-xs">
-              <Sparkles className="h-4 w-4 text-primary" />
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 bg-card p-3">
+            <div className="flex min-w-0 items-center gap-2 text-muted-foreground text-xs">
+              <Sparkles className="h-4 w-4 shrink-0 text-primary" />
               <span>
                 Interactive live preview based on your current settings. Click &quot;Save Changes&quot; to apply to
                 public visitors.
               </span>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1">
               <Button
                 variant={previewDevice === "desktop" ? "secondary" : "ghost"}
                 size="sm"
@@ -521,10 +521,10 @@ export function MaintenanceDashboard({ initialConfig }: MaintenanceDashboardProp
 
       {/* Sticky Bottom Floating Bar when dirty */}
       {isDirty && (
-        <div className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 rounded-full border border-border/80 bg-background/95 px-5 py-2.5 shadow-2xl backdrop-blur-md">
-          <div className="flex items-center gap-4 text-xs">
+        <div className="fixed inset-x-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 mx-auto w-auto max-w-[calc(100vw-1.5rem)] rounded-2xl border border-border/80 bg-background/95 px-4 py-2.5 shadow-2xl backdrop-blur-md sm:inset-x-auto sm:left-1/2 sm:w-fit sm:-translate-x-1/2 sm:rounded-full sm:px-5">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-xs sm:gap-4">
             <span className="flex items-center gap-1.5 font-medium text-foreground">
-              <Info className="h-4 w-4 text-amber-500" />
+              <Info className="h-4 w-4 shrink-0 text-amber-500" />
               You have unsaved changes
             </span>
             <div className="flex items-center gap-2">

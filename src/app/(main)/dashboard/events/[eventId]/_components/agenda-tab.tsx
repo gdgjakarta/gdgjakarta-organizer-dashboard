@@ -644,7 +644,7 @@ export function AgendaTab({ event }: AgendaTabProps) {
                         <ChevronDown className="size-3 opacity-60" />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-80 max-h-80 overflow-y-auto">
+                    <DropdownMenuContent align="end" className="w-[min(20rem,calc(100vw-2rem))] max-h-80 overflow-y-auto">
                       <DropdownMenuLabel className="text-xs">Select Bevy Agenda Activity</DropdownMenuLabel>
                       <DropdownMenuSeparator />
                       {agendaActivities.map((act) => {
@@ -763,7 +763,7 @@ export function AgendaTab({ event }: AgendaTabProps) {
                       <ChevronDown className="size-3 opacity-60" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="center" className="w-80 max-h-80 overflow-y-auto">
+                  <DropdownMenuContent align="center" className="w-[min(20rem,calc(100vw-2rem))] max-h-80 overflow-y-auto">
                     <DropdownMenuLabel className="text-xs">Choose Bevy Agenda Activity</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {agendaActivities.map((act) => {

@@ -93,7 +93,7 @@ export function FolderTreeGraph({
   return (
     <Card
       className={cn(
-        "overflow-hidden rounded-xl border-border bg-card print:border-border print:bg-background",
+        "min-w-0 overflow-hidden rounded-xl border-border bg-card print:border-border print:bg-background",
         className,
       )}
     >

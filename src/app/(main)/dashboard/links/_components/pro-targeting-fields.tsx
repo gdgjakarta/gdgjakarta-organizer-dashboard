@@ -112,8 +112,8 @@ export function ProTargetingFields({ value, onChange, provider, disabled }: ProT
       {/* A/B Split Targets */}
       {value.linkType === "split" && (
         <div className="grid gap-2 rounded-md border bg-muted/20 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <span className="font-medium text-xs">A/B Split Test Targets</span>
               <p className="text-[11px] text-muted-foreground">
                 Weighted sticky traffic routing with per-variant analytics.
@@ -133,7 +133,7 @@ export function ProTargetingFields({ value, onChange, provider, disabled }: ProT
                   ],
                 })
               }
-              className="gap-1"
+              className="shrink-0 gap-1"
             >
               <Plus className="size-3" />
               Add Target
@@ -226,8 +226,8 @@ export function ProTargetingFields({ value, onChange, provider, disabled }: ProT
       {/* Link Bundle Items */}
       {value.linkType === "bundle" && (
         <div className="grid gap-2 rounded-md border bg-muted/20 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <span className="font-medium text-xs">Link Bundle Items</span>
               <p className="text-[11px] text-muted-foreground">
                 Renders a branded GDG Jakarta multi-link page at the edge.
@@ -244,7 +244,7 @@ export function ProTargetingFields({ value, onChange, provider, disabled }: ProT
                   bundleItems: [...value.bundleItems, { title: "", url: "", description: "", icon: "" }],
                 })
               }
-              className="gap-1"
+              className="shrink-0 gap-1"
             >
               <Plus className="size-3" />
               Add Item
@@ -274,7 +274,7 @@ export function ProTargetingFields({ value, onChange, provider, disabled }: ProT
                           <ChevronDown className="size-3.5 text-muted-foreground" />
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-64 p-2.5" align="start">
+                      <PopoverContent className="w-72 max-w-[calc(100vw-2rem)] p-2.5" align="start">
                         <div className="grid gap-2">
                           <div className="grid grid-cols-8 gap-1">
                             {BUNDLE_ICON_PRESETS.map((emoji) => (
@@ -283,7 +283,7 @@ export function ProTargetingFields({ value, onChange, provider, disabled }: ProT
                                 type="button"
                                 size="icon-xs"
                                 variant={item.icon === emoji ? "secondary" : "ghost"}
-                                className="h-7 w-7 text-base"
+                                className="h-7 w-full min-w-0 text-base"
                                 onClick={() => {
                                   const next = [...value.bundleItems];
                                   next[index] = { ...item, icon: emoji };
@@ -400,8 +400,8 @@ export function ProTargetingFields({ value, onChange, provider, disabled }: ProT
 
       {/* Country Geo-Targeting */}
       <div className="grid gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
             <span className="font-medium text-xs">Country Geo-Targeting</span>
             <p className="text-[11px] text-muted-foreground">Route visitors by 2-letter ISO country code.</p>
           </div>
@@ -416,7 +416,7 @@ export function ProTargetingFields({ value, onChange, provider, disabled }: ProT
                 geoTargets: [...value.geoTargets, { country: "ID", url: "", region: "" }],
               })
             }
-            className="gap-1"
+            className="shrink-0 gap-1"
           >
             <Plus className="size-3" />
             Add Rule

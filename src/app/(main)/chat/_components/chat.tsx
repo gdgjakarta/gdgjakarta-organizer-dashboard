@@ -76,7 +76,7 @@ export function Chat({ conversations }: ChatProps) {
       {/* Tablet/Mobile: Sheet */}
       {!isLg && (
         <Sheet open={showContact} onOpenChange={setShowContact}>
-          <SheetContent side="right" className="w-80 p-0" showCloseButton={false}>
+          <SheetContent side="right" className="w-[min(20rem,100vw)] max-w-full p-0" showCloseButton={false}>
             <SheetTitle className="sr-only">Contact profile</SheetTitle>
             <SheetDescription className="sr-only">View contact details and activity</SheetDescription>
             <ChatProfileDetails contact={activeConversation.contact} onClose={() => setShowContact(false)} />

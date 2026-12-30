@@ -87,7 +87,7 @@ export function SortableTeamMemberCard({
 
         <div className="flex min-w-0 flex-col gap-0.5">
           {/* Role & Visibility Badge */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {!isVisible && (
               <span title="Hidden on chapter public page" className="text-muted-foreground">
                 <EyeOff className="size-3.5" />

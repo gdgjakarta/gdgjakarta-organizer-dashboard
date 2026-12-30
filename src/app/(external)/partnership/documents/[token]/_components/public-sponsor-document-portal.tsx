@@ -191,15 +191,15 @@ export function PublicSponsorDocumentPortal({ initialDocument, templatesConfig }
   return (
     <div className="space-y-6">
       {/* Top Action Bar (Hidden when printing to PDF) */}
-      <div className="print:hidden sticky top-4 z-20 mx-auto max-w-[210mm] rounded-xl border border-border bg-card/95 backdrop-blur p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3">
+      <div className="print:hidden sticky top-20 z-20 mx-auto max-w-[210mm] rounded-xl border border-border bg-card/95 backdrop-blur p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex min-w-0 items-start sm:items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <FileText className="h-5 w-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-bold text-sm sm:text-base text-foreground">{docTypeTitle}</h1>
-              <Badge variant="outline" className="font-mono text-xs">
+              <h1 className="break-words font-bold text-sm sm:text-base text-foreground">{docTypeTitle}</h1>
+              <Badge variant="outline" className="max-w-full break-all font-mono text-xs whitespace-normal">
                 {doc.doc_number}
               </Badge>
               <Badge
@@ -222,21 +222,21 @@ export function PublicSponsorDocumentPortal({ initialDocument, templatesConfig }
                 )}
               </Badge>
             </div>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p className="mt-0.5 break-words text-xs text-muted-foreground">
               Prepared for <strong>{doc.company_legal_name || doc.company_name}</strong>
               {doc.event_title ? ` • ${doc.event_title}` : ""}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
           {canSignOnline && (
             <Button
               type="button"
               variant={doc.status === "signed" ? "outline" : "default"}
               size="sm"
               onClick={() => setIsSignModalOpen(true)}
-              className="gap-1.5 text-xs font-semibold"
+              className="max-w-full gap-1.5 text-xs font-semibold"
             >
               <PenTool className="h-3.5 w-3.5" />
               {doc.status === "signed" ? "Update Counter-Signature" : "Sign / Acknowledge Online"}
@@ -248,7 +248,7 @@ export function PublicSponsorDocumentPortal({ initialDocument, templatesConfig }
             variant={canSignOnline && doc.status !== "signed" ? "outline" : "default"}
             size="sm"
             onClick={() => window.print()}
-            className="gap-1.5 text-xs font-semibold"
+            className="max-w-full gap-1.5 text-xs font-semibold"
           >
             <Printer className="h-3.5 w-3.5" />
             Download / Print PDF
@@ -257,19 +257,21 @@ export function PublicSponsorDocumentPortal({ initialDocument, templatesConfig }
       </div>
 
       {/* Pixel-accurate A4 Document Sheet */}
-      <SponsorDocumentPreview document={doc} templatesConfig={templatesConfig} />
+      <div className="min-w-0 max-w-full overflow-x-auto print:overflow-visible">
+        <SponsorDocumentPreview document={doc} templatesConfig={templatesConfig} />
+      </div>
 
       {/* Online Counter-Sign Dialog */}
       <Dialog open={isSignModalOpen} onOpenChange={setIsSignModalOpen}>
-        <DialogContent className="max-w-lg print:hidden">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg print:hidden">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg font-bold">
-              <PenTool className="h-5 w-5 text-primary" />
-              Counter-Sign {docTypeTitle}
+              <PenTool className="h-5 w-5 shrink-0 text-primary" />
+              <span className="min-w-0 break-words">Counter-Sign {docTypeTitle}</span>
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="break-words">
               Enter your signatory details and draw or upload your signature below to counter-sign{" "}
-              <span className="font-mono font-medium text-foreground">{doc.doc_number}</span>.
+              <span className="break-all font-mono font-medium text-foreground">{doc.doc_number}</span>.
             </DialogDescription>
           </DialogHeader>
 
@@ -301,7 +303,7 @@ export function PublicSponsorDocumentPortal({ initialDocument, templatesConfig }
 
             {/* Signature Pad / Upload */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label className="text-xs font-medium">Digital Signature (Draw or Upload Image)</Label>
                 <div className="flex items-center gap-1.5">
                   <Button
@@ -364,7 +366,7 @@ export function PublicSponsorDocumentPortal({ initialDocument, templatesConfig }
               />
             </div>
 
-            <DialogFooter className="pt-2">
+            <DialogFooter className="flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
               <Button type="button" variant="ghost" onClick={() => setIsSignModalOpen(false)}>
                 Cancel
               </Button>

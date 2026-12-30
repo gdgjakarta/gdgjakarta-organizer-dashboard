@@ -14,8 +14,8 @@ export default function MemberDashboardLoading() {
     <div className="flex h-full flex-col gap-6 p-4 md:p-6 lg:p-8">
       {/* Header Skeleton */}
       <div className="flex flex-col gap-2">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-4 w-72" />
+        <Skeleton className="h-8 w-48 max-w-full" />
+        <Skeleton className="h-4 w-full max-w-72" />
       </div>
 
       {/* Events Grid Skeleton */}

@@ -177,8 +177,8 @@ export function SponsorLogoCropperDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full max-w-[560px] sm:max-w-[560px] p-6 sm:rounded-xl overflow-hidden">
-        <DialogHeader>
+      <DialogContent className="w-full max-h-[90dvh] overflow-y-auto p-4 sm:max-w-[560px] sm:rounded-xl sm:p-6">
+        <DialogHeader className="pr-6">
           <DialogTitle className="text-lg font-semibold tracking-tight">Adjust Image</DialogTitle>
         </DialogHeader>
 
@@ -198,8 +198,8 @@ export function SponsorLogoCropperDialog({
           </div>
 
           {/* Zoom controls */}
-          <div className="mt-5 flex w-full items-center gap-4 px-2">
-            <span className="text-sm font-medium text-muted-foreground w-12">Zoom</span>
+          <div className="mt-5 flex w-full items-center gap-3 px-0 sm:gap-4 sm:px-2">
+            <span className="w-12 shrink-0 text-sm font-medium text-muted-foreground">Zoom</span>
             <Slider
               min={0.5}
               max={3}
@@ -220,12 +220,12 @@ export function SponsorLogoCropperDialog({
                   setZoom(val);
                 }
               }}
-              className="w-16 h-8 text-center text-sm font-mono"
+              className="w-16 h-8 shrink-0 text-center text-sm font-mono"
             />
           </div>
         </div>
 
-        <DialogFooter className="mt-6 flex items-center justify-between gap-2 sm:justify-between">
+        <DialogFooter className="mt-4 flex flex-wrap items-center justify-between gap-2 sm:mt-6 sm:justify-between">
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isUploading}>
             Cancel
           </Button>

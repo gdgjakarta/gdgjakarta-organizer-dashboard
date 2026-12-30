@@ -639,25 +639,27 @@ export function SignatureCreatorStudio({
   return (
     <div className="space-y-3">
       <Tabs value={activeMode} onValueChange={(v) => setActiveMode(v as "initials" | "draw" | "upload")}>
-        <TabsList className="grid w-full grid-cols-3 h-8">
-          <TabsTrigger value="initials" className="text-xs gap-1.5">
-            <Type className="h-3.5 w-3.5" />
-            Initials / Type
-          </TabsTrigger>
-          <TabsTrigger value="draw" className="text-xs gap-1.5">
-            <PenTool className="h-3.5 w-3.5" />
-            Draw
-          </TabsTrigger>
-          <TabsTrigger value="upload" className="text-xs gap-1.5">
-            <ImageUp className="h-3.5 w-3.5" />
-            Upload
-          </TabsTrigger>
-        </TabsList>
+        <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+          <TabsList className="inline-flex h-9 w-max min-w-full justify-start sm:grid sm:h-8 sm:w-full sm:grid-cols-3">
+            <TabsTrigger value="initials" className="shrink-0 flex-none whitespace-nowrap text-xs gap-1.5 px-3">
+              <Type className="h-3.5 w-3.5" />
+              Initials / Type
+            </TabsTrigger>
+            <TabsTrigger value="draw" className="shrink-0 flex-none whitespace-nowrap text-xs gap-1.5 px-3">
+              <PenTool className="h-3.5 w-3.5" />
+              Draw
+            </TabsTrigger>
+            <TabsTrigger value="upload" className="shrink-0 flex-none whitespace-nowrap text-xs gap-1.5 px-3">
+              <ImageUp className="h-3.5 w-3.5" />
+              Upload
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* ── 1. Initials / Typed Name ── */}
         <TabsContent value="initials" className="space-y-3 pt-2">
-          <div className="grid grid-cols-3 gap-2">
-            <div className="col-span-2 space-y-1">
+          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-3">
+            <div className="space-y-1 min-[360px]:col-span-2">
               <Label htmlFor="sig-full-name" className="text-[11px]">
                 Full Name
               </Label>
@@ -736,7 +738,7 @@ export function SignatureCreatorStudio({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5 min-[380px]:grid-cols-3">
             {TYPE_STYLES.map((style) => (
               <button
                 key={style.id}
@@ -889,18 +891,18 @@ export function SignatureCreatorStudio({
                 />
               </div>
 
-              <div className="flex items-center justify-between rounded-md border border-border bg-muted/30 px-2.5 py-1.5">
-                <Label htmlFor="remove-white-bg" className="text-[11px] font-medium cursor-pointer">
+              <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-2.5 py-1.5">
+                <Label htmlFor="remove-white-bg" className="min-w-0 text-[11px] font-medium cursor-pointer">
                   Remove white background (transparent PNG)
                 </Label>
-                <Switch id="remove-white-bg" checked={removeWhiteBg} onCheckedChange={setRemoveWhiteBg} />
+                <Switch id="remove-white-bg" checked={removeWhiteBg} onCheckedChange={setRemoveWhiteBg} className="shrink-0" />
               </div>
 
-              <div className="flex items-center justify-between rounded-md border border-border bg-muted/30 px-2.5 py-1.5">
-                <Label htmlFor="bold-upload-sig" className="text-[11px] font-medium cursor-pointer">
+              <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-2.5 py-1.5">
+                <Label htmlFor="bold-upload-sig" className="min-w-0 text-[11px] font-medium cursor-pointer">
                   Bold signature strokes (thicker ink)
                 </Label>
-                <Switch id="bold-upload-sig" checked={boldUpload} onCheckedChange={setBoldUpload} />
+                <Switch id="bold-upload-sig" checked={boldUpload} onCheckedChange={setBoldUpload} className="shrink-0" />
               </div>
             </div>
           ) : (
@@ -926,7 +928,7 @@ export function SignatureCreatorStudio({
           disabled={disabled || isExporting}
           onClick={() => void handlePlaceSignature()}
           title={primaryActionLabel}
-          className="h-9 flex-1 min-w-[155px] px-3 text-xs font-semibold gap-1.5 whitespace-nowrap"
+          className="h-auto min-h-9 flex-1 min-w-[140px] px-3 py-2 text-xs font-semibold gap-1.5 whitespace-normal text-center sm:whitespace-nowrap"
         >
           <Plus className="h-3.5 w-3.5 shrink-0" />
           {primaryActionLabel}
@@ -939,7 +941,7 @@ export function SignatureCreatorStudio({
             disabled={disabled || isExporting}
             onClick={() => void handlePlaceStamp()}
             title="Place signer & e-certificate stamp on active PDF page"
-            className="h-9 flex-1 min-w-[155px] px-3 text-xs font-medium gap-1.5 whitespace-nowrap"
+            className="h-auto min-h-9 flex-1 min-w-[140px] px-3 py-2 text-xs font-medium gap-1.5 whitespace-normal text-center sm:whitespace-nowrap"
           >
             <Stamp className="h-3.5 w-3.5 shrink-0 text-primary" />
             Place E-Cert Stamp

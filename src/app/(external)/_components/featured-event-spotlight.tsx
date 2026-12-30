@@ -143,7 +143,7 @@ export function FeaturedEventSpotlight() {
     <section className="container mx-auto px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       {/* Outer Spotlight Shell */}
       <div
-        className="relative overflow-hidden rounded-[2.5rem] border bg-card shadow-xl transition-all duration-500"
+        className="relative overflow-hidden rounded-3xl border bg-card shadow-xl transition-all duration-500 sm:rounded-[2.5rem]"
         style={{
           borderColor: "var(--theme-border)",
           boxShadow: "var(--theme-shadow)",
@@ -160,19 +160,19 @@ export function FeaturedEventSpotlight() {
 
         <div className="grid items-stretch gap-0 lg:grid-cols-12">
           {/* Left/Main Column: Event Editorial Copy & CTAs */}
-          <div className="flex flex-col justify-between p-6 sm:p-10 lg:col-span-7 lg:p-12 xl:p-14">
+          <div className="flex min-w-0 flex-col justify-between p-5 sm:p-10 lg:col-span-7 lg:p-12 xl:p-14">
             <div>
               {/* Header Badges */}
               <div className="flex flex-wrap items-center gap-2.5">
                 <div
-                  className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 font-semibold text-xs transition-colors"
+                  className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-3.5 py-1 font-semibold text-xs transition-colors"
                   style={{
                     borderColor: "var(--theme-border)",
                     backgroundColor: "var(--theme-bg-subtle)",
                     color: "var(--theme-text)",
                   }}
                 >
-                  <Sparkles className="size-3.5" style={{ color: "var(--theme-primary)" }} />
+                  <Sparkles className="size-3.5 shrink-0" style={{ color: "var(--theme-primary)" }} />
                   <span>{content.badge || "Featured Gathering"}</span>
                 </div>
 
@@ -183,7 +183,7 @@ export function FeaturedEventSpotlight() {
               </div>
 
               {/* Event Title */}
-              <h2 className="mt-4 font-medium text-[30px] leading-[1.1] tracking-tight sm:text-[42px] lg:text-[48px]">
+              <h2 className="mt-4 break-words font-medium text-[28px] leading-[1.1] tracking-tight sm:text-[42px] lg:text-[48px]">
                 {content.title}
               </h2>
 
@@ -191,13 +191,13 @@ export function FeaturedEventSpotlight() {
               <div className="mt-4 flex flex-wrap items-center gap-4 text-muted-foreground text-xs sm:text-sm">
                 {content.dateString && (
                   <div className="flex items-center gap-1.5 font-medium">
-                    <Calendar className="size-4" style={{ color: "var(--theme-primary)" }} />
+                    <Calendar className="size-4 shrink-0" style={{ color: "var(--theme-primary)" }} />
                     <span>{content.dateString}</span>
                   </div>
                 )}
                 {content.location && (
-                  <div className="flex items-center gap-1.5">
-                    <MapPin className="size-4" style={{ color: "var(--theme-primary)" }} />
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <MapPin className="size-4 shrink-0" style={{ color: "var(--theme-primary)" }} />
                     <span className="line-clamp-1">{content.location}</span>
                   </div>
                 )}
@@ -216,7 +216,7 @@ export function FeaturedEventSpotlight() {
                 <Button
                   asChild
                   size="lg"
-                  className="rounded-full px-7 font-medium text-[14px] transition-all duration-300 hover:scale-[1.02]"
+                  className="h-auto min-h-11 max-w-full rounded-full px-5 py-2.5 whitespace-normal text-center font-medium text-[14px] transition-all duration-300 hover:scale-[1.02] sm:px-7"
                   style={{
                     backgroundColor: "var(--theme-primary)",
                     color: "var(--theme-primary-foreground)",
@@ -224,7 +224,7 @@ export function FeaturedEventSpotlight() {
                 >
                   <Link href={content.ctaUrl} className="flex items-center gap-2">
                     <span>{content.ctaText}</span>
-                    <ChevronRight className="size-4" />
+                    <ChevronRight className="size-4 shrink-0" />
                   </Link>
                 </Button>
               )}
@@ -234,11 +234,11 @@ export function FeaturedEventSpotlight() {
                   asChild
                   variant="outline"
                   size="lg"
-                  className="rounded-full border-[var(--theme-border)] px-6 font-medium text-[14px] transition-all duration-300 hover:border-[var(--theme-primary)] hover:text-[var(--theme-text)]"
+                  className="h-auto min-h-11 max-w-full rounded-full border-[var(--theme-border)] px-5 py-2.5 whitespace-normal text-center font-medium text-[14px] transition-all duration-300 hover:border-[var(--theme-primary)] hover:text-[var(--theme-text)] sm:px-6"
                 >
                   <Link href={content.secondaryCtaUrl} className="flex items-center gap-1.5">
                     <span>{content.secondaryCtaText}</span>
-                    <ExternalLink className="size-3.5" />
+                    <ExternalLink className="size-3.5 shrink-0" />
                   </Link>
                 </Button>
               )}
@@ -246,7 +246,7 @@ export function FeaturedEventSpotlight() {
           </div>
 
           {/* Right Column: Featured Video Showcase */}
-          <div className="relative min-h-[300px] overflow-hidden bg-black/90 sm:min-h-[380px] lg:col-span-5 lg:min-h-[440px]">
+          <div className="relative min-h-[260px] min-w-0 overflow-hidden bg-black/90 sm:min-h-[380px] lg:col-span-5 lg:min-h-[440px]">
             {renderVideoMedia()}
 
             {/* Video Gradient Vignette */}

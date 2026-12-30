@@ -695,12 +695,12 @@ export function MerchandiseItemDialog({ open, onOpenChange, item, onSave }: Merc
                 onValueChange={(val) => setProductImageMode(val as "upload" | "url")}
                 className="w-full"
               >
-                <TabsList className="grid w-full grid-cols-2 h-8">
-                  <TabsTrigger value="upload" className="text-xs gap-1.5">
-                    <UploadCloud className="size-3.5" /> Upload Files
+                <TabsList className="grid h-auto min-h-8 w-full grid-cols-2">
+                  <TabsTrigger value="upload" className="gap-1.5 py-1 text-xs">
+                    <UploadCloud className="size-3.5 shrink-0" /> Upload Files
                   </TabsTrigger>
-                  <TabsTrigger value="url" className="text-xs gap-1.5">
-                    <LinkIcon className="size-3.5" /> Image URL
+                  <TabsTrigger value="url" className="gap-1.5 py-1 text-xs">
+                    <LinkIcon className="size-3.5 shrink-0" /> Image URL
                   </TabsTrigger>
                 </TabsList>
 
@@ -1377,12 +1377,12 @@ export function MerchandiseItemDialog({ open, onOpenChange, item, onSave }: Merc
                   onValueChange={(val) => setGuidelineImageMode(val as "upload" | "url")}
                   className="w-full"
                 >
-                  <TabsList className="grid w-full grid-cols-2 h-8">
-                    <TabsTrigger value="upload" className="text-xs gap-1.5">
-                      <UploadCloud className="size-3.5" /> Upload File
+                  <TabsList className="grid h-auto min-h-8 w-full grid-cols-2">
+                    <TabsTrigger value="upload" className="gap-1.5 py-1 text-xs">
+                      <UploadCloud className="size-3.5 shrink-0" /> Upload File
                     </TabsTrigger>
-                    <TabsTrigger value="url" className="text-xs gap-1.5">
-                      <LinkIcon className="size-3.5" /> Image URL
+                    <TabsTrigger value="url" className="gap-1.5 py-1 text-xs">
+                      <LinkIcon className="size-3.5 shrink-0" /> Image URL
                     </TabsTrigger>
                   </TabsList>
 

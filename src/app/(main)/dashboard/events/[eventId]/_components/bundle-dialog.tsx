@@ -684,7 +684,7 @@ export function BundleDialog({
               {/* Discount Mode Selector */}
               <div className="space-y-2">
                 <Label className="text-muted-foreground text-xs">Discount Method</Label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <Button
                     type="button"
                     size="sm"

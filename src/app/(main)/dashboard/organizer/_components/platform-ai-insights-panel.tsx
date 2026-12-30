@@ -74,14 +74,14 @@ export function PlatformAiInsightsPanel({
         aria-label="Generating AI insights"
       >
         <CardHeader className="pb-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="size-4 text-primary" aria-hidden="true" />
-              <Shimmer className="h-4 w-48 rounded" />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Sparkles className="size-4 shrink-0 text-primary" aria-hidden="true" />
+              <Shimmer className="h-4 w-48 max-w-full rounded" />
             </div>
-            <Shimmer className="h-6 w-20 rounded" />
+            <Shimmer className="h-6 w-20 shrink-0 rounded" />
           </div>
-          <Shimmer className="mt-1 h-3 w-72 rounded" />
+          <Shimmer className="mt-1 h-3 w-72 max-w-full rounded" />
         </CardHeader>
         <CardContent className="space-y-3">
           <Shimmer className="h-12 w-full rounded-lg" />
@@ -99,7 +99,7 @@ export function PlatformAiInsightsPanel({
     return (
       <Alert variant="destructive" className="mb-4">
         <AlertTriangle className="size-4" />
-        <AlertTitle className="flex items-center justify-between gap-2 text-xs font-semibold">
+        <AlertTitle className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
           <span>Unable to Generate AI Insights</span>
           <div className="flex items-center gap-1">
             <Button type="button" size="xs" variant="outline" onClick={onRefresh}>
@@ -121,9 +121,9 @@ export function PlatformAiInsightsPanel({
     <Card className="mb-4 border-primary/20 bg-primary/5 shadow-2xs">
       <CardHeader className="pb-2">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <Sparkles className="size-4 text-primary" aria-hidden="true" />
+              <Sparkles className="size-4 shrink-0 text-primary" aria-hidden="true" />
               <CardTitle className="text-sm font-semibold">AI Insights</CardTitle>
               <Badge variant="secondary" className="text-[11px]">
                 {insights.scope_label}
@@ -137,7 +137,7 @@ export function PlatformAiInsightsPanel({
             </CardDescription>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <Button type="button" size="xs" variant="outline" onClick={() => void handleCopy()} className="gap-1">
               {copied ? <Check className="size-3 text-emerald-600" /> : <Copy className="size-3" />}
               <span>{copied ? "Copied" : "Copy"}</span>

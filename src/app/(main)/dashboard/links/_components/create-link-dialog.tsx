@@ -171,13 +171,15 @@ export function CreateLinkDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <div className="flex min-w-0 items-center gap-2 pr-6">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Link2 className="size-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <DialogTitle>Create Short Link</DialogTitle>
-              <DialogDescription>Generate a branded short link under {activeDomain}.</DialogDescription>
+              <DialogDescription className="break-words">
+                Generate a branded short link under {activeDomain}.
+              </DialogDescription>
             </div>
           </div>
         </DialogHeader>
@@ -225,21 +227,21 @@ export function CreateLinkDialog({
 
           <div className="grid gap-2">
             <Label htmlFor="slug-path">Custom Slug / Path (Optional)</Label>
-            <div className="flex items-center rounded-md border bg-muted/40 px-3 py-1 text-sm">
-              <span className="shrink-0 text-muted-foreground">{activeDomain}/</span>
+            <div className="flex min-w-0 flex-wrap items-center gap-y-1 rounded-md border bg-muted/40 px-3 py-1 text-sm sm:flex-nowrap">
+              <span className="max-w-full truncate text-muted-foreground sm:shrink-0">{activeDomain}/</span>
               <Input
                 id="slug-path"
                 placeholder="custom-slug"
                 value={path}
                 onChange={(e) => setPath(e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, ""))}
-                className="h-7 border-0 bg-transparent p-0 focus-visible:ring-0"
+                className="h-7 min-w-[100px] flex-1 border-0 bg-transparent p-0 focus-visible:ring-0"
                 disabled={isPending}
               />
               <Button
                 type="button"
                 size="xs"
                 variant="outline"
-                className="ml-2 h-6 shrink-0 gap-1 px-2 text-[11px]"
+                className="ml-auto h-6 shrink-0 gap-1 px-2 text-[11px] sm:ml-2"
                 disabled={isPending}
                 onClick={() => setPath(generateRandomSlug())}
               >
@@ -247,7 +249,7 @@ export function CreateLinkDialog({
                 Generate
               </Button>
             </div>
-            <p className="text-muted-foreground text-xs">
+            <p className="break-all text-muted-foreground text-xs">
               Preview:{" "}
               <span className="font-mono text-foreground">
                 https://{activeDomain}/{previewSlug}

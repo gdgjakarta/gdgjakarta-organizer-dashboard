@@ -98,10 +98,10 @@ export function OpportunitiesSection() {
           <CardDescription>
             Track qualified leads moving through discovery, proposal, and closing stages.
           </CardDescription>
-          <CardAction>
-            <div className="flex items-center gap-2">
+          <CardAction className="max-sm:col-span-full max-sm:row-span-1 max-sm:row-start-auto max-sm:mt-2 max-sm:w-full max-sm:justify-self-start">
+            <div className="flex flex-wrap items-center gap-2">
               <Input
-                className="h-7 w-44 md:w-52"
+                className="h-7 w-full sm:w-44 md:w-52"
                 placeholder="Search deals..."
                 value={searchQuery}
                 onChange={(event) => {
@@ -195,13 +195,13 @@ export function OpportunitiesSection() {
               </TableBody>
             </Table>
           </div>
-          <div className="flex items-center justify-between gap-4 px-4 pb-1">
+          <div className="flex flex-col items-start gap-3 px-4 pb-1 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-muted-foreground text-sm">
               Viewing {visibleOpportunityCount} out of {filteredOpportunityCount.toLocaleString()} opportunities
             </p>
 
-            <Pagination className="mx-0 w-auto justify-end">
-              <PaginationContent className="gap-1.5">
+            <Pagination className="mx-0 w-auto justify-start sm:justify-end">
+              <PaginationContent className="flex-wrap gap-1.5">
                 <PaginationItem>
                   <PaginationPrevious
                     href="#"

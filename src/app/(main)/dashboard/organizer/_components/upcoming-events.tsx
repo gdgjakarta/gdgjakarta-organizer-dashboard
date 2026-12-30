@@ -53,8 +53,8 @@ export function UpcomingEvents() {
           const eventDate = addDays(today, event.dayOffset);
 
           return (
-            <div key={event.title} className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
+            <div key={event.title} className="flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-4">
+              <div className="flex min-w-0 items-center gap-2">
                 <div className="size-11 shrink-0 overflow-hidden rounded-sm border">
                   <div className="grid h-1/3 place-items-center border-b bg-muted font-medium text-[10px] uppercase leading-none">
                     {format(eventDate, "MMM")}

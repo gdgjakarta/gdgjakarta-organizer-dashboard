@@ -327,8 +327,8 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
     <div className="space-y-8 pb-28">
       {/* Top Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-bold text-2xl tracking-tight sm:text-3xl">Homepage Featured Event</h1>
             <Badge variant="outline" className="gap-1 border-primary/30 text-primary text-xs">
               <Sparkles className="size-3" />
@@ -341,7 +341,7 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" asChild className="gap-1.5 rounded-full">
             <Link href="/" target="_blank">
               <Eye className="size-4" />
@@ -375,8 +375,8 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Enable / Disable Switch */}
-              <div className="flex items-center justify-between rounded-xl border bg-muted/20 p-4">
-                <div className="space-y-0.5">
+              <div className="flex items-center justify-between gap-3 rounded-xl border bg-muted/20 p-4">
+                <div className="min-w-0 space-y-0.5">
                   <Label htmlFor="featured-enabled" className="font-medium text-sm">
                     Display Featured Event on Homepage
                   </Label>
@@ -386,6 +386,7 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
                 </div>
                 <Switch
                   id="featured-enabled"
+                  className="shrink-0"
                   checked={content.enabled}
                   onCheckedChange={(checked) => setContent({ ...content, enabled: checked })}
                 />
@@ -393,7 +394,7 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
 
               {/* Bevy Event Picker Combobox */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label className="font-medium text-sm">Link with Bevy Event (Optional)</Label>
                   <button
                     type="button"
@@ -422,13 +423,13 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
           {/* Card 2: Featured Video Configuration & R2 Storage */}
           <Card>
             <CardHeader className="pb-4">
-              <div className="flex items-center justify-between">
-                <div>
+              <div className="flex min-w-0 items-center justify-between">
+                <div className="min-w-0">
                   <CardTitle className="flex items-center gap-2 text-lg">
-                    <Film className="size-5 text-primary" />
+                    <Film className="size-5 shrink-0 text-primary" />
                     <span>Featured Video Source</span>
                   </CardTitle>
-                  <CardDescription>
+                  <CardDescription className="break-words">
                     Provide an external video link or upload a video file to your Cloudflare R2 bucket (`MEDIA_BUCKET`).
                   </CardDescription>
                 </div>
@@ -465,16 +466,18 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
                 value={content.videoSourceType || "upload"}
                 onValueChange={(val) => setContent({ ...content, videoSourceType: val as "url" | "upload" })}
               >
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="upload" className="gap-2">
-                    <UploadCloud className="size-4" />
-                    <span>Upload to Cloudflare R2</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="url" className="gap-2">
-                    <Link2 className="size-4" />
-                    <span>External Video Link</span>
-                  </TabsTrigger>
-                </TabsList>
+                <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+                  <TabsList className="inline-flex h-9 w-max min-w-full justify-start sm:grid sm:w-full sm:grid-cols-2">
+                    <TabsTrigger value="upload" className="shrink-0 flex-none whitespace-nowrap gap-2 px-3">
+                      <UploadCloud className="size-4" />
+                      <span>Upload to Cloudflare R2</span>
+                    </TabsTrigger>
+                    <TabsTrigger value="url" className="shrink-0 flex-none whitespace-nowrap gap-2 px-3">
+                      <Link2 className="size-4" />
+                      <span>External Video Link</span>
+                    </TabsTrigger>
+                  </TabsList>
+                </div>
 
                 {/* Tab: Upload to R2 Bucket */}
                 <TabsContent value="upload" className="space-y-4 pt-4">
@@ -526,16 +529,16 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
 
                   {/* Active Uploaded R2 Video Badge */}
                   {content.videoSourceType === "upload" && content.videoUrl && (
-                    <div className="flex items-center justify-between rounded-xl border bg-muted/40 p-3">
-                      <div className="flex items-center gap-2.5 overflow-hidden">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/40 p-3">
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
                         <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />
-                        <div className="overflow-hidden">
+                        <div className="min-w-0">
                           <p className="truncate font-medium text-xs">{content.videoStorageKey || content.videoUrl}</p>
                           <p className="text-[11px] text-muted-foreground">Stored in Cloudflare R2</p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1">
+                      <div className="flex shrink-0 items-center gap-1">
                         <Button
                           type="button"
                           variant="ghost"
@@ -566,7 +569,7 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
                 {/* Tab: External Video URL with inline upload option */}
                 <TabsContent value="url" className="space-y-3 pt-4">
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <Label htmlFor="video-url" className="font-medium text-xs">
                         Video URL (YouTube, Vimeo, or direct MP4/WebM)
                       </Label>
@@ -574,19 +577,19 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={isUploading}
-                        className="inline-flex items-center gap-1 font-medium text-[11px] text-primary hover:underline disabled:opacity-50"
+                        className="inline-flex shrink-0 items-center gap-1 font-medium text-[11px] text-primary hover:underline disabled:opacity-50"
                       >
                         <UploadCloud className="size-3" />
                         <span>Upload video to R2</span>
                       </button>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-col gap-2 sm:flex-row">
                       <Input
                         id="video-url"
                         placeholder="https://www.youtube.com/watch?v=... or https://cdn.example.com/video.mp4"
                         value={content.videoUrl}
                         onChange={(e) => setContent({ ...content, videoUrl: e.target.value })}
-                        className="flex-1"
+                        className="min-w-0 flex-1"
                       />
                       <Button
                         type="button"
@@ -613,7 +616,7 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
 
               {/* Poster thumbnail (Optional) with inline upload option */}
               <div className="space-y-1.5 border-t pt-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label htmlFor="video-poster" className="font-medium text-xs">
                     Video Poster / Fallback Image URL (Optional)
                   </Label>
@@ -621,19 +624,19 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
                     type="button"
                     onClick={() => posterFileInputRef.current?.click()}
                     disabled={isUploadingPoster}
-                    className="inline-flex items-center gap-1 font-medium text-[11px] text-primary hover:underline disabled:opacity-50"
+                    className="inline-flex shrink-0 items-center gap-1 font-medium text-[11px] text-primary hover:underline disabled:opacity-50"
                   >
                     <UploadCloud className="size-3" />
                     <span>Upload poster to R2</span>
                   </button>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <Input
                     id="video-poster"
                     placeholder="https://..."
                     value={content.videoPosterUrl || ""}
                     onChange={(e) => setContent({ ...content, videoPosterUrl: e.target.value })}
-                    className="flex-1"
+                    className="min-w-0 flex-1"
                   />
                   <Button
                     type="button"
@@ -658,8 +661,8 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
 
               {/* Autoplay & Playback Toggles */}
               <div className="space-y-3 border-t pt-2">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-0.5">
                     <Label htmlFor="toggle-autoplay" className="font-medium text-xs">
                       Autoplay Video
                     </Label>
@@ -669,13 +672,14 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
                   </div>
                   <Switch
                     id="toggle-autoplay"
+                    className="shrink-0"
                     checked={content.autoplay}
                     onCheckedChange={(c) => setContent({ ...content, autoplay: c })}
                   />
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-0.5">
                     <Label htmlFor="toggle-muted" className="font-medium text-xs">
                       Muted by Default
                     </Label>
@@ -685,13 +689,14 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
                   </div>
                   <Switch
                     id="toggle-muted"
+                    className="shrink-0"
                     checked={content.muted}
                     onCheckedChange={(c) => setContent({ ...content, muted: c })}
                   />
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-0.5">
                     <Label htmlFor="toggle-loop" className="font-medium text-xs">
                       Loop Continuously
                     </Label>
@@ -701,13 +706,14 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
                   </div>
                   <Switch
                     id="toggle-loop"
+                    className="shrink-0"
                     checked={content.loop}
                     onCheckedChange={(c) => setContent({ ...content, loop: c })}
                   />
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-0.5">
                     <Label htmlFor="toggle-controls" className="font-medium text-xs">
                       Show Floating Controls (Sound & Pause)
                     </Label>
@@ -717,6 +723,7 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
                   </div>
                   <Switch
                     id="toggle-controls"
+                    className="shrink-0"
                     checked={content.showControls !== false}
                     onCheckedChange={(c) => setContent({ ...content, showControls: c })}
                   />
@@ -855,7 +862,7 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
         {/* Right Column: Real-Time Live Preview (5 cols) */}
         <div className="space-y-4 lg:col-span-5">
           <div className="sticky top-20 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-1.5 font-semibold text-sm">
                 <Eye className="size-4 text-primary" />
                 <span>Live Public Preview</span>
@@ -958,13 +965,13 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
 
               {/* Preview Content */}
               <div className="space-y-3 p-5">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 font-semibold text-[11px] text-primary">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-0.5 font-semibold text-[11px] text-primary">
                     {content.badge || "Featured"}
                   </span>
                   {content.dateString && (
-                    <span className="flex items-center gap-1 truncate text-[11px] text-muted-foreground">
-                      <Calendar className="size-3" />
+                    <span className="flex min-w-0 items-center gap-1 truncate text-[11px] text-muted-foreground">
+                      <Calendar className="size-3 shrink-0" />
                       {content.dateString}
                     </span>
                   )}
@@ -983,7 +990,7 @@ export function FeaturedEventDashboard({ initialEvents = [] }: FeaturedEventDash
                   {content.description || "No description provided."}
                 </p>
 
-                <div className="flex items-center gap-2 pt-2">
+                <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center">
                   <Button size="sm" className="h-8 w-full rounded-full text-xs">
                     {content.ctaText || "RSVP"}
                   </Button>

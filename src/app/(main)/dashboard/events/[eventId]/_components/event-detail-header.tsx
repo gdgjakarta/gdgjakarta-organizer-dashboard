@@ -470,7 +470,7 @@ export function EventDetailHeader({
   };
 
   return (
-    <div className="flex flex-col gap-4 border-b pb-5">
+    <div className="flex min-w-0 flex-col gap-4 border-b pb-5">
       {/* Row 1: Breadcrumb, Event Switcher & 5 Consolidated Actions */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -498,7 +498,7 @@ export function EventDetailHeader({
                 aria-expanded={switcherOpen}
                 aria-label="Switch event"
                 disabled={isSwitchingEvent}
-                className="h-8 max-w-[240px] gap-2 px-2.5 font-medium text-foreground hover:bg-muted sm:max-w-[340px]"
+                className="h-8 max-w-[min(240px,calc(100vw-8.5rem))] gap-2 px-2.5 font-medium text-foreground hover:bg-muted sm:max-w-[340px]"
               >
                 {isSwitchingEvent ? (
                   <Loader2 className="size-3.5 shrink-0 animate-spin text-primary" />
@@ -509,7 +509,7 @@ export function EventDetailHeader({
                 <ChevronsUpDown className="size-3.5 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-[340px] p-0 sm:w-[400px]">
+            <PopoverContent align="start" className="w-[min(340px,calc(100vw-2rem))] p-0 sm:w-[400px]">
               <Command>
                 <CommandInput placeholder="Switch event by title or date..." />
                 <CommandList className="max-h-80">
@@ -572,7 +572,7 @@ export function EventDetailHeader({
                   <ChevronDown className="size-3 opacity-60" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="end" className="w-72 space-y-3 p-3">
+              <PopoverContent align="end" className="w-[min(18rem,calc(100vw-2rem))] space-y-3 p-3">
                 {event.id && (
                   <div className="space-y-1.5">
                     <p className="px-1 font-medium text-muted-foreground text-xs">Community Live Page</p>
@@ -852,10 +852,12 @@ export function EventDetailHeader({
             )}
           </div>
 
-          <h1 className="font-bold text-foreground text-xl tracking-tight sm:text-2xl">{eventData.title}</h1>
+          <h1 className="break-words font-bold text-foreground text-xl tracking-tight sm:text-2xl">
+            {eventData.title}
+          </h1>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-sm">
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex min-w-0 items-center gap-1.5 break-words">
               <Calendar className="size-4 shrink-0" />
               {formattedDate}
             </span>
@@ -873,11 +875,11 @@ export function EventDetailHeader({
                   }
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground hover:underline"
+                  className="inline-flex min-w-0 items-center gap-1.5 break-words transition-colors hover:text-foreground hover:underline"
                   title={`Open in Google Maps: ${[event.venue.name, event.venue.address, event.venue.city].filter(Boolean).join(", ")}`}
                 >
                   <MapPin className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <span>
+                  <span className="min-w-0 break-words">
                     {event.venue.name}
                     {event.venue.city ? `, ${event.venue.city}` : ""}
                   </span>
@@ -889,7 +891,7 @@ export function EventDetailHeader({
         </div>
 
         {/* Compact Live Attendance Card */}
-        <div className="shrink-0 space-y-2 rounded-lg border bg-card px-4 py-3 lg:w-60">
+        <div className="w-full min-w-0 shrink-0 space-y-2 rounded-lg border bg-card px-4 py-3 lg:w-60">
           <div className="flex items-center justify-between gap-2">
             <span className="font-medium text-muted-foreground text-xs">Live Attendance</span>
             {isLoadingTotals ? (
@@ -912,7 +914,7 @@ export function EventDetailHeader({
 
           <div className="text-muted-foreground text-xs">
             {isLoadingTotals ? (
-              <Shimmer className="inline-block h-3 w-40 rounded-xs align-middle" />
+              <Shimmer className="inline-block h-3 w-40 max-w-full rounded-xs align-middle" />
             ) : (
               `${totalCheckedIn} checked in of ${totalExpected} expected`
             )}
@@ -926,9 +928,9 @@ export function EventDetailHeader({
         <button
           type="button"
           onClick={() => switchToTab("registrants")}
-          className="flex flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex min-w-0 flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <div className="flex w-full items-center justify-between gap-2">
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
             <span className="font-medium text-muted-foreground text-xs">Total Registrants</span>
             {isCurationMode && !isLoadingTotals && liveTotals.totalRejected > 0 && (
               <Badge
@@ -946,7 +948,7 @@ export function EventDetailHeader({
 
           <div className="text-muted-foreground text-xs">
             {isLoadingTotals ? (
-              <Shimmer className="inline-block h-3 w-36 rounded-xs align-middle" />
+              <Shimmer className="inline-block h-3 w-36 max-w-full rounded-xs align-middle" />
             ) : (
               registrantsSummaryText
             )}
@@ -957,9 +959,9 @@ export function EventDetailHeader({
         <button
           type="button"
           onClick={() => switchToTab("registrants")}
-          className="flex flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex min-w-0 flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <div className="flex w-full items-center justify-between gap-2">
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
             <span className="font-medium text-muted-foreground text-xs">Checked In &amp; Drop Rate</span>
             {isLoadingTotals ? (
               <Shimmer className="h-5 w-20 rounded-full" />
@@ -984,7 +986,7 @@ export function EventDetailHeader({
 
           <div className="text-muted-foreground text-xs">
             {isLoadingTotals ? (
-              <Shimmer className="inline-block h-3 w-36 rounded-xs align-middle" />
+              <Shimmer className="inline-block h-3 w-36 max-w-full rounded-xs align-middle" />
             ) : (
               `${totalExpected} expected (${droppedCount} no-show)`
             )}
@@ -996,9 +998,9 @@ export function EventDetailHeader({
           <button
             type="button"
             onClick={() => switchToTab("delivery")}
-            className="flex flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex min-w-0 flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            <div className="flex w-full items-center justify-between gap-2">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground text-xs">
                 <Truck className="size-3.5 shrink-0" />
                 Merchandise Delivery
@@ -1020,8 +1022,8 @@ export function EventDetailHeader({
             <p className="text-muted-foreground text-xs">Click to open Delivery queue →</p>
           </button>
         ) : (
-          <div className="flex flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left">
-            <div className="flex w-full items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground text-xs">
                 <Truck className="size-3.5 shrink-0" />
                 Merchandise Delivery
@@ -1049,9 +1051,9 @@ export function EventDetailHeader({
           <button
             type="button"
             onClick={() => switchToTab("refunds")}
-            className="flex flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="flex min-w-0 flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            <div className="flex w-full items-center justify-between gap-2">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground text-xs">
                 <RotateCcw className="size-3.5 shrink-0" />
                 Refund Requests
@@ -1073,8 +1075,8 @@ export function EventDetailHeader({
             <p className="text-muted-foreground text-xs">Click to review Refunds →</p>
           </button>
         ) : (
-          <div className="flex flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left">
-            <div className="flex w-full items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-col items-start gap-1.5 rounded-xl border bg-card p-4 text-left">
+            <div className="flex w-full flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-medium text-muted-foreground text-xs">
                 <RotateCcw className="size-3.5 shrink-0" />
                 Refund Requests

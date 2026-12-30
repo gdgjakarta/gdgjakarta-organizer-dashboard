@@ -167,11 +167,11 @@ export function MediaView({ initialContent }: MediaViewProps) {
   }
 
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-6">
+    <div className="flex min-w-0 flex-col gap-6 p-4 md:p-6">
       {/* Header section */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex items-center gap-2.5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-bold text-2xl text-foreground tracking-tight sm:text-3xl">Bucket Storage</h1>
             <Badge variant="outline" className="border-primary/30 text-primary text-xs">
               Cloudflare R2
@@ -182,7 +182,7 @@ export function MediaView({ initialContent }: MediaViewProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -262,9 +262,9 @@ export function MediaView({ initialContent }: MediaViewProps) {
           </div>
 
           {/* Search, Filter & View Mode controls */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-1 items-center gap-2">
-              <InputGroup className="w-full sm:max-w-xs">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 flex-1 flex-col gap-2 lg:flex-row lg:items-center">
+              <InputGroup className="w-full lg:max-w-xs">
                 <InputGroupAddon>
                   <Search className="h-4 w-4 text-muted-foreground" />
                 </InputGroupAddon>
@@ -280,20 +280,22 @@ export function MediaView({ initialContent }: MediaViewProps) {
               </InputGroup>
 
               {/* Category Filter Tabs */}
-              <div className="hidden lg:block">
+              <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1 lg:w-auto lg:pb-0">
                 <Tabs value={categoryFilter} onValueChange={setCategoryFilter}>
-                  <TabsList>
-                    <TabsTrigger value="all">All</TabsTrigger>
-                    <TabsTrigger value="image" className="gap-1">
+                  <TabsList className="inline-flex h-9 w-max justify-start">
+                    <TabsTrigger value="all" className="shrink-0 flex-none whitespace-nowrap px-3">
+                      All
+                    </TabsTrigger>
+                    <TabsTrigger value="image" className="shrink-0 flex-none whitespace-nowrap gap-1 px-3">
                       <ImageIcon className="h-3.5 w-3.5" /> Images
                     </TabsTrigger>
-                    <TabsTrigger value="video" className="gap-1">
+                    <TabsTrigger value="video" className="shrink-0 flex-none whitespace-nowrap gap-1 px-3">
                       <FileVideo className="h-3.5 w-3.5" /> Videos
                     </TabsTrigger>
-                    <TabsTrigger value="document" className="gap-1">
+                    <TabsTrigger value="document" className="shrink-0 flex-none whitespace-nowrap gap-1 px-3">
                       <FileText className="h-3.5 w-3.5" /> Documents
                     </TabsTrigger>
-                    <TabsTrigger value="archive" className="gap-1">
+                    <TabsTrigger value="archive" className="shrink-0 flex-none whitespace-nowrap gap-1 px-3">
                       <FileArchive className="h-3.5 w-3.5" /> Archives
                     </TabsTrigger>
                   </TabsList>
@@ -302,7 +304,7 @@ export function MediaView({ initialContent }: MediaViewProps) {
             </div>
 
             {/* View Mode Toggle */}
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center justify-end gap-2">
               <div className="flex rounded-lg border bg-muted/40 p-0.5">
                 <Button
                   variant={viewMode === "grid" ? "secondary" : "ghost"}
@@ -328,15 +330,15 @@ export function MediaView({ initialContent }: MediaViewProps) {
 
       {/* Floating/Sticky Bulk Selection Bar */}
       {selectedKeys.size > 0 && (
-        <div className="sticky top-4 z-20 flex items-center justify-between rounded-xl border border-primary/20 bg-background/95 p-3 shadow-lg backdrop-blur-md">
-          <div className="flex items-center gap-3">
+        <div className="sticky top-4 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/20 bg-background/95 p-3 shadow-lg backdrop-blur-md">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="default" className="text-xs">
               {selectedKeys.size} Selected
             </Badge>
             <span className="text-muted-foreground text-xs">Actions for selected items:</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="xs" onClick={() => setSelectedKeys(new Set())} className="text-xs">
               Deselect All
             </Button>
@@ -380,7 +382,7 @@ export function MediaView({ initialContent }: MediaViewProps) {
               <CardDescription className="mt-1 max-w-sm text-xs">
                 There are no files or folders in this directory yet. Start by creating a new folder or uploading media.
               </CardDescription>
-              <div className="mt-5 flex items-center gap-2">
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
                 <Button variant="outline" size="sm" onClick={() => setIsCreateFolderOpen(true)} className="gap-1.5">
                   <FolderPlus className="h-4 w-4" /> New Folder
                 </Button>
@@ -417,7 +419,7 @@ export function MediaView({ initialContent }: MediaViewProps) {
               {/* Media Items in Grid */}
               {filteredItems.length > 0 && (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                       Media Files ({filteredItems.length})
                     </h2>

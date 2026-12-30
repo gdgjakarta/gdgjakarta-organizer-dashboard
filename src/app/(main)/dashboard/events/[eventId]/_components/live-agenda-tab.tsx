@@ -104,7 +104,7 @@ function LiveAgendaSkeleton() {
       <Card>
         <CardHeader className="space-y-2">
           <Skeleton className="h-5 w-40" />
-          <Skeleton className="h-4 w-72" />
+          <Skeleton className="h-4 w-72 max-w-full" />
         </CardHeader>
         <CardContent className="space-y-3">
           <Skeleton className="h-24 w-full" />
@@ -355,23 +355,25 @@ export function LiveAgendaTab({ eventId, event, isExecutiveOrganizer }: LiveAgen
         onValueChange={(value) => setSubTab(value as "run-of-show" | "settings")}
         className="space-y-4"
       >
-        <TabsList className="h-9 w-fit bg-muted p-1">
-          <TabsTrigger value="run-of-show" className="gap-1.5 px-3 text-xs sm:text-sm">
-            <Radio className="size-3.5" />
-            Run-of-Show Controls
-          </TabsTrigger>
-          <TabsTrigger value="settings" className="gap-1.5 px-3 text-xs sm:text-sm">
-            <Sliders className="size-3.5" />
-            Board &amp; Track Settings
-            {isConfigDirty && (
-              <span
-                className="ml-0.5 size-2 rounded-full bg-amber-500"
-                title="Unsaved board settings"
-                aria-label="Unsaved changes"
-              />
-            )}
-          </TabsTrigger>
-        </TabsList>
+        <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+          <TabsList className="inline-flex h-9 w-max items-center justify-start gap-1 rounded-lg bg-muted p-1 text-muted-foreground group-data-horizontal/tabs:h-9">
+            <TabsTrigger value="run-of-show" className="flex-none shrink-0 gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
+              <Radio className="size-3.5" />
+              Run-of-Show Controls
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="flex-none shrink-0 gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
+              <Sliders className="size-3.5" />
+              Board &amp; Track Settings
+              {isConfigDirty && (
+                <span
+                  className="ml-0.5 size-2 rounded-full bg-amber-500"
+                  title="Unsaved board settings"
+                  aria-label="Unsaved changes"
+                />
+              )}
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="run-of-show" className="mt-0 space-y-4">
           <RunOfShowPanel

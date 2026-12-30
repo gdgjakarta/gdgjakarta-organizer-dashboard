@@ -187,25 +187,25 @@ export function RestrictedStreamViewer({ eventId, eventTitle, streamMeta }: Rest
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <Link
             href={`/events/${encodeURIComponent(eventId)}`}
             className="inline-flex items-center gap-1.5 text-muted-foreground text-xs hover:text-foreground"
           >
-            <ArrowLeft className="size-3.5" />
+            <ArrowLeft className="size-3.5 shrink-0" />
             Back to Event Details
           </Link>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-bold text-xl tracking-tight sm:text-2xl">{displayTitle}</h1>
+            <h1 className="break-words font-bold text-xl tracking-tight sm:text-2xl">{displayTitle}</h1>
             <Badge variant={streamMeta.accessMode === "whitelisted" ? "default" : "secondary"} className="gap-1">
               {streamMeta.accessMode === "whitelisted" ? (
                 <>
-                  <Lock className="size-3" />
+                  <Lock className="size-3 shrink-0" />
                   Whitelisted Stream
                 </>
               ) : (
                 <>
-                  <Radio className="size-3" />
+                  <Radio className="size-3 shrink-0" />
                   Public Stream
                 </>
               )}
@@ -214,8 +214,11 @@ export function RestrictedStreamViewer({ eventId, eventTitle, streamMeta }: Rest
         </div>
 
         {unlocked && (
-          <Badge variant="outline" className="gap-1.5 border-emerald-500/40 text-emerald-600 dark:text-emerald-400">
-            <ShieldCheck className="size-3.5" />
+          <Badge
+            variant="outline"
+            className="max-w-full break-all whitespace-normal gap-1.5 border-emerald-500/40 text-left text-emerald-600 dark:text-emerald-400"
+          >
+            <ShieldCheck className="size-3.5 shrink-0" />
             Active Session • {unlocked.viewerEmail}
           </Badge>
         )}
@@ -259,15 +262,15 @@ export function RestrictedStreamViewer({ eventId, eventTitle, streamMeta }: Rest
         /* Whitelisted OTP Access Gate */
         <Card className="mx-auto max-w-md">
           <CardHeader className="space-y-1">
-            <div className="flex items-center gap-2">
-              <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <div className="flex min-w-0 items-start gap-2 sm:items-center">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 {step === "email" ? <Mail className="size-4" /> : <KeyRound className="size-4" />}
               </div>
-              <div>
-                <CardTitle className="text-lg">
+              <div className="min-w-0">
+                <CardTitle className="break-words text-lg">
                   {step === "email" ? "Verify Whitelisted Email" : "Enter Single-Use Access Code"}
                 </CardTitle>
-                <CardDescription className="text-xs">
+                <CardDescription className="break-words text-xs">
                   {step === "email"
                     ? "Enter your registered email to receive a 6-character one-time code."
                     : `We sent a 6-character code to ${email}.`}
@@ -343,7 +346,7 @@ export function RestrictedStreamViewer({ eventId, eventTitle, streamMeta }: Rest
                     "Unlock Stream"
                   )}
                 </Button>
-                <div className="flex items-center justify-between pt-1 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
                   <button
                     type="button"
                     onClick={() => {

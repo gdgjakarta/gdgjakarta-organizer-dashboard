@@ -636,8 +636,8 @@ export function TicketsTab({ event }: TicketsTabProps) {
       {/* ── Global Purchase Limits Card ──────────────────────────────── */}
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="text-base sm:text-lg">Event Registration Tickets & Quotas</CardTitle>
               {currentPaymentEnv === "sandbox" ? (
                 <Badge
@@ -674,7 +674,7 @@ export function TicketsTab({ event }: TicketsTabProps) {
                   Quick Templates
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72 max-h-96 overflow-y-auto">
+              <DropdownMenuContent align="end" className="w-[min(18rem,calc(100vw-1.5rem))] max-h-96 overflow-y-auto">
                 <DropdownMenuLabel className="text-xs">GDG Standard Templates</DropdownMenuLabel>
                 {templatesData.defaultTemplates.map((tmpl) => (
                   <DropdownMenuItem
@@ -1095,7 +1095,7 @@ export function TicketsTab({ event }: TicketsTabProps) {
                     </div>
 
                     {/* Actions Row */}
-                    <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-3">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
                       <span className="text-[10px] text-muted-foreground">ID: {t.id.slice(-6)}</span>
 
                       <div className="flex items-center gap-1">

@@ -201,10 +201,10 @@ export function MemberEventsList({ events, myRegistrations = [] }: MemberEventsL
   const [activeTab, setActiveTab] = useHashTab(defaultTab, ["all", "upcoming", "past"]);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Header Greeting */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <h1 className="font-bold text-2xl tracking-tight sm:text-3xl">
             Welcome, {user?.name?.split(" ")[0] || "Member"} 👋
           </h1>
@@ -221,18 +221,20 @@ export function MemberEventsList({ events, myRegistrations = [] }: MemberEventsL
       </div>
 
       {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3 sm:w-[420px]">
-          <TabsTrigger value="all" className="gap-1.5 text-xs sm:text-sm">
-            All Events ({publishedEvents.length})
-          </TabsTrigger>
-          <TabsTrigger value="upcoming" className="gap-1.5 text-xs sm:text-sm">
-            Upcoming ({upcomingEvents.length})
-          </TabsTrigger>
-          <TabsTrigger value="past" className="gap-1.5 text-xs sm:text-sm">
-            Past ({pastEvents.length})
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0 space-y-6">
+        <div className="scrollbar-none tabs-scroll-fade w-full max-w-full overflow-x-auto pb-1">
+          <TabsList className="inline-flex w-max min-w-full sm:grid sm:w-[420px] sm:grid-cols-3">
+            <TabsTrigger value="all" className="shrink-0 gap-1.5 text-xs sm:text-sm">
+              All Events ({publishedEvents.length})
+            </TabsTrigger>
+            <TabsTrigger value="upcoming" className="shrink-0 gap-1.5 text-xs sm:text-sm">
+              Upcoming ({upcomingEvents.length})
+            </TabsTrigger>
+            <TabsTrigger value="past" className="shrink-0 gap-1.5 text-xs sm:text-sm">
+              Past ({pastEvents.length})
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="all" className="space-y-4">
           {renderEventGrid(publishedEvents)}

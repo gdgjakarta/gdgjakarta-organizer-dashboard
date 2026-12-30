@@ -485,7 +485,7 @@ export function EventCardItem({
 
           {/* ── Card Header ─────────────────────────────────────── */}
           <CardHeader className="space-y-2 p-4 pb-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               {reg && statusMeta ? (
                 <Badge variant="outline" className={cn("px-2 py-0.5 font-medium text-[11px]", statusMeta.badgeClass)}>
                   {statusMeta.label}
@@ -503,7 +503,7 @@ export function EventCardItem({
             </CardTitle>
 
             <CardDescription className="flex items-center gap-1.5 text-xs">
-              <Clock className="size-3.5 text-muted-foreground" />
+              <Clock className="size-3.5 shrink-0 text-muted-foreground" />
               {formattedDate}
             </CardDescription>
           </CardHeader>

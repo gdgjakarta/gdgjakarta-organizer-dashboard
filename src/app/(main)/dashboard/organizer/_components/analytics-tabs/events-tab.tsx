@@ -98,7 +98,7 @@ export function EventsTab({
       ) : null}
 
       <div className={cn("grid gap-4", isExpanded ? "grid-cols-1 lg:grid-cols-12" : "grid-cols-1")}>
-        <div className={cn("rounded-lg border bg-muted/20 p-3", isExpanded && "lg:col-span-7")}>
+        <div className={cn("min-w-0 rounded-lg border bg-muted/20 p-3", isExpanded && "lg:col-span-7")}>
           <div className="mb-2 font-medium text-foreground text-xs">Registrations vs Check-ins by Event Date</div>
           {!hasEventActivity ? (
             <div className="flex h-44 items-center justify-center text-muted-foreground text-xs">

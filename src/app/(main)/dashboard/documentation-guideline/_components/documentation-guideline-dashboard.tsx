@@ -199,7 +199,7 @@ function FolderNodeEditor({ nodes, depth = 0, onUpdate, onAddChild, onRemove, on
       {nodes.map((node, index) => (
         <div key={node.id} className="rounded-lg border bg-card/60 p-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
               <Input
                 value={node.name}
                 onChange={(e) => onUpdate(node.id, { name: e.target.value })}
@@ -463,22 +463,22 @@ export function DocumentationGuidelineDashboard() {
     return (
       <div aria-busy="true" className="space-y-6 pb-24">
         <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-64" />
+          <div className="min-w-0 space-y-2">
+            <Skeleton className="h-8 w-64 max-w-full" />
             <Skeleton className="h-4 w-80 max-w-full" />
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Skeleton className="h-8 w-32" />
             <Skeleton className="h-8 w-32" />
             <Skeleton className="h-8 w-32" />
           </div>
         </div>
-        <div className="flex gap-2 overflow-hidden">
-          <Skeleton className="h-9 w-36" />
-          <Skeleton className="h-9 w-36" />
-          <Skeleton className="h-9 w-32" />
-          <Skeleton className="h-9 w-32" />
-          <Skeleton className="h-9 w-24" />
+        <div className="flex max-w-full gap-2 overflow-x-auto scrollbar-none">
+          <Skeleton className="h-9 w-36 shrink-0" />
+          <Skeleton className="h-9 w-36 shrink-0" />
+          <Skeleton className="h-9 w-32 shrink-0" />
+          <Skeleton className="h-9 w-32 shrink-0" />
+          <Skeleton className="h-9 w-24 shrink-0" />
         </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <Skeleton className="h-64 w-full rounded-xl" />
@@ -494,7 +494,7 @@ export function DocumentationGuidelineDashboard() {
     <div className="space-y-6 pb-24">
       {/* Top Header & Actions Bar */}
       <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-bold text-foreground text-xl tracking-tight sm:text-2xl lg:text-3xl">
               Documentation Guideline
@@ -521,13 +521,13 @@ export function DocumentationGuidelineDashboard() {
           </p>
         </div>
 
-        <div className="grid w-full grid-cols-2 items-center gap-2 sm:flex sm:w-auto sm:flex-wrap">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => void handleCopyLiveLink()}
-            className="justify-center gap-1.5 text-xs"
+            className="flex-1 justify-center gap-1.5 text-xs sm:flex-none"
           >
             {copiedLiveLink ? (
               <>
@@ -542,7 +542,7 @@ export function DocumentationGuidelineDashboard() {
             )}
           </Button>
 
-          <Button variant="outline" size="sm" asChild className="justify-center gap-1.5 text-xs">
+          <Button variant="outline" size="sm" asChild className="flex-1 justify-center gap-1.5 text-xs sm:flex-none">
             <Link href="/documentation-guideline" target="_blank" rel="noopener noreferrer">
               <ExternalLink className="size-3.5" />
               <span>View Live Page</span>
@@ -554,7 +554,7 @@ export function DocumentationGuidelineDashboard() {
             variant="outline"
             size="sm"
             onClick={() => setConfirmResetOpen(true)}
-            className="col-span-2 justify-center gap-1.5 text-muted-foreground text-xs hover:text-foreground sm:col-span-1"
+            className="flex-1 justify-center gap-1.5 text-muted-foreground text-xs hover:text-foreground sm:flex-none"
           >
             <RefreshCw className="size-3.5" />
             <span>Reset to Defaults</span>
@@ -564,21 +564,21 @@ export function DocumentationGuidelineDashboard() {
 
       {/* Main 5-Tab Navigation */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <div className="scrollbar-none -mx-1 w-full overflow-x-auto px-1 pb-1">
-          <TabsList className="inline-flex h-9 w-auto min-w-full justify-start gap-1 p-1 sm:min-w-0 sm:justify-center">
-            <TabsTrigger value="overview" className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+        <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+          <TabsList className="inline-flex h-9 w-max min-w-full justify-start gap-1 p-1 sm:min-w-0 sm:justify-center">
+            <TabsTrigger value="overview" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Overview &amp; Pre-Event
             </TabsTrigger>
-            <TabsTrigger value="best-photos" className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="best-photos" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Best Photos Criteria ({content.bestPhotosSpec.criteria.length})
             </TabsTrigger>
-            <TabsTrigger value="example-photos" className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="example-photos" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Example Photos ({content.examplePhotos.length})
             </TabsTrigger>
-            <TabsTrigger value="folder-structure" className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="folder-structure" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Folder Structure
             </TabsTrigger>
-            <TabsTrigger value="contact" className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="contact" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
               Contact
             </TabsTrigger>
           </TabsList>
@@ -974,7 +974,7 @@ export function DocumentationGuidelineDashboard() {
                     }
                   }}
                   placeholder="New category name..."
-                  className="h-8 text-xs sm:w-52"
+                  className="h-8 min-w-0 flex-1 text-xs sm:w-52"
                 />
                 <Button
                   type="button"
@@ -1135,7 +1135,7 @@ export function DocumentationGuidelineDashboard() {
                     }
                   }}
                   placeholder="New category name..."
-                  className="h-8 text-xs sm:w-52"
+                  className="h-8 min-w-0 flex-1 text-xs sm:w-52"
                 />
                 <Button
                   type="button"
@@ -1179,8 +1179,8 @@ export function DocumentationGuidelineDashboard() {
             </CardContent>
           </Card>
 
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
               <h2 className="font-semibold text-foreground text-sm sm:text-base">Photo Criteria Cards</h2>
               <p className="text-muted-foreground text-xs">
                 Requirements rendered as criteria cards on the public documentation brief.
@@ -1206,7 +1206,7 @@ export function DocumentationGuidelineDashboard() {
                   },
                 });
               }}
-              className="gap-1.5 text-xs"
+              className="shrink-0 gap-1.5 self-start text-xs sm:self-auto"
             >
               <Plus className="size-3.5" />
               <span>Add Criterion</span>
@@ -1217,7 +1217,7 @@ export function DocumentationGuidelineDashboard() {
             {content.bestPhotosSpec.criteria.map((criterion, index) => (
               <Card key={criterion.id}>
                 <CardHeader className="p-4 pb-3">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <Badge variant="outline" className="font-mono text-[11px]">
                       Criterion #{index + 1}
                     </Badge>
@@ -1386,8 +1386,8 @@ export function DocumentationGuidelineDashboard() {
         <TabsContent value="example-photos" className="space-y-6">
           <Card>
             <CardHeader className="flex flex-col gap-2 border-b p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
                   <CardTitle className="text-base">Example Photos &amp; Reference Album</CardTitle>
                   <Badge variant="secondary" className="text-[11px] font-medium">
                     {content.examplePhotos.length} photos
@@ -1465,7 +1465,7 @@ export function DocumentationGuidelineDashboard() {
                   uploadingCount > 0 && "pointer-events-none opacity-75",
                 )}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 items-center gap-3">
                   <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                     {uploadingCount > 0 ? (
                       <Loader2 className="size-4 animate-spin" />
@@ -1473,7 +1473,7 @@ export function DocumentationGuidelineDashboard() {
                       <UploadCloud className="size-4" />
                     )}
                   </div>
-                  <div className="space-y-0.5 text-left">
+                  <div className="min-w-0 space-y-0.5 text-left">
                     <p className="font-medium text-foreground text-xs sm:text-sm">
                       {uploadingCount > 0
                         ? `Uploading ${uploadingCount} photo${uploadingCount === 1 ? "" : "s"} to R2...`
@@ -1522,7 +1522,7 @@ export function DocumentationGuidelineDashboard() {
                     }
                   }}
                   placeholder="New category name..."
-                  className="h-8 text-xs sm:w-52"
+                  className="h-8 min-w-0 flex-1 text-xs sm:w-52"
                 />
                 <Button
                   type="button"
@@ -1584,7 +1584,7 @@ export function DocumentationGuidelineDashboard() {
             {content.examplePhotos.map((photo, index) => (
               <Card key={photo.id} className="flex flex-col justify-between overflow-hidden">
                 <CardContent className="space-y-3 p-4">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <Badge variant="secondary" className="font-mono text-[11px]">
                       #{index + 1}
                     </Badge>
@@ -1739,7 +1739,7 @@ export function DocumentationGuidelineDashboard() {
             <Card>
               <CardHeader className="p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <CardTitle className="text-base">Folder Tree Editor</CardTitle>
                     <CardDescription className="text-xs">
                       Configure the Google Drive folder hierarchy and notes for documentation teams.
@@ -1895,7 +1895,7 @@ export function DocumentationGuidelineDashboard() {
 
             {/* Right: Live Sticky FolderTreeGraph Preview */}
             <div className="space-y-3 lg:sticky lg:top-6">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                   Live Graph Preview
                 </span>
@@ -2036,7 +2036,7 @@ export function DocumentationGuidelineDashboard() {
                     }
                   }}
                   placeholder="New category name..."
-                  className="h-8 text-xs sm:w-52"
+                  className="h-8 min-w-0 flex-1 text-xs sm:w-52"
                 />
                 <Button
                   type="button"

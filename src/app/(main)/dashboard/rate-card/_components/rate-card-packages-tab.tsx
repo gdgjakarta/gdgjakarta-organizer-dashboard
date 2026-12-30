@@ -193,7 +193,7 @@ export function RateCardPackagesTab({ content, onChange }: RateCardPackagesTabPr
                   onChange={(event) => patchPackage(index, { badge: event.target.value })}
                 />
               </div>
-              <div className="flex items-end gap-6">
+              <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
                 <div className="flex items-center gap-2">
                   <Switch
                     id={`pkg-${index}-active`}
@@ -251,12 +251,14 @@ export function RateCardPackagesTab({ content, onChange }: RateCardPackagesTabPr
                             id={`pkg-${index}-deliverable-${itemIndex}`}
                             value={item.label}
                             placeholder="e.g. 2x Instagram Story"
+                            className="min-w-0 flex-1"
                             onChange={(event) => updateDeliverableLabel(index, itemIndex, event.target.value)}
                           />
                           <Button
                             type="button"
                             variant="ghost"
                             size="icon-sm"
+                            className="shrink-0"
                             aria-label={`Remove deliverable ${itemIndex + 1}`}
                             onClick={() => removeDeliverable(index, itemIndex)}
                           >

@@ -54,16 +54,16 @@ export function AccountHero({ user, member }: AccountHeroProps) {
               </AvatarFallback>
             </Avatar>
 
-            <div className="space-y-1.5">
+            <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-bold text-2xl text-foreground tracking-tight">{displayName}</h1>
+                <h1 className="break-words font-bold text-2xl text-foreground tracking-tight">{displayName}</h1>
                 <RoleBadge role={rawRole} size="default" />
               </div>
 
               <div className="flex flex-wrap items-center gap-3 text-muted-foreground text-sm">
-                <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="size-4 text-emerald-500" />
-                  <span className="font-medium text-foreground">{email}</span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />
+                  <span className="break-all font-medium text-foreground">{email}</span>
                 </span>
                 <span className="hidden sm:inline">•</span>
                 <span className="flex items-center gap-1.5">

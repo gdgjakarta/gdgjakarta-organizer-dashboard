@@ -14,7 +14,7 @@ export function ClientSelector() {
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-medium tracking-tight">Billed To</h2>
         <Button type="button" variant="ghost" size="sm">
           <Plus data-icon="inline-start" />
@@ -41,18 +41,18 @@ export function ClientSelector() {
                   }
                 }}
               >
-                <SelectTrigger className="w-full data-[size=default]:h-auto">
+                <SelectTrigger className="w-full min-w-0 data-[size=default]:h-auto">
                   <SelectValue placeholder="Select client">
-                    <div className="flex items-center gap-1.5">
-                      <Avatar className="after:rounded-md">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <Avatar className="shrink-0 after:rounded-md">
                         <AvatarFallback className="rounded-md bg-card text-foreground">
                           {getInitials(selectedClient.name).slice(0, 2)}
                         </AvatarFallback>
                       </Avatar>
 
-                      <div className="text-left text-xs">
-                        <div>{selectedClient.name}</div>
-                        <div className="text-muted-foreground">{selectedClient.email}</div>
+                      <div className="min-w-0 text-left text-xs">
+                        <div className="truncate">{selectedClient.name}</div>
+                        <div className="truncate text-muted-foreground">{selectedClient.email}</div>
                       </div>
                     </div>
                   </SelectValue>

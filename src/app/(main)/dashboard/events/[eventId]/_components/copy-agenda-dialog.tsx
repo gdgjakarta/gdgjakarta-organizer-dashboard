@@ -225,10 +225,10 @@ export function CopyAgendaDialog({ open, onOpenChange, currentEventId, onApplyAg
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100%-1.5rem)] sm:w-full max-w-none sm:max-w-3xl lg:max-w-4xl max-h-[88vh] flex flex-col p-6">
+      <DialogContent className="w-[calc(100%-1.5rem)] sm:w-full max-w-none sm:max-w-3xl lg:max-w-4xl max-h-[88vh] flex flex-col p-4 sm:p-6">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <Copy className="size-5 text-primary" />
+            <Copy className="size-5 shrink-0 text-primary" />
             <DialogTitle className="text-base sm:text-lg">Copy Agenda from Existing Event</DialogTitle>
           </div>
           <DialogDescription className="text-xs">
@@ -238,8 +238,8 @@ export function CopyAgendaDialog({ open, onOpenChange, currentEventId, onApplyAg
 
         <div className="space-y-3 pt-2">
           {/* Search & Filter */}
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative min-w-0 flex-1">
               <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
               <Input
                 value={searchQuery}
@@ -248,7 +248,7 @@ export function CopyAgendaDialog({ open, onOpenChange, currentEventId, onApplyAg
                 className="h-9 pl-9 text-xs"
               />
             </div>
-            <div className="flex items-center gap-1 rounded-lg border bg-muted/20 p-1 text-xs">
+            <div className="flex flex-wrap items-center gap-1 self-start rounded-lg border bg-muted/20 p-1 text-xs sm:self-auto">
               <button
                 type="button"
                 onClick={() => setFilterMode("with_agenda")}
@@ -311,16 +311,16 @@ export function CopyAgendaDialog({ open, onOpenChange, currentEventId, onApplyAg
                       key={ev.id}
                       htmlFor={`ev-${ev.id}`}
                       className={cn(
-                        "flex items-center justify-between gap-3 p-3 text-xs transition-colors cursor-pointer hover:bg-muted/30",
+                        "flex flex-wrap items-center justify-between gap-2 p-3 text-xs transition-colors cursor-pointer hover:bg-muted/30 sm:flex-nowrap sm:gap-3",
                         isSelected && "bg-primary/5",
                         !hasAgenda && "opacity-60 cursor-not-allowed",
                       )}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
                         <RadioGroupItem id={`ev-${ev.id}`} value={ev.id} disabled={!hasAgenda} className="shrink-0" />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p className="font-medium text-foreground truncate text-xs">{ev.title}</p>
-                          <div className="flex items-center gap-2 mt-0.5 text-[11px] text-muted-foreground">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[11px] text-muted-foreground">
                             <span>{ev.formattedDate}</span>
                             <span>•</span>
                             <span className="capitalize">{ev.status}</span>
@@ -328,7 +328,7 @@ export function CopyAgendaDialog({ open, onOpenChange, currentEventId, onApplyAg
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0 pl-7 sm:pl-0">
                         {hasAgenda ? (
                           <Badge
                             variant="outline"
@@ -352,13 +352,15 @@ export function CopyAgendaDialog({ open, onOpenChange, currentEventId, onApplyAg
         {/* Selected Event Preview */}
         {selectedEvent && selectedEvent.agendaDays.length > 0 && (
           <div className="rounded-lg border bg-muted/20 p-3 mt-3 space-y-2">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-medium text-foreground flex items-center gap-1.5">
-                <Sparkles className="size-3.5 text-primary" />
+                <Sparkles className="size-3.5 shrink-0 text-primary" />
                 Preview: {selectedEvent.agendaDays.length} Track(s), {selectedEvent.totalActivities} Total
                 Activity/Activities
               </span>
-              <span className="text-[11px] text-muted-foreground truncate max-w-[200px]">{selectedEvent.title}</span>
+              <span className="max-w-full truncate text-[11px] text-muted-foreground sm:max-w-[200px]">
+                {selectedEvent.title}
+              </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] max-h-28 overflow-y-auto pr-1">
               {selectedEvent.agendaDays.map((day, dIdx) => (

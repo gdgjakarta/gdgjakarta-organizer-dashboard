@@ -20,7 +20,7 @@ export function ClassSchedule() {
           <div className="grid grid-cols-1 gap-3 bg-card py-3 transition-colors hover:bg-muted/30 sm:grid-cols-[10rem_1fr_auto] sm:items-center">
             <div className="flex gap-2">
               <div className="w-1 shrink-0 rounded-md bg-green-600 dark:bg-green-400" />
-              <div className="text-nowrap text-xs">
+              <div className="min-w-0 text-xs sm:text-nowrap">
                 <div className="font-medium text-foreground">08:00 - 08:45</div>
                 <div className="text-muted-foreground">{today}</div>
               </div>
@@ -33,7 +33,7 @@ export function ClassSchedule() {
 
             <Badge
               variant="secondary"
-              className="shrink-0 rounded-md border-green-600/50 bg-green-50 px-2.5 py-1 font-medium text-[10px] text-green-600 dark:border-green-800/50 dark:bg-green-500/10 dark:text-green-400"
+              className="w-fit shrink-0 rounded-md border-green-600/50 bg-green-50 px-2.5 py-1 font-medium text-[10px] text-green-600 dark:border-green-800/50 dark:bg-green-500/10 dark:text-green-400"
             >
               In Progress
             </Badge>
@@ -42,7 +42,7 @@ export function ClassSchedule() {
           <div className="grid grid-cols-1 gap-3 bg-card py-3 transition-colors hover:bg-muted/30 sm:grid-cols-[10rem_1fr_auto] sm:items-center">
             <div className="flex gap-2">
               <div className="w-1 shrink-0 rounded-md bg-yellow-500 dark:bg-yellow-400" />
-              <div className="text-nowrap text-xs">
+              <div className="min-w-0 text-xs sm:text-nowrap">
                 <div className="font-medium text-foreground">09:00 - 09:45</div>
                 <div className="text-muted-foreground">{today}</div>
               </div>
@@ -55,7 +55,7 @@ export function ClassSchedule() {
 
             <Badge
               variant="secondary"
-              className="shrink-0 rounded-md border-yellow-600/50 bg-yellow-50 px-2.5 py-1 font-medium text-[10px] text-yellow-700 dark:border-yellow-800/50 dark:bg-yellow-500/10 dark:text-yellow-300"
+              className="w-fit shrink-0 rounded-md border-yellow-600/50 bg-yellow-50 px-2.5 py-1 font-medium text-[10px] text-yellow-700 dark:border-yellow-800/50 dark:bg-yellow-500/10 dark:text-yellow-300"
             >
               Upcoming
             </Badge>
@@ -64,7 +64,7 @@ export function ClassSchedule() {
           <div className="grid grid-cols-1 gap-3 bg-card py-3 transition-colors hover:bg-muted/30 sm:grid-cols-[10rem_1fr_auto] sm:items-center">
             <div className="flex gap-2">
               <div className="w-1 shrink-0 rounded-md bg-yellow-500 dark:bg-yellow-400" />
-              <div className="text-nowrap text-xs">
+              <div className="min-w-0 text-xs sm:text-nowrap">
                 <div className="font-medium text-foreground">10:00 - 10:45</div>
                 <div className="text-muted-foreground">{today}</div>
               </div>
@@ -77,7 +77,7 @@ export function ClassSchedule() {
 
             <Badge
               variant="secondary"
-              className="shrink-0 rounded-md border-yellow-600/50 bg-yellow-50 px-2.5 py-1 font-medium text-[10px] text-yellow-700 dark:border-yellow-800/50 dark:bg-yellow-500/10 dark:text-yellow-300"
+              className="w-fit shrink-0 rounded-md border-yellow-600/50 bg-yellow-50 px-2.5 py-1 font-medium text-[10px] text-yellow-700 dark:border-yellow-800/50 dark:bg-yellow-500/10 dark:text-yellow-300"
             >
               Upcoming
             </Badge>
@@ -86,7 +86,7 @@ export function ClassSchedule() {
           <div className="grid grid-cols-1 gap-3 bg-card py-3 transition-colors hover:bg-muted/30 sm:grid-cols-[10rem_1fr_auto] sm:items-center">
             <div className="flex gap-2">
               <div className="w-1 shrink-0 rounded-md bg-destructive" />
-              <div className="text-nowrap text-xs">
+              <div className="min-w-0 text-xs sm:text-nowrap">
                 <div className="font-medium text-foreground">11:00 - 11:45</div>
                 <div className="text-muted-foreground">{today}</div>
               </div>
@@ -99,7 +99,7 @@ export function ClassSchedule() {
 
             <Badge
               variant="secondary"
-              className="shrink-0 rounded-md border-destructive/50 bg-destructive/10 px-2.5 py-1 font-medium text-[10px] text-destructive dark:border-destructive/50 dark:bg-destructive/20"
+              className="w-fit shrink-0 rounded-md border-destructive/50 bg-destructive/10 px-2.5 py-1 font-medium text-[10px] text-destructive dark:border-destructive/50 dark:bg-destructive/20"
             >
               Cancelled
             </Badge>
@@ -108,7 +108,7 @@ export function ClassSchedule() {
           <div className="grid grid-cols-1 gap-3 bg-card py-3 transition-colors hover:bg-muted/30 sm:grid-cols-[10rem_1fr_auto] sm:items-center">
             <div className="flex gap-2">
               <div className="w-1 shrink-0 rounded-md bg-yellow-500 dark:bg-yellow-400" />
-              <div className="text-nowrap text-xs">
+              <div className="min-w-0 text-xs sm:text-nowrap">
                 <div className="font-medium text-foreground">12:00 - 12:45</div>
                 <div className="text-muted-foreground">{today}</div>
               </div>
@@ -121,7 +121,7 @@ export function ClassSchedule() {
 
             <Badge
               variant="secondary"
-              className="shrink-0 rounded-md border-yellow-600/50 bg-yellow-50 px-2.5 py-1 font-medium text-[10px] text-yellow-700 dark:border-yellow-800/50 dark:bg-yellow-500/10 dark:text-yellow-300"
+              className="w-fit shrink-0 rounded-md border-yellow-600/50 bg-yellow-50 px-2.5 py-1 font-medium text-[10px] text-yellow-700 dark:border-yellow-800/50 dark:bg-yellow-500/10 dark:text-yellow-300"
             >
               Upcoming
             </Badge>

@@ -98,12 +98,12 @@ export function DomainDeepLinkDialog({ open, onOpenChange, domain, provider, onU
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[640px]">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <div className="flex min-w-0 items-center gap-2 pr-6">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Smartphone className="size-4" />
             </div>
-            <div>
-              <DialogTitle>Mobile Deep Linking — {domain.hostname}</DialogTitle>
+            <div className="min-w-0">
+              <DialogTitle className="break-words">Mobile Deep Linking — {domain.hostname}</DialogTitle>
               <DialogDescription>
                 Configure Universal Links and App Links served from <code className="font-mono">/.well-known/</code>.
               </DialogDescription>

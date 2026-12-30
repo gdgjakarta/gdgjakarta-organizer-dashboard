@@ -9,7 +9,7 @@ import type { ProfileDocument } from "./profile-data";
 export function ProfileDocuments({ documents }: { documents: ProfileDocument[] }) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-heading font-medium text-base">Documents</h2>
         <Button size="sm">
           <FileText data-icon="inline-start" />

@@ -53,21 +53,22 @@ export function MailList({ groups, onSelectMail }: MailListProps) {
                     onSelectMail?.(item);
                   }}
                 >
-                  <div className="flex items-start gap-3">
-                    <Avatar className="size-9 after:rounded-sm">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <Avatar className="size-9 shrink-0 after:rounded-sm">
                       <AvatarFallback className="rounded-sm bg-background">{item.from.name[0]}</AvatarFallback>
                     </Avatar>
 
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="flex min-w-0 items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
                           <div
                             className={cn(
-                              "flex items-center gap-2 truncate font-normal text-sm",
+                              "flex min-w-0 items-center gap-2 font-normal text-sm",
                               !item.isRead && "font-medium",
                             )}
                           >
-                            {item.from.name} {!item.isRead && <span className="size-2 rounded-full bg-blue-600" />}
+                            <span className="truncate">{item.from.name}</span>
+                            {!item.isRead && <span className="size-2 shrink-0 rounded-full bg-blue-600" />}
                           </div>
                           <div
                             className={cn(

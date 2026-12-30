@@ -461,11 +461,11 @@ export function FeedbackAnalyticsDashboard({
           options={eventOptions}
           icon={<Calendar className="size-3.5 text-muted-foreground" />}
           prefix="Event:"
-          className="max-w-xs"
+          className="max-w-full sm:max-w-xs"
         />
 
         <fieldset
-          className="inline-flex items-center rounded-[min(var(--radius-md),10px)] border border-input bg-muted/30 p-0.5"
+          className="inline-flex flex-wrap items-center rounded-[min(var(--radius-md),10px)] border border-input bg-muted/30 p-0.5"
           aria-label="Filter by audience"
         >
           {(["all", "attendee", "speaker"] as const).map((aud) => (
@@ -570,7 +570,7 @@ export function FeedbackAnalyticsDashboard({
             <CardDescription className="font-medium text-xs uppercase tracking-wider">
               Contactable Respondents
             </CardDescription>
-            <CardTitle className="flex items-center gap-2 font-bold text-2xl text-foreground tabular-nums">
+            <CardTitle className="flex flex-wrap items-center gap-2 font-bold text-2xl text-foreground tabular-nums">
               {contactableCount}
               <Badge
                 variant="outline"
@@ -592,7 +592,7 @@ export function FeedbackAnalyticsDashboard({
       {/* Charts + Next-Event Suggestions Grid */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Left/Center: Charts (2 cols) */}
-        <div className="space-y-4 lg:col-span-2">
+        <div className="min-w-0 space-y-4 lg:col-span-2">
           {/* 1-5 Rating Distribution */}
           <Card className="rounded-xl shadow-xs">
             <CardHeader className="pb-2">
@@ -652,41 +652,43 @@ export function FeedbackAnalyticsDashboard({
                 </div>
               ) : (
                 <>
-                  <ChartContainer config={SESSION_CHART_CONFIG} className="h-48 w-full">
-                    <BarChart
-                      data={sessionRankingsData}
-                      layout="vertical"
-                      margin={{ top: 4, right: 16, left: 8, bottom: 0 }}
-                    >
-                      <CartesianGrid horizontal={false} strokeDasharray="3 3" />
-                      <XAxis type="number" domain={[0, 5]} tickLine={false} axisLine={false} fontSize={11} />
-                      <YAxis
-                        type="category"
-                        dataKey="name"
-                        width={140}
-                        tickLine={false}
-                        axisLine={false}
-                        fontSize={11}
-                      />
-                      <ChartTooltip
-                        content={
-                          <ChartTooltipContent
-                            formatter={(value, _name, item) => (
-                              <span className="font-medium tabular-nums">
-                                {Number(value).toFixed(2)} / 5.0
-                                {item.payload?.count ? ` (${item.payload.count} ratings)` : ""}
-                              </span>
-                            )}
-                          />
-                        }
-                      />
-                      <Bar dataKey="average" radius={[0, 6, 6, 0]}>
-                        {sessionRankingsData.map((entry) => (
-                          <Cell key={entry.name} fill={entry.fill} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ChartContainer>
+                  <div className="overflow-x-auto">
+                    <ChartContainer config={SESSION_CHART_CONFIG} className="h-48 w-full min-w-[320px] sm:min-w-0">
+                      <BarChart
+                        data={sessionRankingsData}
+                        layout="vertical"
+                        margin={{ top: 4, right: 16, left: 8, bottom: 0 }}
+                      >
+                        <CartesianGrid horizontal={false} strokeDasharray="3 3" />
+                        <XAxis type="number" domain={[0, 5]} tickLine={false} axisLine={false} fontSize={11} />
+                        <YAxis
+                          type="category"
+                          dataKey="name"
+                          width={140}
+                          tickLine={false}
+                          axisLine={false}
+                          fontSize={11}
+                        />
+                        <ChartTooltip
+                          content={
+                            <ChartTooltipContent
+                              formatter={(value, _name, item) => (
+                                <span className="font-medium tabular-nums">
+                                  {Number(value).toFixed(2)} / 5.0
+                                  {item.payload?.count ? ` (${item.payload.count} ratings)` : ""}
+                                </span>
+                              )}
+                            />
+                          }
+                        />
+                        <Bar dataKey="average" radius={[0, 6, 6, 0]}>
+                          {sessionRankingsData.map((entry) => (
+                            <Cell key={entry.name} fill={entry.fill} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ChartContainer>
+                  </div>
 
                   {metrics?.topRequestedTopics && metrics.topRequestedTopics.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 border-t pt-3">
@@ -705,11 +707,11 @@ export function FeedbackAnalyticsDashboard({
         </div>
 
         {/* Right: Next-Event Suggestions & AI Insights (1 col) */}
-        <Card className="flex flex-col rounded-xl shadow-xs">
+        <Card className="flex min-w-0 flex-col rounded-xl shadow-xs">
           <CardHeader className="pb-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2 text-base">
-                <Sparkles className="size-4 text-primary" />
+                <Sparkles className="size-4 shrink-0 text-primary" />
                 Next-Event Suggestions
               </CardTitle>
               <Badge
@@ -745,7 +747,7 @@ export function FeedbackAnalyticsDashboard({
 
             {/* On-Demand AI Insights */}
             <div className="flex flex-1 flex-col gap-3 border-t pt-3">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-foreground text-xs">
                   AI Insights ({aiTargetAudience === "speaker" ? "Speaker" : "Attendee"})
                 </span>

@@ -537,11 +537,11 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
               <CardContent className="space-y-1.5">
                 {snapshot.volumes.length > 0 ? (
                   snapshot.volumes.map((v) => (
-                    <div key={v.name} className="flex items-center justify-between text-xs">
-                      <span className="truncate font-mono text-muted-foreground">
+                    <div key={v.name} className="flex items-center justify-between gap-2 text-xs">
+                      <span className="min-w-0 truncate font-mono text-muted-foreground">
                         {v.name.replace(/^gdg-jakarta_/, "")}
                       </span>
-                      <span className="font-mono font-semibold">{formatBytes(v.sizeBytes)}</span>
+                      <span className="shrink-0 font-mono font-semibold">{formatBytes(v.sizeBytes)}</span>
                     </div>
                   ))
                 ) : (
@@ -583,7 +583,7 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
 
         {/* 3. Container Lifecycle Management Cards */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold text-base tracking-tight">Managed Containers</h2>
             <span className="text-muted-foreground text-xs" suppressHydrationWarning>
               Last checked: {new Date(snapshot.checkedAt).toLocaleTimeString()}
@@ -601,10 +601,10 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
                   <Card key={c.name} className="border-border/80">
                     <CardHeader className="pb-3">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <Server className="size-4 text-primary" />
-                            <CardTitle className="font-mono text-base">{c.name}</CardTitle>
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Server className="size-4 shrink-0 text-primary" />
+                            <CardTitle className="break-all font-mono text-base">{c.name}</CardTitle>
                             <Badge
                               variant="outline"
                               className={cn(
@@ -625,7 +625,7 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
                           <CardDescription className="break-all font-mono text-xs">{c.image}</CardDescription>
                         </div>
 
-                        <div className="text-right font-mono text-xs">
+                        <div className="text-left font-mono text-xs sm:text-right">
                           <div>
                             RAM: <span className="font-semibold">{formatBytes(c.memUsageBytes)}</span>
                           </div>
@@ -728,7 +728,7 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="ml-auto h-8 text-xs"
+                          className="h-8 text-xs sm:ml-auto"
                           onClick={() => void handleOpenLogs(c.name)}
                         >
                           <FileText className="mr-1.5 size-3.5" />
@@ -753,7 +753,7 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
 
       {/* Endpoint Configuration Dialog */}
       <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Settings className="size-4 text-primary" />
@@ -828,9 +828,9 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
             </div>
 
             <div className="rounded-lg border bg-muted/40 p-3 text-xs">
-              <div className="flex items-center justify-between font-medium">
+              <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
                 <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="size-4 text-primary" />
+                  <ShieldCheck className="size-4 shrink-0 text-primary" />
                   Server Secret (`OPS_AGENT_SECRET`)
                 </span>
                 {snapshot.opsAgentSecretConfigured ? (
@@ -895,7 +895,9 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
                 placeholder="latest"
                 className="font-mono text-xs"
               />
-              <p className="font-mono text-[11px] text-muted-foreground">Current image: {pendingAction.currentImage}</p>
+              <p className="break-all font-mono text-[11px] text-muted-foreground">
+                Current image: {pendingAction.currentImage}
+              </p>
             </div>
           )}
 
@@ -910,10 +912,10 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
 
       {/* Live Container Logs Modal */}
       <Dialog open={Boolean(logsTarget)} onOpenChange={(open) => !open && setLogsTarget(null)}>
-        <DialogContent className="max-w-4xl sm:max-w-4xl">
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-4xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 font-mono">
-              <Terminal className="size-4 text-primary" />
+            <DialogTitle className="flex items-center gap-2 break-all font-mono">
+              <Terminal className="size-4 shrink-0 text-primary" />
               Logs: {logsTarget}
             </DialogTitle>
             <DialogDescription>Showing last {logsTail} lines of stdout/stderr from Docker Engine.</DialogDescription>
@@ -924,9 +926,9 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
               placeholder="Filter logs..."
               value={logsFilter}
               onChange={(e) => setLogsFilter(e.target.value)}
-              className="h-8 max-w-xs text-xs"
+              className="h-8 w-full text-xs sm:max-w-xs"
             />
-            <div className="ml-auto flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
               {[100, 200, 500].map((count) => (
                 <Button
                   key={count}
@@ -979,7 +981,7 @@ export function SystemHealthDashboard({ initialConfig, initialSnapshot }: System
               <Shimmer className="h-4 w-2/3 bg-zinc-800" />
             </div>
           ) : (
-            <pre className="max-h-[420px] overflow-auto rounded-lg border bg-zinc-950 p-3 font-mono text-[11px] text-zinc-100 leading-relaxed">
+            <pre className="max-h-[420px] max-w-full overflow-auto rounded-lg border bg-zinc-950 p-3 font-mono text-[11px] text-zinc-100 leading-relaxed">
               {filteredLogs}
             </pre>
           )}

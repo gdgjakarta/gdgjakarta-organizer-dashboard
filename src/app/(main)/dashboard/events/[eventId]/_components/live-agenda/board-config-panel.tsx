@@ -778,14 +778,15 @@ export function BoardConfigPanel({
           {/* Feedback QR */}
           <div className="space-y-3 rounded-lg border p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <QrCode className="size-4 text-muted-foreground" />
-                <div>
+              <div className="flex min-w-0 items-center gap-2">
+                <QrCode className="size-4 shrink-0 text-muted-foreground" />
+                <div className="min-w-0">
                   <p className="font-medium text-sm">Feedback QR Column</p>
-                  <p className="text-[11px] text-muted-foreground">Default URL: {defaults.feedbackUrl}</p>
+                  <p className="break-all text-[11px] text-muted-foreground">Default URL: {defaults.feedbackUrl}</p>
                 </div>
               </div>
               <Switch
+                className="shrink-0"
                 id="live-agenda-show-feedback"
                 aria-label="Show feedback column"
                 disabled={disabled}

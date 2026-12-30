@@ -36,7 +36,7 @@ export function ReferralPodium({
       <div className="order-2 md:order-1">
         {second ? (
           <Card className="relative overflow-hidden border-slate-300/40 bg-gradient-to-t from-slate-100/30 to-card shadow-xs transition-all hover:shadow-md dark:border-slate-700/50 dark:from-slate-900/30">
-            <div className="flex justify-between p-4 pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 p-4 pb-2">
               <Badge
                 variant="outline"
                 className="border-slate-400/30 bg-slate-200/50 font-bold text-slate-700 text-xs dark:bg-slate-800/80 dark:text-slate-300"
@@ -58,18 +58,18 @@ export function ReferralPodium({
                 </div>
               </div>
 
-              <h4 className="line-clamp-1 font-semibold text-foreground text-sm">{second.name}</h4>
-              <p className="line-clamp-1 font-mono text-[11px] text-muted-foreground">{second.referral_code}</p>
+              <h4 className="line-clamp-1 max-w-full font-semibold text-foreground text-sm">{second.name}</h4>
+              <p className="line-clamp-1 max-w-full font-mono text-[11px] text-muted-foreground">
+                {second.referral_code}
+              </p>
 
               <div className="mt-3.5 grid w-full grid-cols-2 divide-x border-t pt-2.5 text-xs">
                 <div className="flex flex-col items-center justify-center px-2 text-center">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">Points</p>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Points</p>
                   <p className="mt-1 font-bold text-foreground text-sm">{second.referral_points}</p>
                 </div>
                 <div className="flex flex-col items-center justify-center px-2 text-center">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                    Referrals
-                  </p>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Referrals</p>
                   <p className="mt-1 font-bold text-foreground text-sm">{second.referrals_count}</p>
                 </div>
               </div>
@@ -85,7 +85,7 @@ export function ReferralPodium({
         <Card className="relative overflow-hidden border-amber-500/50 bg-gradient-to-t from-amber-500/10 via-card to-amber-500/5 shadow-md transition-all hover:shadow-lg dark:border-amber-500/40">
           <div className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full bg-amber-500/15 blur-2xl" />
 
-          <div className="flex justify-between p-4 pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-4 pb-2">
             <Badge className="border-amber-500/30 bg-amber-500 font-bold text-amber-950 text-xs shadow-2xs hover:bg-amber-500">
               <Crown className="mr-1 size-3.5 fill-amber-950" />
               Leader #1 • Merch Winner
@@ -109,8 +109,8 @@ export function ReferralPodium({
               </div>
             </div>
 
-            <h4 className="line-clamp-1 font-bold text-base text-foreground">{first.name}</h4>
-            <div className="mt-0.5 flex items-center gap-1.5">
+            <h4 className="line-clamp-1 max-w-full font-bold text-base text-foreground">{first.name}</h4>
+            <div className="mt-0.5 flex flex-wrap items-center justify-center gap-1.5">
               <span className="font-mono font-medium text-xs text-muted-foreground">{first.referral_code}</span>
               <Badge
                 variant="outline"
@@ -121,17 +121,17 @@ export function ReferralPodium({
               </Badge>
             </div>
 
-            <p className="mt-2 line-clamp-1 text-[11px] text-muted-foreground">{merchPrizeDescription}</p>
+            <p className="mt-2 line-clamp-1 max-w-full text-[11px] text-muted-foreground">{merchPrizeDescription}</p>
 
             <div className="mt-3.5 grid w-full grid-cols-2 divide-x divide-amber-500/30 rounded-xl bg-amber-500/10 px-2 py-2.5 text-xs dark:bg-amber-500/15">
               <div className="flex flex-col items-center justify-center px-2 text-center">
-                <p className="text-[10px] text-amber-800 font-medium uppercase tracking-wider whitespace-nowrap dark:text-amber-300">
+                <p className="text-[10px] text-amber-800 font-medium uppercase tracking-wider dark:text-amber-300">
                   Total Points
                 </p>
                 <p className="mt-1 font-black text-amber-900 text-lg dark:text-amber-100">{first.referral_points}</p>
               </div>
               <div className="flex flex-col items-center justify-center px-2 text-center">
-                <p className="text-[10px] text-amber-800 font-medium uppercase tracking-wider whitespace-nowrap dark:text-amber-300">
+                <p className="text-[10px] text-amber-800 font-medium uppercase tracking-wider dark:text-amber-300">
                   Total Referrals
                 </p>
                 <p className="mt-1 font-black text-amber-900 text-lg dark:text-amber-100">{first.referrals_count}</p>
@@ -145,7 +145,7 @@ export function ReferralPodium({
       <div className="order-3">
         {third ? (
           <Card className="relative overflow-hidden border-amber-800/20 bg-gradient-to-t from-amber-900/10 to-card shadow-xs transition-all hover:shadow-md dark:border-amber-700/30 dark:from-amber-950/20">
-            <div className="flex justify-between p-4 pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 p-4 pb-2">
               <Badge
                 variant="outline"
                 className="border-amber-700/30 bg-amber-700/10 font-bold text-amber-800 text-xs dark:text-amber-300"
@@ -167,18 +167,18 @@ export function ReferralPodium({
                 </div>
               </div>
 
-              <h4 className="line-clamp-1 font-semibold text-foreground text-sm">{third.name}</h4>
-              <p className="line-clamp-1 font-mono text-[11px] text-muted-foreground">{third.referral_code}</p>
+              <h4 className="line-clamp-1 max-w-full font-semibold text-foreground text-sm">{third.name}</h4>
+              <p className="line-clamp-1 max-w-full font-mono text-[11px] text-muted-foreground">
+                {third.referral_code}
+              </p>
 
               <div className="mt-3.5 grid w-full grid-cols-2 divide-x border-t pt-2.5 text-xs">
                 <div className="flex flex-col items-center justify-center px-2 text-center">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">Points</p>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Points</p>
                   <p className="mt-1 font-bold text-foreground text-sm">{third.referral_points}</p>
                 </div>
                 <div className="flex flex-col items-center justify-center px-2 text-center">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                    Referrals
-                  </p>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Referrals</p>
                   <p className="mt-1 font-bold text-foreground text-sm">{third.referrals_count}</p>
                 </div>
               </div>

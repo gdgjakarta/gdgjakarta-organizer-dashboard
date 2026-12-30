@@ -1039,8 +1039,8 @@ export function VouchersTab({ event, registrations: initialRegistrations }: Vouc
 
       {/* ── TOOLBAR & ACTIONS ────────────────────────────────────────────── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 flex-wrap items-center gap-2">
-          <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <div className="relative min-w-0 flex-1 basis-full sm:min-w-[200px] sm:basis-auto sm:max-w-xs">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={searchQuery}
@@ -1051,7 +1051,7 @@ export function VouchersTab({ event, registrations: initialRegistrations }: Vouc
           </div>
 
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="h-9 w-[120px] text-xs">
+            <SelectTrigger className="h-9 min-w-0 flex-1 text-xs sm:w-[120px] sm:flex-none">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -1062,7 +1062,7 @@ export function VouchersTab({ event, registrations: initialRegistrations }: Vouc
           </Select>
 
           <Select value={targetFilter} onValueChange={setTargetFilter}>
-            <SelectTrigger className="h-9 w-[150px] text-xs">
+            <SelectTrigger className="h-9 min-w-0 flex-1 text-xs sm:w-[150px] sm:flex-none">
               <SelectValue placeholder="Scope" />
             </SelectTrigger>
             <SelectContent>
@@ -1075,7 +1075,7 @@ export function VouchersTab({ event, registrations: initialRegistrations }: Vouc
           </Select>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Quick Preset Templates */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -1084,7 +1084,7 @@ export function VouchersTab({ event, registrations: initialRegistrations }: Vouc
                 Templates
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64">
+            <DropdownMenuContent align="end" className="w-[min(16rem,calc(100vw-1.5rem))]">
               <DropdownMenuLabel className="text-xs">Pre-built Voucher Templates</DropdownMenuLabel>
               <DropdownMenuSeparator />
               {PRESET_VOUCHER_TEMPLATES.map((tpl) => (
@@ -1202,7 +1202,9 @@ export function VouchersTab({ event, registrations: initialRegistrations }: Vouc
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
                       <div className="flex items-center gap-1">
-                        <span className="font-bold font-mono text-foreground text-sm tracking-wider">{v.code}</span>
+                        <span className="min-w-0 break-all font-bold font-mono text-foreground text-sm tracking-wider">
+                          {v.code}
+                        </span>
                         <Button
                           variant="ghost"
                           size="icon"

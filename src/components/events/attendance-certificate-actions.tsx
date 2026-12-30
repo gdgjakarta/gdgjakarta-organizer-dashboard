@@ -230,11 +230,11 @@ export function AttendanceCertificateActions({
       <>
         <div className={`rounded-xl border border-primary/20 bg-primary/5 p-4 ${className ?? ""}`}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
+            <div className="flex min-w-0 items-start gap-3">
               <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Award className="size-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h4 className="text-sm font-semibold">Your Attendance Certificate is Ready</h4>
                 <p className="text-xs text-muted-foreground">
                   Thank you for checking in at {event.title}. Preview your name, download your PDF, or share your

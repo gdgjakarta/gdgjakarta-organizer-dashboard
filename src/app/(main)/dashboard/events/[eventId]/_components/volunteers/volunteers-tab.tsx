@@ -298,30 +298,32 @@ export function VolunteersTab({ eventId, event }: VolunteersTabProps) {
             onValueChange={(v) => setActiveSubTab(v as "curation" | "config" | "appreciation")}
             className="space-y-4"
           >
-            <TabsList className="flex-wrap">
-              <TabsTrigger value="curation" className="gap-1.5 text-xs sm:text-sm">
-                <Users className="size-3.5" />
-                Curation
-                {kpis.total > 0 && (
-                  <Badge variant="secondary" className="ml-0.5 h-4 px-1.5 text-[10px]">
-                    {kpis.total}
-                  </Badge>
-                )}
-              </TabsTrigger>
-              <TabsTrigger value="appreciation" className="gap-1.5 text-xs sm:text-sm">
-                <Award className="size-3.5" />
-                Appreciation &amp; Certificates
-                {kpis.approved > 0 && (
-                  <Badge variant="secondary" className="ml-0.5 h-4 px-1.5 text-[10px]">
-                    {kpis.approved}
-                  </Badge>
-                )}
-              </TabsTrigger>
-              <TabsTrigger value="config" className="gap-1.5 text-xs sm:text-sm">
-                <Settings2 className="size-3.5" />
-                Configuration
-              </TabsTrigger>
-            </TabsList>
+            <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+              <TabsList className="inline-flex h-9 w-max items-center justify-start gap-1 rounded-lg bg-muted p-1 text-muted-foreground group-data-horizontal/tabs:h-9">
+                <TabsTrigger value="curation" className="flex-none shrink-0 gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
+                  <Users className="size-3.5" />
+                  Curation
+                  {kpis.total > 0 && (
+                    <Badge variant="secondary" className="ml-0.5 h-4 px-1.5 text-[10px]">
+                      {kpis.total}
+                    </Badge>
+                  )}
+                </TabsTrigger>
+                <TabsTrigger value="appreciation" className="flex-none shrink-0 gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
+                  <Award className="size-3.5" />
+                  Appreciation &amp; Certificates
+                  {kpis.approved > 0 && (
+                    <Badge variant="secondary" className="ml-0.5 h-4 px-1.5 text-[10px]">
+                      {kpis.approved}
+                    </Badge>
+                  )}
+                </TabsTrigger>
+                <TabsTrigger value="config" className="flex-none shrink-0 gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
+                  <Settings2 className="size-3.5" />
+                  Configuration
+                </TabsTrigger>
+              </TabsList>
+            </div>
 
             <TabsContent value="curation" className="space-y-4">
               <VolunteerCurationPanel

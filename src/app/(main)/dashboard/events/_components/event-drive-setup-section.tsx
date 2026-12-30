@@ -328,7 +328,7 @@ export function EventDriveSetupSection({
 
           {/* AI naming fields */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
                 Workspace &amp; Trix Naming
               </span>
@@ -338,7 +338,7 @@ export function EventDriveSetupSection({
                 size="sm"
                 onClick={handleRegenerate}
                 disabled={!canSuggest}
-                className="h-6 gap-1 px-2 text-primary text-xs hover:text-primary"
+                className="h-6 shrink-0 gap-1 px-2 text-primary text-xs hover:text-primary"
                 title="Reset manual edits and regenerate both names with AI"
               >
                 {isSuggesting ? <Loader2 className="size-3 animate-spin" /> : <Sparkles className="size-3" />}

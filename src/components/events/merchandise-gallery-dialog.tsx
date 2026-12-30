@@ -119,8 +119,8 @@ export function MerchandiseGalleryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[95vh] overflow-y-auto sm:max-w-xl">
-        <DialogHeader className="space-y-1.5 text-left">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+        <DialogHeader className="space-y-1.5 pr-6 text-left">
           <div className="flex flex-wrap items-center gap-2">
             <DialogTitle className="font-semibold text-lg">{item.name}</DialogTitle>
             {isIncludedInTicket ? (
@@ -232,10 +232,10 @@ export function MerchandiseGalleryDialog({
           {/* Sizing Guideline Shortcut if available */}
           {item.guideline &&
             (Boolean(item.guideline.title) || Boolean(item.guideline.text) || Boolean(item.guideline.image_url)) && (
-              <div className="flex items-center justify-between rounded-lg border border-border/70 bg-muted/20 p-2.5">
-                <div className="flex items-center gap-2">
-                  <Ruler className="size-4 text-primary" />
-                  <span className="font-medium text-foreground text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/20 p-2.5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Ruler className="size-4 shrink-0 text-primary" />
+                  <span className="min-w-0 font-medium text-foreground text-xs">
                     {item.guideline.title ?? "Sizing Guideline & Measurements"}
                   </span>
                 </div>

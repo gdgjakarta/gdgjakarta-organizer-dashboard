@@ -377,14 +377,14 @@ export function VoucherRedemptionsDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
           {/* Header */}
-          <DialogHeader className="shrink-0 space-y-3 border-b p-6 pb-4">
+          <DialogHeader className="shrink-0 space-y-3 border-b p-4 pr-10 pb-3 sm:p-6 sm:pr-12 sm:pb-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-start gap-2 sm:items-center">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                     <Users className="size-4" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <DialogTitle className="font-bold text-base sm:text-lg">Voucher Redemptions</DialogTitle>
                     <DialogDescription className="text-xs">
                       View and manage all community members and attendees who redeemed this code.
@@ -394,7 +394,7 @@ export function VoucherRedemptionsDialog({
 
                 {/* Voucher Code Tag & Conditions */}
                 <div className="flex flex-wrap items-center gap-2 pt-2">
-                  <span className="rounded border bg-muted px-2 py-0.5 font-bold font-mono text-xs tracking-wider">
+                  <span className="break-all rounded border bg-muted px-2 py-0.5 font-bold font-mono text-xs tracking-wider">
                     {currentVoucher.code}
                   </span>
 
@@ -429,7 +429,7 @@ export function VoucherRedemptionsDialog({
 
                 {/* Bundle Source Attribution if applicable */}
                 {currentVoucher.purchaser_name && (
-                  <p className="pt-1 text-[11px] text-muted-foreground">
+                  <p className="break-words pt-1 text-[11px] text-muted-foreground">
                     Generated from ticket bundle purchased by{" "}
                     <strong className="text-foreground">{currentVoucher.purchaser_name}</strong>
                     {currentVoucher.purchaser_email ? ` (${currentVoucher.purchaser_email})` : ""}
@@ -440,7 +440,7 @@ export function VoucherRedemptionsDialog({
                 {currentVoucher.last_reset_at && (
                   <div className="mt-1.5 flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-800 dark:text-amber-300">
                     <RotateCcw className="mt-0.5 size-3 shrink-0 text-amber-600 dark:text-amber-400" />
-                    <div className="min-w-0">
+                    <div className="min-w-0 break-words">
                       <span>
                         Redemptions cleared by <strong>{currentVoucher.last_reset_by_name || "Organizer"}</strong>
                         {currentVoucher.last_reset_by_email ? ` (${currentVoucher.last_reset_by_email})` : ""} on{" "}
@@ -509,11 +509,11 @@ export function VoucherRedemptionsDialog({
             </div>
 
             {/* KPI Summary Cards */}
-            <div className="grid grid-cols-3 gap-2.5 pt-1">
+            <div className="grid grid-cols-2 gap-2.5 pt-1 sm:grid-cols-3">
               <Card className="border-border/60 bg-muted/20 shadow-none">
                 <CardContent className="p-3">
                   <div className="flex items-center gap-1.5 font-medium text-[11px] text-muted-foreground">
-                    <UserCheck className="size-3 text-primary" />
+                    <UserCheck className="size-3 shrink-0 text-primary" />
                     <span>Redemptions</span>
                   </div>
                   <div className="mt-1 font-bold text-foreground text-lg">
@@ -528,22 +528,22 @@ export function VoucherRedemptionsDialog({
               <Card className="border-border/60 bg-muted/20 shadow-none">
                 <CardContent className="p-3">
                   <div className="flex items-center gap-1.5 font-medium text-[11px] text-muted-foreground">
-                    <Tag className="size-3 text-emerald-600 dark:text-emerald-400" />
+                    <Check className="size-3 shrink-0 text-blue-500" />
+                    <span>Confirmed Passes</span>
+                  </div>
+                  <div className="mt-1 font-bold text-foreground text-lg">{paidOrApprovedCount}</div>
+                </CardContent>
+              </Card>
+
+              <Card className="col-span-2 border-border/60 bg-muted/20 shadow-none sm:col-span-1">
+                <CardContent className="p-3">
+                  <div className="flex items-center gap-1.5 font-medium text-[11px] text-muted-foreground">
+                    <Tag className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
                     <span>Discount Given</span>
                   </div>
                   <div className="mt-1 font-bold text-emerald-600 text-lg dark:text-emerald-400">
                     {getDiscountGivenDisplay()}
                   </div>
-                </CardContent>
-              </Card>
-
-              <Card className="border-border/60 bg-muted/20 shadow-none">
-                <CardContent className="p-3">
-                  <div className="flex items-center gap-1.5 font-medium text-[11px] text-muted-foreground">
-                    <Check className="size-3 text-blue-500" />
-                    <span>Confirmed Passes</span>
-                  </div>
-                  <div className="mt-1 font-bold text-foreground text-lg">{paidOrApprovedCount}</div>
                 </CardContent>
               </Card>
             </div>

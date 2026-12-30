@@ -1336,12 +1336,12 @@ export function EmailBlastForm({
         {showHeader && (
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <CardTitle>Bulk Email Campaign Composer</CardTitle>
                 {activeTemplate && (
-                  <Badge variant="outline" className="text-[11px] font-normal text-muted-foreground">
-                    <Bookmark className="mr-1 size-3 text-primary" />
-                    {activeTemplate.name}
+                  <Badge variant="outline" className="max-w-full text-[11px] font-normal text-muted-foreground">
+                    <Bookmark className="mr-1 size-3 shrink-0 text-primary" />
+                    <span className="truncate">{activeTemplate.name}</span>
                   </Badge>
                 )}
               </div>
@@ -1351,7 +1351,7 @@ export function EmailBlastForm({
               </CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary" className="h-8 gap-1.5 px-2.5 text-xs font-normal">
+              <Badge variant="secondary" className="h-8 max-w-full gap-1.5 px-2.5 text-xs font-normal">
                 <span className="text-muted-foreground">Template:</span>
                 <span className="max-w-[170px] truncate font-medium text-foreground">{currentTemplateName}</span>
               </Badge>
@@ -1364,7 +1364,7 @@ export function EmailBlastForm({
                     <ChevronDown className="size-3 opacity-60" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-80 max-h-[30rem] overflow-y-auto">
+                <DropdownMenuContent align="end" className="w-[min(20rem,calc(100vw-2rem))] max-h-[30rem] overflow-y-auto">
                   <DropdownMenuItem
                     onClick={() => setIsSaveTemplateOpen(true)}
                     className="flex cursor-pointer items-center gap-2 py-2 font-medium text-xs text-primary focus:text-primary"
@@ -1602,20 +1602,22 @@ export function EmailBlastForm({
                 onValueChange={(val) => setValue("recipientSource", val as "audience" | "spreadsheet" | "single")}
                 className="w-full space-y-3"
               >
-                <TabsList className="grid h-9 w-full grid-cols-3">
-                  <TabsTrigger value="audience" className="gap-1.5 text-xs">
-                    <Users className="size-3.5" />
-                    Bevy Event Audience
-                  </TabsTrigger>
-                  <TabsTrigger value="spreadsheet" className="gap-1.5 text-xs">
-                    <FileSpreadsheet className="size-3.5" />
-                    Google Sheets Import
-                  </TabsTrigger>
-                  <TabsTrigger value="single" className="gap-1.5 text-xs">
-                    <User className="size-3.5" />
-                    Quick Send (1 User)
-                  </TabsTrigger>
-                </TabsList>
+                <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+                  <TabsList className="inline-flex h-9 w-max min-w-full justify-start sm:grid sm:w-full sm:grid-cols-3">
+                    <TabsTrigger value="audience" className="shrink-0 flex-none whitespace-nowrap gap-1.5 px-3 text-xs">
+                      <Users className="size-3.5" />
+                      Bevy Event Audience
+                    </TabsTrigger>
+                    <TabsTrigger value="spreadsheet" className="shrink-0 flex-none whitespace-nowrap gap-1.5 px-3 text-xs">
+                      <FileSpreadsheet className="size-3.5" />
+                      Google Sheets Import
+                    </TabsTrigger>
+                    <TabsTrigger value="single" className="shrink-0 flex-none whitespace-nowrap gap-1.5 px-3 text-xs">
+                      <User className="size-3.5" />
+                      Quick Send (1 User)
+                    </TabsTrigger>
+                  </TabsList>
+                </div>
 
                 {/* Single Recipient Option (Quick Send) */}
                 <TabsContent value="single" className="space-y-4 pt-1">
@@ -1685,9 +1687,9 @@ export function EmailBlastForm({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 rounded-md border border-emerald-500/20 bg-emerald-500/5 px-2.5 py-1.5 text-emerald-800 text-xs dark:text-emerald-300">
-                      <Mail className="size-3.5 shrink-0" />
-                      <span>
+                    <div className="flex items-start gap-2 rounded-md border border-emerald-500/20 bg-emerald-500/5 px-2.5 py-1.5 text-emerald-800 text-xs sm:items-center dark:text-emerald-300">
+                      <Mail className="mt-0.5 size-3.5 shrink-0 sm:mt-0" />
+                      <span className="min-w-0 break-words">
                         Dispatched individually via <strong>Send Email API (/webhook/api/send-email)</strong>. Dynamic
                         event and attendee tokens are personalized before sending.
                       </span>
@@ -1712,7 +1714,7 @@ export function EmailBlastForm({
                   {isChapterMemberAudience(audienceType) && (
                     <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-muted-foreground text-xs leading-relaxed">
                       <span className="font-medium text-foreground">Chapter Unsubscribe Footer:</span> A signed{" "}
-                      <code className="rounded bg-muted px-1 py-0.5 text-[11px] text-foreground">
+                      <code className="break-all rounded bg-muted px-1 py-0.5 text-[11px] text-foreground">
                         gdgjakarta.com/unsubscribe
                       </code>{" "}
                       link and membership notice will be automatically appended to the email footer for every recipient.
@@ -1756,20 +1758,20 @@ export function EmailBlastForm({
                       <FieldLabel htmlFor="spreadsheetUrl" className="text-xs">
                         Or Paste Spreadsheet URL Directly
                       </FieldLabel>
-                      <div className="flex gap-2">
+                      <div className="flex flex-col gap-2 sm:flex-row">
                         <Input
                           id="spreadsheetUrl"
                           placeholder="https://docs.google.com/spreadsheets/d/..."
                           {...register("spreadsheetUrl")}
                           disabled={isSubmitting || isLoadingSheets}
-                          className="flex-1"
+                          className="min-w-0 flex-1"
                         />
                         <Button
                           type="button"
                           variant="secondary"
                           onClick={handleLoadSheets}
                           disabled={isSubmitting || isLoadingSheets || !spreadsheetUrl}
-                          className="gap-1.5 text-xs"
+                          className="shrink-0 gap-1.5 text-xs"
                         >
                           {isLoadingSheets ? (
                             <Loader2 className="size-3.5 animate-spin" />
@@ -1813,7 +1815,7 @@ export function EmailBlastForm({
                       </div>
 
                       <div className="space-y-1">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-1">
                           <FieldLabel htmlFor="headerRow" className="text-xs">
                             Row Title Position (Row #)
                           </FieldLabel>
@@ -1827,7 +1829,7 @@ export function EmailBlastForm({
                             placeholder="1"
                             {...register("headerRow", { valueAsNumber: true })}
                             disabled={isSubmitting || isLoadingTags}
-                            className="h-9"
+                            className="h-9 min-w-0 flex-1"
                           />
                           <Button
                             type="button"
@@ -1853,8 +1855,8 @@ export function EmailBlastForm({
                     </div>
 
                     {availableTags.length > 0 && (
-                      <div className="flex items-center gap-1.5 rounded-md border border-teal-500/20 bg-teal-500/5 px-2.5 py-1.5 text-teal-700 text-xs dark:text-teal-300">
-                        <FileSpreadsheet className="size-3.5 shrink-0" />
+                      <div className="flex items-start gap-1.5 rounded-md border border-teal-500/20 bg-teal-500/5 px-2.5 py-1.5 text-teal-700 text-xs sm:items-center dark:text-teal-300">
+                        <FileSpreadsheet className="mt-0.5 size-3.5 shrink-0 sm:mt-0" />
                         <span>
                           <strong>{availableTags.length}</strong> column{" "}
                           {availableTags.length === 1 ? "token" : "tokens"}
@@ -1896,7 +1898,7 @@ export function EmailBlastForm({
 
           {/* 4. Header Image URL */}
           <Field>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <FieldLabel htmlFor="headerUrl">Header Image URL (Optional)</FieldLabel>
               {selectedEvent?.bannerUrl && (
                 <Button
@@ -1961,11 +1963,11 @@ export function EmailBlastForm({
 
           {/* 5. Dynamic Event Placeholders Collapsible Panel */}
           <Collapsible open={isPlaceholdersOpen} onOpenChange={setIsPlaceholdersOpen} className="space-y-2">
-            <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3.5 py-2.5">
-              <div className="flex items-center gap-2">
-                <Sparkles className="size-4 text-sky-500" />
-                <div className="flex flex-col">
-                  <div className="flex items-center gap-2">
+            <div className="flex flex-col gap-2.5 rounded-lg border bg-muted/30 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-2 sm:items-center">
+                <Sparkles className="mt-0.5 size-4 shrink-0 text-sky-500 sm:mt-0" />
+                <div className="flex min-w-0 flex-col">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-foreground text-xs">
                       Dynamic Event Placeholders (Autofilled from Bevy)
                     </span>
@@ -1979,13 +1981,13 @@ export function EmailBlastForm({
                       </Badge>
                     )}
                   </div>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="break-words text-[11px] text-muted-foreground">
                     Custom values override default tokens like <code>[[EventName]]</code>, <code>[[SessionTitle]]</code>
-                    ,<code>[[EventVenue]]</code>, etc.
+                    , <code>[[EventVenue]]</code>, etc.
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
                 <Button
                   type="button"
                   variant="outline"
@@ -2253,21 +2255,21 @@ export function EmailBlastForm({
             onOpenChange={setIsAttendeePlaceholdersOpen}
             className="space-y-2"
           >
-            <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3.5 py-2.5">
-              <div className="flex items-center gap-2">
-                <Users className="size-4 text-emerald-500" />
-                <div className="flex flex-col">
-                  <div className="flex items-center gap-2">
+            <div className="flex flex-col gap-2.5 rounded-lg border bg-muted/30 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-2 sm:items-center">
+                <Users className="mt-0.5 size-4 shrink-0 text-emerald-500 sm:mt-0" />
+                <div className="flex min-w-0 flex-col">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-foreground text-xs">
                       Dynamic Attendee Data Placeholders (Recipient Tokens)
                     </span>
                   </div>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="break-words text-[11px] text-muted-foreground">
                     Tokens are dynamically resolved per recipient. Sample values below are used for live preview.
                   </span>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
                 <Button
                   type="button"
                   variant="outline"
@@ -2308,7 +2310,7 @@ export function EmailBlastForm({
               <div className="grid grid-cols-1 gap-3 rounded-lg border bg-card/50 p-3.5 sm:grid-cols-2">
                 {ATTENDEE_FIELDS.map((item) => (
                   <div key={item.key} className="space-y-1">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
                       <FieldLabel className="text-xs">{item.label}</FieldLabel>
                       <code className="text-[10px] text-emerald-600 dark:text-emerald-400">{item.tag}</code>
                     </div>
@@ -2327,12 +2329,12 @@ export function EmailBlastForm({
                     key={`custom_attendee_${custom.key}`}
                     className="space-y-1 rounded-md border border-emerald-500/30 bg-emerald-500/5 p-2.5"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <FieldLabel className="text-xs font-medium text-foreground truncate">{custom.label}</FieldLabel>
                         <Badge
                           variant="outline"
-                          className="h-4 px-1 font-normal text-[9px] border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
+                          className="h-4 shrink-0 px-1 font-normal text-[9px] border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
                         >
                           Custom
                         </Badge>
@@ -2388,9 +2390,9 @@ export function EmailBlastForm({
           </Field>
         </CardContent>
 
-        <CardFooter className="flex flex-col gap-3 border-t bg-muted/20 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-muted-foreground text-xs">{renderFooterRecipientStatus()}</div>
-          <div className="flex items-center gap-2">
+        <CardFooter className="flex flex-col gap-3 border-t bg-muted/20 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="min-w-0 break-words text-muted-foreground text-xs">{renderFooterRecipientStatus()}</div>
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             <Button
               type="submit"
               disabled={
@@ -2401,7 +2403,7 @@ export function EmailBlastForm({
                   (!spreadsheetUrl || !sheetName || isLoadingSheets || isLoadingTags))
               }
               size="lg"
-              className="min-w-44 gap-2"
+              className="w-full gap-2 sm:w-auto sm:min-w-44"
             >
               {isSubmitting || isResolvingRecipients ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -2416,7 +2418,7 @@ export function EmailBlastForm({
 
       {/* Floating Action Button: Save as New Template or Save as Current Template */}
       {hasTemplateChanges && (
-        <div className="fixed right-6 bottom-6 z-40 animate-in fade-in slide-in-from-bottom-2 duration-200">
+        <div className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 animate-in fade-in slide-in-from-bottom-2 duration-200 sm:right-6 sm:bottom-6">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

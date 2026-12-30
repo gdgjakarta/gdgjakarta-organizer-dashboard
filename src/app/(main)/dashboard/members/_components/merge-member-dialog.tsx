@@ -106,13 +106,13 @@ export function MergeMemberDialog({ open, onOpenChange, primaryMember, allMember
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex size-9 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+          <div className="flex min-w-0 items-center gap-2 pr-6">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
               <GitMerge className="size-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="font-semibold text-base">Merge Duplicate Member</DialogTitle>
               <DialogDescription className="text-xs">
                 Combine two duplicate records into one authoritative document.
@@ -125,7 +125,7 @@ export function MergeMemberDialog({ open, onOpenChange, primaryMember, allMember
           {/* Target / Primary Document Info */}
           <div className="space-y-1.5 rounded-lg border bg-muted/30 p-3">
             <div className="flex items-center gap-1.5 font-medium text-foreground text-xs">
-              <CheckCircle2 className="size-3.5 text-emerald-600" />
+              <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600" />
               <span>Target Primary Document (Kept)</span>
             </div>
             <p className="break-all text-muted-foreground text-xs">
@@ -143,7 +143,7 @@ export function MergeMemberDialog({ open, onOpenChange, primaryMember, allMember
           {potentialDuplicates.length > 0 && (
             <div className="space-y-1.5">
               <Label className="flex items-center gap-1 text-amber-700 text-xs dark:text-amber-400">
-                <AlertTriangle className="size-3" />
+                <AlertTriangle className="size-3 shrink-0" />
                 Detected Duplicate Match:
               </Label>
               <div className="space-y-1">
@@ -152,13 +152,13 @@ export function MergeMemberDialog({ open, onOpenChange, primaryMember, allMember
                     type="button"
                     key={String(dup.id)}
                     onClick={() => setDuplicateId(String(dup.id))}
-                    className="flex w-full items-center justify-between rounded-md border border-amber-500/20 bg-amber-500/10 p-2 text-left text-xs transition-colors hover:bg-amber-500/15"
+                    className="flex w-full flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/20 bg-amber-500/10 p-2 text-left text-xs transition-colors hover:bg-amber-500/15"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <div className="font-medium text-foreground">{dup.name || "Unknown"}</div>
-                      <div className="text-muted-foreground">{dup.email}</div>
+                      <div className="break-all text-muted-foreground">{dup.email}</div>
                     </div>
-                    <div className="font-mono text-[11px] text-muted-foreground">ID: {String(dup.id)}</div>
+                    <div className="break-all font-mono text-[11px] text-muted-foreground">ID: {String(dup.id)}</div>
                   </button>
                 ))}
               </div>

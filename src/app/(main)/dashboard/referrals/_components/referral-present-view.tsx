@@ -282,12 +282,12 @@ export function ReferralPresentView({ initialEntries, initialSettings }: Referra
   if (loading) {
     return (
       <div
-        className="fixed inset-0 z-50 flex h-screen w-screen flex-col items-center justify-center gap-8 bg-slate-950 p-8"
+        className="fixed inset-0 z-50 flex h-dvh w-full flex-col items-center justify-center gap-6 bg-slate-950 p-4 sm:gap-8 sm:p-8"
         aria-busy="true"
         aria-label="Loading Championship Stage"
       >
-        <Shimmer className="h-10 w-80 bg-slate-800/80" />
-        <div className="grid w-full max-w-4xl grid-cols-3 items-end gap-6">
+        <Shimmer className="h-10 w-80 max-w-full bg-slate-800/80" />
+        <div className="grid w-full max-w-4xl grid-cols-1 items-end gap-4 sm:grid-cols-3 sm:gap-6">
           <Shimmer className="h-44 rounded-2xl bg-slate-800/80" />
           <Shimmer className="h-56 rounded-2xl bg-slate-800/80" />
           <Shimmer className="h-36 rounded-2xl bg-slate-800/80" />
@@ -299,14 +299,14 @@ export function ReferralPresentView({ initialEntries, initialSettings }: Referra
   return (
     <div
       data-content-padding="false"
-      className="fixed inset-0 z-50 flex h-screen w-screen flex-col overflow-hidden bg-slate-950 font-sans text-white select-none"
+      className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden bg-slate-950 font-sans text-white select-none"
     >
       {/* Canvas Confetti Layer */}
       <canvas ref={setCanvasNode} className="pointer-events-none fixed inset-0 z-50 h-full w-full" />
 
       {/* Top Header Bar */}
-      <header className="z-20 flex h-16 shrink-0 items-center justify-between border-b border-slate-800/80 bg-slate-950/80 px-6 backdrop-blur-md">
-        <div className="flex items-center gap-3">
+      <header className="z-20 flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/80 px-3 py-2 backdrop-blur-md sm:px-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Link
             href="/dashboard/referrals"
             onClick={(e) => {
@@ -315,21 +315,21 @@ export function ReferralPresentView({ initialEntries, initialSettings }: Referra
                 window.close();
               }
             }}
-            className="group flex size-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition-colors hover:border-slate-700 hover:bg-slate-800 hover:text-white"
+            className="group flex size-9 shrink-0 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition-colors hover:border-slate-700 hover:bg-slate-800 hover:text-white"
             title="Exit Presentation"
           >
             <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
             <span className="font-black text-blue-400 tracking-wider">GDG</span>
             <span className="font-semibold text-slate-200">Jakarta</span>
-            <span className="text-slate-600">•</span>
+            <span className="hidden text-slate-600 sm:inline">•</span>
             <Badge
               variant="outline"
-              className="border-amber-500/30 bg-amber-500/10 font-bold text-[11px] text-amber-400"
+              className="border-amber-500/30 bg-amber-500/10 font-bold text-[10px] text-amber-400 sm:text-[11px]"
             >
-              <Trophy className="mr-1 size-3 text-amber-400" />
+              <Trophy className="mr-1 size-3 shrink-0 text-amber-400" />
               Championship Live Stage
             </Badge>
           </div>
@@ -345,7 +345,7 @@ export function ReferralPresentView({ initialEntries, initialSettings }: Referra
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {/* Sound Toggle */}
           <Button
             variant="outline"
@@ -376,7 +376,7 @@ export function ReferralPresentView({ initialEntries, initialSettings }: Referra
             variant="ghost"
             size="sm"
             onClick={handleExitPresentation}
-            className="text-xs text-slate-400 hover:bg-slate-900 hover:text-white"
+            className="px-2 text-xs text-slate-400 hover:bg-slate-900 hover:text-white sm:px-3"
           >
             Exit Stage
           </Button>
@@ -385,12 +385,12 @@ export function ReferralPresentView({ initialEntries, initialSettings }: Referra
 
       {/* Fullscreen Quick Activation Banner (if not in fullscreen) */}
       {showFullscreenBanner && !isFullscreen && (
-        <div className="z-20 flex items-center justify-between border-b border-blue-500/30 bg-blue-950/40 px-6 py-2 text-blue-200 text-xs backdrop-blur-sm">
-          <div className="flex items-center gap-2">
-            <Maximize className="size-3.5 text-blue-400" />
+        <div className="z-20 flex flex-wrap items-center justify-between gap-2 border-b border-blue-500/30 bg-blue-950/40 px-3 py-2 text-blue-200 text-xs backdrop-blur-sm sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
+            <Maximize className="size-3.5 shrink-0 text-blue-400" />
             <span>Presenting on stage? Go fullscreen for the optimal projector experience.</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <Button
               size="sm"
               variant="outline"
@@ -411,15 +411,15 @@ export function ReferralPresentView({ initialEntries, initialSettings }: Referra
       )}
 
       {/* Main Presentation Stage Area */}
-      <main className="relative z-10 flex flex-1 flex-col items-center justify-between overflow-y-auto px-4 py-6 md:px-8">
+      <main className="relative z-10 flex flex-1 flex-col items-center justify-between overflow-x-hidden overflow-y-auto px-3 py-5 sm:px-4 sm:py-6 md:px-8">
         {/* Subtle Background Glows */}
         <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 size-96 rounded-full bg-blue-600/15 blur-[120px]" />
         <div className="pointer-events-none absolute bottom-0 right-1/4 size-80 rounded-full bg-amber-500/10 blur-[100px]" />
 
         {/* Stage Title */}
-        <div className="z-10 text-center space-y-1.5">
-          <div className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-slate-900/80 px-4 py-1 text-xs text-slate-300">
-            <Sparkles className="size-3.5 text-amber-400" />
+        <div className="z-10 space-y-1.5 text-center">
+          <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-slate-800 bg-slate-900/80 px-4 py-1 text-xs text-slate-300">
+            <Sparkles className="size-3.5 shrink-0 text-amber-400" />
             <span>
               {stage === "idle" && "Mystery Podium • Winners Concealed"}
               {stage === "revealing-3" && "Revealing 3rd Place (Bronze)..."}
@@ -453,18 +453,18 @@ export function ReferralPresentView({ initialEntries, initialSettings }: Referra
             <Button
               size="lg"
               onClick={startRevealSequence}
-              className="group relative h-14 overflow-hidden rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 px-8 font-black text-amber-950 text-base shadow-xl shadow-amber-500/25 transition-all hover:scale-105 hover:shadow-amber-500/40 active:scale-95"
+              className="group relative h-14 max-w-full overflow-hidden rounded-2xl border border-amber-400/50 bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 px-5 font-black text-amber-950 text-sm shadow-xl shadow-amber-500/25 transition-all hover:scale-105 hover:shadow-amber-500/40 active:scale-95 sm:px-8 sm:text-base"
             >
               <div className="pointer-events-none absolute inset-0 bg-white/20 opacity-0 transition-opacity group-hover:opacity-100" />
-              <Crown className="mr-2 size-5 transition-transform group-hover:rotate-12" />
+              <Crown className="mr-2 size-5 shrink-0 transition-transform group-hover:rotate-12" />
               <span>Start Reveal Sequence</span>
-              <Sparkles className="ml-2 size-4 animate-spin" />
+              <Sparkles className="ml-2 size-4 shrink-0 animate-spin" />
             </Button>
           )}
 
           {stage !== "idle" && stage !== "completed" && (
-            <div className="flex items-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-6 py-3 font-semibold text-amber-300 text-sm backdrop-blur-md">
-              <RefreshCw className="size-4 animate-spin text-amber-400" />
+            <div className="flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-center font-semibold text-amber-300 text-sm backdrop-blur-md sm:px-6">
+              <RefreshCw className="size-4 shrink-0 animate-spin text-amber-400" />
               <span>Revealing the Champions in Real-Time...</span>
             </div>
           )}

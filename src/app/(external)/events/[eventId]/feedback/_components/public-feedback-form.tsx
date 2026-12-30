@@ -403,10 +403,10 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
               <Badge variant="secondary" className="mb-1">
                 {audience === "speaker" ? "Speaker Feedback" : "Attendee Feedback"}
               </Badge>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">Feedback Submitted!</h1>
-              <p className="text-sm font-medium text-muted-foreground">{event.title}</p>
+              <h1 className="break-words font-bold text-2xl text-foreground tracking-tight">Feedback Submitted!</h1>
+              <p className="break-words font-medium text-muted-foreground text-sm">{event.title}</p>
             </div>
-            <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
+            <p className="max-w-md break-words text-muted-foreground text-sm leading-relaxed">
               {form.thank_you_message ||
                 "Thank you for sharing your feedback with GDG Jakarta! Your insights help us make our community events even better."}
             </p>
@@ -431,10 +431,10 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
       {audience === "attendee" && savedClaimPass ? (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs">
-            <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+            <div className="flex min-w-0 items-center gap-2 text-emerald-700 dark:text-emerald-400">
               <QrCode className="size-4 shrink-0" />
-              <span>
-                You already have a Merch Claim Pass (<strong className="font-mono">{savedClaimPass.code}</strong>) on
+              <span className="break-words">
+                You already have a Merch Claim Pass (<strong className="break-all font-mono">{savedClaimPass.code}</strong>) on
                 this device.
               </span>
             </div>
@@ -443,7 +443,7 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
               size="sm"
               variant="outline"
               onClick={() => setShowSavedPass((v) => !v)}
-              className="h-7 text-xs"
+              className="h-7 shrink-0 text-xs"
             >
               {showSavedPass ? "Hide Pass" : "View My Merch Claim Pass"}
             </Button>
@@ -464,7 +464,7 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
       />
 
       {/* Top Back Navigation */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Button asChild variant="ghost" size="sm" className="-ml-2 text-muted-foreground hover:text-foreground">
           <Link href={`/events/${event.id}`}>
             <ArrowLeft className="mr-1.5 size-4" />
@@ -477,24 +477,24 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
       {/* Event & Form Header Card */}
       <Card className="border-t-4 border-t-primary">
         <CardHeader className="space-y-2">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            <span className="font-medium text-primary">{event.title}</span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
+            <span className="break-words font-medium text-primary">{event.title}</span>
             {formattedDate && (
               <span className="inline-flex items-center gap-1">
-                <Calendar className="size-3.5" />
+                <Calendar className="size-3.5 shrink-0" />
                 {formattedDate}
               </span>
             )}
             {event.venue_name && (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="size-3.5" />
+              <span className="inline-flex min-w-0 items-center gap-1 break-words">
+                <MapPin className="size-3.5 shrink-0" />
                 {event.venue_name}
               </span>
             )}
           </div>
-          <CardTitle className="text-2xl font-bold tracking-tight">{form.title}</CardTitle>
+          <CardTitle className="break-words font-bold text-2xl tracking-tight">{form.title}</CardTitle>
           {form.description && (
-            <CardDescription className="text-sm leading-relaxed">{form.description}</CardDescription>
+            <CardDescription className="break-words text-sm leading-relaxed">{form.description}</CardDescription>
           )}
         </CardHeader>
       </Card>
@@ -524,7 +524,7 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
               )}
             >
               <div className="flex w-full items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+                <span className="inline-flex min-w-0 items-center gap-2 break-words font-semibold text-foreground text-sm">
                   <span
                     className={cn(
                       "flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors",
@@ -559,7 +559,7 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
               )}
             >
               <div className="flex w-full items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+                <span className="inline-flex min-w-0 items-center gap-2 break-words font-semibold text-foreground text-sm">
                   <span
                     className={cn(
                       "flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors",
@@ -766,7 +766,7 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
                 );
               })}
             </div>
-            <div className="flex justify-between text-xs text-muted-foreground">
+            <div className="flex flex-wrap justify-between gap-2 text-muted-foreground text-xs">
               <span>1 = Not accessible</span>
               <span>5 = Very accessible</span>
             </div>
@@ -791,7 +791,7 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
               rows={3}
               placeholder="Share any physical, sensory, language, or digital barriers you encountered..."
             />
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
               <span>
                 {fieldErrors.accessibility_feedback ? (
                   <span className="text-destructive">{fieldErrors.accessibility_feedback}</span>
@@ -799,7 +799,7 @@ export function PublicFeedbackForm({ payload }: PublicFeedbackFormProps) {
                   "Optional — helps organizers remove barriers for future events."
                 )}
               </span>
-              <span>
+              <span className="ml-auto shrink-0 tabular-nums">
                 {accessibilityFeedback.length}/{ACCESSIBILITY_NOTES_MAX_LENGTH}
               </span>
             </div>
@@ -840,13 +840,13 @@ function QuestionField({ question: q, value, otherText, error, onChange, onOther
 
   return (
     <Field data-invalid={Boolean(error)} data-error-key={q.id} className="space-y-2">
-      <FieldLabel htmlFor={fieldId} className="text-sm font-medium text-foreground">
+      <FieldLabel htmlFor={fieldId} className="break-words font-medium text-foreground text-sm">
         <span>
           {q.label}
           {q.required && <span className="ml-1 text-destructive">*</span>}
         </span>
       </FieldLabel>
-      {q.description && <FieldDescription className="text-xs">{q.description}</FieldDescription>}
+      {q.description && <FieldDescription className="break-words text-xs">{q.description}</FieldDescription>}
 
       {/* Short Text */}
       {q.type === "text" && (
@@ -885,7 +885,15 @@ function QuestionField({ question: q, value, otherText, error, onChange, onOther
 
           return (
             <div className="space-y-2 pt-1">
-              <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+              <div
+                className={cn(
+                  "grid gap-1.5 sm:gap-2",
+                  steps.length > 5
+                    ? "grid-cols-5 sm:grid-cols-[repeat(var(--scale-steps),minmax(0,1fr))]"
+                    : "grid-cols-[repeat(var(--scale-steps),minmax(0,1fr))]",
+                )}
+                style={{ "--scale-steps": steps.length } as React.CSSProperties}
+              >
                 {steps.map((num) => {
                   const isSelected = selectedNum === num;
                   return (
@@ -896,7 +904,7 @@ function QuestionField({ question: q, value, otherText, error, onChange, onOther
                       aria-pressed={isSelected}
                       onClick={() => onChange(num)}
                       className={cn(
-                        "min-h-11 w-full text-sm font-semibold",
+                        "min-h-11 w-full px-0 font-semibold text-sm",
                         error && !isSelected && "border-destructive/60",
                       )}
                     >
@@ -906,7 +914,7 @@ function QuestionField({ question: q, value, otherText, error, onChange, onOther
                 })}
               </div>
               {(q.scale_min_label || q.scale_max_label) && (
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
                   <span>{q.scale_min_label || ""}</span>
                   <span>{q.scale_max_label || ""}</span>
                 </div>
@@ -985,7 +993,7 @@ function QuestionField({ question: q, value, otherText, error, onChange, onOther
                   const selectedCol = gridValue[row];
                   return (
                     <div key={row} className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
-                      <p className="text-xs font-semibold text-foreground">{row}</p>
+                      <p className="break-words font-semibold text-foreground text-xs">{row}</p>
                       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={row}>
                         {cols.map((col) => {
                           const isChecked = selectedCol === col;
@@ -997,7 +1005,7 @@ function QuestionField({ question: q, value, otherText, error, onChange, onOther
                               variant={isChecked ? "default" : "outline"}
                               aria-pressed={isChecked}
                               onClick={() => setRowValue(row, col)}
-                              className="h-auto min-h-8 px-2.5 py-1 text-xs"
+                              className="h-auto min-h-8 max-w-full whitespace-normal px-2.5 py-1 text-left text-xs"
                             >
                               {col}
                             </Button>
@@ -1093,12 +1101,12 @@ function QuestionField({ question: q, value, otherText, error, onChange, onOther
                     key={opt}
                     htmlFor={optId}
                     className={cn(
-                      "flex cursor-pointer items-center gap-2.5 rounded-md border p-3 text-xs transition-colors",
+                      "flex min-w-0 cursor-pointer items-start gap-2.5 rounded-md border p-3 text-xs transition-colors",
                       isSelected ? "border-primary bg-primary/5" : "bg-card hover:bg-muted/40",
                     )}
                   >
-                    <RadioGroupItem id={optId} value={opt} />
-                    <span className="text-foreground">{opt}</span>
+                    <RadioGroupItem id={optId} value={opt} className="mt-0.5 shrink-0" />
+                    <span className="min-w-0 break-words leading-snug text-foreground">{opt}</span>
                   </label>
                 );
               })}
@@ -1111,7 +1119,7 @@ function QuestionField({ question: q, value, otherText, error, onChange, onOther
                   )}
                 >
                   <label htmlFor={`${fieldId}-other`} className="flex cursor-pointer items-center gap-2.5">
-                    <RadioGroupItem id={`${fieldId}-other`} value="__other__" />
+                    <RadioGroupItem id={`${fieldId}-other`} value="__other__" className="shrink-0" />
                     <span className="text-foreground">Other</span>
                   </label>
                   {isOtherSelected && (
@@ -1172,7 +1180,7 @@ function QuestionField({ question: q, value, otherText, error, onChange, onOther
                     key={opt}
                     htmlFor={optId}
                     className={cn(
-                      "flex cursor-pointer items-start gap-2.5 rounded-md border p-3 text-xs transition-colors",
+                      "flex min-w-0 cursor-pointer items-start gap-2.5 rounded-md border p-3 text-xs transition-colors",
                       isChecked ? "border-primary bg-primary/5" : "bg-card hover:bg-muted/40",
                     )}
                   >
@@ -1180,9 +1188,9 @@ function QuestionField({ question: q, value, otherText, error, onChange, onOther
                       id={optId}
                       checked={isChecked}
                       onCheckedChange={(c) => toggleOption(opt, c === true)}
-                      className="mt-0.5"
+                      className="mt-0.5 shrink-0"
                     />
-                    <span className="leading-snug text-foreground">{opt}</span>
+                    <span className="min-w-0 break-words leading-snug text-foreground">{opt}</span>
                   </label>
                 );
               })}

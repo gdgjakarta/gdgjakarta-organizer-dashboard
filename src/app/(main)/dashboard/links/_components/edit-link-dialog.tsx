@@ -156,11 +156,11 @@ export function EditLinkDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <div className="flex min-w-0 items-center gap-2 pr-6">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Edit3 className="size-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <DialogTitle>Edit Short Link</DialogTitle>
               <DialogDescription>Update destination, category folder, slug, or Pro edge rules.</DialogDescription>
             </div>
@@ -190,17 +190,17 @@ export function EditLinkDialog({
 
           <div className="grid gap-2">
             <Label htmlFor="edit-slug-path">Slug / Path</Label>
-            <div className="flex items-center rounded-md border bg-muted/40 px-3 py-1 text-sm">
-              <span className="text-muted-foreground">{activeDomain}/</span>
+            <div className="flex min-w-0 flex-wrap items-center gap-y-1 rounded-md border bg-muted/40 px-3 py-1 text-sm sm:flex-nowrap">
+              <span className="max-w-full truncate text-muted-foreground sm:shrink-0">{activeDomain}/</span>
               <Input
                 id="edit-slug-path"
                 value={path}
                 onChange={(e) => setPath(e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, ""))}
-                className="h-7 border-0 bg-transparent p-0 focus-visible:ring-0"
+                className="h-7 min-w-[100px] flex-1 border-0 bg-transparent p-0 focus-visible:ring-0"
                 disabled={isPending}
               />
             </div>
-            <p className="text-muted-foreground text-xs">
+            <p className="break-all text-muted-foreground text-xs">
               Live link:{" "}
               <span className="font-mono text-foreground">
                 https://{activeDomain}/{previewSlug}

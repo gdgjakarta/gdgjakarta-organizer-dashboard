@@ -58,14 +58,14 @@ export function MerchandiseTemplateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] overflow-hidden p-0 sm:max-w-2xl md:max-w-3xl">
-        <div className="flex flex-col">
+      <DialogContent className="flex max-h-[88dvh] flex-col overflow-hidden p-0 sm:max-w-2xl md:max-w-3xl">
+        <div className="flex min-h-0 flex-1 flex-col">
           {/* Header */}
-          <div className="border-b p-6 pb-4">
+          <div className="shrink-0 border-b p-4 pr-10 pb-3 sm:p-6 sm:pr-12 sm:pb-4">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-xl">
-                <Sparkles className="size-5 text-amber-500" />
-                Merchandise Templates Catalog
+              <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                <Sparkles className="size-5 shrink-0 text-amber-500" />
+                <span>Merchandise Templates Catalog</span>
               </DialogTitle>
               <DialogDescription>
                 Choose pre-configured GDG merchandise or attendee perks to attach to your event. You can customize
@@ -75,7 +75,7 @@ export function MerchandiseTemplateDialog({
 
             {/* Filter toolbar */}
             <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative flex-1">
+              <div className="relative min-w-0 flex-1">
                 <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={search}
@@ -85,7 +85,7 @@ export function MerchandiseTemplateDialog({
                 />
               </div>
 
-              <div className="flex items-center gap-1.5 self-start">
+              <div className="flex flex-wrap items-center gap-1.5 self-start">
                 <Button
                   size="sm"
                   variant={filterType === "all" ? "default" : "outline"}
@@ -115,7 +115,7 @@ export function MerchandiseTemplateDialog({
           </div>
 
           {/* Catalog Grid */}
-          <div className="max-h-[58vh] overflow-y-auto p-6">
+          <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
             {filteredTemplates.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center">
                 <div className="rounded-full bg-muted p-3">
@@ -194,7 +194,7 @@ export function MerchandiseTemplateDialog({
                         )}
 
                         {/* Add Button */}
-                        <div className="mt-4 flex items-center justify-between border-t pt-3">
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
                           <span className="text-[11px] text-muted-foreground">
                             {template.stock !== null ? `Quota: ${template.stock} pcs` : "Unlimited quota"}
                           </span>

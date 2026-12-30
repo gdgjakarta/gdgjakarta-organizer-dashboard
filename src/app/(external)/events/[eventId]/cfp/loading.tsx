@@ -11,7 +11,7 @@ export default function PublicCfpLoading() {
       {/* Back link & header */}
       <div className="mb-6 space-y-4">
         <Skeleton className="h-8 w-40 rounded-lg" />
-        <Skeleton className="aspect-[2560/650] w-full rounded-2xl" />
+        <Skeleton className="aspect-[2560/650] min-h-40 w-full rounded-2xl sm:min-h-0" />
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Skeleton className="h-6 w-32 rounded-full" />
           <Skeleton className="h-6 w-44 rounded-full" />
@@ -43,10 +43,10 @@ export default function PublicCfpLoading() {
         </div>
 
         {/* Right Submission Card */}
-        <div className="space-y-6 lg:col-span-8">
+        <div className="min-w-0 space-y-6 lg:col-span-8">
           <Skeleton className="h-16 w-full rounded-2xl" />
           <div className="space-y-5 rounded-2xl border border-border/60 bg-card p-6">
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
               <Skeleton className="h-10 rounded-xl" />
               <Skeleton className="h-10 rounded-xl" />
               <Skeleton className="h-10 rounded-xl" />

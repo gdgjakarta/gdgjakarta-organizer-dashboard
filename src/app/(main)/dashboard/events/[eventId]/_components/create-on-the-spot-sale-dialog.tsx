@@ -1171,21 +1171,27 @@ export function CreateOnTheSpotSaleDialog({
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Sale Type</Label>
               <Tabs value={saleType} onValueChange={(v) => setSaleType(v as "item" | "bundle")} className="w-full">
-                <TabsList className="grid h-8 w-full grid-cols-2">
-                  <TabsTrigger value="item" className="text-xs gap-1.5">
-                    <Package className="size-3.5" />
-                    Individual Merchandise
-                  </TabsTrigger>
-                  <TabsTrigger value="bundle" disabled={availableBundles.length === 0} className="text-xs gap-1.5">
-                    <PackageCheck className="size-3.5" />
-                    Merchandise Bundle
-                    {availableBundles.length > 0 && (
-                      <Badge variant="secondary" className="ml-1 h-4 px-1 text-[10px]">
-                        {availableBundles.length}
-                      </Badge>
-                    )}
-                  </TabsTrigger>
-                </TabsList>
+                <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+                  <TabsList className="inline-flex h-9 w-max sm:grid sm:w-full sm:grid-cols-2">
+                    <TabsTrigger value="item" className="shrink-0 gap-1.5 text-xs">
+                      <Package className="size-3.5 shrink-0" />
+                      Individual Merchandise
+                    </TabsTrigger>
+                    <TabsTrigger
+                      value="bundle"
+                      disabled={availableBundles.length === 0}
+                      className="shrink-0 gap-1.5 text-xs"
+                    >
+                      <PackageCheck className="size-3.5 shrink-0" />
+                      Merchandise Bundle
+                      {availableBundles.length > 0 && (
+                        <Badge variant="secondary" className="ml-1 h-4 shrink-0 px-1 text-[10px]">
+                          {availableBundles.length}
+                        </Badge>
+                      )}
+                    </TabsTrigger>
+                  </TabsList>
+                </div>
               </Tabs>
             </div>
 

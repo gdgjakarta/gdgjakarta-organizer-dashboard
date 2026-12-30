@@ -228,24 +228,24 @@ export function CfpProposalDetailSheet({
   return (
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="right" className="flex h-full w-full flex-col gap-0 p-0 sm:max-w-xl lg:max-w-2xl">
+        <SheetContent side="right" className="flex h-full w-full max-w-full flex-col gap-0 p-0 sm:max-w-xl lg:max-w-2xl">
           {proposal ? (
             <>
               <SheetHeader className="shrink-0 space-y-2.5 border-border/60 border-b px-5 py-4 pr-12 sm:px-6">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {proposal.track && (
-                    <Badge variant="secondary" className="font-normal text-xs">
+                    <Badge variant="secondary" className="max-w-full whitespace-normal font-normal text-xs">
                       {proposal.track}
                     </Badge>
                   )}
                   {proposal.format && (
-                    <Badge variant="outline" className="font-normal text-xs">
+                    <Badge variant="outline" className="max-w-full whitespace-normal font-normal text-xs">
                       {proposal.format}
                     </Badge>
                   )}
                   {proposal.duration_minutes ? (
                     <Badge variant="outline" className="gap-1 font-normal text-xs">
-                      <Clock className="size-3" aria-hidden="true" />
+                      <Clock className="size-3 shrink-0" aria-hidden="true" />
                       {proposal.duration_minutes} mins
                     </Badge>
                   ) : null}
@@ -260,10 +260,10 @@ export function CfpProposalDetailSheet({
                     </Badge>
                   )}
                 </div>
-                <SheetTitle className="text-left font-bold text-lg leading-snug sm:text-xl">
+                <SheetTitle className="break-words text-left font-bold text-lg leading-snug sm:text-xl">
                   {proposal.title}
                 </SheetTitle>
-                <SheetDescription className="text-left text-xs sm:text-sm">
+                <SheetDescription className="break-words text-left text-xs sm:text-sm">
                   by <span className="font-medium text-foreground">{proposal.speaker_name}</span>
                   {proposal.speaker_company ? ` · ${proposal.speaker_company}` : ""}
                   {proposal.co_speakers && proposal.co_speakers.length > 0
@@ -280,7 +280,7 @@ export function CfpProposalDetailSheet({
                     isVoted ? "border-primary/40 bg-primary/5" : "border-border/70 bg-muted/20",
                   )}
                 >
-                  <div className="space-y-0.5">
+                  <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
                       {canViewCounts && !countsUnavailable && typeof voteCount === "number" ? (
                         <span className="font-semibold text-foreground text-sm tabular-nums">
@@ -289,19 +289,19 @@ export function CfpProposalDetailSheet({
                       ) : null}
                       {!canViewCounts && (
                         <span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
-                          <Lock className="size-3" aria-hidden="true" />
+                          <Lock className="size-3 shrink-0" aria-hidden="true" />
                           Blind tally — counts revealed when voting closes
                         </span>
                       )}
                       {canViewCounts && countsUnavailable && (
                         <span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
-                          <Info className="size-3" aria-hidden="true" />
+                          <Info className="size-3 shrink-0" aria-hidden="true" />
                           Vote count temporarily unavailable
                         </span>
                       )}
                       {isVoted && (
                         <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary text-xs">
-                          <Check className="mr-1 size-3" aria-hidden="true" />
+                          <Check className="mr-1 size-3 shrink-0" aria-hidden="true" />
                           Your current vote
                         </Badge>
                       )}
@@ -373,9 +373,14 @@ export function CfpProposalDetailSheet({
                 {/* Reference Slides URL */}
                 {slidesUrl && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button asChild variant="outline" size="sm" className="gap-1.5">
+                    <Button
+                      asChild
+                      variant="outline"
+                      size="sm"
+                      className="h-auto min-h-8 max-w-full whitespace-normal gap-1.5 py-1.5 text-left"
+                    >
                       <a href={slidesUrl} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink className="size-3.5" aria-hidden="true" />
+                        <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
                         View Reference Slides / Materials
                       </a>
                     </Button>
@@ -386,7 +391,7 @@ export function CfpProposalDetailSheet({
                 {proposal.tags && proposal.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {proposal.tags.map((tag) => (
-                      <Badge key={tag} variant="secondary" className="font-normal text-xs">
+                      <Badge key={tag} variant="secondary" className="max-w-full break-words whitespace-normal font-normal text-xs">
                         #{tag}
                       </Badge>
                     ))}
@@ -402,7 +407,7 @@ export function CfpProposalDetailSheet({
                     id="proposal-speakers-heading"
                     className="flex items-center gap-2 font-semibold text-foreground text-sm tracking-tight"
                   >
-                    <Users className="size-4 text-primary" aria-hidden="true" />
+                    <Users className="size-4 shrink-0 text-primary" aria-hidden="true" />
                     {proposal.co_speakers && proposal.co_speakers.length > 0 ? "Speakers" : "Speaker"}
                   </h3>
 
@@ -410,24 +415,27 @@ export function CfpProposalDetailSheet({
                   <div className="space-y-3 rounded-xl border border-border/70 bg-card p-4">
                     <div className="flex items-start gap-3.5">
                       <Avatar size="lg" className="size-12 shrink-0">
-                        {speakerAvatarUrl && <AvatarImage src={speakerAvatarUrl} alt={proposal.speaker_name} />}
+                        {speakerAvatar && <AvatarImage src={speakerAvatar} alt={proposal.speaker_name} />}
                         <AvatarFallback className="bg-primary/10 font-semibold text-primary text-sm">
                           {getInitials(proposal.speaker_name)}
                         </AvatarFallback>
                       </Avatar>
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-semibold text-foreground text-sm">{proposal.speaker_name}</p>
+                          <p className="break-words font-semibold text-foreground text-sm">{proposal.speaker_name}</p>
                           {proposal.speaker_google_ecosystem && (
                             <>
                               <Badge
                                 variant="outline"
-                                className={cn("text-[10px]", getEcosystemBadgeClass(proposal.speaker_google_ecosystem))}
+                                className={cn(
+                                  "max-w-full whitespace-normal text-[10px]",
+                                  getEcosystemBadgeClass(proposal.speaker_google_ecosystem),
+                                )}
                               >
                                 {proposal.speaker_google_ecosystem}
                               </Badge>
                               {proposal.speaker_google_ecosystem_details && (
-                                <span className="text-[11px] text-muted-foreground">
+                                <span className="break-words text-[11px] text-muted-foreground">
                                   ({proposal.speaker_google_ecosystem_details})
                                 </span>
                               )}
@@ -435,7 +443,7 @@ export function CfpProposalDetailSheet({
                           )}
                         </div>
                         {(proposal.speaker_job_title || proposal.speaker_company) && (
-                          <p className="text-muted-foreground text-xs">
+                          <p className="break-words text-muted-foreground text-xs">
                             {[proposal.speaker_job_title, proposal.speaker_company].filter(Boolean).join(" @ ")}
                           </p>
                         )}
@@ -518,13 +526,13 @@ export function CfpProposalDetailSheet({
                           </Avatar>
                           <div className="min-w-0 flex-1 space-y-0.5">
                             <div className="flex flex-wrap items-center gap-2">
-                              <p className="font-medium text-foreground text-sm">{co.name}</p>
+                              <p className="break-words font-medium text-foreground text-sm">{co.name}</p>
                               <Badge variant="outline" className="text-[10px]">
                                 Co-speaker
                               </Badge>
                             </div>
                             {(co.job_title || co.company) && (
-                              <p className="text-muted-foreground text-xs">
+                              <p className="break-words text-muted-foreground text-xs">
                                 {[co.job_title, co.company].filter(Boolean).join(" @ ")}
                               </p>
                             )}
@@ -548,9 +556,9 @@ export function CfpProposalDetailSheet({
                   <div className="space-y-1">
                     <h3
                       id="proposal-feedback-heading"
-                      className="flex items-center gap-2 font-semibold text-foreground text-sm tracking-tight"
+                      className="flex flex-wrap items-center gap-2 font-semibold text-foreground text-sm tracking-tight"
                     >
-                      <MessageSquare className="size-4 text-primary" aria-hidden="true" />
+                      <MessageSquare className="size-4 shrink-0 text-primary" aria-hidden="true" />
                       Anonymous Material Feedback
                       <Badge variant="secondary" className="text-xs tabular-nums">
                         {commentsUnavailable ? "—" : comments.length}
@@ -572,10 +580,10 @@ export function CfpProposalDetailSheet({
                       {comments.map((comment) => (
                         <li key={comment.id} className="space-y-2 rounded-xl border border-border/70 bg-muted/20 p-3.5">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-background px-2 py-0.5 font-medium text-foreground text-xs">
-                                <User className="size-3 text-muted-foreground" aria-hidden="true" />
-                                {comment.display_label}
+                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                              <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-border/60 bg-background px-2 py-0.5 font-medium text-foreground text-xs">
+                                <User className="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                                <span className="truncate">{comment.display_label}</span>
                               </span>
                               {comment.is_mine && (
                                 <Badge variant="secondary" className="text-[10px]">
@@ -694,8 +702,8 @@ export function CfpProposalDetailSheet({
                       </form>
                     )
                   ) : (
-                    <div className="flex items-center gap-2 rounded-xl border border-border/60 bg-muted/20 px-4 py-3 text-muted-foreground text-xs">
-                      <Lock className="size-3.5 shrink-0" aria-hidden="true" />
+                    <div className="flex items-start gap-2 rounded-xl border border-border/60 bg-muted/20 px-4 py-3 text-muted-foreground text-xs">
+                      <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                       <span>
                         {votingWindow.state === "upcoming"
                           ? "Comments open when voting starts."

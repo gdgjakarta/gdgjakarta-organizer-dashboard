@@ -206,13 +206,13 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
 
         {/* Placement Groups */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Label className="font-semibold text-xs">Placement Cards</Label>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              className="h-7 gap-1 text-xs"
+              className="h-7 shrink-0 gap-1 text-xs"
               onClick={() =>
                 onChange({
                   ...config,
@@ -236,15 +236,15 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {config.groups.map((group, idx) => (
               <div key={group.id || idx} className="space-y-3 rounded-lg border bg-muted/20 p-4">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Input
                     value={group.title}
                     onChange={(e) => updateGroup(idx, { title: e.target.value })}
                     placeholder="Stage & venue"
-                    className="h-8 bg-background font-semibold text-xs"
+                    className="h-8 min-w-[140px] flex-1 bg-background font-semibold text-xs"
                   />
                   <Select value={group.iconName} onValueChange={(iconName) => updateGroup(idx, { iconName })}>
-                    <SelectTrigger className="h-8 w-40 bg-background text-xs">
+                    <SelectTrigger className="h-8 w-full bg-background text-xs sm:w-40">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -301,8 +301,8 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
 
         {/* Showcase Photos */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
               <Label className="font-semibold text-xs">Showcase Photos</Label>
               <p className="text-[11px] text-muted-foreground">
                 Upload real event photos to R2 or paste an image URL for each placement pill.
@@ -312,7 +312,7 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
               type="button"
               variant="outline"
               size="sm"
-              className="h-7 gap-1 text-xs"
+              className="h-7 shrink-0 gap-1 text-xs"
               onClick={() =>
                 onChange({
                   ...config,
@@ -420,7 +420,7 @@ export function BrandVisibilityEditor({ value, onChange }: BrandVisibilityEditor
                       className="h-7 bg-background text-xs"
                     />
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Label
                         htmlFor={`bv-upload-${photo.id}`}
                         className="inline-flex h-7 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border bg-background px-2.5 font-medium text-xs transition-colors hover:bg-accent"

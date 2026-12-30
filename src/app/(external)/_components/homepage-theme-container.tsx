@@ -81,7 +81,7 @@ export function HomepageThemeContainer({ initialTheme, children }: HomepageTheme
   };
 
   return (
-    <div className="homepage-theme-wrapper relative flex flex-col gap-16 pb-16 transition-colors duration-500">
+    <div className="homepage-theme-wrapper relative flex min-w-0 flex-col gap-16 pb-16 transition-colors duration-500">
       <style>{`
         .homepage-theme-wrapper {
           --theme-primary: ${activeTheme.primary};
@@ -108,9 +108,9 @@ export function HomepageThemeContainer({ initialTheme, children }: HomepageTheme
       {/* Floating Theme Palette Controller (Shows Active Google Core Color & Switcher) */}
       <aside
         aria-label="Google color theme switcher"
-        className="fixed bottom-20 left-4 z-40 sm:bottom-6 sm:left-6 print:hidden"
+        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-40 max-w-[calc(100vw-2rem)] sm:bottom-6 sm:left-6 print:hidden"
       >
-        <div className="flex items-center rounded-full border border-border/80 bg-background/90 p-1.5 shadow-lg backdrop-blur-md transition-shadow hover:shadow-xl dark:bg-card/90">
+        <div className="scrollbar-none flex max-w-full items-center overflow-x-auto rounded-full border border-border/80 bg-background/90 p-1.5 shadow-lg backdrop-blur-md transition-shadow hover:shadow-xl dark:bg-card/90">
           {/* Toggle: shows the active color and expands/collapses the switcher */}
           <button
             ref={toggleRef}

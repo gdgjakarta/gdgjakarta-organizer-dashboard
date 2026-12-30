@@ -228,11 +228,11 @@ export function MyVolunteerApplicationsList() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Link
                     href={`/events/${app.event_id}`}
-                    className="inline-flex items-center gap-1.5 text-muted-foreground text-xs hover:text-foreground"
+                    className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-muted-foreground text-xs hover:text-foreground"
                   >
-                    <Calendar className="size-3.5" />
-                    <span className="truncate font-medium">{app.event_title || `Event #${app.event_id}`}</span>
-                    {app.event_start_date && <span>· {formatEventDate(app.event_start_date)}</span>}
+                    <Calendar className="size-3.5 shrink-0" />
+                    <span className="min-w-0 truncate font-medium">{app.event_title || `Event #${app.event_id}`}</span>
+                    {app.event_start_date && <span className="shrink-0">· {formatEventDate(app.event_start_date)}</span>}
                   </Link>
                   <Badge variant="outline" className={cn("text-[11px]", statusMeta.className)}>
                     {statusMeta.label}

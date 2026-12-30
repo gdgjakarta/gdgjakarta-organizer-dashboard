@@ -112,11 +112,11 @@ export function BundleVouchersDialog({ open, onOpenChange, registration, event }
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex min-w-0 items-center gap-2 pr-6">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Gift className="size-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="text-base sm:text-lg">Bundle Friend Vouchers</DialogTitle>
               <DialogDescription className="text-xs">
                 {registration.bundle_name
@@ -130,13 +130,13 @@ export function BundleVouchersDialog({ open, onOpenChange, registration, event }
         <div className="space-y-4 py-2 text-sm">
           {/* Summary Banner */}
           <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3.5">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
               <span className="font-medium text-muted-foreground">Included Tickets:</span>
               <span className="font-semibold text-foreground">1 Personal Pass + {vouchers.length} Friend Vouchers</span>
             </div>
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
               <span className="font-medium text-muted-foreground">Voucher Status:</span>
-              <div className="flex items-center gap-1.5 font-semibold text-xs">
+              <div className="flex flex-wrap items-center gap-1.5 font-semibold text-xs">
                 <Badge
                   variant="outline"
                   className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
@@ -162,7 +162,7 @@ export function BundleVouchersDialog({ open, onOpenChange, registration, event }
 
           {/* Vouchers List */}
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between font-semibold text-foreground text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 font-semibold text-foreground text-xs">
               <span>Friend Voucher Codes ({vouchers.length})</span>
               <span className="text-[11px] text-muted-foreground">Single-use per friend</span>
             </div>
@@ -186,8 +186,10 @@ export function BundleVouchersDialog({ open, onOpenChange, registration, event }
                       )}
                     >
                       <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold font-mono text-foreground text-sm tracking-wider">{v.code}</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="break-all font-bold font-mono text-foreground text-sm tracking-wider">
+                            {v.code}
+                          </span>
                           <Badge
                             variant="outline"
                             className={cn(

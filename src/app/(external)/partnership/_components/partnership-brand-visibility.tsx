@@ -119,8 +119,8 @@ function BrandVisibilitySkeleton() {
   return (
     <section id="brand-visibility" aria-busy="true" className="container mx-auto px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       <div className="mx-auto flex max-w-3xl flex-col items-center gap-3 text-center">
-        <Skeleton className="h-7 w-64 rounded-full" />
-        <Skeleton className="h-10 w-80 rounded-xl" />
+        <Skeleton className="h-7 w-64 max-w-full rounded-full" />
+        <Skeleton className="h-10 w-80 max-w-full rounded-xl" />
         <Skeleton className="h-5 w-full max-w-xl rounded-lg" />
       </div>
 
@@ -132,20 +132,20 @@ function BrandVisibilitySkeleton() {
             style={{ borderColor: "var(--theme-border)" }}
           >
             <div
-              className="flex items-center justify-between border-b px-6 py-4"
+              className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-4 sm:px-6"
               style={{ borderColor: "var(--theme-border)" }}
             >
-              <div className="flex items-center gap-3">
-                <Skeleton className="size-9 rounded-xl" />
-                <Skeleton className="h-5 w-32 rounded-lg" />
+              <div className="flex min-w-0 items-center gap-3">
+                <Skeleton className="size-9 shrink-0 rounded-xl" />
+                <Skeleton className="h-5 w-32 max-w-full rounded-lg" />
               </div>
-              <Skeleton className="h-5 w-20 rounded-full" />
+              <Skeleton className="h-5 w-20 shrink-0 rounded-full" />
             </div>
-            <div className="divide-y divide-border/50 px-6">
+            <div className="divide-y divide-border/50 px-4 sm:px-6">
               {[0, 1, 2].map((row) => (
                 <div key={row} className="flex items-center gap-3 py-3.5">
-                  <Skeleton className="size-5 rounded-full" />
-                  <Skeleton className="h-4 w-44 rounded-md" />
+                  <Skeleton className="size-5 shrink-0 rounded-full" />
+                  <Skeleton className="h-4 w-44 max-w-full rounded-md" />
                 </div>
               ))}
             </div>
@@ -230,13 +230,13 @@ export function PartnershipBrandVisibility() {
                 style={{ borderColor: "var(--theme-border)" }}
               >
                 <div
-                  className="flex items-center justify-between gap-3 border-b px-6 py-4"
+                  className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-4 sm:gap-3 sm:px-6"
                   style={{
                     borderColor: "var(--theme-border)",
                     backgroundColor: "var(--theme-bg-subtle)",
                   }}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <div
                       className="flex size-9 shrink-0 items-center justify-center rounded-xl border bg-background shadow-2xs"
                       style={{
@@ -246,7 +246,7 @@ export function PartnershipBrandVisibility() {
                     >
                       <Icon className="size-4" />
                     </div>
-                    <h3 className="font-semibold text-base text-foreground tracking-tight sm:text-lg">{group.title}</h3>
+                    <h3 className="min-w-0 break-words font-semibold text-base text-foreground tracking-tight sm:text-lg">{group.title}</h3>
                   </div>
 
                   {items.length > 0 && (
@@ -257,7 +257,7 @@ export function PartnershipBrandVisibility() {
                 </div>
 
                 {items.length > 0 && (
-                  <ul className="divide-y divide-border/50 px-6 py-1">
+                  <ul className="divide-y divide-border/50 px-4 py-1 sm:px-6">
                     {items.map((item, itemIdx) => (
                       <li key={`${group.id}-${itemIdx}`} className="flex items-center gap-3 py-3.5 text-sm">
                         <span

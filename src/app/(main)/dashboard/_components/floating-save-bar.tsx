@@ -50,7 +50,7 @@ export function FloatingSaveBar({
   return (
     <div
       className={cn(
-        "fixed right-4 bottom-4 left-4 z-40 mx-auto max-w-4xl rounded-2xl border border-border/80 bg-background/95 p-3.5 shadow-xl backdrop-blur-md transition-all sm:left-64",
+        "fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-40 mx-auto max-w-4xl rounded-2xl border border-border/80 bg-background/95 p-3.5 shadow-xl backdrop-blur-md transition-all md:left-64",
         className,
       )}
     >
@@ -58,13 +58,13 @@ export function FloatingSaveBar({
         children
       ) : (
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
             {isDirty ? (
               <Badge
                 variant="outline"
-                className="gap-1.5 border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                className="max-w-full gap-1.5 whitespace-normal border-amber-500/40 bg-amber-500/10 text-left text-amber-700 dark:text-amber-300"
               >
-                <span className="relative flex size-2">
+                <span className="relative flex size-2 shrink-0">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
                   <span className="relative inline-flex size-2 rounded-full bg-amber-500" />
                 </span>
@@ -73,9 +73,9 @@ export function FloatingSaveBar({
             ) : (
               <Badge
                 variant="outline"
-                className="gap-1.5 border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                className="max-w-full gap-1.5 whitespace-normal border-emerald-500/30 bg-emerald-500/10 text-left text-emerald-700 dark:text-emerald-300"
               >
-                <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
+                <Check className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 {savedBadgeLabel}
               </Badge>
             )}
@@ -83,14 +83,14 @@ export function FloatingSaveBar({
             {statusInfo && (
               <>
                 <span className="hidden text-muted-foreground/40 sm:inline">•</span>
-                <span className="text-[11px] text-muted-foreground">{statusInfo}</span>
+                <span className="min-w-0 break-words text-[11px] text-muted-foreground">{statusInfo}</span>
               </>
             )}
 
             {helperText && <span className="hidden text-[11px] text-muted-foreground sm:inline">{helperText}</span>}
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-auto">
+          <div className="flex flex-wrap items-center justify-end gap-2 self-stretch sm:self-auto">
             {extraActions}
 
             {isDirty && onDiscard && (

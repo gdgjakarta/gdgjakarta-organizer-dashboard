@@ -347,22 +347,22 @@ export function VolunteerApplicationForm({
       <Card className="border-border/70 bg-card shadow-xs">
         <CardHeader className="pb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <UserCheck className="size-4 text-primary" />
+            <div className="min-w-0">
+              <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
+                <UserCheck className="size-4 shrink-0 text-primary" />
                 {isEditing ? "Update Your Volunteer Application" : "Volunteer Application Form"}
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="break-words">
                 Applying for <span className="font-medium text-foreground">{eventTitle}</span>
               </CardDescription>
             </div>
             {user && (
-              <div className="flex items-center gap-2.5 rounded-full border border-border/60 bg-muted/30 py-1 pr-3 pl-1.5">
-                <Avatar className="size-6">
+              <div className="flex max-w-full min-w-0 items-center gap-2.5 rounded-full border border-border/60 bg-muted/30 py-1 pr-3 pl-1.5">
+                <Avatar className="size-6 shrink-0">
                   <AvatarImage src={avatarSrc} alt={applicantName || "Applicant"} />
                   <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
                 </Avatar>
-                <span className="max-w-[180px] truncate text-muted-foreground text-xs">{user.email}</span>
+                <span className="min-w-0 max-w-[180px] truncate text-muted-foreground text-xs">{user.email}</span>
               </div>
             )}
           </div>
@@ -548,7 +548,7 @@ export function VolunteerApplicationForm({
                           variant="ghost"
                           size="icon-sm"
                           disabled={isLockedRequiredRow}
-                          className="shrink-0 text-muted-foreground hover:text-destructive disabled:opacity-30"
+                          className="shrink-0 self-end text-muted-foreground hover:text-destructive disabled:opacity-30 sm:self-auto"
                           aria-label="Remove social link"
                           onClick={() => setSocialLinks((prev) => prev.filter((_, i) => i !== idx))}
                         >
@@ -690,7 +690,7 @@ export function VolunteerApplicationForm({
                   {portfolioRequirement.required ? <span className="text-destructive">*</span> : "(Optional)"}
                 </Label>
                 {portfolioRequirement.required && (
-                  <Badge variant="outline" className="text-[10px]">
+                  <Badge variant="outline" className="max-w-full whitespace-normal text-left text-[10px]">
                     Required for{" "}
                     {portfolioRequirement.matchedRoleIds
                       .map((id) => config.roles.find((r) => r.id === id)?.name || id)
@@ -753,7 +753,7 @@ export function VolunteerApplicationForm({
       <Card className="border-border/70 bg-card shadow-xs">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-base">
-            <ShieldCheck className="size-4 text-primary" />
+            <ShieldCheck className="size-4 shrink-0 text-primary" />
             Volunteer Commitment
           </CardTitle>
         </CardHeader>
@@ -798,8 +798,11 @@ export function VolunteerApplicationForm({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-border/50 border-t pt-4">
-            <Badge variant="outline" className="gap-1.5 font-normal text-muted-foreground text-xs">
-              <CheckCircle2 className="size-3.5 text-emerald-600" />
+            <Badge
+              variant="outline"
+              className="max-w-full whitespace-normal gap-1.5 text-left font-normal text-muted-foreground text-xs"
+            >
+              <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600" />
               You can edit or withdraw while the window is open
             </Badge>
 
@@ -839,17 +842,17 @@ function VolunteerCustomQuestionField({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-2">
-        <Label htmlFor={`vq-${question.id}`} className="block text-sm">
+        <Label htmlFor={`vq-${question.id}`} className="block break-words text-sm">
           {question.label}
           {isRequired && <span className="ml-1 text-destructive">*</span>}
         </Label>
         {requiredForRoleLabel && (
-          <Badge variant="outline" className="text-[10px]">
+          <Badge variant="outline" className="max-w-full whitespace-normal text-left text-[10px]">
             Required for {requiredForRoleLabel}
           </Badge>
         )}
       </div>
-      {question.description && <p className="text-muted-foreground text-xs">{question.description}</p>}
+      {question.description && <p className="break-words text-muted-foreground text-xs">{question.description}</p>}
 
       {question.type === "textarea" ? (
         <Textarea
@@ -875,9 +878,9 @@ function VolunteerCustomQuestionField({
       ) : question.type === "radio" ? (
         <RadioGroup value={stringVal} onValueChange={onChange} className="space-y-2 pt-1">
           {(question.options ?? []).map((opt) => (
-            <div key={opt} className="flex items-center space-x-2">
-              <RadioGroupItem value={opt} id={`vq-${question.id}-${opt}`} />
-              <Label htmlFor={`vq-${question.id}-${opt}`} className="font-normal text-sm">
+            <div key={opt} className="flex min-w-0 items-start space-x-2">
+              <RadioGroupItem value={opt} id={`vq-${question.id}-${opt}`} className="mt-0.5 shrink-0" />
+              <Label htmlFor={`vq-${question.id}-${opt}`} className="break-words font-normal text-sm leading-snug">
                 {opt}
               </Label>
             </div>
@@ -888,10 +891,11 @@ function VolunteerCustomQuestionField({
           {(question.options ?? []).map((opt) => {
             const checked = arrayVal.includes(opt);
             return (
-              <div key={opt} className="flex items-center space-x-2">
+              <div key={opt} className="flex min-w-0 items-start space-x-2">
                 <Checkbox
                   id={`vq-${question.id}-${opt}`}
                   checked={checked}
+                  className="mt-0.5 shrink-0"
                   onCheckedChange={(isChecked) => {
                     if (isChecked) {
                       onChange([...arrayVal, opt]);
@@ -900,7 +904,7 @@ function VolunteerCustomQuestionField({
                     }
                   }}
                 />
-                <Label htmlFor={`vq-${question.id}-${opt}`} className="font-normal text-sm">
+                <Label htmlFor={`vq-${question.id}-${opt}`} className="break-words font-normal text-sm leading-snug">
                   {opt}
                 </Label>
               </div>

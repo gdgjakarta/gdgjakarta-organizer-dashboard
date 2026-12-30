@@ -99,7 +99,7 @@ export function SaveEmailTemplateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg w-full overflow-hidden">
+      <DialogContent className="max-h-[90dvh] w-full overflow-y-auto sm:max-w-lg">
         <DialogHeader className="min-w-0">
           <div className="flex items-center gap-2">
             <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -116,7 +116,7 @@ export function SaveEmailTemplateDialog({
 
         <div className="space-y-4 py-2 text-xs min-w-0">
           {activeTemplate?.isCustom && (
-            <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/40 p-2.5 min-w-0">
+            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 p-2.5">
               <div className="flex flex-col min-w-0 flex-1">
                 <span className="font-semibold text-foreground truncate">Editing: {activeTemplate.name}</span>
                 <span className="text-[11px] text-muted-foreground truncate">

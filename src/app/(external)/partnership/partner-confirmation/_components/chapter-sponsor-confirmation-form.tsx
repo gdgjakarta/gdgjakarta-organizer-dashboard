@@ -205,17 +205,17 @@ export function ChapterSponsorConfirmationForm({ token, config }: ChapterSponsor
         <div className="mt-8 p-4 rounded-xl border border-border bg-card text-left space-y-3">
           <div className="flex items-center gap-3">
             {logoUrl ? (
-              <div className="relative h-12 w-20 rounded border border-border bg-white flex items-center justify-center p-1 overflow-hidden">
+              <div className="relative h-12 w-20 shrink-0 rounded border border-border bg-white flex items-center justify-center p-1 overflow-hidden">
                 <img src={logoUrl} alt={companyName} className="max-h-full max-w-full object-contain" />
               </div>
             ) : null}
-            <div>
-              <p className="text-sm font-bold text-foreground">{companyName}</p>
+            <div className="min-w-0">
+              <p className="break-words text-sm font-bold text-foreground">{companyName}</p>
               <p className="text-xs text-muted-foreground capitalize">Tier: {selectedTier.replace("_", " ")}</p>
             </div>
           </div>
           {companyUrl && (
-            <p className="text-xs text-muted-foreground truncate">
+            <p className="break-all text-xs text-muted-foreground">
               Website:{" "}
               <a href={companyUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">
                 {companyUrl}
@@ -235,13 +235,13 @@ export function ChapterSponsorConfirmationForm({ token, config }: ChapterSponsor
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-xl border border-border bg-gradient-to-br from-card to-muted/40 p-6 sm:p-8">
+      <div className="relative overflow-hidden rounded-xl border border-border bg-gradient-to-br from-card to-muted/40 p-5 sm:p-8">
         <div className="flex flex-col gap-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3 py-1 font-medium text-xs text-muted-foreground w-fit">
-            <Sparkles className="size-3 text-primary" />
-            GDG Jakarta Partnership
+          <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-background px-3 py-1 font-medium text-xs text-muted-foreground w-fit">
+            <Sparkles className="size-3 shrink-0 text-primary" />
+            <span>GDG Jakarta Partnership</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">GDG Jakarta - Chapter Partner &amp; Sponsor</h1>
+          <h1 className="break-words text-2xl sm:text-3xl font-bold tracking-tight">GDG Jakarta - Chapter Partner &amp; Sponsor</h1>
           <p className="text-sm text-muted-foreground max-w-2xl">
             We are excited to partner with your organization at <strong>GDG Jakarta</strong>! This form is to confirm
             your participation as an official chapter partner and gather your brand assets for our website directory and
@@ -250,7 +250,7 @@ export function ChapterSponsorConfirmationForm({ token, config }: ChapterSponsor
 
           <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground border-t border-border pt-3">
             <div className="flex items-center gap-1.5">
-              <Building2 className="h-3.5 w-3.5 text-foreground/70" />
+              <Building2 className="h-3.5 w-3.5 shrink-0 text-foreground/70" />
               <span>Chapter Partner Directory</span>
             </div>
           </div>
@@ -261,8 +261,8 @@ export function ChapterSponsorConfirmationForm({ token, config }: ChapterSponsor
         {/* Section 1: Company Details & Poster Logo */}
         <Card className="shadow-xs border-border">
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-start">
+              <div className="min-w-0">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Section 1 of 2
                 </span>
@@ -279,7 +279,7 @@ export function ChapterSponsorConfirmationForm({ token, config }: ChapterSponsor
                 size="sm"
                 onClick={handleLookupByEmail}
                 disabled={isLookingUp}
-                className="text-xs"
+                className="shrink-0 text-xs"
               >
                 {isLookingUp ? (
                   <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -425,13 +425,13 @@ export function ChapterSponsorConfirmationForm({ token, config }: ChapterSponsor
 
               {logoUrl ? (
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-lg border border-border p-3 bg-muted/30">
-                  <div className="relative aspect-video w-48 overflow-hidden rounded-md border border-border bg-white flex items-center justify-center p-2">
+                  <div className="relative aspect-video w-full max-w-[192px] shrink-0 overflow-hidden rounded-md border border-border bg-white flex items-center justify-center p-2 sm:w-48">
                     <img src={logoUrl} alt="Company Logo Preview" className="max-h-full max-w-full object-contain" />
                   </div>
-                  <div className="flex-1 space-y-1">
+                  <div className="w-full min-w-0 flex-1 space-y-1">
                     <p className="text-xs font-medium text-foreground">Poster Logo Prepared</p>
-                    <p className="text-xs text-muted-foreground truncate max-w-sm">{logoUrl}</p>
-                    <div className="pt-2 flex gap-2">
+                    <p className="break-all text-xs text-muted-foreground">{logoUrl}</p>
+                    <div className="pt-2 flex flex-wrap gap-2">
                       <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
                         <Crop className="mr-1.5 h-3.5 w-3.5" />
                         Replace Logo
@@ -545,7 +545,7 @@ export function ChapterSponsorConfirmationForm({ token, config }: ChapterSponsor
 
         {/* Submit Button */}
         <div className="flex justify-end pt-2">
-          <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-40 font-semibold">
+          <Button type="submit" size="lg" disabled={isSubmitting} className="w-full font-semibold sm:w-auto sm:min-w-40">
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

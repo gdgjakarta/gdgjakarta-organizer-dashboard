@@ -179,18 +179,18 @@ const STATUS_DEFINITIONS: StatusDefinition[] = [
 export function AttendeeStatusGuideDialog({ open, onOpenChange }: AttendeeStatusGuideDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl sm:max-w-4xl p-0 gap-0 overflow-hidden">
+      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl md:max-w-4xl">
         {/* Header */}
-        <DialogHeader className="p-5 sm:p-6 pb-4 border-b bg-muted/20">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+        <DialogHeader className="shrink-0 border-b bg-muted/20 p-4 pr-10 pb-3 sm:p-6 sm:pr-12 sm:pb-4">
+          <div className="flex items-start gap-2.5 sm:items-center">
+            <div className="shrink-0 rounded-lg bg-primary/10 p-2 text-primary">
               <BookOpen className="size-5" />
             </div>
-            <div>
-              <DialogTitle className="text-lg font-semibold tracking-tight">
+            <div className="min-w-0">
+              <DialogTitle className="font-semibold text-base tracking-tight sm:text-lg">
                 Attendee Statuses & Metric Calculations Guide
               </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+              <DialogDescription className="mt-0.5 text-muted-foreground text-xs">
                 Reference guide for registration lifecycle statuses, capacity rules, and drop rate calculations.
               </DialogDescription>
             </div>
@@ -198,25 +198,25 @@ export function AttendeeStatusGuideDialog({ open, onOpenChange }: AttendeeStatus
         </DialogHeader>
 
         {/* Tabs Content */}
-        <Tabs defaultValue="statuses" className="w-full flex-1">
-          <div className="px-5 sm:px-6 pt-3 border-b bg-muted/10">
-            <TabsList className="h-9">
-              <TabsTrigger value="statuses" className="text-xs gap-1.5">
-                <CheckCircle2 className="size-3.5" />
+        <Tabs defaultValue="statuses" className="flex min-h-0 w-full flex-1 flex-col gap-0">
+          <div className="w-full max-w-full shrink-0 overflow-x-auto scrollbar-none tabs-scroll-fade border-b bg-muted/10 px-4 pt-3 pb-1 sm:px-6">
+            <TabsList className="inline-flex h-9 w-max">
+              <TabsTrigger value="statuses" className="shrink-0 gap-1.5 text-xs">
+                <CheckCircle2 className="size-3.5 shrink-0" />
                 <span>Status Dictionary (12)</span>
               </TabsTrigger>
-              <TabsTrigger value="metrics" className="text-xs gap-1.5">
-                <TrendingDown className="size-3.5" />
+              <TabsTrigger value="metrics" className="shrink-0 gap-1.5 text-xs">
+                <TrendingDown className="size-3.5 shrink-0" />
                 <span>Metric Calculations</span>
               </TabsTrigger>
-              <TabsTrigger value="flows" className="text-xs gap-1.5">
-                <ArrowRight className="size-3.5" />
+              <TabsTrigger value="flows" className="shrink-0 gap-1.5 text-xs">
+                <ArrowRight className="size-3.5 shrink-0" />
                 <span>Lifecycle Flows</span>
               </TabsTrigger>
             </TabsList>
           </div>
 
-          <ScrollArea className="h-[60vh] max-h-[560px] p-5 sm:p-6">
+          <ScrollArea className="min-h-0 flex-1 max-h-[65dvh] p-4 sm:max-h-[560px] sm:p-6">
             {/* ── TAB 1: STATUS DICTIONARY ────────────────────────── */}
             <TabsContent value="statuses" className="m-0 space-y-6">
               {/* Group 1: Curation & Review Flow */}
@@ -231,7 +231,7 @@ export function AttendeeStatusGuideDialog({ open, onOpenChange }: AttendeeStatus
                       key={item.code}
                       className="rounded-lg border bg-card p-3.5 space-y-1.5 shadow-2xs hover:border-primary/30 transition-colors"
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <Badge variant="outline" className={cn("text-[10px] font-semibold", item.badgeClass)}>
                           <span className={cn("size-1.5 rounded-full mr-1.5", item.dotClass)} />
                           {item.label}

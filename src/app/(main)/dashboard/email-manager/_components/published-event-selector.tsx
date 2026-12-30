@@ -47,9 +47,9 @@ export function PublishedEventSelector({
   const renderTriggerContent = () => {
     if (isLoading || isRefreshing) {
       return (
-        <div className="flex items-center gap-2 py-1 text-muted-foreground text-sm">
-          <Loader2 className="size-4 animate-spin text-primary" />
-          <span>{isRefreshing ? "Refreshing Bevy events..." : "Loading Bevy chapter events..."}</span>
+        <div className="flex min-w-0 items-center gap-2 py-1 text-muted-foreground text-sm">
+          <Loader2 className="size-4 shrink-0 animate-spin text-primary" />
+          <span className="truncate">{isRefreshing ? "Refreshing Bevy events..." : "Loading Bevy chapter events..."}</span>
         </div>
       );
     }
@@ -60,7 +60,7 @@ export function PublishedEventSelector({
           <Skeleton className="size-9 shrink-0 rounded-lg" />
           <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-left">
             <Skeleton className="h-3 w-28" />
-            <Skeleton className="h-4 w-44" />
+            <Skeleton className="h-4 w-44 max-w-full" />
           </div>
           <div className="flex items-center gap-1.5 pr-1 text-[11px] text-muted-foreground">
             <Loader2 className="size-3 animate-spin text-primary" />
@@ -92,9 +92,9 @@ export function PublishedEventSelector({
     }
 
     return (
-      <div className="flex items-center gap-2 py-1 text-muted-foreground text-sm">
-        <Calendar className="size-4 text-muted-foreground" />
-        <span>{onClearEvent ? "No event (optional)" : "Select Bevy event..."}</span>
+      <div className="flex min-w-0 items-center gap-2 py-1 text-muted-foreground text-sm">
+        <Calendar className="size-4 shrink-0 text-muted-foreground" />
+        <span className="truncate">{onClearEvent ? "No event (optional)" : "Select Bevy event..."}</span>
       </div>
     );
   };
@@ -113,7 +113,7 @@ export function PublishedEventSelector({
             aria-expanded={open}
             disabled={isDisabled}
             className={cn(
-              "h-auto min-h-10 flex-1 justify-between px-3 py-2 text-left font-normal transition-colors",
+              "h-auto min-h-10 min-w-0 flex-1 justify-between px-3 py-2 text-left font-normal transition-colors",
               error && "border-destructive ring-1 ring-destructive",
               !selectedEvent && "text-muted-foreground",
             )}
@@ -122,7 +122,7 @@ export function PublishedEventSelector({
             <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
+        <PopoverContent className="w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] p-0" align="start">
           <Command>
             <CommandInput placeholder="Search Bevy events by title or date..." />
             <CommandList className="max-h-80">

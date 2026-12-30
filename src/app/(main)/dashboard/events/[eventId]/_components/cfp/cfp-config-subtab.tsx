@@ -229,14 +229,15 @@ export function CfpConfigSubtab({
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="flex items-center justify-between rounded-lg border border-border/60 p-3">
-              <div>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
+              <div className="min-w-0 flex-1">
                 <Label htmlFor="cfp-enabled" className="text-xs font-medium">
                   Enable CFP
                 </Label>
                 <p className="text-[11px] text-muted-foreground">Publish /cfp route</p>
               </div>
               <Switch
+                className="shrink-0"
                 id="cfp-enabled"
                 checked={draft.enabled}
                 onCheckedChange={(v) => setDraft((p) => ({ ...p, enabled: v }))}
@@ -292,28 +293,30 @@ export function CfpConfigSubtab({
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="flex items-center justify-between rounded-lg border border-border/60 p-3">
-              <div>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
+              <div className="min-w-0 flex-1">
                 <Label htmlFor="cfp-blind-mode" className="text-xs font-medium">
                   Blind Review Mode
                 </Label>
                 <p className="text-[11px] text-muted-foreground">Hide speaker PII from Core Team reviewers</p>
               </div>
               <Switch
+                className="shrink-0"
                 id="cfp-blind-mode"
                 checked={draft.blind_mode}
                 onCheckedChange={(v) => setDraft((p) => ({ ...p, blind_mode: v }))}
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-border/60 p-3">
-              <div>
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
+              <div className="min-w-0 flex-1">
                 <Label htmlFor="cfp-co-speakers" className="text-xs font-medium">
                   Allow Co-Speakers
                 </Label>
                 <p className="text-[11px] text-muted-foreground">Up to 2 co-speakers per proposal</p>
               </div>
               <Switch
+                className="shrink-0"
                 id="cfp-co-speakers"
                 checked={draft.allow_co_speakers}
                 onCheckedChange={(v) => setDraft((p) => ({ ...p, allow_co_speakers: v }))}
@@ -649,16 +652,16 @@ export function CfpConfigSubtab({
               {draft.formats.map((fmt) => (
                 <div
                   key={fmt.id}
-                  className="flex items-center justify-between rounded-lg border border-border/60 px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-border/60 px-3 py-2 text-xs"
                 >
-                  <span>
+                  <span className="min-w-0 break-words">
                     <strong>{fmt.label}</strong> ({fmt.duration_minutes} mins)
                   </span>
                   <Button
                     type="button"
                     size="icon"
                     variant="ghost"
-                    className="size-6 text-muted-foreground hover:text-destructive"
+                    className="size-6 shrink-0 text-muted-foreground hover:text-destructive"
                     onClick={() => setDraft((p) => ({ ...p, formats: p.formats.filter((f) => f.id !== fmt.id) }))}
                   >
                     <Trash2 className="size-3.5" />

@@ -188,14 +188,14 @@ function MetaItem({
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-medium font-mono text-emerald-700 text-xs transition-colors hover:bg-emerald-500/15 dark:text-emerald-400"
+            className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-medium font-mono text-emerald-700 text-xs transition-colors hover:bg-emerald-500/15 dark:text-emerald-400"
             title={hrefTitle ?? `Open ${label}`}
           >
             <WhatsAppIcon className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <span className="truncate">{value}</span>
+            <span className="min-w-0 truncate">{value}</span>
           </a>
         ) : (
-          <span className={mono ? "truncate font-medium font-mono text-xs" : "truncate font-medium text-xs"}>
+          <span className={mono ? "min-w-0 truncate font-medium font-mono text-xs" : "min-w-0 truncate font-medium text-xs"}>
             {value}
           </span>
         )}
@@ -206,7 +206,7 @@ function MetaItem({
               navigator.clipboard.writeText(copyValue);
               toast.success(`${label} copied`);
             }}
-            className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="shrink-0 rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             title={`Copy ${label}`}
           >
             <Copy className="size-3" />
@@ -292,8 +292,8 @@ export function MemberDetailDialog({
   return (
     <Dialog open={Boolean(member)} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[88vh] w-full max-w-[calc(100vw-2rem)] overflow-y-auto p-0 sm:w-fit sm:min-w-[30rem] sm:max-w-2xl">
-        <DialogHeader className="px-6 pt-6 pb-4">
-          <div className="flex items-start justify-between gap-4 pr-8">
+        <DialogHeader className="px-4 pt-5 pb-4 sm:px-6 sm:pt-6">
+          <div className="flex flex-col gap-3 pr-8 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
             <div className="flex min-w-0 items-center gap-3.5">
               <Avatar className="size-13 shrink-0 border">
                 <AvatarImage src={user?.avatar?.thumbnail_url || user?.avatar?.url || member?.avatarUrl} alt={name} />
@@ -308,8 +308,8 @@ export function MemberDetailDialog({
                     </Badge>
                   ) : null}
                 </div>
-                <DialogDescription className="flex items-center gap-1.5 truncate text-xs">
-                  <span className="truncate">{email}</span>
+                <DialogDescription className="flex min-w-0 items-center gap-1.5 text-xs">
+                  <span className="min-w-0 truncate">{email}</span>
                   {email ? (
                     <button
                       type="button"
@@ -317,7 +317,7 @@ export function MemberDetailDialog({
                         navigator.clipboard.writeText(email);
                         toast.success("Email copied");
                       }}
-                      className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      className="shrink-0 rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       title="Copy email"
                     >
                       <Copy className="size-3" />
@@ -329,7 +329,7 @@ export function MemberDetailDialog({
             </div>
 
             {profileUrl ? (
-              <Button variant="outline" size="sm" className="shrink-0" asChild>
+              <Button variant="outline" size="sm" className="w-fit shrink-0" asChild>
                 <a href={`https://gdg.community.dev${profileUrl}`} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="size-3.5" />
                   Bevy
@@ -341,10 +341,10 @@ export function MemberDetailDialog({
 
         <Separator />
 
-        <div className="space-y-5 px-6 py-5">
+        <div className="space-y-5 px-4 py-4 sm:px-6 sm:py-5">
           {loading ? (
             <div className="space-y-4">
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
                 <Skeleton className="h-20 rounded-xl" />
                 <Skeleton className="h-20 rounded-xl" />
                 <Skeleton className="h-20 rounded-xl" />
@@ -366,7 +366,7 @@ export function MemberDetailDialog({
 
           {detail ? (
             <>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
                 <StatCard icon={CalendarCheck} label="Registered" value={registered} />
                 <StatCard icon={CheckCircle2} label="Checked in" value={checkedIn} />
                 <StatCard icon={Percent} label="Check-in rate" value={`${rate}%`} />
@@ -421,12 +421,12 @@ export function MemberDetailDialog({
                         href={resolveSocialHref(label, href)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg border bg-background px-2.5 py-1 font-medium text-xs transition-colors hover:bg-muted"
+                        className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg border bg-background px-2.5 py-1 font-medium text-xs transition-colors hover:bg-muted"
                         title={label}
                       >
                         <SocialIcon kind={label} />
-                        <span>{formatSocialDisplay(label, href)}</span>
-                        <ExternalLink className="size-3 text-muted-foreground" />
+                        <span className="min-w-0 truncate">{formatSocialDisplay(label, href)}</span>
+                        <ExternalLink className="size-3 shrink-0 text-muted-foreground" />
                       </a>
                     ))}
                   </div>

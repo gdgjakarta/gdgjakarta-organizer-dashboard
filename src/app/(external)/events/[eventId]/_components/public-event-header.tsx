@@ -205,7 +205,7 @@ export function PublicEventHeader({ event, firestoreEvent }: PublicEventHeaderPr
           </Link>
         </Button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
           <Button variant="outline" size="sm" onClick={handleShare} className="gap-1.5 text-xs">
             {copiedType ? <Check className="size-3.5 text-emerald-500" /> : <Share2 className="size-3.5" />}
             Share
@@ -214,40 +214,51 @@ export function PublicEventHeader({ event, firestoreEvent }: PublicEventHeaderPr
           {shortUrl ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-                  {copiedType ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
-                  <span>{copyHeaderLabel}</span>
+                <Button variant="outline" size="sm" className="min-w-0 max-w-full gap-1.5 text-xs">
+                  {copiedType ? (
+                    <Check className="size-3.5 shrink-0 text-emerald-500" />
+                  ) : (
+                    <Copy className="size-3.5 shrink-0" />
+                  )}
+                  <span className="truncate">{copyHeaderLabel}</span>
                   {shortPath && (
-                    <Badge variant="secondary" className="px-1 py-0 font-mono text-[9px] text-muted-foreground">
+                    <Badge
+                      variant="secondary"
+                      className="max-w-28 truncate px-1 py-0 font-mono text-[9px] text-muted-foreground"
+                    >
                       /{shortPath}
                     </Badge>
                   )}
-                  <ChevronDown className="size-3 opacity-60" />
+                  <ChevronDown className="size-3 shrink-0 opacity-60" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuContent align="end" className="w-56 max-w-[calc(100vw-1.5rem)]">
                 <DropdownMenuItem
                   onClick={() => handleCopyLink("short")}
-                  className="flex cursor-pointer items-center justify-between"
+                  className="flex cursor-pointer items-center justify-between gap-2"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     {copiedType === "short" ? (
-                      <Check className="size-3.5 text-emerald-500" />
+                      <Check className="size-3.5 shrink-0 text-emerald-500" />
                     ) : (
-                      <Link2 className="size-3.5 text-primary" />
+                      <Link2 className="size-3.5 shrink-0 text-primary" />
                     )}
-                    <span className="font-medium text-xs">Copy Short Link</span>
+                    <span className="truncate font-medium text-xs">Copy Short Link</span>
                   </div>
-                  {shortPath && <span className="font-mono text-[10px] text-muted-foreground">/{shortPath}</span>}
+                  {shortPath && (
+                    <span className="max-w-24 shrink-0 truncate font-mono text-[10px] text-muted-foreground">
+                      /{shortPath}
+                    </span>
+                  )}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => handleCopyLink("full")}
                   className="flex cursor-pointer items-center gap-2"
                 >
                   {copiedType === "full" ? (
-                    <Check className="size-3.5 text-emerald-500" />
+                    <Check className="size-3.5 shrink-0 text-emerald-500" />
                   ) : (
-                    <Copy className="size-3.5 text-muted-foreground" />
+                    <Copy className="size-3.5 shrink-0 text-muted-foreground" />
                   )}
                   <span className="text-xs">Copy Full Event Link</span>
                 </DropdownMenuItem>
@@ -263,7 +274,7 @@ export function PublicEventHeader({ event, firestoreEvent }: PublicEventHeaderPr
           {liveBevyUrl && (
             <Button variant="outline" size="sm" asChild className="gap-1.5 text-xs">
               <a href={liveBevyUrl} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="size-3.5" />
+                <ExternalLink className="size-3.5 shrink-0" />
                 Open on Bevy
               </a>
             </Button>
@@ -322,7 +333,7 @@ export function PublicEventHeader({ event, firestoreEvent }: PublicEventHeaderPr
             />
           </div>
         )}
-        <h1 className="min-w-0 flex-1 font-bold text-2xl text-foreground tracking-tight sm:text-3xl md:text-4xl">
+        <h1 className="min-w-0 flex-1 break-words font-bold text-2xl text-foreground tracking-tight sm:text-3xl md:text-4xl">
           {event.title}
         </h1>
       </div>
@@ -337,14 +348,14 @@ export function PublicEventHeader({ event, firestoreEvent }: PublicEventHeaderPr
             {cohostedChapters.map((ch) => {
               const locationStr = [ch.city, ch.country].filter(Boolean).join(", ");
               return (
-                <div key={ch.title} className="flex items-center gap-2">
-                  <Avatar className="size-8 rounded-lg border border-border/60 shadow-2xs">
+                <div key={ch.title} className="flex min-w-0 items-center gap-2">
+                  <Avatar className="size-8 shrink-0 rounded-lg border border-border/60 shadow-2xs">
                     {ch.logo_url && <AvatarImage src={ch.logo_url} alt={ch.title} />}
                     <AvatarFallback className="rounded-lg bg-primary/10 font-bold text-primary text-xs">
                       {ch.title.slice(0, 2).toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="font-semibold text-foreground text-sm">
+                  <span className="min-w-0 break-words font-semibold text-foreground text-sm">
                     {ch.title}
                     {locationStr ? ` • ${locationStr}` : ""}
                   </span>

@@ -148,9 +148,9 @@ export function AccountReferralsTab({ user, member }: AccountReferralsTabProps) 
             <CardTitle className="font-normal text-muted-foreground text-xs">Points Earned</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2">
-              <Trophy className="size-5 text-amber-500" />
-              <span className="font-bold text-2xl text-foreground">{points}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Trophy className="size-5 shrink-0 text-amber-500" />
+              <span className="font-bold text-foreground text-lg sm:text-2xl">{points}</span>
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">Community reward points</p>
           </CardContent>
@@ -161,9 +161,9 @@ export function AccountReferralsTab({ user, member }: AccountReferralsTabProps) 
             <CardTitle className="font-normal text-muted-foreground text-xs">Successful Referees</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2">
-              <Users className="size-5 text-primary" />
-              <span className="font-bold text-2xl text-foreground">{referralsCount}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Users className="size-5 shrink-0 text-primary" />
+              <span className="font-bold text-foreground text-lg sm:text-2xl">{referralsCount}</span>
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">Developers invited</p>
           </CardContent>
@@ -174,9 +174,9 @@ export function AccountReferralsTab({ user, member }: AccountReferralsTabProps) 
             <CardTitle className="font-normal text-muted-foreground text-xs">Friend Discount</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2">
-              <Percent className="size-5 text-emerald-500" />
-              <span className="font-bold text-2xl text-foreground">10% OFF</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Percent className="size-5 shrink-0 text-emerald-500" />
+              <span className="font-bold text-foreground text-lg sm:text-2xl">10% OFF</span>
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">Applied on paid tickets</p>
           </CardContent>
@@ -187,9 +187,9 @@ export function AccountReferralsTab({ user, member }: AccountReferralsTabProps) 
             <CardTitle className="font-normal text-muted-foreground text-xs">Bonus per Ticket</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2">
-              <Gift className="size-5 text-indigo-500" />
-              <span className="font-bold text-2xl text-foreground">+10 pts</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <Gift className="size-5 shrink-0 text-indigo-500" />
+              <span className="font-bold text-foreground text-lg sm:text-2xl">+10 pts</span>
             </div>
             <p className="mt-1 text-[11px] text-muted-foreground">Per confirmed registration</p>
           </CardContent>
@@ -295,7 +295,7 @@ export function AccountReferralsTab({ user, member }: AccountReferralsTabProps) 
 
           {!loadingHistory && history.length > 0 && (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full min-w-[480px] text-left text-sm">
                 <thead>
                   <tr className="border-b text-muted-foreground text-xs">
                     <th className="pb-3 font-medium">Attendee</th>

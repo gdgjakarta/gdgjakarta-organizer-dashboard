@@ -500,13 +500,13 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[92vh] w-full max-w-[95vw] sm:max-w-[95vw] xl:max-w-7xl overflow-y-auto">
+        <DialogContent className="max-h-[92dvh] w-full max-w-[95vw] overflow-y-auto p-4 sm:max-w-[95vw] sm:p-6 xl:max-w-7xl">
           <DialogHeader>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pr-8">
-              <div>
+              <div className="min-w-0">
                 <DialogTitle className="text-lg font-bold flex items-center gap-2">
-                  <FileText className="h-5 w-5 text-primary" />
-                  Sponsor Documents — {sponsorContext.companyName}
+                  <FileText className="h-5 w-5 shrink-0 text-primary" />
+                  <span className="min-w-0 break-words">Sponsor Documents — {sponsorContext.companyName}</span>
                 </DialogTitle>
                 <DialogDescription>
                   Generate, customize, preview, and dispatch official Quotations, Letters of Agreement (LOA),
@@ -859,7 +859,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
                       </div>
                     )}
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="space-y-1">
                         <Label className="text-xs">Document Type</Label>
                         <Select
@@ -903,7 +903,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="space-y-1">
                         <Label className="text-xs">Document Number (Auto if empty)</Label>
                         <Input
@@ -941,7 +941,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="space-y-1">
                         <Label className="text-xs">Sponsorship Tier</Label>
                         <Select
@@ -996,7 +996,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
                       2. Sponsor Billing &amp; Signatory Info
                     </h3>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="space-y-1">
                         <Label className="text-xs">Brand / Display Name</Label>
                         <Input
@@ -1027,7 +1027,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
                       />
                     </div>
 
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                       <div className="space-y-1">
                         <Label className="text-xs">Contact Person</Label>
                         <Input
@@ -1056,7 +1056,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 pt-1 border-t border-border/60">
+                    <div className="grid grid-cols-1 gap-3 border-border/60 border-t pt-1 sm:grid-cols-2">
                       <div className="space-y-1">
                         <Label className="text-xs">Signatory Name (Optional)</Label>
                         <Input
@@ -1118,7 +1118,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
                             </Button>
                           </div>
 
-                          <div className="grid grid-cols-3 gap-2">
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                             <div className="space-y-0.5">
                               <Label className="text-[10px] text-muted-foreground">Qty</Label>
                               <Input
@@ -1141,7 +1141,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
                                 className="h-7 text-xs font-mono"
                               />
                             </div>
-                            <div className="space-y-0.5">
+                            <div className="col-span-2 space-y-0.5 sm:col-span-1">
                               <Label className="text-[10px] text-muted-foreground">Total</Label>
                               <Input
                                 value={Number(item.total || 0).toLocaleString("id-ID")}
@@ -1161,7 +1161,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
                       4. Event Info &amp; Deliverables
                     </h3>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="space-y-1">
                         <Label className="text-xs">Event Name</Label>
                         <Input
@@ -1181,7 +1181,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
                     </div>
 
                     {(editingDoc.doc_type === "quotation" || editingDoc.doc_type === "mou") && (
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div className="space-y-1">
                           <Label className="text-xs">Event Location</Label>
                           <Input
@@ -1359,7 +1359,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
 
                     {editingDoc.doc_type === "loa" && (
                       <details className="pt-2 border-t border-border group">
-                        <summary className="cursor-pointer select-none text-xs font-semibold text-foreground flex items-center justify-between py-1">
+                        <summary className="cursor-pointer select-none text-xs font-semibold text-foreground flex flex-wrap items-center justify-between gap-x-2 py-1">
                           <span>Customize LOA Clauses &amp; Terms (Optional)</span>
                           <span className="text-[10px] font-normal text-muted-foreground">
                             Leave blank to use global template
@@ -1418,7 +1418,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
                           ))}
 
                           <div className="space-y-1.5 pt-1">
-                            <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                               <Label className="text-xs">Clause 6b — Workshop Session</Label>
                               <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer select-none">
                                 <input
@@ -1462,7 +1462,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
 
                     {editingDoc.doc_type === "mou" && (
                       <details open className="pt-2 border-t border-border group">
-                        <summary className="cursor-pointer select-none text-xs font-semibold text-foreground flex items-center justify-between py-1">
+                        <summary className="cursor-pointer select-none text-xs font-semibold text-foreground flex flex-wrap items-center justify-between gap-x-2 py-1">
                           <span>Customize MOU Clauses &amp; Terms (Optional)</span>
                           <span className="text-[10px] font-normal text-muted-foreground">
                             Leave blank to use global template
@@ -1517,9 +1517,9 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
 
                 {/* Right Column: Live A4 Document Preview (7 cols) */}
                 <div className="lg:col-span-7 space-y-2">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
+                  <div className="flex flex-wrap items-center justify-between gap-1 px-1 text-xs text-muted-foreground">
                     <span className="font-semibold flex items-center gap-1.5">
-                      <Eye className="h-3.5 w-3.5 text-primary" />
+                      <Eye className="h-3.5 w-3.5 shrink-0 text-primary" />
                       Live A4 Document Preview
                     </span>
                     <span>Matches exact print &amp; PDF output</span>
@@ -1536,7 +1536,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
 
       {/* Send Document Email Dialog */}
       <Dialog open={!!sendingEmailDoc} onOpenChange={(v) => !v && setSendingEmailDoc(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:w-fit sm:min-w-[32rem] sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:w-fit sm:min-w-[min(32rem,calc(100vw-2rem))] sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-bold">
               <Mail className="h-4 w-4 text-primary" />
@@ -1630,10 +1630,10 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
 
       {/* Sign Document Dialog */}
       <Dialog open={isSignDialogOpen} onOpenChange={setIsSignDialogOpen}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader className="pr-6">
             <DialogTitle className="flex items-center gap-2 text-base font-bold">
-              <PenTool className="h-4 w-4 text-primary" />
+              <PenTool className="h-4 w-4 shrink-0 text-primary" />
               Sign {editingDoc ? DOC_TYPE_LABELS[editingDoc.doc_type] : "Document"}
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -1643,7 +1643,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
 
           {editingDoc && (
             <div className="space-y-4 py-1">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label className="text-xs">Organizer Signer Name</Label>
                   <Input
@@ -1665,7 +1665,7 @@ export function SponsorDocumentsDialog({ open, onOpenChange, sponsorContext }: S
               </div>
 
               {editingDoc.organizer_signature_url && (
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="rounded border border-border bg-white px-2 py-1 shrink-0">
                       <img

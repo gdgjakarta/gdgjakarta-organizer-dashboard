@@ -366,21 +366,21 @@ export function MemberPurchasesView({ initialRegistrations = [] }: MemberPurchas
                   {reg.items.map((m, idx) => (
                     <div
                       key={`${reg.id}-item-${idx}`}
-                      className="py-1.5 first:pt-0 last:pb-0 flex items-center justify-between text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 py-1.5 first:pt-0 last:pb-0 text-xs"
                     >
-                      <div className="flex items-center gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="font-semibold text-foreground">{m.quantity}x</span>
                         <span className="text-foreground">{m.name}</span>
                         {m.variation && <span className="text-muted-foreground text-[11px]">({m.variation})</span>}
                       </div>
-                      <Badge variant="outline" className="text-[10px] bg-background">
+                      <Badge variant="outline" className="shrink-0 text-[10px] bg-background">
                         Ticket Included
                       </Badge>
                     </div>
                   ))}
                 </div>
 
-                <div className="flex items-center gap-1.5 text-xs pt-1">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs pt-1">
                   <span className="text-muted-foreground">Collection Status:</span>
                   {reg.isCollected ? (
                     <Badge
@@ -404,7 +404,7 @@ export function MemberPurchasesView({ initialRegistrations = [] }: MemberPurchas
   }
 
   return (
-    <div className="flex h-full flex-col p-4 md:p-6 lg:p-8 space-y-6">
+    <div className="flex h-full min-w-0 flex-col space-y-6 p-4 md:p-6 lg:p-8">
       {/* Top Breadcrumb / Action */}
       <div className="flex items-center justify-between">
         <Button variant="ghost" size="sm" asChild className="gap-2 text-muted-foreground hover:text-foreground">
@@ -416,7 +416,7 @@ export function MemberPurchasesView({ initialRegistrations = [] }: MemberPurchas
       </div>
 
       {/* Header */}
-      <div>
+      <div className="min-w-0">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">My Merchandise Purchases & Orders</h1>
         <p className="text-xs text-muted-foreground mt-1">
           Review merchandise included with your event tickets and on-the-spot booth purchases.
@@ -424,20 +424,22 @@ export function MemberPurchasesView({ initialRegistrations = [] }: MemberPurchas
       </div>
 
       {/* Filter Tabs */}
-      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "all" | "ots" | "ticket")} className="w-full">
-        <TabsList className="grid h-9 w-full max-w-md grid-cols-3">
-          <TabsTrigger value="all" className="text-xs">
-            All ({totalPurchasesCount})
-          </TabsTrigger>
-          <TabsTrigger value="ots" className="text-xs gap-1.5">
-            <ShoppingBag className="size-3 text-amber-500" />
-            OTS ({otsOrders.length})
-          </TabsTrigger>
-          <TabsTrigger value="ticket" className="text-xs gap-1.5">
-            <Ticket className="size-3 text-blue-500" />
-            Ticket Merch ({ticketMerchItems.length})
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "all" | "ots" | "ticket")} className="w-full min-w-0">
+        <div className="scrollbar-none tabs-scroll-fade w-full max-w-full overflow-x-auto pb-1">
+          <TabsList className="inline-flex h-9 w-max min-w-full sm:grid sm:w-full sm:max-w-md sm:grid-cols-3">
+            <TabsTrigger value="all" className="shrink-0 text-xs">
+              All ({totalPurchasesCount})
+            </TabsTrigger>
+            <TabsTrigger value="ots" className="shrink-0 gap-1.5 text-xs">
+              <ShoppingBag className="size-3 shrink-0 text-amber-500" />
+              OTS ({otsOrders.length})
+            </TabsTrigger>
+            <TabsTrigger value="ticket" className="shrink-0 gap-1.5 text-xs">
+              <Ticket className="size-3 shrink-0 text-blue-500" />
+              Ticket Merch ({ticketMerchItems.length})
+            </TabsTrigger>
+          </TabsList>
+        </div>
       </Tabs>
 
       {/* Content */}
@@ -448,7 +450,7 @@ export function MemberPurchasesView({ initialRegistrations = [] }: MemberPurchas
         <Dialog open={Boolean(selectedPaymentOrder)} onOpenChange={(v) => !v && setSelectedPaymentOrder(null)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="text-base font-semibold">
+              <DialogTitle className="break-words pr-6 text-base font-semibold">
                 DOKU Checkout: #{selectedPaymentOrder.order_number}
               </DialogTitle>
               <DialogDescription className="text-xs">
@@ -458,7 +460,7 @@ export function MemberPurchasesView({ initialRegistrations = [] }: MemberPurchas
 
             <div className="flex flex-col items-center justify-center p-4 text-center space-y-4">
               <div className="rounded-xl border bg-muted/30 p-4 w-full space-y-1 text-center">
-                <p className="text-xs text-muted-foreground font-mono">
+                <p className="break-all text-xs text-muted-foreground font-mono">
                   Invoice #{selectedPaymentOrder.payment_invoice_number}
                 </p>
                 <p className="text-2xl font-bold tracking-tight text-foreground">
@@ -480,12 +482,12 @@ export function MemberPurchasesView({ initialRegistrations = [] }: MemberPurchas
                   <label htmlFor="member-checkout-url" className="text-[11px] font-medium text-muted-foreground">
                     Checkout URL
                   </label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     <Input
                       id="member-checkout-url"
                       readOnly
                       value={selectedPaymentOrder.payment_url}
-                      className="h-8 font-mono text-xs text-muted-foreground"
+                      className="h-8 min-w-0 flex-1 font-mono text-xs text-muted-foreground"
                     />
                     <Button
                       size="sm"

@@ -76,11 +76,11 @@ export function Roles({ roles }: { roles: Role[] }) {
     <div className="flex h-full flex-col gap-4">
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="text-3xl tracking-tight">Roles & Permissions</h1>
+          <h1 className="text-2xl tracking-tight sm:text-3xl">Roles & Permissions</h1>
           <p className="text-muted-foreground text-sm">Manage access roles and permissions across your organization.</p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="outline">
             <FileUp data-icon="inline-start" />
             Import JSON
@@ -92,7 +92,7 @@ export function Roles({ roles }: { roles: Role[] }) {
       <Tabs className="h-full gap-4" value={activeTab} onValueChange={setActiveTab}>
         <TabsList
           variant="line"
-          className="w-full justify-start gap-2 border-b ps-0 *:data-[slot=tabs-trigger]:flex-none"
+          className="w-full max-w-full justify-start gap-2 overflow-x-auto scrollbar-none tabs-scroll-fade border-b ps-0 *:data-[slot=tabs-trigger]:flex-none"
         >
           <TabsTrigger value="roles">Roles</TabsTrigger>
           <TabsTrigger value="permission-sets">Permission sets</TabsTrigger>
@@ -101,12 +101,12 @@ export function Roles({ roles }: { roles: Role[] }) {
 
         <TabsContent value="roles">
           <div className="flex flex-col gap-4">
-            <Alert className="border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50">
+            <Alert className="border-amber-200 bg-amber-50 text-amber-900 has-data-[slot=alert-action]:pr-2.5 sm:has-data-[slot=alert-action]:pr-36 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50">
               <AlertTriangle className="size-4" />
               <AlertTitle>Review required</AlertTitle>
               <AlertDescription>3 roles have unreviewed permission changes.</AlertDescription>
-              <AlertAction>
-                <Button size="sm" variant="link">
+              <AlertAction className="static col-start-2 mt-1 justify-self-start sm:absolute sm:top-2 sm:right-2 sm:mt-0">
+                <Button size="sm" variant="link" className="px-0 sm:px-2">
                   Review changes
                   <ChevronRight data-icon="inline-end" />
                 </Button>

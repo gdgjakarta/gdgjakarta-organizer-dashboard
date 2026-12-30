@@ -97,8 +97,8 @@ export function NotFoundContent() {
           404
         </span>
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="flex items-center gap-2 rounded-2xl border border-border/80 bg-background/90 px-4 py-2 shadow-xs backdrop-blur-md">
-            <Compass className="size-5 animate-pulse text-primary" />
+          <div className="flex max-w-full items-center gap-2 rounded-2xl border border-border/80 bg-background/90 px-4 py-2 text-center shadow-xs backdrop-blur-md">
+            <Compass className="size-5 shrink-0 animate-pulse text-primary" />
             <span className="font-semibold text-xs text-foreground uppercase tracking-wider sm:text-sm">
               Lost in the Cloud?
             </span>

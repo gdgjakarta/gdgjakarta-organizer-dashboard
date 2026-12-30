@@ -156,14 +156,14 @@ export function AddTeamMemberDialog({ open, onOpenChange, onSuccess }: AddTeamMe
             </Label>
 
             {!foundUser ? (
-              <form onSubmit={handleSearchUser} className="flex gap-2">
+              <form onSubmit={handleSearchUser} className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   id="member-email"
                   type="email"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
                   placeholder="e.g. member@gdg.community.dev"
-                  className="h-9 text-xs sm:text-sm"
+                  className="h-9 min-w-0 flex-1 text-xs sm:text-sm"
                   disabled={isSearching}
                   autoFocus
                 />
@@ -188,9 +188,9 @@ export function AddTeamMemberDialog({ open, onOpenChange, onSuccess }: AddTeamMe
                 </Button>
               </form>
             ) : (
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3 sm:flex-nowrap">
                 <div className="flex min-w-0 items-center gap-3">
-                  <Avatar className="size-9 rounded-full border border-primary/30">
+                  <Avatar className="size-9 shrink-0 rounded-full border border-primary/30">
                     <AvatarImage
                       src={foundUser.avatar?.thumbnail_url || foundUser.avatar?.url || undefined}
                       alt={displayName}
@@ -215,7 +215,7 @@ export function AddTeamMemberDialog({ open, onOpenChange, onSuccess }: AddTeamMe
                   variant="ghost"
                   size="sm"
                   onClick={() => setFoundUser(null)}
-                  className="h-7 px-2 text-xs font-medium text-primary hover:bg-primary/10 hover:text-primary"
+                  className="h-7 shrink-0 px-2 text-xs font-medium text-primary hover:bg-primary/10 hover:text-primary"
                 >
                   Change
                 </Button>
@@ -253,8 +253,8 @@ export function AddTeamMemberDialog({ open, onOpenChange, onSuccess }: AddTeamMe
 
           {/* Visibility and Notification Settings */}
           <div className="space-y-2 pt-1">
-            <div className="flex items-center justify-between rounded-lg border border-border/60 p-3">
-              <div className="space-y-0.5">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
+              <div className="min-w-0 space-y-0.5">
                 <Label htmlFor="visible-toggle" className="cursor-pointer text-xs font-semibold">
                   Visible on Chapter Page
                 </Label>
@@ -262,11 +262,11 @@ export function AddTeamMemberDialog({ open, onOpenChange, onSuccess }: AddTeamMe
                   Display member publicly on the chapter team website.
                 </p>
               </div>
-              <Switch id="visible-toggle" checked={isVisible} onCheckedChange={setIsVisible} />
+              <Switch id="visible-toggle" checked={isVisible} onCheckedChange={setIsVisible} className="shrink-0" />
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border border-border/60 p-3">
-              <div className="space-y-0.5">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 p-3">
+              <div className="min-w-0 space-y-0.5">
                 <Label htmlFor="send-emails-toggle" className="cursor-pointer text-xs font-semibold">
                   Send Chapter Team Emails
                 </Label>
@@ -274,7 +274,12 @@ export function AddTeamMemberDialog({ open, onOpenChange, onSuccess }: AddTeamMe
                   Forward chapter announcements and team notices to this member.
                 </p>
               </div>
-              <Switch id="send-emails-toggle" checked={sendEmails} onCheckedChange={setSendEmails} />
+              <Switch
+                id="send-emails-toggle"
+                checked={sendEmails}
+                onCheckedChange={setSendEmails}
+                className="shrink-0"
+              />
             </div>
           </div>
         </div>

@@ -91,7 +91,7 @@ export function WebsiteTab({
         </div>
 
         {data.availableProviders.length > 1 ? (
-          <div className="inline-flex items-center rounded-md border bg-muted/40 p-0.5 text-[11px]">
+          <div className="inline-flex flex-wrap items-center rounded-md border bg-muted/40 p-0.5 text-[11px]">
             {data.availableProviders.map((prov) => (
               <button
                 key={prov}
@@ -186,10 +186,10 @@ export function WebsiteTab({
 
       {/* Chart + Interactive World Choropleth Map (side-by-side when expanded) */}
       <div className={cn("grid gap-4", isExpanded ? "grid-cols-1 lg:grid-cols-12" : "grid-cols-1")}>
-        <div className={cn("rounded-lg border bg-muted/20 p-3", isExpanded && "lg:col-span-6")}>
-          <div className="mb-2 flex items-center justify-between gap-2">
+        <div className={cn("min-w-0 rounded-lg border bg-muted/20 p-3", isExpanded && "lg:col-span-6")}>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium text-foreground text-xs">Page Views Trend</span>
-            <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1">
                 <span className="inline-block h-0.5 w-3 bg-indigo-600 dark:bg-indigo-400" />
                 {data.range.label}

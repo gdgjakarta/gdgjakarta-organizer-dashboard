@@ -161,7 +161,7 @@ export function PartnershipCta() {
     <section id="inquiry" className="container mx-auto px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
       {/* Main CTA Container */}
       <div
-        className="relative overflow-hidden rounded-[2.5rem] border p-8 shadow-xl sm:p-12 lg:p-16"
+        className="relative overflow-hidden rounded-3xl border p-5 shadow-xl sm:rounded-[2.5rem] sm:p-12 lg:p-16"
         style={{
           backgroundColor: "var(--theme-bg-subtle)",
           borderColor: "var(--theme-border)",
@@ -177,18 +177,18 @@ export function PartnershipCta() {
 
         <div className="relative mx-auto max-w-4xl text-center">
           <div
-            className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 font-medium text-xs shadow-xs"
+            className="inline-flex max-w-full items-center gap-2 rounded-full border px-4 py-1.5 font-medium text-xs shadow-xs"
             style={{
               borderColor: "var(--theme-border)",
               backgroundColor: "var(--background)",
               color: "var(--theme-text)",
             }}
           >
-            <Sparkles className="size-3.5" style={{ color: "var(--theme-primary)" }} />
+            <Sparkles className="size-3.5 shrink-0" style={{ color: "var(--theme-primary)" }} />
             <span>Connect with Our Partnership Team</span>
           </div>
 
-          <h2 className="mt-6 font-extrabold text-3xl text-foreground tracking-tight sm:text-4xl lg:text-5xl">
+          <h2 className="mt-6 break-words font-extrabold text-2xl text-foreground tracking-tight sm:text-4xl lg:text-5xl">
             {contact.heading || "Let’s Build Something Impactful Together!"}
           </h2>
 
@@ -201,14 +201,14 @@ export function PartnershipCta() {
             <Button
               asChild
               size="lg"
-              className="rounded-full px-6 font-semibold shadow-[var(--theme-shadow)]"
+              className="h-auto min-h-10 max-w-full rounded-full px-5 py-2 whitespace-normal break-all text-center font-semibold shadow-[var(--theme-shadow)] sm:px-6"
               style={{
                 backgroundColor: "var(--theme-primary)",
                 color: "var(--theme-primary-foreground)",
               }}
             >
               <a href={`mailto:${officialEmail}`} className="gap-2">
-                <Mail className="size-4" />
+                <Mail className="size-4 shrink-0" />
                 <span>Email {officialEmail}</span>
               </a>
             </Button>
@@ -237,12 +237,12 @@ export function PartnershipCta() {
               asChild
               variant="outline"
               size="lg"
-              className="rounded-full border-[var(--theme-border)] bg-background/80 px-5"
+              className="max-w-full rounded-full border-[var(--theme-border)] bg-background/80 px-5"
             >
               <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="gap-2">
-                <InstagramIcon className="size-4" />
+                <InstagramIcon className="size-4 shrink-0" />
                 <span>DM @gdgjakarta</span>
-                <ExternalLink className="size-3" />
+                <ExternalLink className="size-3 shrink-0" />
               </a>
             </Button>
 
@@ -251,7 +251,7 @@ export function PartnershipCta() {
                 asChild
                 variant="outline"
                 size="lg"
-                className="rounded-full border-[var(--theme-border)] bg-background/80 px-5"
+                className="h-auto min-h-10 max-w-full rounded-full border-[var(--theme-border)] bg-background/80 px-5 py-2 whitespace-normal text-center"
               >
                 <a
                   href={`https://wa.me/${contact.phoneOrWhatsapp.replace(/[^0-9]/g, "")}`}
@@ -259,13 +259,13 @@ export function PartnershipCta() {
                   rel="noopener noreferrer"
                   className="gap-2"
                 >
-                  <Phone className="size-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>
+                  <Phone className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span className="break-words">
                     {contact.contactPerson
                       ? `Chat with ${contact.contactPerson}`
                       : `WhatsApp: ${contact.phoneOrWhatsapp}`}
                   </span>
-                  <ExternalLink className="size-3" />
+                  <ExternalLink className="size-3 shrink-0" />
                 </a>
               </Button>
             )}
@@ -273,7 +273,7 @@ export function PartnershipCta() {
         </div>
 
         {/* Quick Inquiry Form Box */}
-        <div className="relative mx-auto mt-12 max-w-2xl rounded-2xl border bg-background p-6 shadow-md sm:p-8">
+        <div className="relative mx-auto mt-12 max-w-2xl rounded-2xl border bg-background p-4 shadow-md sm:p-8">
           <div className="mb-6">
             <h3 className="font-bold text-foreground text-lg sm:text-xl">Request Sponsorship Proposal Deck</h3>
             <p className="mt-1 text-muted-foreground text-xs sm:text-sm">

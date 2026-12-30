@@ -86,13 +86,13 @@ export function BulkMergeDialog({ open, onOpenChange, onMergedSuccess }: BulkMer
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden p-4 sm:max-w-2xl sm:p-6">
+      <DialogContent className="flex max-h-[85vh] w-full max-w-[calc(100vw-2rem)] flex-col overflow-hidden p-4 sm:max-w-2xl sm:p-6">
         <DialogHeader className="shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="flex size-9 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+          <div className="flex min-w-0 items-center gap-2 pr-6">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
               <GitMerge className="size-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="font-semibold text-base">Bulk Merge Duplicate Members</DialogTitle>
               <DialogDescription className="text-xs">
                 Scan Firestore members for duplicates by shared email or Bevy User ID and merge them.
@@ -126,7 +126,7 @@ export function BulkMergeDialog({ open, onOpenChange, onMergedSuccess }: BulkMer
             }
             return (
               <>
-                <div className="flex items-center justify-between px-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                   <span className="font-medium text-foreground text-xs">
                     Detected Duplicate Clusters ({clusters.length})
                   </span>
@@ -141,25 +141,27 @@ export function BulkMergeDialog({ open, onOpenChange, onMergedSuccess }: BulkMer
                       const authMember = c.members.find((m) => String(m.id) === c.authoritativeId);
                       return (
                         <div key={c.key} className="space-y-2 rounded-md border bg-card p-3 text-xs shadow-2xs">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="truncate font-medium text-foreground">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="min-w-0 truncate font-medium text-foreground">
                               {authMember?.name || authMember?.email || c.key}
                             </span>
-                            <Badge variant="outline" className="font-mono text-[10px] uppercase">
+                            <Badge variant="outline" className="shrink-0 font-mono text-[10px] uppercase">
                               {c.reason === "email" ? "Email match" : "Bevy ID match"}
                             </Badge>
                           </div>
 
                           <div className="space-y-1 text-[11px]">
-                            <div className="flex items-center gap-1.5 font-mono text-emerald-700 dark:text-emerald-400">
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 break-all font-mono text-emerald-700 dark:text-emerald-400">
                               <CheckCircle2 className="size-3 shrink-0" />
                               <span>Keep (Auth ID): {c.authoritativeId}</span>
                               <span className="font-sans text-muted-foreground">({authMember?.email})</span>
                             </div>
 
-                            <div className="flex items-start gap-1.5 font-mono text-destructive">
+                            <div className="flex min-w-0 items-start gap-1.5 font-mono text-destructive">
                               <Trash2 className="mt-0.5 size-3 shrink-0" />
-                              <span>Delete duplicate doc(s): {c.duplicateIds.join(", ")}</span>
+                              <span className="min-w-0 break-all">
+                                Delete duplicate doc(s): {c.duplicateIds.join(", ")}
+                              </span>
                             </div>
                           </div>
                         </div>

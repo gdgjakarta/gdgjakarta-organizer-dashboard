@@ -45,9 +45,9 @@ export function PipelineActivity() {
       <Card className="xl:col-span-12">
         <CardHeader>
           <CardTitle>Qualified Lead Flow</CardTitle>
-          <CardAction>
+          <CardAction className="max-sm:col-span-full max-sm:row-span-1 max-sm:row-start-auto max-sm:mt-1 max-sm:justify-self-start">
             <Select defaultValue="last-12-months">
-              <SelectTrigger size="sm" className="min-w-40">
+              <SelectTrigger size="sm" className="min-w-0 sm:min-w-40">
                 <SelectValue placeholder="Select range" />
               </SelectTrigger>
               <SelectContent>
@@ -62,7 +62,7 @@ export function PipelineActivity() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <ChartContainer config={pipelineChartConfig} className="h-72 w-full lg:col-span-8">
+            <ChartContainer config={pipelineChartConfig} className="h-72 w-full min-w-0 lg:col-span-8">
               <BarChart data={pipelineChartData} margin={{ left: 0, right: 0, top: 0, bottom: 0 }} barSize={38}>
                 <defs>
                   <pattern
@@ -112,7 +112,7 @@ export function PipelineActivity() {
               </BarChart>
             </ChartContainer>
 
-            <div className="flex flex-col gap-5 rounded-lg p-4 lg:col-span-4">
+            <div className="flex min-w-0 flex-col gap-5 rounded-lg p-4 lg:col-span-4">
               <div className="flex flex-col gap-1">
                 <div className="font-medium text-4xl tabular-nums leading-none">
                   {totalQualified} <span className="font-normal text-lg text-muted-foreground">leads</span>
@@ -139,7 +139,7 @@ export function PipelineActivity() {
                     value={discoveryProgress}
                     className="h-2.5 bg-chart-2/12 *:data-[slot='progress-indicator']:bg-chart-2"
                   />
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div className="font-medium tabular-nums">{discoveryCallsBooked} booked</div>
                     <div className="text-muted-foreground tabular-nums">{totalQualified} qualified</div>
                   </div>

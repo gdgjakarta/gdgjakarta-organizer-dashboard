@@ -494,9 +494,9 @@ export function FeedbackTab({ event }: FeedbackTabProps) {
   if (isLoading) {
     return (
       <div className="space-y-4" aria-busy="true">
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-10 w-72 rounded-lg" />
-          <Skeleton className="h-9 w-36 rounded-md" />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Skeleton className="h-10 w-full max-w-72 rounded-lg" />
+          <Skeleton className="h-9 w-36 shrink-0 rounded-md" />
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Skeleton className="h-20 rounded-xl" />
@@ -569,33 +569,35 @@ export function FeedbackTab({ event }: FeedbackTabProps) {
     <div className="space-y-6 pb-20">
       {/* Top Sub-Tabs & Analytics Link */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex w-fit rounded-lg border bg-muted p-1">
-          <button
-            type="button"
-            onClick={() => setActiveAudience("attendee")}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium text-xs transition-colors sm:text-sm",
-              activeAudience === "attendee"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <Users className="size-4" />
-            Attendee Feedback
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveAudience("speaker")}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium text-xs transition-colors sm:text-sm",
-              activeAudience === "speaker"
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <Mic className="size-4" />
-            Speaker Feedback
-          </button>
+        <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1 sm:w-fit">
+          <div className="inline-flex w-max rounded-lg border bg-muted p-1">
+            <button
+              type="button"
+              onClick={() => setActiveAudience("attendee")}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 font-medium text-xs transition-colors sm:text-sm",
+                activeAudience === "attendee"
+                  ? "bg-background text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Users className="size-4" />
+              Attendee Feedback
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveAudience("speaker")}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 font-medium text-xs transition-colors sm:text-sm",
+                activeAudience === "speaker"
+                  ? "bg-background text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Mic className="size-4" />
+              Speaker Feedback
+            </button>
+          </div>
         </div>
 
         <Button variant="outline" size="sm" asChild className="w-fit gap-1.5">
@@ -655,17 +657,17 @@ export function FeedbackTab({ event }: FeedbackTabProps) {
         {/* Card 1: Share & QR */}
         <Card>
           <CardHeader className="pb-3">
-            <div className="flex items-start justify-between gap-3">
-              <div>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
                 <CardTitle className="flex items-center gap-2 text-base">
-                  <QrCode className="size-4 text-primary" />
+                  <QrCode className="size-4 shrink-0 text-primary" />
                   Share &amp; Stage QR
                 </CardTitle>
                 <CardDescription className="mt-1 text-xs">
                   Share the {activeAudience} feedback form link or display the QR code on stage.
                 </CardDescription>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 <Label htmlFor={`feedback-enabled-${activeAudience}`} className="text-muted-foreground text-xs">
                   Accepting
                 </Label>

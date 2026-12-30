@@ -136,7 +136,7 @@ export function CfpSlotAssignmentDialog({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Start Time (WIB)</Label>
               <TimePicker value={startTime} onChange={setStartTime} />
@@ -167,7 +167,7 @@ export function CfpSlotAssignmentDialog({
               checked={createBreakout}
               onCheckedChange={(v) => setCreateBreakout(Boolean(v))}
             />
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <Label htmlFor="cfp-create-breakout" className="cursor-pointer text-sm font-medium">
                 Also create a Breakout Session (RSVP &amp; room capacity)
               </Label>
@@ -178,7 +178,7 @@ export function CfpSlotAssignmentDialog({
           </div>
 
           {createBreakout && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="cfp-slot-room">Room / Location</Label>
                 <Input

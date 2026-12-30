@@ -50,8 +50,10 @@ export default async function SpeakerFeedbackPage({ params }: SpeakerFeedbackPag
             <Badge variant="secondary" className="mb-1">
               Speaker Feedback
             </Badge>
-            <CardTitle>{!res.success || !res.data ? "Feedback Form Unavailable" : "Feedback Form Closed"}</CardTitle>
-            <CardDescription className="max-w-md">
+            <CardTitle className="break-words">
+              {!res.success || !res.data ? "Feedback Form Unavailable" : "Feedback Form Closed"}
+            </CardTitle>
+            <CardDescription className="max-w-md break-words">
               {!res.success || !res.data
                 ? res.error || "We could not find the speaker feedback form for this event."
                 : `Speaker feedback for ${res.data.event.title} is currently closed. Thank you for speaking at GDG Jakarta!`}

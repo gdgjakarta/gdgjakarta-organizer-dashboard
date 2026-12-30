@@ -46,7 +46,7 @@ export function SponsorsSection({ sponsors }: SponsorsSectionProps) {
             <div className="mt-4">
               <Link
                 href="/partnership"
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-4 py-1.5 font-medium text-xs text-foreground transition-all hover:border-foreground"
+                className="inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border border-border bg-background px-4 py-1.5 text-center font-medium text-xs text-foreground transition-all hover:border-foreground"
               >
                 Learn About Partnership Opportunities &rarr;
               </Link>
@@ -71,7 +71,7 @@ export function SponsorsSection({ sponsors }: SponsorsSectionProps) {
           <div className="mt-4">
             <Link
               href="/partnership"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--theme-border)] bg-[var(--theme-bg-subtle)] px-4 py-1.5 font-medium text-xs text-[var(--theme-text)] transition-all hover:scale-105"
+              className="inline-flex max-w-full items-center justify-center gap-1.5 rounded-full border border-[var(--theme-border)] bg-[var(--theme-bg-subtle)] px-4 py-1.5 text-center font-medium text-xs text-[var(--theme-text)] transition-all hover:scale-105"
             >
               <span>Explore DevFest 2026 Collaboration & Sponsorship &rarr;</span>
             </Link>

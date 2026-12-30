@@ -252,10 +252,10 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo, on
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[90dvh] flex flex-col">
+      <DialogContent className="sm:max-w-2xl max-h-[90dvh] flex flex-col overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <span>Manage Logo — {company.name}</span>
+          <DialogTitle className="flex items-center gap-2 min-w-0">
+            <span className="break-words">Manage Logo — {company.name}</span>
           </DialogTitle>
           <DialogDescription>
             Pick from the Figma Logo Library first, search online with AI, paste/upload directly to R2 (Ctrl+V / Cmd+V),
@@ -263,21 +263,23 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo, on
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 min-h-0 flex flex-col">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="figma" className="text-xs sm:text-sm">
-              Figma Library
-            </TabsTrigger>
-            <TabsTrigger value="ai" className="text-xs sm:text-sm">
-              Find with AI
-            </TabsTrigger>
-            <TabsTrigger value="upload" className="text-xs sm:text-sm">
-              Upload / Paste
-            </TabsTrigger>
-            <TabsTrigger value="url" className="text-xs sm:text-sm">
-              Image URL
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0 flex-1 min-h-0 flex flex-col">
+          <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+            <TabsList className="inline-flex h-9 w-max min-w-full justify-start sm:grid sm:w-full sm:grid-cols-4">
+              <TabsTrigger value="figma" className="shrink-0 flex-none whitespace-nowrap px-3 text-xs sm:text-sm">
+                Figma Library
+              </TabsTrigger>
+              <TabsTrigger value="ai" className="shrink-0 flex-none whitespace-nowrap px-3 text-xs sm:text-sm">
+                Find with AI
+              </TabsTrigger>
+              <TabsTrigger value="upload" className="shrink-0 flex-none whitespace-nowrap px-3 text-xs sm:text-sm">
+                Upload / Paste
+              </TabsTrigger>
+              <TabsTrigger value="url" className="shrink-0 flex-none whitespace-nowrap px-3 text-xs sm:text-sm">
+                Image URL
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           {/* 1. Figma Library Tab */}
           <TabsContent value="figma" className="mt-4 flex-1 min-h-0 flex flex-col gap-3">
@@ -346,11 +348,11 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo, on
                         <div className="flex items-center justify-between gap-1">
                           <span className="truncate text-[10px] text-muted-foreground">{entry.category}</span>
                           {entry.localSvgPath ? (
-                            <Badge variant="secondary" className="h-4 px-1 text-[9px]">
+                            <Badge variant="secondary" className="h-4 shrink-0 px-1 text-[9px]">
                               SVG Ready
                             </Badge>
                           ) : (
-                            <Badge variant="outline" className="h-4 px-1 text-[9px]">
+                            <Badge variant="outline" className="h-4 shrink-0 px-1 text-[9px]">
                               API
                             </Badge>
                           )}
@@ -371,7 +373,7 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo, on
           {/* 2. AI Internet Search Tab */}
           <TabsContent value="ai" className="mt-4 space-y-4">
             <div className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
+              <div className="min-w-0 space-y-1">
                 <p className="font-medium text-sm">Search the internet with Gemini AI</p>
                 <p className="text-muted-foreground text-xs">
                   Finds official transparent SVG/PNG logos for <strong>{company.name}</strong> and verifies they load.
@@ -397,7 +399,7 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo, on
                 {aiCandidates.map((candidate) => {
                   const isCopying = savingToR2Url === candidate;
                   return (
-                    <div key={candidate} className="flex flex-col justify-between gap-3 rounded-lg border bg-card p-3">
+                    <div key={candidate} className="flex min-w-0 flex-col justify-between gap-3 rounded-lg border bg-card p-3">
                       <div className="flex h-20 items-center justify-center rounded-md bg-muted/40 p-3">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -409,7 +411,7 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo, on
                       <p className="truncate text-[11px] text-muted-foreground" title={candidate}>
                         {candidate}
                       </p>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Button
                           size="sm"
                           variant="default"
@@ -480,7 +482,7 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo, on
                 if (file) void handleUploadFile(file);
               }}
               className={cn(
-                "flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-8 text-center transition-colors",
+                "flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed p-5 text-center transition-colors sm:p-8",
                 isDragging ? "border-primary bg-primary/5" : "border-border bg-muted/20",
               )}
             >
@@ -495,10 +497,10 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo, on
                     <UploadCloud className="size-7" />
                     <ClipboardPaste className="size-6" />
                   </div>
-                  <div className="space-y-1">
+                  <div className="min-w-0 space-y-1">
                     <p className="font-medium text-sm">Paste an image (Ctrl+V / Cmd+V), drag & drop, or browse</p>
                     <p className="text-muted-foreground text-xs">
-                      Uploads directly to <code className="rounded bg-muted px-1 py-0.5">{R2_PREFIX}</code>. SVG or
+                      Uploads directly to <code className="break-all rounded bg-muted px-1 py-0.5">{R2_PREFIX}</code>. SVG or
                       transparent PNG recommended.
                     </p>
                   </div>
@@ -514,14 +516,15 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo, on
           <TabsContent value="url" className="mt-4 space-y-4">
             <div className="space-y-2">
               <Label htmlFor="logo-direct-url">Logo Image URL (HTTPS)</Label>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
                   id="logo-direct-url"
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
                   placeholder="https://example.com/company-logo.svg"
+                  className="min-w-0 flex-1"
                 />
-                <Button type="button" onClick={handleApplyDirectUrl}>
+                <Button type="button" onClick={handleApplyDirectUrl} className="shrink-0">
                   <Link2 className="mr-1.5 size-4" />
                   Apply URL
                 </Button>
@@ -535,13 +538,14 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo, on
                   <img src={urlInput.trim()} alt="Logo URL preview" className="max-h-14 max-w-full object-contain" />
                 </div>
                 {urlInput.trim().startsWith("https://") && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-muted-foreground text-xs">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="min-w-0 text-muted-foreground text-xs">
                       Optionally copy this external image into R2 so it never breaks.
                     </span>
                     <Button
                       size="sm"
                       variant="outline"
+                      className="shrink-0"
                       disabled={savingToR2Url === urlInput.trim()}
                       onClick={() => void handleSaveExternalUrlToR2(urlInput.trim(), "upload")}
                     >
@@ -559,7 +563,7 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo, on
           </TabsContent>
         </Tabs>
 
-        <DialogFooter className="flex-row items-center justify-between gap-2 sm:justify-between">
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
           {company.logoUrl && onRemoveLogo ? (
             <Button
               type="button"
@@ -574,7 +578,7 @@ export function LogoManagerDialog({ company, open, onOpenChange, onApplyLogo, on
               Remove Logo
             </Button>
           ) : (
-            <span />
+            <span className="hidden sm:inline" />
           )}
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Close

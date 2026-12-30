@@ -1568,17 +1568,19 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
   }, [invitationEmailHtml, event]);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Top Banner / Share Link Card */}
       <Card className="border-primary/20 bg-primary/5">
         <CardHeader className="pb-3">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <Mic className="size-5 text-primary" />
-              <CardTitle className="text-base sm:text-lg">Speaker Confirmation & Handbook</CardTitle>
-              <Badge variant={config.enabled ? "default" : "secondary"}>{config.enabled ? "Active" : "Closed"}</Badge>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <Mic className="size-5 shrink-0 text-primary" />
+              <CardTitle className="min-w-0 break-words text-base sm:text-lg">Speaker Confirmation & Handbook</CardTitle>
+              <Badge variant={config.enabled ? "default" : "secondary"} className="shrink-0">
+                {config.enabled ? "Active" : "Closed"}
+              </Badge>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
@@ -1594,21 +1596,21 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
               </Button>
             </div>
           </div>
-          <CardDescription>
+          <CardDescription className="min-w-0 break-words">
             Speakers receive an instant invitation email and Google Calendar invite upon filling out their confirmation
             form.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 pt-0">
-          <div className="flex flex-col gap-2 rounded-md border bg-background p-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 flex-1 truncate text-muted-foreground text-xs">
+          <div className="flex min-w-0 flex-col gap-2 rounded-md border bg-background p-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 flex-1 break-all text-muted-foreground text-xs sm:truncate">
               <span className="font-semibold text-foreground">Form URL: </span>
               {confirmationLink || "Generating..."}
             </div>
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 text-muted-foreground text-xs hover:text-foreground"
+              className="h-7 shrink-0 self-start text-muted-foreground text-xs hover:text-foreground sm:self-auto"
               onClick={handleRegenerateToken}
               disabled={isPending}
             >
@@ -1621,25 +1623,25 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
 
       {/* Sub Tabs */}
       <Tabs value={activeSubTab} onValueChange={(v) => setActiveSubTab(v as typeof activeSubTab)}>
-        <div className="scrollbar-none -mx-1 w-full overflow-x-auto px-1 pb-1 sm:mx-0 sm:px-0">
+        <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
           <TabsList className="inline-flex h-9 w-max items-center justify-start gap-1 rounded-lg bg-muted p-1 text-muted-foreground group-data-horizontal/tabs:h-9">
-            <TabsTrigger value="roster" className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="roster" className="flex-none shrink-0 gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
               <Users className="size-4" />
               Speakers ({confirmations.length})
             </TabsTrigger>
-            <TabsTrigger value="handbook" className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="handbook" className="flex-none shrink-0 gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
               <Laptop className="size-4" />
               Speaker Handbook
             </TabsTrigger>
-            <TabsTrigger value="invitation_email" className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="invitation_email" className="flex-none shrink-0 gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
               <Mail className="size-4" />
               Invitation Email
             </TabsTrigger>
-            <TabsTrigger value="appreciation" className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="appreciation" className="flex-none shrink-0 gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
               <Award className="size-4" />
               Appreciation Certificates
             </TabsTrigger>
-            <TabsTrigger value="settings" className="flex-none gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
+            <TabsTrigger value="settings" className="flex-none shrink-0 gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
               <Calendar className="size-4" />
               Settings
             </TabsTrigger>
@@ -1649,11 +1651,11 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
         {/* 1. SPEAKERS ROSTER */}
         <TabsContent value="roster" className="space-y-4 pt-4">
           <Card>
-            <CardHeader className="flex flex-col gap-3">
+            <CardHeader className="flex min-w-0 flex-col gap-3">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                <div>
+                <div className="min-w-0">
                   <CardTitle className="text-lg">Confirmed Speakers ({confirmations.length})</CardTitle>
-                  <CardDescription>
+                  <CardDescription className="min-w-0 break-words">
                     Manage confirmed speakers, track session slots, presentation slide links, and Bevy roster
                     synchronization.
                   </CardDescription>
@@ -1663,12 +1665,12 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
 
             <CardContent className="space-y-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-1 flex-wrap items-center gap-2">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                   <Input
                     placeholder="Search speaker by name, email, or talk title..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="max-w-md text-sm"
+                    className="w-full min-w-0 text-sm sm:max-w-md"
                   />
                   <Button
                     type="button"
@@ -1679,7 +1681,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                     Accessibility
                   </Button>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {canAddSpeaker && (
                     <Button
                       variant="default"
@@ -1713,7 +1715,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                 </div>
               </div>
 
-              <div className="rounded-md border">
+              <div className="min-w-0 overflow-x-auto rounded-md border">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -2007,13 +2009,14 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
         {/* 2. SPEAKER HANDBOOK EDITOR */}
         <TabsContent value="handbook" className="space-y-4 pt-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+            <div className="min-w-0">
               <h3 className="font-semibold text-base">Speaker Handbook Content & Slide Templates</h3>
-              <p className="text-muted-foreground text-xs">
-                Edit the markdown handbook visible to speakers at <code>/events/{eventId}/speaker-handbook</code>.
+              <p className="break-words text-muted-foreground text-xs">
+                Edit the markdown handbook visible to speakers at{" "}
+                <code className="break-all">/events/{eventId}/speaker-handbook</code>.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button variant="outline" size="sm" asChild>
                 <a
                   href={`/events/${eventId}/speaker-handbook?token=${config.share_token}`}
@@ -2057,14 +2060,14 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
 
         <TabsContent value="invitation_email" className="space-y-4 pt-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+            <div className="min-w-0">
               <h3 className="font-semibold text-base">Speaker Invitation Email Template</h3>
-              <p className="text-muted-foreground text-xs">
+              <p className="break-words text-muted-foreground text-xs">
                 Sent automatically when a speaker is confirmed or manually resent from the roster tab. Includes session
                 details, checklist, and handbook links.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
@@ -2106,14 +2109,15 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-0.5">
                   <Label>Enable Speaker Confirmation Form</Label>
                   <p className="text-muted-foreground text-xs">
                     When disabled, the public confirmation form is closed to new submissions.
                   </p>
                 </div>
                 <Switch
+                  className="shrink-0"
                   checked={config.enabled}
                   onCheckedChange={(checked) => handleSaveConfig({ enabled: checked })}
                 />
@@ -2152,21 +2156,21 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                     }
                   }}
                 >
-                  <SelectTrigger className="!h-auto min-h-[58px] w-full max-w-md gap-3 px-4 py-3 text-left">
+                  <SelectTrigger className="!h-auto min-h-[58px] w-full min-w-0 max-w-md gap-3 px-4 py-3 text-left">
                     <SelectValue placeholder="Select template from existing event or preset" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="max-w-[calc(100vw-2rem)]">
                     <SelectGroup>
                       <SelectLabel className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                         Official Presets
                       </SelectLabel>
                       {Object.entries(officialPresets).map(([key, preset]) => (
                         <SelectItem key={key} value={key}>
-                          <div className="flex flex-col text-left">
+                          <div className="flex min-w-0 flex-col text-left">
                             <span className="font-medium">
                               {preset.label} {preset.is_default ? "(Default)" : ""}
                             </span>
-                            <span className="max-w-sm truncate font-mono text-[11px] text-muted-foreground">
+                            <span className="max-w-[calc(100vw-5rem)] truncate font-mono text-[11px] text-muted-foreground sm:max-w-sm">
                               {preset.url}
                             </span>
                           </div>
@@ -2183,9 +2187,9 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                           </SelectLabel>
                           {existingEventsWithTemplates.map((item) => (
                             <SelectItem key={item.id} value={item.id}>
-                              <div className="flex flex-col text-left">
+                              <div className="flex min-w-0 flex-col text-left">
                                 <span className="font-medium">{item.label}</span>
-                                <span className="max-w-sm truncate font-mono text-[11px] text-muted-foreground">
+                                <span className="max-w-[calc(100vw-5rem)] truncate font-mono text-[11px] text-muted-foreground sm:max-w-sm">
                                   {item.url}
                                 </span>
                               </div>
@@ -2203,9 +2207,9 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                             Custom Template
                           </SelectLabel>
                           <SelectItem value="custom_preset">
-                            <div className="flex flex-col text-left">
+                            <div className="flex min-w-0 flex-col text-left">
                               <span className="font-medium">Custom Template URL</span>
-                              <span className="max-w-sm truncate font-mono text-[11px] text-muted-foreground">
+                              <span className="max-w-[calc(100vw-5rem)] truncate font-mono text-[11px] text-muted-foreground sm:max-w-sm">
                                 {config.custom_slide_template_url}
                               </span>
                             </div>
@@ -2294,13 +2298,13 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                   const activeUrl = config.custom_slide_template_url || selectedOpt?.url;
                   if (!activeUrl) return null;
                   return (
-                    <div className="flex items-center gap-2 pt-1 text-xs">
-                      <span className="text-muted-foreground">Active Template Link:</span>
+                    <div className="flex min-w-0 flex-wrap items-center gap-2 pt-1 text-xs">
+                      <span className="shrink-0 text-muted-foreground">Active Template Link:</span>
                       <a
                         href={activeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 break-all font-medium text-primary hover:underline"
+                        className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1 break-all font-medium text-primary hover:underline"
                       >
                         <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                         <span>
@@ -2331,7 +2335,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
 
               <div className="space-y-2">
                 <Label>Maximum Speaker Photo Upload Size (MB)</Label>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <Input
                     type="number"
                     min={1}
@@ -2345,9 +2349,9 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                       }));
                     }}
                     onBlur={() => handleSaveConfig({ max_photo_size_mb: config.max_photo_size_mb ?? 5 })}
-                    className="w-32"
+                    className="w-28 shrink-0"
                   />
-                  <span className="text-muted-foreground text-xs">
+                  <span className="min-w-0 flex-1 text-muted-foreground text-xs">
                     Megabytes (default 5 MB, maximum 25 MB). Applies to direct R2 bucket uploads.
                   </span>
                 </div>
@@ -2368,14 +2372,15 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-0.5">
                   <Label>Enable Speaker Swag Section</Label>
                   <p className="text-muted-foreground text-xs">
                     When enabled, speakers are prompted to choose sizes / variants for commemorative merchandise.
                   </p>
                 </div>
                 <Switch
+                  className="shrink-0"
                   checked={config.show_swag_section ?? true}
                   onCheckedChange={(checked) => handleSaveConfig({ show_swag_section: checked })}
                 />
@@ -2385,7 +2390,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                 <div className="space-y-5 border-t pt-2">
                   {/* 1. From Event Merchandise Catalog */}
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <Label className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                         Event Merchandise Catalog ({event.merchandise?.length || 0})
                       </Label>
@@ -2486,12 +2491,12 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                           return (
                             <div
                               key={cs.id || idx}
-                              className={`flex items-center justify-between rounded-lg border p-3 transition-colors ${
+                              className={`flex items-start justify-between gap-2 rounded-lg border p-3 transition-colors ${
                                 isHidden ? "border-dashed bg-muted/40 opacity-75" : "bg-background"
                               }`}
                             >
                               <div className="min-w-0 flex-1 space-y-1">
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
                                   <span
                                     className={`font-semibold text-xs ${isHidden ? "text-muted-foreground line-through" : ""}`}
                                   >
@@ -2512,9 +2517,9 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                                   )}
                                 </div>
                                 {cs.description && (
-                                  <p className="text-[11px] text-muted-foreground">{cs.description}</p>
+                                  <p className="break-words text-[11px] text-muted-foreground">{cs.description}</p>
                                 )}
-                                <div className="font-mono text-[10px] text-muted-foreground">
+                                <div className="break-words font-mono text-[10px] text-muted-foreground">
                                   Options: {cs.options?.join(", ") || "Standard"}
                                 </div>
                               </div>
@@ -2669,8 +2674,8 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
             <CardContent className="space-y-6">
               {/* 1. Main Event Invite */}
               <div className="space-y-3 rounded-lg border bg-muted/20 p-4">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-0.5">
                     <Label className="font-semibold text-sm">Main Event Calendar Invite</Label>
                     <p className="text-muted-foreground text-xs">
                       Invites speakers to the entire event schedule (
@@ -2686,6 +2691,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                     </p>
                   </div>
                   <Switch
+                    className="shrink-0"
                     checked={config.calendar_invites?.invite_main_event ?? true}
                     onCheckedChange={(checked) =>
                       handleSaveConfig({
@@ -2768,8 +2774,8 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
 
               {/* 2. Agenda Session Slot Invite */}
               <div className="space-y-3 rounded-lg border bg-muted/20 p-4">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-0.5">
                     <Label className="font-semibold text-sm">Speaker Session Slot Invite (Agenda)</Label>
                     <p className="text-muted-foreground text-xs">
                       Creates a dedicated calendar invitation for the speaker&apos;s specific talk time slot based on
@@ -2777,6 +2783,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                     </p>
                   </div>
                   <Switch
+                    className="shrink-0"
                     checked={config.calendar_invites?.invite_agenda_session ?? true}
                     onCheckedChange={(checked) =>
                       handleSaveConfig({
@@ -2818,10 +2825,10 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
 
               {/* 3. Dinner / After Party Invite */}
               <div className="space-y-3 rounded-lg border bg-muted/20 p-4">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-0.5">
                     <Label className="flex items-center gap-2 font-semibold text-sm">
-                      <Utensils className="size-3.5 text-amber-500" />
+                      <Utensils className="size-3.5 shrink-0 text-amber-500" />
                       Speaker & Organizer Dinner / After Party Invite
                     </Label>
                     <p className="text-muted-foreground text-xs">
@@ -2830,6 +2837,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                     </p>
                   </div>
                   <Switch
+                    className="shrink-0"
                     checked={config.calendar_invites?.invite_dinner ?? false}
                     onCheckedChange={(checked) =>
                       handleSaveConfig({
@@ -2913,9 +2921,9 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
 
                     {/* Venue & Google Maps Pinpoint */}
                     <div className="space-y-2 rounded-md border bg-background p-3">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <Label className="flex items-center gap-1.5 font-semibold text-xs">
-                          <MapPin className="size-3.5 text-primary" />
+                          <MapPin className="size-3.5 shrink-0 text-primary" />
                           Dinner Venue & Location
                         </Label>
                         <Button
@@ -2923,7 +2931,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                           variant="outline"
                           size="sm"
                           onClick={() => setIsDinnerMapOpen(true)}
-                          className="h-7 gap-1 px-2.5 text-primary text-xs"
+                          className="h-7 shrink-0 gap-1 px-2.5 text-primary text-xs"
                         >
                           <MapPin className="size-3" />
                           Pick on Google Maps
@@ -3073,10 +3081,10 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
 
       {/* Add Speaker Dialog */}
       <Dialog open={isAddSpeakerOpen} onOpenChange={setIsAddSpeakerOpen}>
-        <DialogContent className="max-h-[90vh] w-full gap-4 overflow-y-auto p-5 sm:max-w-xl sm:p-6 md:max-w-2xl">
+        <DialogContent className="max-h-[90vh] w-full gap-4 overflow-y-auto p-4 sm:max-w-xl sm:p-6 md:max-w-2xl">
           <DialogHeader className="space-y-1 pb-1">
-            <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <UserPlus className="size-5 text-primary" />
+            <DialogTitle className="flex flex-wrap items-center gap-2 text-base sm:text-lg">
+              <UserPlus className="size-5 shrink-0 text-primary" />
               Add Confirmed Speaker
             </DialogTitle>
             <DialogDescription className="text-xs sm:text-sm">
@@ -3085,7 +3093,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
           </DialogHeader>
 
           {/* Mode Switcher */}
-          <div className="flex gap-2 border-b pb-3 text-xs">
+          <div className="flex flex-wrap gap-2 border-b pb-3 text-xs">
             <Button
               type="button"
               variant={addMode === "search" ? "default" : "outline"}
@@ -3130,30 +3138,32 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
               </div>
 
               {selectedBevyPerson && (
-                <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
-                  <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
                     {selectedBevyPerson.picture_url ? (
                       <img
                         src={selectedBevyPerson.picture_url}
                         alt={selectedBevyPerson.first_name}
-                        className="size-9 rounded-full border object-cover"
+                        className="size-9 shrink-0 rounded-full border object-cover"
                       />
                     ) : (
-                      <div className="flex size-9 items-center justify-center rounded-full bg-emerald-600 font-bold text-white">
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 font-bold text-white">
                         {selectedBevyPerson.first_name?.[0]}
                       </div>
                     )}
-                    <div>
-                      <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                        {selectedBevyPerson.first_name} {selectedBevyPerson.last_name}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 font-semibold text-foreground">
+                        <span className="truncate">
+                          {selectedBevyPerson.first_name} {selectedBevyPerson.last_name}
+                        </span>
                         <Badge
                           variant="outline"
-                          className="bg-emerald-500/20 text-[10px] text-emerald-800 dark:text-emerald-300"
+                          className="shrink-0 bg-emerald-500/20 text-[10px] text-emerald-800 dark:text-emerald-300"
                         >
                           ID: #{selectedBevyPerson.id}
                         </Badge>
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="truncate text-[11px] text-muted-foreground">
                         {selectedBevyPerson.title} {selectedBevyPerson.company ? `• ${selectedBevyPerson.company}` : ""}
                       </div>
                     </div>
@@ -3162,7 +3172,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-7 text-destructive text-xs hover:text-destructive"
+                    className="h-7 shrink-0 text-destructive text-xs hover:text-destructive"
                     onClick={() => {
                       setSelectedBevyPerson(null);
                       setManualProfileUrl("");
@@ -3189,13 +3199,13 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                       {[1, 2, 3, 4].map((i) => (
                         <div
                           key={`shimmer-${i}`}
-                          className="flex animate-pulse items-center justify-between rounded bg-muted/20 p-2 text-xs"
+                          className="flex animate-pulse items-center justify-between gap-2 rounded bg-muted/20 p-2 text-xs"
                         >
                           <div className="flex min-w-0 flex-1 items-center gap-2.5">
                             <Skeleton className="size-8 shrink-0 rounded-full" />
-                            <div className="min-w-0 flex-1 space-y-1.5 pr-4">
-                              <Skeleton className="h-3.5 w-36 rounded" />
-                              <Skeleton className="h-2.5 w-56 rounded" />
+                            <div className="min-w-0 flex-1 space-y-1.5 pr-2">
+                              <Skeleton className="h-3.5 w-full max-w-36 rounded" />
+                              <Skeleton className="h-2.5 w-full max-w-56 rounded" />
                             </div>
                           </div>
                           <Skeleton className="h-7 w-16 shrink-0 rounded-md" />
@@ -3220,7 +3230,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                         return (
                           <div
                             key={person.id}
-                            className="flex items-center justify-between rounded p-2 text-xs transition-colors hover:bg-muted/70"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded p-2 text-xs transition-colors hover:bg-muted/70 sm:flex-nowrap"
                           >
                             <div className="flex min-w-0 flex-1 items-center gap-2.5">
                               {person.picture_url ? (
@@ -3235,9 +3245,9 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                                 </div>
                               )}
                               <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-1.5 truncate font-medium text-foreground">
-                                  {pName}
-                                  <span className="text-[10px] text-muted-foreground">#{person.id}</span>
+                                <div className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
+                                  <span className="truncate">{pName}</span>
+                                  <span className="shrink-0 text-[10px] text-muted-foreground">#{person.id}</span>
                                 </div>
                                 <div className="truncate text-[10px] text-muted-foreground">
                                   {person.title || "Speaker"} {person.company ? `• ${person.company}` : ""}
@@ -3248,7 +3258,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                             {isAlreadyRoster ? (
                               <Badge
                                 variant="outline"
-                                className="border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-600"
+                                className="shrink-0 border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-600"
                               >
                                 Already in Roster
                               </Badge>
@@ -3257,7 +3267,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                                 type="button"
                                 size="sm"
                                 variant="secondary"
-                                className="h-7 gap-1 text-xs"
+                                className="h-7 shrink-0 gap-1 text-xs"
                                 onClick={() => handleSelectPersonForAdd(person)}
                               >
                                 <CheckCircle2 className="size-3" />
@@ -3411,9 +3421,9 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                         setManualBevyPictureObj(undefined);
                       }}
                       placeholder="https://res.cloudinary.com/... or upload photo"
-                      className="h-8 flex-1 text-xs"
+                      className="h-8 min-w-0 flex-1 text-xs"
                     />
-                    <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border bg-background px-2.5 font-medium text-xs hover:bg-muted">
+                    <label className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border bg-background px-2.5 font-medium text-xs hover:bg-muted">
                       <input
                         type="file"
                         accept="image/*"
@@ -3492,7 +3502,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                       </SelectTrigger>
                       <SelectContent
                         position="popper"
-                        className="max-h-72 w-(--radix-select-trigger-width) min-w-[320px] max-w-[calc(100vw-2rem)] sm:max-w-xl"
+                        className="max-h-72 w-(--radix-select-trigger-width) min-w-[min(320px,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] sm:max-w-xl"
                       >
                         {agendaSlots.map((slot) => {
                           const bracketMatch = slot.label.match(/^\[(.*?)\]\s*(.*)$/);
@@ -3779,8 +3789,8 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between rounded-lg border p-3">
-                <div className="space-y-0.5">
+              <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                <div className="min-w-0 flex-1 space-y-0.5">
                   <Label htmlFor="manual_send_email" className="cursor-pointer font-medium text-xs">
                     Send Invitation & Handbook Email
                   </Label>
@@ -3788,7 +3798,12 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                     Automatically dispatches speaker confirmation pass and handbook link to their email.
                   </p>
                 </div>
-                <Switch id="manual_send_email" checked={manualSendEmail} onCheckedChange={setManualSendEmail} />
+                <Switch
+                  className="shrink-0"
+                  id="manual_send_email"
+                  checked={manualSendEmail}
+                  onCheckedChange={setManualSendEmail}
+                />
               </div>
 
               <DialogFooter className="gap-2 pt-2">
@@ -3824,7 +3839,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
           }
         }}
       >
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-semibold text-base">Edit Speaker Swag Item</DialogTitle>
             <DialogDescription className="text-muted-foreground text-xs">
@@ -3923,12 +3938,12 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
           }
         }}
       >
-        <DialogContent className="max-h-[85vh] max-w-4xl overflow-y-auto sm:max-w-4xl">
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
           {viewingConfirmation && (
             <>
               <DialogHeader>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pr-6">
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <Avatar className="size-12 shrink-0 border bg-muted">
                       {viewingConfirmation.speaker_profile_url && (
                         <AvatarImage
@@ -3946,9 +3961,9 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                           .toUpperCase() || "SP"}
                       </AvatarFallback>
                     </Avatar>
-                    <div>
-                      <DialogTitle className="flex items-center gap-2 font-semibold text-base">
-                        {viewingConfirmation.full_name}
+                    <div className="min-w-0">
+                      <DialogTitle className="flex flex-wrap items-center gap-2 font-semibold text-base">
+                        <span className="break-words">{viewingConfirmation.full_name}</span>
                         {viewingConfirmation.display_name &&
                           viewingConfirmation.display_name !== viewingConfirmation.full_name && (
                             <span className="font-normal text-muted-foreground text-xs">
@@ -3956,7 +3971,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                             </span>
                           )}
                       </DialogTitle>
-                      <DialogDescription className="text-muted-foreground text-xs">
+                      <DialogDescription className="break-words text-muted-foreground text-xs">
                         {viewingConfirmation.job_title}{" "}
                         {viewingConfirmation.company_institution ? `at ${viewingConfirmation.company_institution}` : ""}
                       </DialogDescription>
@@ -3966,7 +3981,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                   <Button
                     type="button"
                     size="sm"
-                    className="h-8 gap-1.5 self-start rounded-full px-3 text-xs sm:self-auto"
+                    className="h-8 shrink-0 gap-1.5 self-start rounded-full px-3 text-xs sm:self-auto"
                     onClick={() => {
                       const target = viewingConfirmation;
                       setViewingConfirmation(null);
@@ -3986,14 +4001,14 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                     1. Profile &amp; Contact Information
                   </div>
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    <div>
+                    <div className="min-w-0">
                       <span className="block text-[10px] text-muted-foreground">Email</span>
-                      <span className="font-medium">{viewingConfirmation.speaker_email}</span>
+                      <span className="break-all font-medium">{viewingConfirmation.speaker_email}</span>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <span className="block text-[10px] text-muted-foreground">WhatsApp / Phone</span>
                       {viewingConfirmation.whatsapp_number ? (
-                        <div className="mt-0.5 flex items-center gap-1.5">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                           <a
                             href={`https://wa.me/${viewingConfirmation.whatsapp_number.replace(/\D/g, "").replace(/^0/, "62")}`}
                             target="_blank"
@@ -4266,10 +4281,10 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                             {entries.map(([key, val]) => (
                               <div
                                 key={key}
-                                className="inline-flex items-center gap-1.5 rounded-md border bg-muted/40 px-2 py-1 text-xs"
+                                className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-md border bg-muted/40 px-2 py-1 text-xs"
                               >
                                 <Shirt className="size-3.5 shrink-0 text-primary" />
-                                <span className="font-medium">{resolveSwagItemName(key)}:</span>
+                                <span className="break-words font-medium">{resolveSwagItemName(key)}:</span>
                                 <Badge
                                   variant="secondary"
                                   className="h-4.5 border-primary/20 bg-primary/10 px-1.5 font-bold text-[10px] text-primary"
@@ -4352,10 +4367,10 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
 
       {/* Edit Speaker Profile & Bevy Sync Dialog */}
       <Dialog open={isEditingSpeakerOpen} onOpenChange={setIsEditingSpeakerOpen}>
-        <DialogContent className="max-h-[90vh] w-full gap-4 overflow-y-auto p-5 sm:max-w-xl sm:p-6 md:max-w-2xl">
+        <DialogContent className="max-h-[90vh] w-full gap-4 overflow-y-auto p-4 sm:max-w-xl sm:p-6 md:max-w-2xl">
           <DialogHeader className="space-y-1 pb-1">
-            <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <Pencil className="size-5 text-primary" />
+            <DialogTitle className="flex flex-wrap items-center gap-2 text-base sm:text-lg">
+              <Pencil className="size-5 shrink-0 text-primary" />
               <span>Edit Speaker Profile &amp; Bevy Sync</span>
             </DialogTitle>
             <DialogDescription className="text-xs sm:text-sm">
@@ -4476,9 +4491,9 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                         setEditBevyPictureObj(undefined);
                       }}
                       placeholder="https://res.cloudinary.com/... or upload photo"
-                      className="h-8 flex-1 text-xs"
+                      className="h-8 min-w-0 flex-1 text-xs"
                     />
-                    <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border bg-background px-2.5 font-medium text-xs hover:bg-muted">
+                    <label className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border bg-background px-2.5 font-medium text-xs hover:bg-muted">
                       <input
                         type="file"
                         accept="image/*"
@@ -4553,7 +4568,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                       </SelectTrigger>
                       <SelectContent
                         position="popper"
-                        className="max-h-72 w-(--radix-select-trigger-width) min-w-[320px] max-w-[calc(100vw-2rem)] sm:max-w-xl"
+                        className="max-h-72 w-(--radix-select-trigger-width) min-w-[min(320px,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] sm:max-w-xl"
                       >
                         {agendaSlots.map((slot) => {
                           const bracketMatch = slot.label.match(/^\[(.*?)\]\s*(.*)$/);
@@ -4818,8 +4833,8 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
               </div>
 
               {/* Bevy Sync Option */}
-              <div className="flex items-center justify-between rounded-lg border bg-muted/20 p-3">
-                <div className="space-y-0.5">
+              <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/20 p-3">
+                <div className="min-w-0 flex-1 space-y-0.5">
                   <Label htmlFor="edit_sync_bevy" className="cursor-pointer font-medium text-xs">
                     Sync Directly to Bevy Roster
                   </Label>
@@ -4829,7 +4844,12 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
                       : "Syncs updated speaker details to the Bevy chapter people roster"}
                   </p>
                 </div>
-                <Switch id="edit_sync_bevy" checked={syncToBevyOnSave} onCheckedChange={setSyncToBevyOnSave} />
+                <Switch
+                  className="shrink-0"
+                  id="edit_sync_bevy"
+                  checked={syncToBevyOnSave}
+                  onCheckedChange={setSyncToBevyOnSave}
+                />
               </div>
 
               <DialogFooter className="gap-2 pt-2">

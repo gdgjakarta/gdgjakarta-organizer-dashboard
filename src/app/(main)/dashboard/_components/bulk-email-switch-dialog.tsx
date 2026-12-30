@@ -56,7 +56,7 @@ export function BulkEmailSwitchDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => !isSubmitting && onOpenChange(next)}>
-      <AlertDialogContent className="data-[size=default]:max-w-md sm:max-w-lg data-[size=default]:sm:max-w-lg">
+      <AlertDialogContent className="data-[size=default]:max-w-[calc(100%-2rem)] sm:max-w-lg data-[size=default]:sm:max-w-lg">
         <AlertDialogHeader>
           <AlertDialogMedia className="bg-amber-500/10 text-amber-600 dark:text-amber-500">
             <AlertTriangle />
@@ -101,7 +101,7 @@ export function BulkEmailSwitchDialog({
             ) : null}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <AlertDialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
           <AlertDialogCancel disabled={isSubmitting}>Cancel</AlertDialogCancel>
           <Button
             type="button"

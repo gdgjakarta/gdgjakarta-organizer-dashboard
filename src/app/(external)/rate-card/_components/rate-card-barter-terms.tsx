@@ -19,16 +19,16 @@ export function RateCardBarterTerms({ barterProgram, terms }: RateCardBarterTerm
             <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20">
               <Handshake className="size-5" aria-hidden="true" />
             </div>
-            <div className="space-y-2">
+            <div className="min-w-0 space-y-2">
               <Badge
                 variant="secondary"
                 className="h-5 rounded-full border border-primary/20 bg-primary/10 px-2.5 text-[11px] text-primary"
               >
                 Community Collaboration
               </Badge>
-              <h2 className="text-lg font-semibold tracking-tight text-foreground">{barterProgram.title}</h2>
+              <h2 className="break-words text-lg font-semibold tracking-tight text-foreground">{barterProgram.title}</h2>
               <div
-                className="prose prose-sm dark:prose-invert max-w-none leading-relaxed text-muted-foreground [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:pl-5"
+                className="prose prose-sm dark:prose-invert max-w-none break-words leading-relaxed text-muted-foreground [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:pl-5"
                 // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML sanitized via sanitizeHtml()
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(barterProgram.description) }}
               />
@@ -58,12 +58,12 @@ export function RateCardBarterTerms({ barterProgram, terms }: RateCardBarterTerm
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 font-mono text-xs font-semibold tabular-nums text-primary">
                   {String(index + 1).padStart(2, "0")}
                 </span>
-                <CardTitle className="text-base font-semibold tracking-tight">{term.title}</CardTitle>
+                <CardTitle className="min-w-0 break-words text-base font-semibold tracking-tight">{term.title}</CardTitle>
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
               <div
-                className="prose prose-sm dark:prose-invert max-w-none leading-relaxed text-muted-foreground [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:pl-5"
+                className="prose prose-sm dark:prose-invert max-w-none break-words leading-relaxed text-muted-foreground [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:pl-5"
                 // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML sanitized via sanitizeHtml()
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(term.body) }}
               />
@@ -73,7 +73,7 @@ export function RateCardBarterTerms({ barterProgram, terms }: RateCardBarterTerm
                   <div className="min-w-0 space-y-0.5">
                     <span className="font-semibold">Consequence:</span>
                     <div
-                      className="prose prose-xs dark:prose-invert max-w-none text-xs leading-relaxed text-amber-800 dark:text-amber-200 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:my-0.5 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-4"
+                      className="prose prose-xs dark:prose-invert max-w-none break-words text-xs leading-relaxed text-amber-800 dark:text-amber-200 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:my-0.5 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-4"
                       // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML sanitized via sanitizeHtml()
                       dangerouslySetInnerHTML={{ __html: sanitizeHtml(term.consequence) }}
                     />

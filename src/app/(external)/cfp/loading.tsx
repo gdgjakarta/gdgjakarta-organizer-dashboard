@@ -5,12 +5,12 @@ export default function PublicCfpDirectoryLoading() {
     <div className="container mx-auto space-y-10 px-4 py-12 sm:px-6 lg:px-8" role="status" aria-busy="true">
       <div className="mx-auto max-w-2xl space-y-3 text-center">
         <Skeleton className="mx-auto h-6 w-40 rounded-full" />
-        <Skeleton className="mx-auto h-10 w-72" />
+        <Skeleton className="mx-auto h-10 w-72 max-w-full" />
         <Skeleton className="mx-auto h-5 w-full max-w-lg" />
       </div>
 
       <div className="space-y-4">
-        <Skeleton className="h-7 w-56" />
+        <Skeleton className="h-7 w-56 max-w-full" />
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((idx) => (
             <div key={idx} className="overflow-hidden rounded-2xl border bg-card">

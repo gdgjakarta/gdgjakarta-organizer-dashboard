@@ -182,7 +182,7 @@ export function SponsorDocumentPreview({ document: doc, templatesConfig, classNa
   return (
     <div
       className={cn(
-        "sponsor-a4-sheet mx-auto w-full max-w-[210mm] bg-white text-zinc-900 shadow-md border border-zinc-200 p-8 sm:p-12 print:max-w-none print:w-full print:shadow-none print:border-none print:p-0 font-sans text-[13px] leading-relaxed",
+        "sponsor-a4-sheet mx-auto w-full max-w-[210mm] bg-white text-zinc-900 shadow-md border border-zinc-200 p-4 sm:p-8 md:p-12 print:max-w-none print:w-full print:shadow-none print:border-none print:p-0 font-sans text-[13px] leading-relaxed",
         className,
       )}
     >
@@ -268,7 +268,7 @@ export function SponsorDocumentPreview({ document: doc, templatesConfig, classNa
             </div>
 
             {/* Line Items Table */}
-            <div className="pt-2">
+            <div className="overflow-x-auto pt-2 print:overflow-visible">
               <table className="w-full border-collapse border border-zinc-800 text-xs">
                 <thead>
                   <tr className="bg-zinc-100 text-zinc-900">
@@ -319,32 +319,38 @@ export function SponsorDocumentPreview({ document: doc, templatesConfig, classNa
 
             {/* Bottom 2-Col: Payment Details & Note */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4">
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <div className="font-bold text-xs uppercase tracking-wider text-zinc-900">Payment Details:</div>
-                <table className="text-xs w-full">
-                  <tbody>
-                    <tr>
-                      <td className="py-0.5 align-top text-zinc-600 w-40">Bank Name</td>
-                      <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900 w-2">:</td>
-                      <td className="py-0.5 align-top font-semibold text-zinc-900">{bankName}</td>
-                    </tr>
-                    <tr>
-                      <td className="py-0.5 align-top text-zinc-600">Bank Account Number</td>
-                      <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900">:</td>
-                      <td className="py-0.5 align-top font-mono font-semibold text-zinc-900">{bankAccountNumber}</td>
-                    </tr>
-                    <tr>
-                      <td className="py-0.5 align-top text-zinc-600">Bank Account Name</td>
-                      <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900">:</td>
-                      <td className="py-0.5 align-top font-semibold text-zinc-900">{bankAccountName}</td>
-                    </tr>
-                    <tr>
-                      <td className="py-0.5 align-top text-zinc-600">Swift Code</td>
-                      <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900">:</td>
-                      <td className="py-0.5 align-top font-mono font-semibold text-zinc-900">{bankSwiftCode}</td>
-                    </tr>
-                  </tbody>
-                </table>
+                <div className="overflow-x-auto print:overflow-visible">
+                  <table className="text-xs w-full">
+                    <tbody>
+                      <tr>
+                        <td className="py-0.5 align-top text-zinc-600 w-32 sm:w-40">Bank Name</td>
+                        <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900 w-2">:</td>
+                        <td className="py-0.5 align-top font-semibold text-zinc-900">{bankName}</td>
+                      </tr>
+                      <tr>
+                        <td className="py-0.5 align-top text-zinc-600">Bank Account Number</td>
+                        <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900">:</td>
+                        <td className="py-0.5 align-top break-all font-mono font-semibold text-zinc-900">
+                          {bankAccountNumber}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="py-0.5 align-top text-zinc-600">Bank Account Name</td>
+                        <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900">:</td>
+                        <td className="py-0.5 align-top font-semibold text-zinc-900">{bankAccountName}</td>
+                      </tr>
+                      <tr>
+                        <td className="py-0.5 align-top text-zinc-600">Swift Code</td>
+                        <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900">:</td>
+                        <td className="py-0.5 align-top break-all font-mono font-semibold text-zinc-900">
+                          {bankSwiftCode}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
               <div className="space-y-1.5">
@@ -443,6 +449,7 @@ export function SponsorDocumentPreview({ document: doc, templatesConfig, classNa
             {/* Charge Summary Table */}
             <div className="space-y-2 pt-2">
               <div className="font-bold text-xs uppercase tracking-wider text-zinc-900">CHARGE SUMMARY</div>
+              <div className="overflow-x-auto print:overflow-visible">
               <table className="w-full border-collapse border border-zinc-800 text-xs">
                 <thead>
                   <tr className="bg-zinc-100 text-zinc-900">
@@ -491,6 +498,7 @@ export function SponsorDocumentPreview({ document: doc, templatesConfig, classNa
                   </tr>
                 </tbody>
               </table>
+              </div>
             </div>
 
             {/* NOTES Block */}
@@ -641,30 +649,36 @@ export function SponsorDocumentPreview({ document: doc, templatesConfig, classNa
             {/* Clause 3 */}
             <li>
               <div className="mb-1">Here is the bank account of the organizer:</div>
-              <table className="text-xs ml-2">
-                <tbody>
-                  <tr>
-                    <td className="py-0.5 pr-4 align-top font-medium text-zinc-700">Bank Name</td>
-                    <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900">:</td>
-                    <td className="py-0.5 align-top font-semibold text-zinc-900">{bankName}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-0.5 pr-4 align-top font-medium text-zinc-700">Account Name</td>
-                    <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900">:</td>
-                    <td className="py-0.5 align-top font-semibold text-zinc-900">{bankAccountName}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-0.5 pr-4 align-top font-medium text-zinc-700">Account Number</td>
-                    <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900">:</td>
-                    <td className="py-0.5 align-top font-mono font-semibold text-zinc-900">{bankAccountNumber}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-0.5 pr-4 align-top font-medium text-zinc-700">Swift code</td>
-                    <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900">:</td>
-                    <td className="py-0.5 align-top font-mono font-semibold text-zinc-900">{bankSwiftCode}</td>
-                  </tr>
-                </tbody>
-              </table>
+              <div className="overflow-x-auto print:overflow-visible">
+                <table className="text-xs ml-2">
+                  <tbody>
+                    <tr>
+                      <td className="py-0.5 pr-4 align-top font-medium text-zinc-700">Bank Name</td>
+                      <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900">:</td>
+                      <td className="py-0.5 align-top font-semibold text-zinc-900">{bankName}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-0.5 pr-4 align-top font-medium text-zinc-700">Account Name</td>
+                      <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900">:</td>
+                      <td className="py-0.5 align-top font-semibold text-zinc-900">{bankAccountName}</td>
+                    </tr>
+                    <tr>
+                      <td className="py-0.5 pr-4 align-top font-medium text-zinc-700">Account Number</td>
+                      <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900">:</td>
+                      <td className="py-0.5 align-top break-all font-mono font-semibold text-zinc-900">
+                        {bankAccountNumber}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="py-0.5 pr-4 align-top font-medium text-zinc-700">Swift code</td>
+                      <td className="py-0.5 pr-1 align-top font-semibold text-zinc-900">:</td>
+                      <td className="py-0.5 align-top break-all font-mono font-semibold text-zinc-900">
+                        {bankSwiftCode}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </li>
 
             {/* Clause 4 */}

@@ -209,13 +209,13 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex min-w-0 items-center gap-2 pr-6">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Sparkles className="size-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="text-base">Referral Program Configuration</DialogTitle>
               <DialogDescription className="text-xs">
                 Configure global discount percentages, points rules, exclusions, and merchandise rewards.
@@ -226,14 +226,14 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
 
         <div className="space-y-4 py-2">
           {/* Master Toggle */}
-          <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-3">
-            <div className="space-y-0.5">
+          <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 p-3">
+            <div className="min-w-0 space-y-0.5">
               <p className="font-medium text-foreground text-xs">Program Active Status</p>
               <p className="text-[11px] text-muted-foreground">
                 Enable or pause referral redemption and discounts chapter-wide.
               </p>
             </div>
-            <Switch checked={isActive} onCheckedChange={setIsActive} />
+            <Switch checked={isActive} onCheckedChange={setIsActive} className="shrink-0" />
           </div>
 
           {/* Referral Enablement Condition */}
@@ -336,8 +336,8 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                 const isRedemptionBlocked = blockedRedemptionRoles.includes("googler");
                 return (
                   <div className="space-y-2 rounded-lg border bg-background/80 p-3 transition-colors hover:bg-muted/20">
-                    <div className="flex items-center justify-between border-border/50 border-b pb-1.5">
-                      <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-border/50 border-b pb-1.5">
+                      <div className="flex min-w-0 items-center gap-1.5">
                         <p className="font-semibold text-foreground text-xs">Googler</p>
                         <Badge
                           variant="outline"
@@ -359,8 +359,8 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                     </div>
 
                     {/* Leaderboard Ranking Toggle */}
-                    <div className="flex items-center justify-between pt-0.5">
-                      <div className="space-y-0.5 pr-2">
+                    <div className="flex items-center justify-between gap-3 pt-0.5">
+                      <div className="min-w-0 space-y-0.5">
                         <p className="font-medium text-foreground text-xs">Exclude from Leaderboard</p>
                         <p className="text-[11px] text-muted-foreground">
                           Filter out Google staff and advisors from leaderboard rankings and prizes.
@@ -370,12 +370,13 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                         checked={isExcludedLeaderboard}
                         onCheckedChange={(checked) => handleRoleToggle("googler", checked)}
                         aria-label="Auto-exclude Googlers from leaderboard"
+                        className="shrink-0"
                       />
                     </div>
 
                     {/* Attendee Discount Redemption Toggle */}
-                    <div className="flex items-center justify-between border-border/60 border-t border-dashed pt-2">
-                      <div className="space-y-0.5 pr-2">
+                    <div className="flex items-center justify-between gap-3 border-border/60 border-t border-dashed pt-2">
+                      <div className="min-w-0 space-y-0.5">
                         <p className="font-medium text-foreground text-xs">Allow Attendee Redemption</p>
                         <p className="text-[11px] text-muted-foreground">
                           {!isRedemptionBlocked
@@ -387,6 +388,7 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                         checked={!isRedemptionBlocked}
                         onCheckedChange={(checked) => handleRedemptionRoleToggle("googler", checked)}
                         aria-label="Allow attendee redemption for Googler referral codes"
+                        className="shrink-0"
                       />
                     </div>
                   </div>
@@ -399,8 +401,8 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                 const isRedemptionBlocked = blockedRedemptionRoles.includes("organizer");
                 return (
                   <div className="space-y-2 rounded-lg border bg-background/80 p-3 transition-colors hover:bg-muted/20">
-                    <div className="flex items-center justify-between border-border/50 border-b pb-1.5">
-                      <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-border/50 border-b pb-1.5">
+                      <div className="flex min-w-0 items-center gap-1.5">
                         <p className="font-semibold text-foreground text-xs">Organizer</p>
                         <Badge
                           variant="outline"
@@ -422,8 +424,8 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                     </div>
 
                     {/* Leaderboard Ranking Toggle */}
-                    <div className="flex items-center justify-between pt-0.5">
-                      <div className="space-y-0.5 pr-2">
+                    <div className="flex items-center justify-between gap-3 pt-0.5">
+                      <div className="min-w-0 space-y-0.5">
                         <p className="font-medium text-foreground text-xs">Exclude from Leaderboard</p>
                         <p className="text-[11px] text-muted-foreground">
                           Filter out chapter leads and co-organizers from leaderboard rankings and prizes.
@@ -433,12 +435,13 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                         checked={isExcludedLeaderboard}
                         onCheckedChange={(checked) => handleRoleToggle("organizer", checked)}
                         aria-label="Auto-exclude Organizers from leaderboard"
+                        className="shrink-0"
                       />
                     </div>
 
                     {/* Attendee Discount Redemption Toggle */}
-                    <div className="flex items-center justify-between border-border/60 border-t border-dashed pt-2">
-                      <div className="space-y-0.5 pr-2">
+                    <div className="flex items-center justify-between gap-3 border-border/60 border-t border-dashed pt-2">
+                      <div className="min-w-0 space-y-0.5">
                         <p className="font-medium text-foreground text-xs">Allow Attendee Redemption</p>
                         <p className="text-[11px] text-muted-foreground">
                           {!isRedemptionBlocked
@@ -450,6 +453,7 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                         checked={!isRedemptionBlocked}
                         onCheckedChange={(checked) => handleRedemptionRoleToggle("organizer", checked)}
                         aria-label="Allow attendee redemption for Organizer referral codes"
+                        className="shrink-0"
                       />
                     </div>
                   </div>
@@ -462,8 +466,8 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                 const isRedemptionBlocked = blockedRedemptionRoles.includes("team_member");
                 return (
                   <div className="space-y-2 rounded-lg border bg-background/80 p-3 transition-colors hover:bg-muted/20">
-                    <div className="flex items-center justify-between border-border/50 border-b pb-1.5">
-                      <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-border/50 border-b pb-1.5">
+                      <div className="flex min-w-0 items-center gap-1.5">
                         <p className="font-semibold text-foreground text-xs">Team Member</p>
                         <Badge
                           variant="outline"
@@ -485,8 +489,8 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                     </div>
 
                     {/* Leaderboard Ranking Toggle */}
-                    <div className="flex items-center justify-between pt-0.5">
-                      <div className="space-y-0.5 pr-2">
+                    <div className="flex items-center justify-between gap-3 pt-0.5">
+                      <div className="min-w-0 space-y-0.5">
                         <p className="font-medium text-foreground text-xs">Exclude from Leaderboard</p>
                         <p className="text-[11px] text-muted-foreground">
                           Filter out core team crew and chapter staff from leaderboard rankings and prizes.
@@ -496,12 +500,13 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                         checked={isExcludedLeaderboard}
                         onCheckedChange={(checked) => handleRoleToggle("team_member", checked)}
                         aria-label="Auto-exclude Team Members from leaderboard"
+                        className="shrink-0"
                       />
                     </div>
 
                     {/* Attendee Discount Redemption Toggle */}
-                    <div className="flex items-center justify-between border-border/60 border-t border-dashed pt-2">
-                      <div className="space-y-0.5 pr-2">
+                    <div className="flex items-center justify-between gap-3 border-border/60 border-t border-dashed pt-2">
+                      <div className="min-w-0 space-y-0.5">
                         <p className="font-medium text-foreground text-xs">Allow Attendee Redemption</p>
                         <p className="text-[11px] text-muted-foreground">
                           {!isRedemptionBlocked
@@ -513,6 +518,7 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                         checked={!isRedemptionBlocked}
                         onCheckedChange={(checked) => handleRedemptionRoleToggle("team_member", checked)}
                         aria-label="Allow attendee redemption for Team Member referral codes"
+                        className="shrink-0"
                       />
                     </div>
                   </div>
@@ -524,9 +530,9 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
           {/* Excluded Events Section */}
           <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
             <div className="flex items-start justify-between gap-2">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5">
-                  <CalendarX className="size-4 text-amber-600 dark:text-amber-400" />
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <CalendarX className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
                   <p className="font-medium text-foreground text-xs">Excluded Events</p>
                   <Badge
                     variant="outline"
@@ -549,26 +555,26 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                   variant="outline"
                   size="sm"
                   disabled={loadingEvents}
-                  className="h-8 w-full justify-between px-3 font-normal text-xs"
+                  className="h-8 w-full min-w-0 justify-between px-3 font-normal text-xs"
                 >
-                  <span className="flex items-center gap-1.5 text-muted-foreground">
+                  <span className="flex min-w-0 items-center gap-1.5 truncate text-muted-foreground">
                     {loadingEvents ? (
                       <>
-                        <Loader2 className="size-3.5 animate-spin" />
-                        Loading chapter events...
+                        <Loader2 className="size-3.5 shrink-0 animate-spin" />
+                        <span className="truncate">Loading chapter events...</span>
                       </>
                     ) : (
                       <>
-                        <Plus className="size-3.5" />
-                        Exclude an event from referrals...
+                        <Plus className="size-3.5 shrink-0" />
+                        <span className="truncate">Exclude an event from referrals...</span>
                       </>
                     )}
                   </span>
-                  <ChevronsUpDown className="size-3.5 opacity-50" />
+                  <ChevronsUpDown className="size-3.5 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
-                className="w-[--radix-popover-trigger-width] p-0"
+                className="w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] p-0"
                 align="start"
                 onWheel={(e) => e.stopPropagation()}
               >
@@ -586,7 +592,7 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                             onSelect={() => {
                               handleToggleExcludeEvent(String(ev.id));
                             }}
-                            className="flex cursor-pointer items-center justify-between py-1.5 text-xs"
+                            className="flex min-w-0 cursor-pointer items-center justify-between gap-2 py-1.5 text-xs"
                           >
                             <div className="flex min-w-0 flex-1 items-center gap-2">
                               <Avatar className="size-6 shrink-0 rounded-md border bg-muted/40">
@@ -604,7 +610,7 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                                 )}
                               </div>
                             </div>
-                            <div className="ml-2 flex items-center">
+                            <div className="ml-2 flex shrink-0 items-center">
                               {isExcluded ? (
                                 <Badge
                                   variant="outline"
@@ -635,7 +641,7 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                   return (
                     <div
                       key={id}
-                      className="flex items-center justify-between rounded-lg border bg-background/80 p-2 text-xs transition-colors hover:bg-muted/30"
+                      className="flex items-center justify-between gap-2 rounded-lg border bg-background/80 p-2 text-xs transition-colors hover:bg-muted/30"
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-2.5">
                         <Avatar className="size-7 shrink-0 rounded-md border bg-muted/40">
@@ -656,7 +662,7 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
                         variant="ghost"
                         size="icon-xs"
                         onClick={() => handleRemoveExcludedEvent(id)}
-                        className="size-6 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        className="size-6 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         title="Remove exclusion"
                       >
                         <X className="size-3.5" />
@@ -679,7 +685,7 @@ export function ReferralSettingsDialog({ initialSettings, onSettingsUpdated }: R
           <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
             <div className="space-y-1">
               <FieldLabel className="font-medium text-xs">Default Discount Type</FieldLabel>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={() => setDiscountType("percentage")}

@@ -45,21 +45,21 @@ export function CookieConsent() {
       aria-live="polite"
       aria-labelledby="cookie-consent-title"
       aria-describedby="cookie-consent-description"
-      className="print:hidden fade-in slide-in-from-bottom-5 fixed right-4 bottom-4 left-4 z-50 mx-auto max-w-lg animate-in duration-300 sm:right-6 sm:left-auto"
+      className="print:hidden fade-in slide-in-from-bottom-5 fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-50 mx-auto max-w-lg animate-in duration-300 sm:right-6 sm:left-auto"
     >
-      <div className="rounded-2xl border border-border/80 bg-background/95 p-5 shadow-2xl backdrop-blur-xl transition-all duration-300 dark:bg-card/95">
+      <div className="rounded-2xl border border-border/80 bg-background/95 p-4 shadow-2xl backdrop-blur-xl transition-all duration-300 sm:p-5 dark:bg-card/95">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Cookie className="size-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h3 id="cookie-consent-title" className="font-semibold text-base tracking-tight">
                 We value your privacy
               </h3>
               <p className="flex items-center gap-1 text-muted-foreground text-xs">
-                <ShieldCheck className="size-3.5 text-emerald-500" />
-                GDG Jakarta Community Platform
+                <ShieldCheck className="size-3.5 shrink-0 text-emerald-500" />
+                <span>GDG Jakarta Community Platform</span>
               </p>
             </div>
           </div>
@@ -67,7 +67,7 @@ export function CookieConsent() {
             type="button"
             onClick={() => saveConsent("essential_only")}
             aria-label="Close and use essential cookies only"
-            className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="shrink-0 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="size-4" />
           </button>

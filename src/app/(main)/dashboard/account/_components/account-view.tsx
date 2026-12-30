@@ -76,7 +76,7 @@ export function AccountView() {
       <div className="flex flex-col gap-6 p-4 sm:p-6" role="status" aria-busy="true" aria-label="Loading account">
         <Shimmer className="h-4 w-36" />
         <Shimmer className="h-40 w-full rounded-2xl" />
-        <Shimmer className="h-10 w-80 rounded-xl" />
+        <Shimmer className="h-10 w-80 max-w-full rounded-xl" />
         <Shimmer className="h-72 w-full rounded-2xl" />
       </div>
     );
@@ -121,20 +121,20 @@ export function AccountView() {
 
       {/* Tabs Navigation */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="h-auto w-full justify-start overflow-x-auto bg-muted/60 p-1 sm:w-auto">
-          <TabsTrigger value="profile" className="gap-2 px-3.5 py-2 text-xs sm:text-sm">
+        <TabsList className="h-auto w-full max-w-full justify-start overflow-x-auto scrollbar-none tabs-scroll-fade bg-muted/60 p-1 sm:w-auto">
+          <TabsTrigger value="profile" className="shrink-0 gap-2 px-3.5 py-2 text-xs sm:text-sm">
             <User className="size-4" />
             <span>Personal Profile</span>
           </TabsTrigger>
-          <TabsTrigger value="chapter" className="gap-2 px-3.5 py-2 text-xs sm:text-sm">
+          <TabsTrigger value="chapter" className="shrink-0 gap-2 px-3.5 py-2 text-xs sm:text-sm">
             <Globe className="size-4" />
             <span>Community & Chapter</span>
           </TabsTrigger>
-          <TabsTrigger value="referrals" className="gap-2 px-3.5 py-2 text-xs sm:text-sm">
+          <TabsTrigger value="referrals" className="shrink-0 gap-2 px-3.5 py-2 text-xs sm:text-sm">
             <Gift className="size-4" />
             <span>Referrals & Rewards</span>
           </TabsTrigger>
-          <TabsTrigger value="security" className="gap-2 px-3.5 py-2 text-xs sm:text-sm">
+          <TabsTrigger value="security" className="shrink-0 gap-2 px-3.5 py-2 text-xs sm:text-sm">
             <ShieldCheck className="size-4" />
             <span>Security & Session</span>
           </TabsTrigger>

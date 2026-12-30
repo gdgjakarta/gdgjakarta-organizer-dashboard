@@ -177,7 +177,7 @@ export function RateCardDashboard({ initialData }: RateCardDashboardProps) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6 pb-24">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -241,20 +241,22 @@ export function RateCardDashboard({ initialData }: RateCardDashboardProps) {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="inline-flex h-9 w-max items-center justify-start rounded-lg bg-muted p-1 text-muted-foreground">
-          <TabsTrigger value="hero" className="whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
-            Hero &amp; CTA
-          </TabsTrigger>
-          <TabsTrigger value="packages" className="whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
-            Packages ({content.packages.length})
-          </TabsTrigger>
-          <TabsTrigger value="services" className="whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
-            Single Services ({content.singleServices.length})
-          </TabsTrigger>
-          <TabsTrigger value="barter" className="whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
-            Barter &amp; Terms ({content.terms.length})
-          </TabsTrigger>
-        </TabsList>
+        <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+          <TabsList className="inline-flex h-9 w-max items-center justify-start rounded-lg bg-muted p-1 text-muted-foreground">
+            <TabsTrigger value="hero" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+              Hero &amp; CTA
+            </TabsTrigger>
+            <TabsTrigger value="packages" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+              Packages ({content.packages.length})
+            </TabsTrigger>
+            <TabsTrigger value="services" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+              Single Services ({content.singleServices.length})
+            </TabsTrigger>
+            <TabsTrigger value="barter" className="shrink-0 flex-none whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm">
+              Barter &amp; Terms ({content.terms.length})
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="hero">
           <RateCardHeroTab content={content} onChange={setContent} />

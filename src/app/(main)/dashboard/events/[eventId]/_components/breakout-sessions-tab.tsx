@@ -1389,7 +1389,7 @@ export function BreakoutSessionsTab({
                       handleAddSessionFromAgenda(val);
                     }}
                   >
-                    <SelectTrigger className="h-8 w-[240px] bg-background text-xs">
+                    <SelectTrigger className="h-8 w-full min-w-0 max-w-[240px] bg-background text-xs sm:w-[240px]">
                       <Calendar className="mr-1.5 size-3.5 text-primary" />
                       <SelectValue placeholder="Add from Bevy Agenda..." />
                     </SelectTrigger>
@@ -1752,7 +1752,7 @@ export function BreakoutSessionsTab({
                                 value={session.agenda_activity_id || "__none__"}
                                 onValueChange={(val) => handleBindSessionToAgenda(idx, val)}
                               >
-                                <SelectTrigger className="h-8 w-[260px] bg-background text-xs">
+                                <SelectTrigger className="h-8 w-full min-w-0 max-w-[260px] bg-background text-xs sm:w-[260px]">
                                   <SelectValue placeholder="None (Manual / Custom Session)" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -2386,8 +2386,8 @@ export function BreakoutSessionsTab({
               />
             </div>
 
-            <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2">
+              <div className="flex min-w-0 items-center gap-2">
                 <Checkbox
                   id="mark-checked-in-on-assign"
                   checked={markCheckedInOnAssign}
@@ -2397,7 +2397,7 @@ export function BreakoutSessionsTab({
                   Also mark selected registrants as Checked-in to this session
                 </Label>
               </div>
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="shrink-0 text-[10px]">
                 {selectedRegIdsToAdd.length} selected
               </Badge>
             </div>
@@ -2406,14 +2406,14 @@ export function BreakoutSessionsTab({
               {isLoadingModalRegistrants ? (
                 SKELETON_MODAL_IDS.map((rowId) => (
                   <div key={rowId} className="flex items-center justify-between gap-3 px-3 py-2.5">
-                    <div className="flex items-center gap-2.5">
-                      <Shimmer className="size-4 rounded-xs" />
-                      <div className="space-y-1.5">
-                        <Shimmer className="h-3.5 w-28" />
-                        <Shimmer className="h-3 w-44" />
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <Shimmer className="size-4 shrink-0 rounded-xs" />
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <Shimmer className="h-3.5 w-28 max-w-full" />
+                        <Shimmer className="h-3 w-44 max-w-full" />
                       </div>
                     </div>
-                    <Shimmer className="h-5 w-20 rounded-full" />
+                    <Shimmer className="h-5 w-20 shrink-0 rounded-full" />
                   </div>
                 ))
               ) : availableRegistrantsToAdd.length === 0 ? (
@@ -2432,9 +2432,9 @@ export function BreakoutSessionsTab({
                     <label
                       key={reg.id}
                       htmlFor={`assign-reg-${reg.id}`}
-                      className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 hover:bg-muted/40"
+                      className="flex cursor-pointer flex-wrap items-center justify-between gap-2 px-3 py-2.5 hover:bg-muted/40 sm:flex-nowrap sm:gap-3"
                     >
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
                         <Checkbox
                           id={`assign-reg-${reg.id}`}
                           checked={checked}
@@ -2444,9 +2444,9 @@ export function BreakoutSessionsTab({
                             );
                           }}
                         />
-                        <div>
-                          <p className="font-medium text-xs">{reg.member_name || "Unnamed Registrant"}</p>
-                          <p className="text-[11px] text-muted-foreground">
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-xs">{reg.member_name || "Unnamed Registrant"}</p>
+                          <p className="break-words text-[11px] text-muted-foreground">
                             {reg.member_email}
                             {orgRoleSummary ? ` • ${orgRoleSummary}` : ""}
                           </p>
@@ -2496,7 +2496,7 @@ export function BreakoutSessionsTab({
       <Dialog open={Boolean(inspectReg)} onOpenChange={(open) => !open && setInspectReg(null)}>
         <DialogContent className="inset-0 m-auto h-fit max-h-[88vh] translate-x-0 translate-y-0 overflow-y-auto sm:max-w-xl [transform:none]">
           <DialogHeader>
-            <DialogTitle className="text-base">
+            <DialogTitle className="break-words text-base">
               Registration Form Submission — {inspectReg?.member_name || inspectReg?.member_email}
             </DialogTitle>
             <DialogDescription className="text-xs">
@@ -2506,10 +2506,10 @@ export function BreakoutSessionsTab({
 
           {inspectReg && (
             <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2 rounded-lg border bg-muted/20 p-3">
-                <div>
+              <div className="grid grid-cols-1 gap-2 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2">
+                <div className="min-w-0">
                   <span className="text-muted-foreground">Email:</span>
-                  <p className="font-medium">{inspectReg.member_email}</p>
+                  <p className="break-all font-medium">{inspectReg.member_email}</p>
                 </div>
                 <div>
                   <span className="text-muted-foreground">Status:</span>
@@ -2554,9 +2554,9 @@ export function BreakoutSessionsTab({
                         const label = formatAnswerLabel(qId, questions);
                         const formatted = Array.isArray(val) ? val.join(", ") : String(val || "-");
                         return (
-                          <div key={qId} className="grid grid-cols-3 items-baseline gap-2 py-2">
+                          <div key={qId} className="grid grid-cols-1 items-baseline gap-1 py-2 sm:grid-cols-3 sm:gap-2">
                             <span className="font-medium text-muted-foreground">{label}</span>
-                            <span className="col-span-2 break-words font-medium text-foreground">{formatted}</span>
+                            <span className="break-words font-medium text-foreground sm:col-span-2">{formatted}</span>
                           </div>
                         );
                       })}
@@ -2593,7 +2593,7 @@ export function BreakoutSessionsTab({
           if (!open) setSessionIndexToDelete(null);
         }}
       >
-        <AlertDialogContent className="data-[size=default]:max-w-md sm:max-w-md">
+        <AlertDialogContent className="sm:data-[size=default]:max-w-md sm:max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle>
               {sessionIndexToDelete !== null && sessions.length === 1

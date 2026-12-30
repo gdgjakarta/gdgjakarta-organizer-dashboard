@@ -101,15 +101,15 @@ export function AnalyticsFilterBar({
   }, [filter.from, filter.mode, filter.to, todayWib]);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
         {/* Mode Switch */}
-        <div className="inline-flex h-8 items-center rounded-md border bg-muted/50 p-0.5 text-xs">
+        <div className="scrollbar-none inline-flex h-8 max-w-full items-center overflow-x-auto rounded-md border bg-muted/50 p-0.5 text-xs">
           <button
             type="button"
             onClick={() => onChange({ ...filter, mode: "all_time" })}
             className={cn(
-              "h-full rounded-sm px-2.5 font-medium transition-colors",
+              "h-full shrink-0 whitespace-nowrap rounded-sm px-2.5 font-medium transition-colors",
               filter.mode === "all_time"
                 ? "bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground",
@@ -121,7 +121,7 @@ export function AnalyticsFilterBar({
             type="button"
             onClick={() => onChange({ ...filter, mode: "date_range" })}
             className={cn(
-              "h-full rounded-sm px-2.5 font-medium transition-colors",
+              "h-full shrink-0 whitespace-nowrap rounded-sm px-2.5 font-medium transition-colors",
               filter.mode === "date_range"
                 ? "bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground",
@@ -133,7 +133,7 @@ export function AnalyticsFilterBar({
             type="button"
             onClick={() => onChange({ ...filter, mode: "month" })}
             className={cn(
-              "h-full rounded-sm px-2.5 font-medium transition-colors",
+              "h-full shrink-0 whitespace-nowrap rounded-sm px-2.5 font-medium transition-colors",
               filter.mode === "month"
                 ? "bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground",
@@ -145,7 +145,7 @@ export function AnalyticsFilterBar({
             type="button"
             onClick={() => onChange({ ...filter, mode: "year" })}
             className={cn(
-              "h-full rounded-sm px-2.5 font-medium transition-colors",
+              "h-full shrink-0 whitespace-nowrap rounded-sm px-2.5 font-medium transition-colors",
               filter.mode === "year"
                 ? "bg-background text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground",
@@ -186,7 +186,7 @@ export function AnalyticsFilterBar({
         ) : null}
 
         {filter.mode === "date_range" ? (
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex max-w-full flex-wrap items-center gap-1">
             {([7, 14, 30] as const).map((days) => (
               <Button
                 key={days}
@@ -202,14 +202,19 @@ export function AnalyticsFilterBar({
 
             <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
               <PopoverTrigger asChild>
-                <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 px-2.5 text-xs tabular-nums">
-                  <CalendarIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                  <span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 max-w-full gap-1.5 px-2.5 text-xs tabular-nums"
+                >
+                  <CalendarIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="truncate">
                     {formatShortDateLabel(filter.from)} – {formatShortDateLabel(filter.to)}
                   </span>
                 </Button>
               </PopoverTrigger>
-              <PopoverContent align="start" className="w-auto p-0">
+              <PopoverContent align="start" className="w-auto max-w-[calc(100vw-1rem)] overflow-x-auto p-0">
                 <Calendar
                   mode="range"
                   numberOfMonths={1}
@@ -240,7 +245,7 @@ export function AnalyticsFilterBar({
         ) : null}
       </div>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         {onGenerateAiInsights ? (
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>

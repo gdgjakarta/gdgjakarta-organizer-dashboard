@@ -15,14 +15,14 @@ export function PartnershipTiers() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl text-center">
           <div
-            className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1 font-medium text-xs"
+            className="inline-flex max-w-full items-center gap-2 rounded-full border px-3.5 py-1 font-medium text-xs"
             style={{
               borderColor: "var(--theme-border)",
               backgroundColor: "var(--background)",
               color: "var(--theme-text)",
             }}
           >
-            <Sparkles className="size-3.5" style={{ color: "var(--theme-primary)" }} />
+            <Sparkles className="size-3.5 shrink-0" style={{ color: "var(--theme-primary)" }} />
             <span>{content.devfest.title ? `${content.devfest.title} Packages` : "Sponsorship Packages"}</span>
           </div>
 
@@ -39,7 +39,7 @@ export function PartnershipTiers() {
           {visibleTiers.map((tier) => (
             <div
               key={tier.id || tier.name}
-              className={`relative flex flex-col justify-between rounded-2xl border bg-background p-6 shadow-xs transition-all duration-300 hover:shadow-lg ${
+              className={`relative flex min-w-0 flex-col justify-between rounded-2xl border bg-background p-5 shadow-xs transition-all duration-300 hover:shadow-lg sm:p-6 ${
                 tier.popular ? "ring-2 ring-[var(--theme-primary)]" : ""
               }`}
               style={{
@@ -59,7 +59,7 @@ export function PartnershipTiers() {
               )}
 
               <div>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="font-bold text-foreground text-xl">{tier.name}</h3>
                   {tier.badge && !tier.popular && (
                     <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-[10px] text-muted-foreground">
@@ -115,7 +115,7 @@ export function PartnershipTiers() {
                       tier.name,
                     )}.%0A%0ACompany%3A%0AName%3A%0APhone%2FWhatsApp%3A%0A%0AThank%20you!`}
                   >
-                    <Mail className="mr-1.5 size-3.5" />
+                    <Mail className="mr-1.5 size-3.5 shrink-0" />
                     Request Proposal Deck
                   </a>
                 </Button>
@@ -131,15 +131,15 @@ export function PartnershipTiers() {
         </div>
 
         {/* Bespoke Activations Notice */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-6 rounded-2xl border border-dashed bg-card/70 p-6 text-center sm:flex-row sm:p-8 sm:text-left">
-          <div className="space-y-1">
+        <div className="mt-12 flex flex-col items-center justify-between gap-6 rounded-2xl border border-dashed bg-card/70 p-5 text-center sm:flex-row sm:p-8 sm:text-left">
+          <div className="min-w-0 space-y-1">
             <h4 className="font-bold text-base text-foreground sm:text-lg">Need a Custom or Specialized Activation?</h4>
             <p className="max-w-2xl text-muted-foreground text-xs sm:text-sm">
               We frequently build custom packages for Official Coffee Bars, Hackathon Challenge Tracks, Speaker VIP
               Dinners, After-Parties, and Women Techmakers (WTM) diversity scholarships.
             </p>
           </div>
-          <Button asChild variant="outline" className="shrink-0 rounded-xl font-medium">
+          <Button asChild variant="outline" className="w-full rounded-xl font-medium sm:w-auto sm:shrink-0">
             <a href={`mailto:${contactEmail}?subject=%5BCustom%20Partnership%5D%20Special%20Activation%20Idea`}>
               Discuss Custom Idea &rarr;
             </a>

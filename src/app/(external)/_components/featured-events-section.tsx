@@ -143,27 +143,29 @@ export function FeaturedEventsSection({ events }: FeaturedEventsSectionProps) {
       {/* Category Pill Filter Bar */}
       <div className="border-b py-6" style={{ borderColor: "var(--theme-border)" }}>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 sm:justify-center">
-            {CATEGORIES.map((cat) => {
-              const isSelected = activeCategory === cat.id;
+          <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+            <div className="mx-auto flex w-max items-center gap-2">
+              {CATEGORIES.map((cat) => {
+                const isSelected = activeCategory === cat.id;
 
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setActiveCategory(cat.id)}
-                  className="shrink-0 rounded-full px-5 py-2 font-medium text-[14px] transition-all duration-200 cursor-pointer"
-                  style={{
-                    backgroundColor: isSelected ? "var(--theme-primary)" : "transparent",
-                    color: isSelected ? "var(--theme-primary-foreground)" : "var(--muted-foreground)",
-                    border: isSelected ? "1px solid var(--theme-primary)" : "1px solid var(--border)",
-                    boxShadow: isSelected ? "var(--theme-shadow)" : "none",
-                  }}
-                >
-                  {cat.label}
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setActiveCategory(cat.id)}
+                    className="shrink-0 rounded-full px-5 py-2 font-medium text-[14px] transition-all duration-200 cursor-pointer"
+                    style={{
+                      backgroundColor: isSelected ? "var(--theme-primary)" : "transparent",
+                      color: isSelected ? "var(--theme-primary-foreground)" : "var(--muted-foreground)",
+                      border: isSelected ? "1px solid var(--theme-primary)" : "1px solid var(--border)",
+                      boxShadow: isSelected ? "var(--theme-shadow)" : "none",
+                    }}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
@@ -224,7 +226,7 @@ export function FeaturedEventsSection({ events }: FeaturedEventsSectionProps) {
               return (
                 <div
                   key={event.id}
-                  className="group flex flex-col overflow-hidden rounded-[2rem] border bg-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl"
+                  className="group flex min-w-0 flex-col overflow-hidden rounded-[2rem] border bg-card transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl"
                   style={{
                     borderColor: "var(--theme-border)",
                   }}
@@ -239,7 +241,7 @@ export function FeaturedEventsSection({ events }: FeaturedEventsSectionProps) {
                     className="transition-all duration-500 group-hover:scale-105"
                   >
                     {/* Date badge */}
-                    <div className="absolute top-4 left-4 z-20 flex items-center gap-1.5">
+                    <div className="absolute top-4 left-4 z-20 flex flex-wrap items-center gap-1.5 pr-4">
                       <div className="rounded-full bg-background/90 px-3.5 py-1 font-medium text-xs shadow-md backdrop-blur-md">
                         {dateStr}
                       </div>
@@ -252,13 +254,13 @@ export function FeaturedEventsSection({ events }: FeaturedEventsSectionProps) {
                   </EventCardImage>
 
                   {/* Content */}
-                  <div className="flex flex-1 flex-col p-6 sm:p-7">
+                  <div className="flex flex-1 flex-col p-5 sm:p-7">
                     <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                      <MapPin className="size-3.5" style={{ color: "var(--theme-primary)" }} />
+                      <MapPin className="size-3.5 shrink-0" style={{ color: "var(--theme-primary)" }} />
                       <span className="line-clamp-1">{event.chapter?.title || "Jakarta, Indonesia"}</span>
                     </div>
 
-                    <h3 className="mt-2 line-clamp-2 font-medium text-[22.66px] leading-snug tracking-tight transition-colors group-hover:text-[var(--theme-text)]">
+                    <h3 className="mt-2 line-clamp-2 break-words font-medium text-[22.66px] leading-snug tracking-tight transition-colors group-hover:text-[var(--theme-text)]">
                       <Link href={`/events/${event.id}`} className="hover:underline">
                         {event.title}
                       </Link>
@@ -280,7 +282,7 @@ export function FeaturedEventsSection({ events }: FeaturedEventsSectionProps) {
                       >
                         <Link href={`/events/${event.id}`} className="flex items-center justify-center gap-1.5">
                           <span>View Details & RSVP</span>
-                          <ChevronRight className="size-4" />
+                          <ChevronRight className="size-4 shrink-0" />
                         </Link>
                       </Button>
                     </div>
@@ -291,7 +293,7 @@ export function FeaturedEventsSection({ events }: FeaturedEventsSectionProps) {
           </div>
         ) : (
           <div
-            className="rounded-[2.5rem] border border-dashed p-16 text-center"
+            className="rounded-3xl border border-dashed p-8 text-center sm:rounded-[2.5rem] sm:p-16"
             style={{ borderColor: "var(--theme-border)" }}
           >
             <Calendar className="mx-auto mb-4 size-12 text-muted-foreground/40" />

@@ -249,7 +249,7 @@ export function BrandGuidelinesView() {
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b bg-gradient-to-b from-muted/35 via-background to-background">
         <div className="container mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          <div className="mb-8 flex items-center justify-between gap-4 print:hidden">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-3 sm:gap-4 print:hidden">
             <Button variant="ghost" size="sm" asChild className="-ml-2 text-muted-foreground">
               <Link href="/">
                 <ArrowLeft className="size-4" />
@@ -308,7 +308,7 @@ export function BrandGuidelinesView() {
         aria-label="Brand guidelines sections"
         className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur-md print:hidden"
       >
-        <div className="container mx-auto flex max-w-6xl items-center gap-1.5 overflow-x-auto px-4 py-3 sm:px-6 lg:px-8">
+        <div className="container scrollbar-none tabs-scroll-fade mx-auto flex max-w-6xl items-center gap-1.5 overflow-x-auto px-4 py-3 sm:px-6 lg:px-8">
           {JUMP_LINKS.map((link) => (
             <a
               key={link.href}

@@ -5613,7 +5613,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
                       onValueChange={(val) => handleQuestionFilterChange(qKey, val)}
                       icon={<Filter className="size-3 shrink-0 text-muted-foreground" />}
                       prefix={`${qLabel}:`}
-                      className="max-w-[220px]"
+                      className="max-w-[min(220px,100%)]"
                       options={[{ value: "all", label: `All ${qLabel}` }, ...options]}
                     />
                   );
@@ -7487,7 +7487,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
         open={Boolean(rejectConfirmRegistration)}
         onOpenChange={(open) => !open && !rejectingRegistrationId && setRejectConfirmRegistration(null)}
       >
-        <AlertDialogContent className="data-[size=default]:max-w-md sm:max-w-lg data-[size=default]:sm:max-w-lg">
+        <AlertDialogContent className="data-[size=default]:max-w-[calc(100vw-1.5rem)] sm:max-w-lg data-[size=default]:sm:max-w-lg">
           <AlertDialogHeader>
             <AlertDialogTitle>Reject Applicant</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2.5 pt-1 text-left text-sm">
@@ -7532,7 +7532,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
         open={isBatchRejectConfirmOpen}
         onOpenChange={(open) => !open && !isBatchRejecting && setIsBatchRejectConfirmOpen(false)}
       >
-        <AlertDialogContent className="data-[size=default]:max-w-md sm:max-w-lg data-[size=default]:sm:max-w-lg">
+        <AlertDialogContent className="data-[size=default]:max-w-[calc(100vw-1.5rem)] sm:max-w-lg data-[size=default]:sm:max-w-lg">
           <AlertDialogHeader>
             <AlertDialogTitle>Reject Selected Applicants</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2.5 pt-1 text-left text-sm">
@@ -7580,7 +7580,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
           }
         }}
       >
-        <AlertDialogContent className="data-[size=default]:max-w-md sm:max-w-lg data-[size=default]:sm:max-w-lg">
+        <AlertDialogContent className="data-[size=default]:max-w-[calc(100vw-1.5rem)] sm:max-w-lg data-[size=default]:sm:max-w-lg">
           <AlertDialogHeader>
             <AlertDialogTitle>Cancel Registration & Remove Attendee</AlertDialogTitle>
             <AlertDialogDescription className="space-y-3 pt-1 text-left text-sm" asChild>
@@ -7665,7 +7665,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
           }
         }}
       >
-        <AlertDialogContent className="data-[size=default]:max-w-md sm:max-w-lg data-[size=default]:sm:max-w-lg">
+        <AlertDialogContent className="data-[size=default]:max-w-[calc(100vw-1.5rem)] sm:max-w-lg data-[size=default]:sm:max-w-lg">
           <AlertDialogHeader>
             <AlertDialogTitle>Cancel Selected Registrations</AlertDialogTitle>
             <AlertDialogDescription className="space-y-3 pt-1 text-left text-sm" asChild>
@@ -7775,7 +7775,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
         open={Boolean(deleteConfirmRegistration)}
         onOpenChange={(open) => !open && !isDeleting && setDeleteConfirmRegistration(null)}
       >
-        <AlertDialogContent className="data-[size=default]:max-w-md sm:max-w-lg data-[size=default]:sm:max-w-lg">
+        <AlertDialogContent className="data-[size=default]:max-w-[calc(100vw-1.5rem)] sm:max-w-lg data-[size=default]:sm:max-w-lg">
           <AlertDialogHeader>
             <AlertDialogTitle>Remove Attendee</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2 pt-1 text-left text-sm">
@@ -7819,7 +7819,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
         open={isBatchDeleteConfirmOpen}
         onOpenChange={(open) => !open && !isDeleting && setIsBatchDeleteConfirmOpen(false)}
       >
-        <AlertDialogContent className="data-[size=default]:max-w-md sm:max-w-lg data-[size=default]:sm:max-w-lg">
+        <AlertDialogContent className="data-[size=default]:max-w-[calc(100vw-1.5rem)] sm:max-w-lg data-[size=default]:sm:max-w-lg">
           <AlertDialogHeader>
             <AlertDialogTitle>Remove Selected Attendees</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2 pt-1 text-left text-sm">

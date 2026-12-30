@@ -4,8 +4,8 @@ export default function InvoiceLoading() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <Skeleton className="h-8 w-60" />
-        <Skeleton className="h-4 w-96" />
+        <Skeleton className="h-8 w-60 max-w-full" />
+        <Skeleton className="h-4 w-full max-w-96" />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">

@@ -156,7 +156,7 @@ export function Tasks({ data }: TasksProps) {
             Page {currentPage} of {pageCount}
           </div>
           <Pagination className="mx-0 w-auto justify-start sm:justify-end">
-            <PaginationContent className="gap-1">
+            <PaginationContent className="flex-wrap gap-1">
               <PaginationItem className="hidden lg:block">
                 <PaginationLink
                   href="#"

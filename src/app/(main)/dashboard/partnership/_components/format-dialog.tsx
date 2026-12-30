@@ -144,14 +144,14 @@ export function FormatDialog({ open, onOpenChange, format, onSave }: FormatDialo
                 </select>
               </div>
 
-              <div className="flex items-center justify-between rounded-lg border p-2.5">
-                <div className="space-y-0.5">
+              <div className="flex items-center justify-between gap-3 rounded-lg border p-2.5">
+                <div className="min-w-0 space-y-0.5">
                   <Label htmlFor="fmt-status" className="text-xs font-medium cursor-pointer">
                     Visible on Public Page
                   </Label>
                   <p className="text-[11px] text-muted-foreground">Show in collaboration formats</p>
                 </div>
-                <Switch id="fmt-status" checked={isActive} onCheckedChange={setIsActive} />
+                <Switch id="fmt-status" checked={isActive} onCheckedChange={setIsActive} className="shrink-0" />
               </div>
             </div>
 

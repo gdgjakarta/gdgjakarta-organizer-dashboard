@@ -5,10 +5,10 @@ export default function PublicEventDetailLoading() {
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 md:py-8 lg:px-8">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Main Column */}
-        <div className="space-y-6 lg:col-span-8">
+        <div className="min-w-0 space-y-6 lg:col-span-8">
           {/* Header Skeleton */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Skeleton className="h-8 w-28 rounded-lg" />
               <div className="flex gap-2">
                 <Skeleton className="h-8 w-20 rounded-lg" />
@@ -16,7 +16,7 @@ export default function PublicEventDetailLoading() {
               </div>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Skeleton className="h-6 w-24 rounded-full" />
               <Skeleton className="h-6 w-32 rounded-full" />
             </div>
@@ -28,13 +28,13 @@ export default function PublicEventDetailLoading() {
               <Skeleton className="size-10 rounded-xl" />
               <div className="space-y-1">
                 <Skeleton className="h-3 w-16" />
-                <Skeleton className="h-4 w-36" />
+                <Skeleton className="h-4 w-36 max-w-full" />
               </div>
             </div>
           </div>
 
           {/* Hero Banner Skeleton (2560 x 650 pixels) */}
-          <Skeleton className="aspect-[2560/650] w-full rounded-2xl" />
+          <Skeleton className="aspect-[2560/650] min-h-40 w-full rounded-2xl sm:min-h-0" />
 
           {/* Quick Info Cards Skeleton */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -45,11 +45,11 @@ export default function PublicEventDetailLoading() {
 
           {/* Tabs Skeleton */}
           <div className="space-y-4 pt-4">
-            <div className="flex gap-4 border-b pb-3">
-              <Skeleton className="h-6 w-16" />
-              <Skeleton className="h-6 w-16" />
-              <Skeleton className="h-6 w-16" />
-              <Skeleton className="h-6 w-16" />
+            <div className="flex gap-4 overflow-hidden border-b pb-3">
+              <Skeleton className="h-6 w-16 shrink-0" />
+              <Skeleton className="h-6 w-16 shrink-0" />
+              <Skeleton className="h-6 w-16 shrink-0" />
+              <Skeleton className="h-6 w-16 shrink-0" />
             </div>
             <Skeleton className="h-48 w-full rounded-xl" />
           </div>

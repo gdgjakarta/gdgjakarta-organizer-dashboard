@@ -276,38 +276,40 @@ export function CfpTab({ eventId, event, isExecutiveOrganizer }: CfpTabProps) {
 
       {/* Sub-Tabs (Core Team sees Review only; Executive Organizers see Submissions, Review, Community Voting, Config) */}
       <Tabs value={activeSubTab} onValueChange={setActiveSubTab} className="space-y-4">
-        <TabsList>
-          {isExecutiveOrganizer && (
-            <TabsTrigger value="submissions" className="gap-1.5 text-xs sm:text-sm">
-              <ClipboardCheck className="size-4" />
-              Submissions
-              <Badge variant="secondary" className="ml-0.5 h-4 px-1.5 text-[10px]">
-                {kpis.total}
-              </Badge>
-            </TabsTrigger>
-          )}
-          <TabsTrigger value="review" className="gap-1.5 text-xs sm:text-sm">
-            <Star className="size-4" />
-            Review Workspace
-          </TabsTrigger>
-          {isExecutiveOrganizer && (
-            <TabsTrigger value="voting" className="gap-1.5 text-xs sm:text-sm">
-              <Vote className="size-4" />
-              Community Voting
-              {kpis.showcased > 0 && (
+        <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+          <TabsList className="inline-flex h-9 w-max items-center justify-start gap-1 rounded-lg bg-muted p-1 text-muted-foreground group-data-horizontal/tabs:h-9">
+            {isExecutiveOrganizer && (
+              <TabsTrigger value="submissions" className="flex-none shrink-0 gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
+                <ClipboardCheck className="size-4" />
+                Submissions
                 <Badge variant="secondary" className="ml-0.5 h-4 px-1.5 text-[10px]">
-                  {kpis.showcased}
+                  {kpis.total}
                 </Badge>
-              )}
+              </TabsTrigger>
+            )}
+            <TabsTrigger value="review" className="flex-none shrink-0 gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
+              <Star className="size-4" />
+              Review Workspace
             </TabsTrigger>
-          )}
-          {isExecutiveOrganizer && (
-            <TabsTrigger value="config" className="gap-1.5 text-xs sm:text-sm">
-              <Settings2 className="size-4" />
-              Config
-            </TabsTrigger>
-          )}
-        </TabsList>
+            {isExecutiveOrganizer && (
+              <TabsTrigger value="voting" className="flex-none shrink-0 gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
+                <Vote className="size-4" />
+                Community Voting
+                {kpis.showcased > 0 && (
+                  <Badge variant="secondary" className="ml-0.5 h-4 px-1.5 text-[10px]">
+                    {kpis.showcased}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            )}
+            {isExecutiveOrganizer && (
+              <TabsTrigger value="config" className="flex-none shrink-0 gap-1.5 px-3 py-1.5 text-xs sm:text-sm">
+                <Settings2 className="size-4" />
+                Config
+              </TabsTrigger>
+            )}
+          </TabsList>
+        </div>
 
         {isExecutiveOrganizer && (
           <TabsContent value="submissions">

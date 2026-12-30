@@ -1031,7 +1031,7 @@ export function OnTheSpotMerchTab({ event, registrations: propRegistrations, onO
           </Select>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
             variant="outline"
@@ -1996,7 +1996,7 @@ export function OnTheSpotMerchTab({ event, registrations: propRegistrations, onO
               )}
             </div>
 
-            <DialogFooter className="flex flex-row items-center justify-between gap-2 border-t pt-3 sm:justify-between">
+            <DialogFooter className="flex flex-col-reverse gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
               <Button
                 variant="ghost"
                 size="sm"

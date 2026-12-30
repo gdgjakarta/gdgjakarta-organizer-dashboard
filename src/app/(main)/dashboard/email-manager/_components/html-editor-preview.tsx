@@ -262,8 +262,8 @@ export function HtmlEditorPreview({
           ref={containerRef}
           className="flex h-full flex-col overflow-hidden rounded-md border focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2"
         >
-          <div className="flex items-center justify-between border-b bg-muted/50 px-3 py-2">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/50 px-3 py-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Label className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                 {editorTitle}
               </Label>
@@ -275,7 +275,7 @@ export function HtmlEditorPreview({
               type="button"
               variant="outline"
               size="sm"
-              className="h-7 gap-1.5 px-2 text-xs"
+              className="h-7 shrink-0 gap-1.5 px-2 text-xs"
               onClick={formatDocument}
             >
               <Wand2 className="size-3.5" />
@@ -312,8 +312,8 @@ export function HtmlEditorPreview({
 
         {/* Live Preview Panel */}
         <div className="flex h-full flex-col overflow-hidden rounded-md border bg-muted/20">
-          <div className="flex items-center justify-between border-b bg-muted/50 px-3 py-2">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/50 px-3 py-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Label className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                 Live Preview
               </Label>
@@ -331,7 +331,7 @@ export function HtmlEditorPreview({
                 </Button>
               )}
             </div>
-            <div className="flex items-center gap-1 rounded-md border bg-background/50 p-0.5">
+            <div className="flex shrink-0 items-center gap-1 rounded-md border bg-background/50 p-0.5">
               <Button
                 type="button"
                 variant={previewDevice === "desktop" ? "secondary" : "ghost"}
@@ -354,7 +354,7 @@ export function HtmlEditorPreview({
               </Button>
             </div>
           </div>
-          <div className="relative flex h-full flex-1 items-center justify-center overflow-auto bg-muted/10 p-4">
+          <div className="relative flex h-full flex-1 items-center justify-center overflow-auto bg-muted/10 p-2 sm:p-4">
             <div
               className={cn(
                 "relative h-full min-h-160 w-full overflow-hidden rounded-md border bg-white shadow-xs transition-all duration-200",

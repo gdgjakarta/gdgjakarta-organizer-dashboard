@@ -154,12 +154,12 @@ export function PublicHeader() {
 
   return (
     <header className="print:hidden sticky top-0 z-50 w-full border-b bg-background/85 backdrop-blur-md transition-colors supports-[backdrop-filter]:bg-background/70">
-      <div className="container mx-auto flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto flex h-16 items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         {/* Brand */}
-        <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-6">
+          <Link href="/" className="flex min-w-0 items-center gap-3">
             <GdgLogo size={48} className="h-8 w-auto shrink-0" />
-            <span className="font-medium text-lg tracking-tight">{APP_CONFIG.name}</span>
+            <span className="truncate font-medium text-base tracking-tight sm:text-lg">{APP_CONFIG.name}</span>
           </Link>
 
           {/* Pill Navigation */}
@@ -169,7 +169,7 @@ export function PublicHeader() {
                 key={item.href}
                 href={item.href}
                 aria-current={isPublicNavItemActive(pathname, item.href) ? "page" : undefined}
-                className="rounded-full px-4 py-1.5 text-foreground/70 transition-colors hover:bg-muted hover:text-foreground"
+                className="rounded-full px-3.5 py-1.5 whitespace-nowrap text-foreground/70 transition-colors hover:bg-muted hover:text-foreground lg:px-4"
               >
                 {item.title}
               </Link>
@@ -178,7 +178,7 @@ export function PublicHeader() {
         </div>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <div className="hidden items-center sm:flex">{renderAuthAction()}</div>
           <PublicMobileNav authAction={renderAuthAction()} />
         </div>

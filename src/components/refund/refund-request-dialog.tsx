@@ -236,13 +236,13 @@ export function RefundRequestDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 pr-6">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <CreditCard className="size-4" />
             </span>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="text-base sm:text-lg">{dialogTitle}</DialogTitle>
               <DialogDescription className="text-xs">{registration.event_title || event?.title}</DialogDescription>
             </div>
@@ -284,7 +284,7 @@ export function RefundRequestDialog({
         )}
 
         <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium text-foreground">
               {isMerchRefund
                 ? "Refundable Merchandise Amount:"
@@ -299,7 +299,7 @@ export function RefundRequestDialog({
             <div className="mt-2 space-y-1 rounded border border-border/50 bg-background/70 p-2 text-[11px]">
               <div className="font-medium text-foreground">Items to be refunded:</div>
               {registration.selected_merchandise.map((item, i) => (
-                <div key={item.id || i} className="flex justify-between text-muted-foreground">
+                <div key={item.id || i} className="flex flex-wrap justify-between gap-x-2 text-muted-foreground">
                   <span>
                     {item.quantity}x {item.name}
                     {item.selected_variations && Object.keys(item.selected_variations).length > 0
@@ -462,7 +462,7 @@ export function RefundRequestDialog({
 
           {/* Cancellation Proof Media (Optional) */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-1">
               <Label className="font-medium text-xs">Supporting Proof Document / Media (Optional)</Label>
               <span className="text-[10px] text-muted-foreground">PNG, JPG, PDF up to 10MB</span>
             </div>

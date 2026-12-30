@@ -278,66 +278,73 @@ export function DraggableTokensPanel({
   const visibleTabsCount = 1 + (!hideAttendeeTokens ? 1 : 0) + (hasSheetTokens ? 1 : 0) + (!hideBlocks ? 1 : 0);
 
   const getGridColsClass = (count: number) => {
-    if (count === 4) return "grid-cols-4";
-    if (count === 3) return "grid-cols-3";
-    if (count === 2) return "grid-cols-2";
-    return "grid-cols-1";
+    if (count === 4) return "sm:grid-cols-4";
+    if (count === 3) return "sm:grid-cols-3";
+    if (count === 2) return "sm:grid-cols-2";
+    return "sm:grid-cols-1";
   };
 
   return (
-    <div className={cn("flex flex-col rounded-lg border bg-card/60 p-3 shadow-xs", className)}>
-      <div className="mb-2 flex items-center justify-between">
+    <div className={cn("flex min-w-0 flex-col rounded-lg border bg-card/60 p-3 shadow-xs", className)}>
+      <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-1.5">
-          <Sparkles className="size-4 text-amber-500" />
+          <Sparkles className="size-4 shrink-0 text-amber-500" />
           <span className="font-semibold text-foreground text-xs tracking-tight">Template Tokens &amp; Components</span>
         </div>
         <span className="text-[11px] text-muted-foreground">Drag &amp; drop into editor or click to insert</span>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className={cn("grid h-8 w-full", getGridColsClass(visibleTabsCount))}>
-          <TabsTrigger value="event" className="gap-1 text-[11px]">
-            <Calendar className="size-3 text-sky-500" />
-            Event Data
-            {customEventTokens.length > 0 && (
-              <Badge variant="secondary" className="h-4 px-1 font-normal text-[9px]">
-                +{customEventTokens.length}
-              </Badge>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full min-w-0">
+        <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+          <TabsList
+            className={cn(
+              "inline-flex h-9 w-max min-w-full justify-start sm:grid sm:h-8 sm:w-full",
+              getGridColsClass(visibleTabsCount),
             )}
-          </TabsTrigger>
-          {!hideAttendeeTokens && (
-            <TabsTrigger value="attendee" className="gap-1 text-[11px]">
-              <User className="size-3 text-emerald-500" />
-              Attendee Data
-              {customAttendeeTokens.length > 0 && (
+          >
+            <TabsTrigger value="event" className="shrink-0 flex-none whitespace-nowrap gap-1 px-2.5 text-[11px]">
+              <Calendar className="size-3 text-sky-500" />
+              Event Data
+              {customEventTokens.length > 0 && (
                 <Badge variant="secondary" className="h-4 px-1 font-normal text-[9px]">
-                  +{customAttendeeTokens.length}
+                  +{customEventTokens.length}
                 </Badge>
               )}
             </TabsTrigger>
-          )}
-          {hasSheetTokens && (
-            <TabsTrigger value="sheet" className="gap-1 text-[11px]">
-              <FileSpreadsheet className="size-3 text-teal-500" />
-              Sheet Data
-              {validSheetTokens.length > 0 && (
-                <Badge variant="secondary" className="h-4 px-1 font-normal text-[9px]">
-                  {validSheetTokens.length}
-                </Badge>
-              )}
-            </TabsTrigger>
-          )}
-          {!hideBlocks && (
-            <TabsTrigger value="blocks" className="gap-1 text-[11px]">
-              <Code className="size-3 text-indigo-500" />
-              HTML Blocks
-            </TabsTrigger>
-          )}
-        </TabsList>
+            {!hideAttendeeTokens && (
+              <TabsTrigger value="attendee" className="shrink-0 flex-none whitespace-nowrap gap-1 px-2.5 text-[11px]">
+                <User className="size-3 text-emerald-500" />
+                Attendee Data
+                {customAttendeeTokens.length > 0 && (
+                  <Badge variant="secondary" className="h-4 px-1 font-normal text-[9px]">
+                    +{customAttendeeTokens.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            )}
+            {hasSheetTokens && (
+              <TabsTrigger value="sheet" className="shrink-0 flex-none whitespace-nowrap gap-1 px-2.5 text-[11px]">
+                <FileSpreadsheet className="size-3 text-teal-500" />
+                Sheet Data
+                {validSheetTokens.length > 0 && (
+                  <Badge variant="secondary" className="h-4 px-1 font-normal text-[9px]">
+                    {validSheetTokens.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            )}
+            {!hideBlocks && (
+              <TabsTrigger value="blocks" className="shrink-0 flex-none whitespace-nowrap gap-1 px-2.5 text-[11px]">
+                <Code className="size-3 text-indigo-500" />
+                HTML Blocks
+              </TabsTrigger>
+            )}
+          </TabsList>
+        </div>
 
         {/* Tab 1: Event Data Tokens */}
         <TabsContent value="event" className="mt-2.5 space-y-2">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:grid-cols-4">
             {EVENT_DATA_TOKENS.map((token) => (
               <button
                 type="button"
@@ -405,7 +412,7 @@ export function DraggableTokensPanel({
         {/* Tab 2: Attendee Data Tokens */}
         {!hideAttendeeTokens && (
           <TabsContent value="attendee" className="mt-2.5 space-y-2">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:grid-cols-3">
               {ATTENDEE_DATA_TOKENS.map((token) => (
                 <button
                   type="button"
@@ -488,7 +495,7 @@ export function DraggableTokensPanel({
               </div>
             )}
             {!isLoadingSheetTokens && validSheetTokens.length > 0 && (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+              <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4">
                 {validSheetTokens.map((title) => {
                   const tag = `[[${title}]]`;
                   return (

@@ -423,12 +423,14 @@ export function PlatformAnalyticsHub({ capabilities }: { capabilities: Analytics
   return (
     <Card>
       <CardHeader className="gap-3 pb-3">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <BarChart3 className="size-4" aria-hidden="true" />
             </div>
-            <CardTitle className="font-semibold text-base">Platform &amp; Community Analytics</CardTitle>
+            <CardTitle className="min-w-0 break-words font-semibold text-base">
+              Platform &amp; Community Analytics
+            </CardTitle>
           </div>
           <CardDescription className="text-xs">
             Real-time metrics across gdgjakarta.com, Bevy events &amp; members, Firestore tickets, and @gdgjakarta.
@@ -450,43 +452,45 @@ export function PlatformAnalyticsHub({ capabilities }: { capabilities: Analytics
           isGeneratingAi={isGeneratingAi}
         />
 
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as AnalyticsDomain)}>
-          <TabsList className="h-auto w-full flex-wrap justify-start gap-1">
-            <TabsTrigger value="website" className="gap-1.5 px-2.5 py-1 text-xs">
-              <Globe className="size-3.5" aria-hidden="true" />
-              <span>Website</span>
-              <span
-                className={cn(
-                  "size-1.5 rounded-full",
-                  capabilities.websiteConfigured ? "bg-emerald-500" : "bg-amber-500",
-                )}
-                aria-hidden="true"
-              />
-            </TabsTrigger>
-            <TabsTrigger value="events" className="gap-1.5 px-2.5 py-1 text-xs">
-              <CalendarDays className="size-3.5" aria-hidden="true" />
-              <span>Events</span>
-            </TabsTrigger>
-            <TabsTrigger value="tickets" className="gap-1.5 px-2.5 py-1 text-xs">
-              <Ticket className="size-3.5" aria-hidden="true" />
-              <span>Tickets</span>
-            </TabsTrigger>
-            <TabsTrigger value="members" className="gap-1.5 px-2.5 py-1 text-xs">
-              <Users className="size-3.5" aria-hidden="true" />
-              <span>Members</span>
-            </TabsTrigger>
-            <TabsTrigger value="instagram" className="gap-1.5 px-2.5 py-1 text-xs">
-              <SimpleIcon icon={siInstagram} className="size-3.5 fill-current" aria-hidden="true" />
-              <span>Instagram</span>
-              <span
-                className={cn(
-                  "size-1.5 rounded-full",
-                  capabilities.instagramConfigured ? "bg-emerald-500" : "bg-amber-500",
-                )}
-                aria-hidden="true"
-              />
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as AnalyticsDomain)} className="min-w-0">
+          <div className="scrollbar-none tabs-scroll-fade w-full max-w-full overflow-x-auto pb-1">
+            <TabsList className="inline-flex h-auto w-max min-w-full justify-start gap-1 sm:w-full">
+              <TabsTrigger value="website" className="flex-none shrink-0 gap-1.5 px-2.5 py-1.5 text-xs">
+                <Globe className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>Website</span>
+                <span
+                  className={cn(
+                    "size-1.5 shrink-0 rounded-full",
+                    capabilities.websiteConfigured ? "bg-emerald-500" : "bg-amber-500",
+                  )}
+                  aria-hidden="true"
+                />
+              </TabsTrigger>
+              <TabsTrigger value="events" className="flex-none shrink-0 gap-1.5 px-2.5 py-1.5 text-xs">
+                <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>Events</span>
+              </TabsTrigger>
+              <TabsTrigger value="tickets" className="flex-none shrink-0 gap-1.5 px-2.5 py-1.5 text-xs">
+                <Ticket className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>Tickets</span>
+              </TabsTrigger>
+              <TabsTrigger value="members" className="flex-none shrink-0 gap-1.5 px-2.5 py-1.5 text-xs">
+                <Users className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>Members</span>
+              </TabsTrigger>
+              <TabsTrigger value="instagram" className="flex-none shrink-0 gap-1.5 px-2.5 py-1.5 text-xs">
+                <SimpleIcon icon={siInstagram} className="size-3.5 shrink-0 fill-current" aria-hidden="true" />
+                <span>Instagram</span>
+                <span
+                  className={cn(
+                    "size-1.5 shrink-0 rounded-full",
+                    capabilities.instagramConfigured ? "bg-emerald-500" : "bg-amber-500",
+                  )}
+                  aria-hidden="true"
+                />
+              </TabsTrigger>
+            </TabsList>
+          </div>
         </Tabs>
       </CardHeader>
 

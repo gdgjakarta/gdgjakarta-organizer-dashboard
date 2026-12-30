@@ -267,9 +267,9 @@ export function LabelHtmlEditorPreview({
     <div className="flex w-full flex-col space-y-4">
       {/* Draggable Template Tokens & Component Blocks */}
       <div className="flex flex-col rounded-lg border bg-card/60 p-3 shadow-xs">
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
           <div className="flex items-center gap-1.5">
-            <Sparkles className="size-4 text-amber-500" />
+            <Sparkles className="size-4 shrink-0 text-amber-500" />
             <span className="font-semibold text-foreground text-xs tracking-tight">
               Template Tokens &amp; Components
             </span>
@@ -278,22 +278,27 @@ export function LabelHtmlEditorPreview({
         </div>
 
         <Tabs defaultValue="attendee" className="w-full">
-          <TabsList className={cn("grid h-8 w-full", customQuestions.length > 0 ? "grid-cols-4" : "grid-cols-3")}>
-            <TabsTrigger value="attendee" className="gap-1 text-[11px]">
+          <TabsList
+            className={cn(
+              "w-full max-w-full justify-start overflow-x-auto scrollbar-none tabs-scroll-fade sm:grid sm:h-8",
+              customQuestions.length > 0 ? "sm:grid-cols-4" : "sm:grid-cols-3",
+            )}
+          >
+            <TabsTrigger value="attendee" className="shrink-0 gap-1 text-[11px]">
               <User className="size-3 text-emerald-500" />
               Attendee &amp; QR Data
             </TabsTrigger>
             {customQuestions.length > 0 && (
-              <TabsTrigger value="questions" className="gap-1 text-[11px]">
+              <TabsTrigger value="questions" className="shrink-0 gap-1 text-[11px]">
                 <FileSpreadsheet className="size-3 text-amber-500" />
                 Form Questions ({customQuestions.length})
               </TabsTrigger>
             )}
-            <TabsTrigger value="event" className="gap-1 text-[11px]">
+            <TabsTrigger value="event" className="shrink-0 gap-1 text-[11px]">
               <Calendar className="size-3 text-sky-500" />
               Event Data
             </TabsTrigger>
-            <TabsTrigger value="blocks" className="gap-1 text-[11px]">
+            <TabsTrigger value="blocks" className="shrink-0 gap-1 text-[11px]">
               <Code className="size-3 text-indigo-500" />
               HTML Blocks
             </TabsTrigger>
@@ -414,15 +419,15 @@ export function LabelHtmlEditorPreview({
       {/* Side-by-Side Monaco Code Editor & Live Preview Grid (matches Email Templates) */}
       <div className="grid min-h-140 grid-cols-1 gap-4 xl:grid-cols-2">
         {/* Left: Monaco HTML Source Code Editor */}
-        <div className="flex h-full flex-col overflow-hidden rounded-md border bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
-          <div className="flex items-center justify-between border-b bg-muted/50 px-3 py-2">
-            <div className="flex items-center gap-2">
+        <div className="flex h-full min-w-0 flex-col overflow-hidden rounded-md border bg-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/50 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <Label className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                 HTML Source Code
               </Label>
               <span className="text-[10px] text-muted-foreground">(Drop tokens anywhere)</span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <Button
                 type="button"
                 variant="ghost"
@@ -474,9 +479,9 @@ export function LabelHtmlEditorPreview({
         </div>
 
         {/* Right: Live Preview Panel */}
-        <div className="flex h-full flex-col overflow-hidden rounded-md border bg-muted/20">
-          <div className="flex items-center justify-between border-b bg-muted/50 px-3 py-2">
-            <div className="flex items-center gap-1.5">
+        <div className="flex h-full min-w-0 flex-col overflow-hidden rounded-md border bg-muted/20">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/50 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <Label className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
                 Live Preview
               </Label>
@@ -506,7 +511,7 @@ export function LabelHtmlEditorPreview({
               )}
             </div>
 
-            <div className="flex items-center gap-1 rounded-md border bg-background/50 p-0.5">
+            <div className="flex flex-wrap items-center gap-1 rounded-md border bg-background/50 p-0.5">
               <Button
                 type="button"
                 variant={previewScaleMode === "badge" ? "secondary" : "ghost"}
@@ -530,9 +535,9 @@ export function LabelHtmlEditorPreview({
             </div>
           </div>
 
-          <div className="relative flex h-full min-h-130 flex-1 flex-col items-center justify-center overflow-auto bg-muted/10 p-6">
+          <div className="relative flex h-full min-h-130 flex-1 flex-col justify-center overflow-auto bg-muted/10 p-4 sm:p-6">
             {/* Outer card frame like Email Preview */}
-            <div className="flex flex-col items-center justify-center gap-4">
+            <div className="mx-auto flex w-fit flex-col items-center justify-center gap-4">
               <div
                 className={cn(
                   "relative overflow-hidden rounded-md border border-zinc-200 bg-white shadow-md transition-all duration-200",

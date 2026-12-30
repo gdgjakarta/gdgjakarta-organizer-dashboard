@@ -57,13 +57,13 @@ export function SponsorProposalPortal({ proposal }: SponsorProposalPortalProps) 
   return (
     <div className="space-y-8">
       {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-8 shadow-xs text-center">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary mb-4">
-          <Sparkles className="h-3.5 w-3.5" />
-          Partnership Invitation
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-xs text-center sm:p-8">
+        <div className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary mb-4">
+          <Sparkles className="h-3.5 w-3.5 shrink-0" />
+          <span>Partnership Invitation</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">Partnering with GDG Jakarta</h1>
-        <p className="mt-2 text-base text-muted-foreground max-w-xl mx-auto">
+        <h1 className="break-words text-3xl sm:text-4xl font-extrabold tracking-tight">Partnering with GDG Jakarta</h1>
+        <p className="mt-2 break-words text-base text-muted-foreground max-w-xl mx-auto">
           Prepared exclusively for <strong>{proposal.company_name}</strong> for the upcoming event{" "}
           <strong>{proposal.event_title}</strong>.
         </p>
@@ -73,22 +73,22 @@ export function SponsorProposalPortal({ proposal }: SponsorProposalPortalProps) 
           {(() => {
             if (currentStatus === "confirmed") {
               return (
-                <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 text-xs py-1 px-3">
-                  <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                <Badge className="h-auto max-w-full whitespace-normal bg-emerald-500/10 text-emerald-600 border-emerald-500/20 text-center text-xs py-1 px-3">
+                  <CheckCircle2 className="mr-1.5 h-3.5 w-3.5 shrink-0" />
                   Decision Recorded: Confirmed / Tap In!
                 </Badge>
               );
             }
             if (currentStatus === "declined") {
               return (
-                <Badge className="bg-rose-500/10 text-rose-600 border-rose-500/20 text-xs py-1 px-3">
-                  <XCircle className="mr-1.5 h-3.5 w-3.5" />
+                <Badge className="h-auto max-w-full whitespace-normal bg-rose-500/10 text-rose-600 border-rose-500/20 text-center text-xs py-1 px-3">
+                  <XCircle className="mr-1.5 h-3.5 w-3.5 shrink-0" />
                   Decision Recorded: Declined
                 </Badge>
               );
             }
             return (
-              <Badge variant="outline" className="text-xs py-1 px-3 bg-blue-500/10 text-blue-600 border-blue-500/20">
+              <Badge variant="outline" className="h-auto max-w-full whitespace-normal text-xs py-1 px-3 bg-blue-500/10 text-blue-600 border-blue-500/20">
                 Awaiting Decision
               </Badge>
             );
@@ -100,26 +100,26 @@ export function SponsorProposalPortal({ proposal }: SponsorProposalPortalProps) 
       <Card className="border-border shadow-xs">
         <CardHeader>
           <CardTitle className="text-lg font-bold flex items-center gap-2">
-            <Building2 className="h-5 w-5 text-primary" />
-            Proposal Summary & Prospectus
+            <Building2 className="h-5 w-5 shrink-0 text-primary" />
+            <span className="min-w-0 break-words">Proposal Summary &amp; Prospectus</span>
           </CardTitle>
           <CardDescription>Review the event prospectus deck and proposed tier details.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border border-border p-4 bg-muted/20">
-            <div>
+            <div className="min-w-0">
               <span className="text-xs text-muted-foreground">Target Event</span>
-              <p className="text-sm font-semibold mt-0.5">{proposal.event_title}</p>
+              <p className="break-words text-sm font-semibold mt-0.5">{proposal.event_title}</p>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-xs text-muted-foreground">Sponsorship Tier</span>
-              <p className="text-sm font-semibold capitalize mt-0.5">{proposal.tier || "Community"} Sponsor</p>
+              <p className="break-words text-sm font-semibold capitalize mt-0.5">{proposal.tier || "Community"} Sponsor</p>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-xs text-muted-foreground">Recipient Representative</span>
-              <p className="text-sm font-semibold mt-0.5">{proposal.recipient_name || proposal.recipient_email}</p>
+              <p className="break-words text-sm font-semibold mt-0.5">{proposal.recipient_name || proposal.recipient_email}</p>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-xs text-muted-foreground">Sent Date</span>
               <p className="text-sm font-semibold mt-0.5">{new Date(proposal.sent_at).toLocaleDateString()}</p>
             </div>
@@ -127,16 +127,16 @@ export function SponsorProposalPortal({ proposal }: SponsorProposalPortalProps) 
 
           {proposal.deck_url && (
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
-              <div className="flex items-center gap-3">
-                <FileText className="h-6 w-6 text-primary" />
-                <div>
+              <div className="flex min-w-0 items-center gap-3">
+                <FileText className="h-6 w-6 shrink-0 text-primary" />
+                <div className="min-w-0">
                   <p className="text-sm font-semibold text-foreground">Sponsorship Prospectus & Pitch Deck</p>
                   <p className="text-xs text-muted-foreground">
                     View our packages, attendee demographics, and booth specs.
                   </p>
                 </div>
               </div>
-              <Button asChild size="sm">
+              <Button asChild size="sm" className="shrink-0">
                 <a href={proposal.deck_url} target="_blank" rel="noreferrer">
                   <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
                   Open Deck

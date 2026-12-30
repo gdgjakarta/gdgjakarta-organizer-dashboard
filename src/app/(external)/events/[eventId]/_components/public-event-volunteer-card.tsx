@@ -113,19 +113,19 @@ export function PublicEventVolunteerCard({ eventId, volunteerConfig }: PublicEve
     <Card className="border-primary/25 bg-linear-to-br from-primary/5 via-card to-card shadow-xs">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <HandHeart className="size-4" />
             </div>
-            <div>
-              <CardTitle className="text-base">Call for Volunteers</CardTitle>
-              <CardDescription className="text-xs">
+            <div className="min-w-0">
+              <CardTitle className="break-words text-base">Call for Volunteers</CardTitle>
+              <CardDescription className="break-words text-xs">
                 {volunteerConfig.headline?.trim() || "Join the GDG Jakarta event crew"}
               </CardDescription>
             </div>
           </div>
 
-          <Badge variant="outline" className={cn("gap-1 text-xs", statusBadge.className)}>
+          <Badge variant="outline" className={cn("shrink-0 gap-1 text-xs", statusBadge.className)}>
             <StatusIcon className="size-3" />
             {statusBadge.label}
           </Badge>
@@ -136,12 +136,12 @@ export function PublicEventVolunteerCard({ eventId, volunteerConfig }: PublicEve
         {visibleRoles.length > 0 && (
           <div className="space-y-1.5">
             <p className="flex items-center gap-1.5 font-medium text-muted-foreground text-xs">
-              <Users className="size-3.5" />
+              <Users className="size-3.5 shrink-0" />
               Open Crew Roles ({roles.length})
             </p>
             <div className="flex flex-wrap gap-1.5">
               {visibleRoles.map((role) => (
-                <Badge key={role.id} variant="secondary" className="font-normal text-xs">
+                <Badge key={role.id} variant="secondary" className="max-w-full truncate font-normal text-xs">
                   {role.name}
                 </Badge>
               ))}
@@ -158,13 +158,13 @@ export function PublicEventVolunteerCard({ eventId, volunteerConfig }: PublicEve
           <div className="flex flex-wrap items-center gap-3 text-muted-foreground text-xs">
             {windowCheck.state === "upcoming" && volunteerConfig.open_at && (
               <span className="inline-flex items-center gap-1.5">
-                <CalendarClock className="size-3.5 text-primary" />
+                <CalendarClock className="size-3.5 shrink-0 text-primary" />
                 Opens {formatDeadline(volunteerConfig.open_at)}
               </span>
             )}
             {windowCheck.state !== "upcoming" && volunteerConfig.close_at && (
               <span className="inline-flex items-center gap-1.5">
-                <CalendarClock className="size-3.5 text-primary" />
+                <CalendarClock className="size-3.5 shrink-0 text-primary" />
                 {windowCheck.open ? "Deadline:" : "Closed:"} {formatDeadline(volunteerConfig.close_at)}
               </span>
             )}
@@ -174,18 +174,18 @@ export function PublicEventVolunteerCard({ eventId, volunteerConfig }: PublicEve
           </div>
 
           {isCheckingStatus ? (
-            <Skeleton className="h-9 w-40 rounded-lg" aria-busy="true" />
+            <Skeleton className="h-9 w-40 max-w-full rounded-lg" aria-busy="true" />
           ) : (
             <Button
               asChild
               size="sm"
               variant={windowCheck.open || existingApplication ? "default" : "outline"}
-              className="gap-1.5 self-start sm:self-auto"
+              className="max-w-full gap-1.5 self-start sm:self-auto"
             >
               <Link href={`/events/${eventId}/volunteer`}>
-                {canEditExisting ? <Edit3 className="size-3.5" /> : null}
+                {canEditExisting ? <Edit3 className="size-3.5 shrink-0" /> : null}
                 {ctaLabel}
-                <ArrowRight className="size-3.5" />
+                <ArrowRight className="size-3.5 shrink-0" />
               </Link>
             </Button>
           )}

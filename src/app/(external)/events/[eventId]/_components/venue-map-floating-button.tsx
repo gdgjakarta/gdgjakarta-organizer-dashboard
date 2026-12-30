@@ -58,7 +58,7 @@ export function VenueMapFloatingButton({ venueMapUrl, venueName, eventTitle }: V
     <aside
       ref={containerRef}
       aria-label="Venue Map Floating Action"
-      className="group fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] left-1/2 z-50 -translate-x-1/2 touch-manipulation select-none lg:bottom-8"
+      className="group fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] left-1/2 z-50 max-w-[calc(100vw-1.5rem)] -translate-x-1/2 touch-manipulation select-none lg:bottom-8"
       onMouseEnter={() => setIsExpanded(true)}
       onMouseLeave={() => setIsExpanded(false)}
     >
@@ -148,19 +148,19 @@ export function VenueMapFloatingButton({ venueMapUrl, venueName, eventTitle }: V
         target="_blank"
         rel="noopener noreferrer"
         aria-label="View Venue Map"
-        className={`flex cursor-pointer items-center gap-2 rounded-full border border-border/80 bg-card/95 px-4 py-2.5 text-foreground shadow-lg backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-primary/50 hover:bg-accent hover:text-accent-foreground hover:shadow-xl active:scale-95 ${
+        className={`flex max-w-full cursor-pointer items-center gap-2 rounded-full border border-border/80 bg-card/95 px-4 py-2.5 text-foreground shadow-lg backdrop-blur-xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:border-primary/50 hover:bg-accent hover:text-accent-foreground hover:shadow-xl active:scale-95 ${
           isExpanded
             ? "scale-102 border-primary/60 bg-accent px-5 text-accent-foreground shadow-xl ring-2 ring-primary/20"
             : ""
         }`}
       >
-        <div className="flex size-6 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
           <MapPin className="size-3.5" />
         </div>
-        <span className="whitespace-nowrap font-semibold text-foreground text-xs tracking-tight sm:text-sm">
+        <span className="truncate whitespace-nowrap font-semibold text-foreground text-xs tracking-tight sm:text-sm">
           View Venue Map
         </span>
-        <ExternalLink className="size-3.5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary" />
+        <ExternalLink className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary" />
       </a>
     </aside>
   );

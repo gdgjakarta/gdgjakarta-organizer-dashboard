@@ -73,10 +73,10 @@ function GdgAccentBar() {
 
 function VerifiedAccountChip({ maskedEmail }: { maskedEmail: string }) {
   return (
-    <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm shadow-2xs">
+    <div className="inline-flex max-w-full min-w-0 items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm shadow-2xs">
       <BadgeCheck className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-      <span className="text-muted-foreground text-xs">Verified</span>
-      <span className="truncate font-medium text-foreground text-xs sm:text-sm">{maskedEmail}</span>
+      <span className="shrink-0 text-muted-foreground text-xs">Verified</span>
+      <span className="min-w-0 truncate font-medium text-foreground text-xs sm:text-sm">{maskedEmail}</span>
     </div>
   );
 }
@@ -222,10 +222,10 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
                       href="https://gdg.community.dev/gdg-jakarta/"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-medium underline underline-offset-4 hover:opacity-80"
+                      className="inline-flex max-w-full flex-wrap items-center gap-1 break-all font-medium underline underline-offset-4 hover:opacity-80"
                     >
                       gdg.community.dev/gdg-jakarta
-                      <ExternalLink className="size-3" aria-hidden="true" />
+                      <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
                     </a>{" "}
                     and click the <span className="font-semibold">&ldquo;Joined&rdquo;</span> button to leave the
                     chapter.
@@ -233,7 +233,7 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
                   <Button asChild size="sm" className="w-full no-underline! sm:w-auto">
                     <a href="https://gdg.community.dev/gdg-jakarta/" target="_blank" rel="noopener noreferrer">
                       Open GDG Jakarta on Bevy
-                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                      <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
                     </a>
                   </Button>
                 </AlertDescription>
@@ -246,10 +246,10 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
                 href="https://gdg.community.dev/gdg-jakarta/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 hover:text-primary"
+                className="inline-flex max-w-full flex-wrap items-center justify-center gap-1 break-all font-medium text-foreground underline underline-offset-4 hover:text-primary"
               >
                 gdg.community.dev/gdg-jakarta
-                <ExternalLink className="size-3" aria-hidden="true" />
+                <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
               </a>{" "}
               and{" "}
               <Link
@@ -281,8 +281,8 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
         <Card className="pt-0 shadow-sm">
           <GdgAccentBar />
           <CardHeader className="space-y-2.5 pt-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex size-11 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 ring-1 ring-amber-500/20 dark:text-amber-400">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 ring-1 ring-amber-500/20 dark:text-amber-400">
                 <ShieldAlert className="size-5" />
               </div>
               <Badge variant="outline">Chapter Team Guard</Badge>
@@ -336,8 +336,8 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
         <Card className="pt-0 shadow-sm">
           <GdgAccentBar />
           <CardHeader className="space-y-2.5 pt-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
                 <ShieldCheck className="size-5" />
               </div>
               <Badge variant="outline">Chapter Membership</Badge>
@@ -428,8 +428,8 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="space-y-1">
-            <h1 className="font-semibold text-2xl tracking-tight sm:text-3xl">Unsubscribe &amp; Leave GDG Jakarta</h1>
+          <div className="min-w-0 space-y-1">
+            <h1 className="break-words font-semibold text-2xl tracking-tight sm:text-3xl">Unsubscribe &amp; Leave GDG Jakarta</h1>
             <p className="text-muted-foreground text-sm">
               Review what will be removed and tell us why you&apos;re leaving.
             </p>
@@ -449,7 +449,7 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
               variant="outline"
               className="w-fit gap-1.5 border-destructive/25 bg-destructive/10 font-medium text-destructive text-xs"
             >
-              <AlertTriangle className="size-3.5" aria-hidden="true" />
+              <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
               Permanent action
             </Badge>
             <CardTitle className="text-base">What happens when you leave</CardTitle>
@@ -465,7 +465,7 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
                   <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
                     <Icon className="size-4" aria-hidden="true" />
                   </div>
-                  <div className="space-y-0.5">
+                  <div className="min-w-0 space-y-0.5">
                     <p className="font-medium text-foreground text-sm leading-snug">{title}</p>
                     <p className="text-muted-foreground text-xs leading-relaxed">{description}</p>
                   </div>
@@ -479,10 +479,10 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
                 href="https://gdg.community.dev/gdg-jakarta/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 hover:text-primary"
+                className="inline-flex max-w-full flex-wrap items-center gap-1 break-all font-medium text-foreground underline underline-offset-4 hover:text-primary"
               >
                 gdg.community.dev/gdg-jakarta
-                <ExternalLink className="size-3" aria-hidden="true" />
+                <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
               </a>
               .
             </div>
@@ -506,11 +506,11 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
                 <Alert variant="destructive">
                   <AlertTriangle className="size-4" />
                   <AlertTitle>Could Not Complete Request</AlertTitle>
-                  <AlertDescription className="space-y-1">
+                  <AlertDescription className="min-w-0 space-y-1 break-words">
                     <p>{submitResult.error}</p>
                     <p className="text-xs opacity-90">
                       If the issue persists, please email{" "}
-                      <a href="mailto:hello@gdgjakarta.org" className="underline underline-offset-2">
+                      <a href="mailto:hello@gdgjakarta.org" className="break-all underline underline-offset-2">
                         hello@gdgjakarta.org
                       </a>
                       .
@@ -536,10 +536,10 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
                       <Label
                         key={option.code}
                         htmlFor={optionId}
-                        className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3.5 py-3 font-normal transition-all hover:border-foreground/25 hover:bg-accent/40 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5 has-[[data-state=checked]]:shadow-2xs"
+                        className="flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3.5 py-3 font-normal transition-all hover:border-foreground/25 hover:bg-accent/40 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5 has-[[data-state=checked]]:shadow-2xs"
                       >
-                        <RadioGroupItem id={optionId} value={option.code} />
-                        <span className="text-sm leading-snug">{option.label}</span>
+                        <RadioGroupItem id={optionId} value={option.code} className="shrink-0" />
+                        <span className="min-w-0 break-words text-sm leading-snug">{option.label}</span>
                       </Label>
                     );
                   })}
@@ -580,7 +580,7 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
               <Label
                 htmlFor="leave-confirm"
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 font-normal transition-colors",
+                  "flex min-w-0 cursor-pointer items-start gap-3 rounded-xl border p-3.5 font-normal transition-colors",
                   confirmed ? "border-destructive/40 bg-destructive/5" : "border-border bg-muted/30 hover:bg-muted/50",
                 )}
               >
@@ -592,9 +592,9 @@ export function UnsubscribeClient({ initialVerification, initialToken }: Unsubsc
                     setValidationError(null);
                   }}
                   disabled={isSubmitting}
-                  className="mt-0.5"
+                  className="mt-0.5 shrink-0"
                 />
-                <span className="text-sm leading-snug">
+                <span className="min-w-0 break-words text-sm leading-snug">
                   I understand this action is <span className="font-medium text-foreground">permanent</span> and will
                   remove my GDG Jakarta chapter membership and dashboard account.
                 </span>

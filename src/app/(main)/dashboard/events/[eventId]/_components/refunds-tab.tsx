@@ -455,16 +455,16 @@ export function RefundsTab({ event, eventId, registrations: initialRegistrations
       {/* Policy & Deadline Info Bar / Configuration Card */}
       <Card className="border-border/70 shadow-xs">
         <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+          <div className="min-w-0">
             <CardTitle className="flex items-center gap-2 font-semibold text-sm">
-              <Settings className="size-4 text-primary" />
-              Event Refund Settings & Cutoff Policy
+              <Settings className="size-4 shrink-0 text-primary" />
+              <span>Event Refund Settings & Cutoff Policy</span>
             </CardTitle>
             <CardDescription className="text-xs">
               Configure attendee submission eligibility windows and rules
             </CardDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
@@ -1211,23 +1211,19 @@ export function RefundsTab({ event, eventId, registrations: initialRegistrations
 
           <div className="space-y-4 pt-1">
             <Tabs defaultValue="event-details" className="w-full">
-              <TabsList className="grid h-auto min-h-9 w-full grid-cols-3 gap-1 p-1 text-xs">
-                <TabsTrigger
-                  value="event-details"
-                  className="whitespace-normal px-2 py-1.5 text-center text-xs leading-tight"
-                >
-                  1. Event Page
-                </TabsTrigger>
-                <TabsTrigger
-                  value="my-events"
-                  className="whitespace-normal px-2 py-1.5 text-center text-xs leading-tight"
-                >
-                  2. My Events Card
-                </TabsTrigger>
-                <TabsTrigger value="dialog" className="whitespace-normal px-2 py-1.5 text-center text-xs leading-tight">
-                  3. Refund Dialog
-                </TabsTrigger>
-              </TabsList>
+              <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+                <TabsList className="inline-flex h-9 w-max gap-1 p-1 text-xs sm:grid sm:w-full sm:grid-cols-3">
+                  <TabsTrigger value="event-details" className="shrink-0 px-2.5 py-1 text-center text-xs leading-tight">
+                    1. Event Page
+                  </TabsTrigger>
+                  <TabsTrigger value="my-events" className="shrink-0 px-2.5 py-1 text-center text-xs leading-tight">
+                    2. My Events Card
+                  </TabsTrigger>
+                  <TabsTrigger value="dialog" className="shrink-0 px-2.5 py-1 text-center text-xs leading-tight">
+                    3. Refund Dialog
+                  </TabsTrigger>
+                </TabsList>
+              </div>
 
               {/* Tab 1: Event Details Page View */}
               <TabsContent value="event-details" className="space-y-3 pt-3">
@@ -1235,9 +1231,9 @@ export function RefundsTab({ event, eventId, registrations: initialRegistrations
                   On the member event details page sidebar, attendees see this refund card below their ticket details:
                 </p>
                 <div className="mx-auto w-full max-w-lg rounded-xl border border-border bg-card p-4 shadow-xs">
-                  <div className="mb-3 flex items-center justify-between border-b pb-3">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
                     <span className="font-semibold text-foreground text-xs">Your Registration Status</span>
-                    <Badge className="bg-indigo-600 text-[10px]">Priority Waitlist</Badge>
+                    <Badge className="shrink-0 bg-indigo-600 text-[10px]">Priority Waitlist</Badge>
                   </div>
 
                   <div className="space-y-2">

@@ -80,14 +80,14 @@ export function FeedbackAccessibilitySection({
             <div className="space-y-2">
               {ratingDistribution.map((item) => (
                 <div key={item.rating} className="flex items-center gap-3 text-xs">
-                  <span className="w-8 font-medium tabular-nums">{item.rating} ★</span>
+                  <span className="w-8 shrink-0 font-medium tabular-nums">{item.rating} ★</span>
                   <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
                     <div
                       className="h-full rounded-full bg-primary transition-all"
                       style={{ width: `${item.percentage}%` }}
                     />
                   </div>
-                  <span className="w-16 text-right tabular-nums text-muted-foreground">
+                  <span className="w-16 shrink-0 text-right text-muted-foreground tabular-nums">
                     {item.count} ({item.percentage}%)
                   </span>
                 </div>
@@ -107,9 +107,13 @@ export function FeedbackAccessibilitySection({
             ) : (
               <div className="flex flex-wrap gap-2">
                 {categoryCounts.map((cat) => (
-                  <Badge key={cat.category} variant="secondary" className="gap-1.5 py-1 text-xs">
+                  <Badge
+                    key={cat.category}
+                    variant="secondary"
+                    className="h-auto max-w-full gap-1.5 whitespace-normal break-words py-1 text-left text-xs"
+                  >
                     <span>{cat.label}</span>
-                    <span className="rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums">
+                    <span className="shrink-0 rounded bg-background/80 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums">
                       {cat.count}
                     </span>
                   </Badge>
@@ -144,7 +148,7 @@ export function FeedbackAccessibilitySection({
               {barrierComments.slice(0, 10).map((comment, idx) => (
                 <li
                   key={`${idx}-${comment.slice(0, 20)}`}
-                  className="rounded-lg border bg-muted/20 px-3 py-2 text-xs text-foreground"
+                  className="break-words rounded-lg border bg-muted/20 px-3 py-2 text-xs text-foreground"
                 >
                   {comment}
                 </li>

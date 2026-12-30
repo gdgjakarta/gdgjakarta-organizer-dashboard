@@ -242,7 +242,7 @@ export function DatePicker({
           )}
         </div>
 
-        <PopoverContent className="w-auto p-0" align="start">
+        <PopoverContent className="max-h-[80dvh] w-auto max-w-[calc(100vw-1rem)] overflow-auto p-0" align="start">
           <div className="p-1">
             <Calendar
               mode="single"
@@ -256,9 +256,9 @@ export function DatePicker({
 
           {withTime && (
             <div className="space-y-2.5 border-t bg-muted/20 p-3">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
                 <span className="flex items-center gap-1.5 font-medium text-foreground">
-                  <Clock className="size-3.5 text-primary" />
+                  <Clock className="size-3.5 shrink-0 text-primary" />
                   Time & Timezone
                 </span>
                 {selectedDate && (
@@ -268,7 +268,7 @@ export function DatePicker({
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <TimePicker value={time} onChange={handleTimeChange} disabled={disabled} />
                 <Select value={timezone} onValueChange={handleTimezoneChange}>
                   <SelectTrigger className="h-8 w-24 font-medium text-xs">

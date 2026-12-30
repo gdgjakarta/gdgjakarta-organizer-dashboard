@@ -109,7 +109,7 @@ export function RateCardShareLinkCard({ access, onAccessChange }: RateCardShareL
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4">
-        <div className="flex items-center gap-2 rounded-md border border-border/70 bg-muted/40 px-3 py-2">
+        <div className="flex min-w-0 items-center gap-2 rounded-md border border-border/70 bg-muted/40 px-3 py-2">
           <code className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
             {shareUrl && isRevealed ? shareUrl : maskedUrl}
           </code>
@@ -118,7 +118,7 @@ export function RateCardShareLinkCard({ access, onAccessChange }: RateCardShareL
               type="button"
               variant="ghost"
               size="icon"
-              className="size-7"
+              className="size-7 shrink-0"
               onClick={() => setIsRevealed((prev) => !prev)}
               aria-label={isRevealed ? "Hide share link" : "Reveal share link"}
             >

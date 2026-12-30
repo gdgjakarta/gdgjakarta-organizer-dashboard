@@ -5,8 +5,8 @@ export default function ProductivityLoading() {
     <div className="grid gap-6 lg:grid-cols-12">
       <section className="space-y-6 lg:col-span-9">
         <div className="space-y-2">
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-4 w-80" />
+          <Skeleton className="h-8 w-64 max-w-full" />
+          <Skeleton className="h-4 w-80 max-w-full" />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Skeleton className="h-24 rounded-xl" />

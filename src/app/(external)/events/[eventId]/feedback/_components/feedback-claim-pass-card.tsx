@@ -52,15 +52,15 @@ export function FeedbackClaimPassCard({ eventTitle, claimPass }: FeedbackClaimPa
     <Card className="border-emerald-500/30 bg-emerald-500/5 text-left shadow-xs">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <QrCode className="size-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-            <CardTitle className="text-base">Merchandise Claim Pass</CardTitle>
+          <div className="flex min-w-0 items-center gap-2">
+            <QrCode className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <CardTitle className="break-words text-base">Merchandise Claim Pass</CardTitle>
           </div>
           <Badge
             variant="outline"
             className="gap-1 border-emerald-500/30 bg-emerald-500/10 text-emerald-700 text-xs dark:text-emerald-400"
           >
-            <Clock className="size-3" aria-hidden="true" />
+            <Clock className="size-3 shrink-0" aria-hidden="true" />
             <span className="tabular-nums">{formatWibClock(now)} WIB</span>
           </Badge>
         </div>
@@ -72,14 +72,18 @@ export function FeedbackClaimPassCard({ eventTitle, claimPass }: FeedbackClaimPa
       <CardContent className="space-y-4">
         <div className="flex flex-col items-center gap-3 rounded-xl border bg-card p-4">
           {qrDataUrl ? (
-            <div className="rounded-xl border border-border bg-white p-3 shadow-2xs">
+            <div className="max-w-full rounded-xl border border-border bg-white p-3 shadow-2xs">
               {/* biome-ignore lint/performance/noImgElement: Data URI SVG QR rendered locally */}
-              <img src={qrDataUrl} alt={`Merchandise claim QR ${claimPass.code}`} className="size-40 select-none" />
+              <img
+                src={qrDataUrl}
+                alt={`Merchandise claim QR ${claimPass.code}`}
+                className="size-40 max-w-full select-none"
+              />
             </div>
           ) : null}
 
-          <div className="flex items-center gap-2">
-            <code className="rounded-md border bg-muted/50 px-3 py-1 font-bold font-mono text-base tracking-wider text-foreground">
+          <div className="flex max-w-full flex-wrap items-center justify-center gap-2">
+            <code className="max-w-full break-all rounded-md border bg-muted/50 px-3 py-1 font-bold font-mono text-base tracking-wider text-foreground">
               {claimPass.code}
             </code>
             <Button type="button" size="sm" variant="outline" onClick={() => void handleCopyCode()} className="gap-1.5">

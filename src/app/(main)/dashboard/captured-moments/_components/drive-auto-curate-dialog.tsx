@@ -407,7 +407,7 @@ export function DriveAutoCurateDialog({
 
         {/* SETUP STAGE */}
         {stage === "setup" && (
-          <div className="space-y-4 overflow-y-auto py-2">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto py-2">
             <div className="space-y-1.5">
               <Label htmlFor="drive-folder-url">Google Drive Folder URL or ID</Label>
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -484,14 +484,14 @@ export function DriveAutoCurateDialog({
 
         {/* CURATING / IMPORTING STAGE */}
         {(stage === "curating" || stage === "importing") && (
-          <div aria-busy="true" className="space-y-5 py-4">
+          <div aria-busy="true" className="min-h-0 flex-1 space-y-5 overflow-y-auto py-4">
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-2 font-medium">
-                  <Loader2 className="size-4 animate-spin text-primary" />
-                  {statusMessage || "Processing..."}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="flex min-w-0 items-center gap-2 font-medium">
+                  <Loader2 className="size-4 shrink-0 animate-spin text-primary" />
+                  <span className="min-w-0 break-words">{statusMessage || "Processing..."}</span>
                 </span>
-                <span className="text-muted-foreground text-xs">{progress}%</span>
+                <span className="shrink-0 text-muted-foreground text-xs">{progress}%</span>
               </div>
               <Progress value={progress} className="h-2" />
             </div>
@@ -512,7 +512,7 @@ export function DriveAutoCurateDialog({
 
         {/* REVIEW STAGE */}
         {stage === "review" && (
-          <div className="flex flex-1 flex-col gap-3 overflow-hidden py-1">
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden py-1">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="secondary">
@@ -596,18 +596,18 @@ export function DriveAutoCurateDialog({
           </div>
         )}
 
-        <DialogFooter className="gap-2 sm:justify-between">
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
           {stage === "setup" && (
             <>
-              <Button type="button" variant="outline" onClick={handlePickPhotosDirectly}>
+              <Button type="button" variant="outline" onClick={handlePickPhotosDirectly} className="w-full sm:w-auto">
                 <HardDrive className="mr-2 size-4" />
                 Select Photos in Picker
               </Button>
-              <div className="flex items-center gap-2">
-                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+                <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">
                   Cancel
                 </Button>
-                <Button type="button" onClick={handleScanFolderAndCurate} disabled={!folderInput.trim()}>
+                <Button type="button" onClick={handleScanFolderAndCurate} disabled={!folderInput.trim()} className="w-full sm:w-auto">
                   <Sparkles className="mr-2 size-4" />
                   Scan &amp; Auto-Curate
                 </Button>
@@ -617,10 +617,10 @@ export function DriveAutoCurateDialog({
 
           {stage === "review" && (
             <>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">
                 Cancel
               </Button>
-              <Button type="button" onClick={handleImportSelectedToR2} disabled={selectedIds.size === 0}>
+              <Button type="button" onClick={handleImportSelectedToR2} disabled={selectedIds.size === 0} className="w-full sm:w-auto">
                 <UploadCloud className="mr-2 size-4" />
                 Import Selected to R2 ({selectedIds.size})
               </Button>

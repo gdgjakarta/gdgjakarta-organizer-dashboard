@@ -69,7 +69,7 @@ export function ProfileOverview({ profile }: ProfileOverviewProps) {
       <Separator className="my-4" />
 
       <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-col gap-0.5">
             <h2 className="font-heading font-medium text-base leading-none">Reporting line</h2>
             <p className="text-muted-foreground text-sm">Direct manager</p>

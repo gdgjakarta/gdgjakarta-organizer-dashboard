@@ -39,7 +39,7 @@ export function InvoiceAdjustments() {
           )}
         />
 
-        <div className="grid grid-cols-[1fr_112px] gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_112px]">
           <Controller
             control={control}
             name="discountType"
@@ -61,7 +61,7 @@ export function InvoiceAdjustments() {
             )}
           />
           <Field className="gap-1">
-            <FieldLabel className="text-xs opacity-0">Value</FieldLabel>
+            <FieldLabel className="hidden text-xs opacity-0 sm:block">Value</FieldLabel>
             <InputGroup>
               <InputGroupInput
                 type="number"

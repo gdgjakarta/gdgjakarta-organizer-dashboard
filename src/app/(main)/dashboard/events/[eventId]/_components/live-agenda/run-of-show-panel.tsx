@@ -824,16 +824,16 @@ export function RunOfShowPanel({ eventId, stages, config, now, onRuntimeUpdated 
                         )}
                       </div>
 
-                      <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-muted p-1">
+                      <div className="flex flex-wrap gap-1.5 rounded-lg bg-muted p-1 sm:grid sm:grid-cols-3">
                         <Button
                           type="button"
                           variant={control.mode === "auto" ? "default" : "ghost"}
                           size="sm"
                           disabled={pendingKey !== null}
                           onClick={() => handleModeSelect("auto")}
-                          className="h-8 gap-1.5 text-xs"
+                          className="h-8 flex-1 gap-1.5 text-xs"
                         >
-                          <Play className="size-3.5" />
+                          <Play className="size-3.5 shrink-0" />
                           Auto
                         </Button>
                         <Button
@@ -842,9 +842,9 @@ export function RunOfShowPanel({ eventId, stages, config, now, onRuntimeUpdated 
                           size="sm"
                           disabled={pendingKey !== null || stage.items.length === 0}
                           onClick={() => handleModeSelect("pinned")}
-                          className="h-8 gap-1.5 text-xs"
+                          className="h-8 flex-1 gap-1.5 text-xs"
                         >
-                          <Pin className="size-3.5" />
+                          <Pin className="size-3.5 shrink-0" />
                           Pin Session
                         </Button>
                         <Button
@@ -853,9 +853,9 @@ export function RunOfShowPanel({ eventId, stages, config, now, onRuntimeUpdated 
                           size="sm"
                           disabled={pendingKey !== null}
                           onClick={() => handleModeSelect("paused")}
-                          className="h-8 gap-1.5 text-xs"
+                          className="h-8 flex-1 gap-1.5 text-xs"
                         >
-                          <PauseCircle className="size-3.5" />
+                          <PauseCircle className="size-3.5 shrink-0" />
                           Pause / Hold
                         </Button>
                       </div>

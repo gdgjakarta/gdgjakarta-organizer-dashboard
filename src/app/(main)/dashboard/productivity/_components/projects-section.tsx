@@ -39,9 +39,9 @@ const projects = [
 export function ProjectsSection() {
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl tracking-tight">Projects</h2>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Select defaultValue="active">
             <SelectTrigger className="w-28">
               <SelectValue placeholder="Active" />
@@ -66,9 +66,9 @@ export function ProjectsSection() {
           <Card key={project.title} className="shadow-xs">
             <CardHeader>
               <CardTitle>
-                <div className="flex items-center gap-2">
-                  <project.icon className="size-4 text-muted-foreground" />
-                  <span>{project.title}</span>
+                <div className="flex min-w-0 items-center gap-2">
+                  <project.icon className="size-4 shrink-0 text-muted-foreground" />
+                  <span className="truncate">{project.title}</span>
                 </div>
               </CardTitle>
               <CardAction>

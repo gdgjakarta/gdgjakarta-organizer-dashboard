@@ -1633,7 +1633,7 @@ export function PaymentGatewayTab({ event }: PaymentGatewayTabProps) {
         <CardHeader>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <Mail className="size-4 text-primary" />
+              <Mail className="size-4 shrink-0 text-primary" />
               <CardTitle className="text-lg">Email Invoice & Payment Expiration</CardTitle>
             </div>
           </div>
@@ -1645,12 +1645,12 @@ export function PaymentGatewayTab({ event }: PaymentGatewayTabProps) {
         <CardContent className="space-y-6">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             {/* headerEmailUrl Field */}
-            <Field className="space-y-2">
-              <div className="flex items-center justify-between">
+            <Field className="min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <FieldLabel htmlFor="header-email-url" className="font-semibold text-xs">
                   Header Email Image URL (Banner)
                 </FieldLabel>
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1">
                   <Button
                     type="button"
                     variant="ghost"

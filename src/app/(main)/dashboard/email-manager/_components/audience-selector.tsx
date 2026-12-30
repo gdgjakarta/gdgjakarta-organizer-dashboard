@@ -162,11 +162,11 @@ export function AudienceSelector({
   return (
     <div className="space-y-2">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <Select value={activeAudience ?? ""} onValueChange={handleAudienceChange} disabled={!isEnabled}>
             <SelectTrigger
               className={cn(
-                "h-auto min-h-12 w-full px-5 py-3 text-left font-normal",
+                "h-auto min-h-12 w-full min-w-0 px-3 py-3 text-left font-normal sm:px-5",
                 error && "border-destructive ring-1 ring-destructive",
                 !selectedAudience && "text-muted-foreground",
               )}
@@ -260,7 +260,7 @@ export function AudienceSelector({
 
         {/* Recipient Status & Preview Button */}
         {activeAudience && (
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {showResolvingState && (
               <Badge variant="outline" className="gap-1.5 px-2.5 py-1 text-xs">
                 <Loader2 className="size-3 animate-spin text-primary" />
@@ -314,7 +314,7 @@ export function AudienceSelector({
 
       {/* Recipient Preview Modal */}
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <Users className="size-4 text-primary" />
@@ -327,13 +327,16 @@ export function AudienceSelector({
 
           <div className="max-h-80 space-y-2 overflow-y-auto pr-1 text-xs">
             {sampleRecipients.map((r) => (
-              <div key={r.email} className="flex items-center justify-between rounded-md border bg-muted/30 p-2.5">
-                <div className="flex flex-col">
-                  <span className="font-semibold text-foreground">{r.name}</span>
-                  <span className="text-muted-foreground">{r.email}</span>
+              <div
+                key={r.email}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/30 p-2.5"
+              >
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-semibold text-foreground">{r.name}</span>
+                  <span className="break-all text-muted-foreground">{r.email}</span>
                 </div>
                 {r.ticketType && (
-                  <Badge variant="outline" className="text-[10px]">
+                  <Badge variant="outline" className="shrink-0 text-[10px]">
                     {r.ticketType}
                   </Badge>
                 )}

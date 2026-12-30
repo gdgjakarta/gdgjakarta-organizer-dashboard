@@ -13,7 +13,7 @@ export default function FaqLoading() {
 
       {/* Verification Notice Banner */}
       <div className="rounded-xl border bg-card p-5 space-y-2">
-        <Skeleton className="h-5 w-56" />
+        <Skeleton className="h-5 w-56 max-w-full" />
         <Skeleton className="h-3.5 w-full" />
         <Skeleton className="h-3.5 w-4/5" />
       </div>

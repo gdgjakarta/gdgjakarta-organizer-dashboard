@@ -42,13 +42,13 @@ export function MediaDetailSheet({ item, isOpen, onOpenChange, onRename, onMove,
 
   return (
     <Sheet open={isOpen} onOpenChange={onOpenChange}>
-      <SheetContent className="flex flex-col gap-6 overflow-y-auto sm:max-w-md">
+      <SheetContent className="flex w-full flex-col gap-6 overflow-y-auto sm:max-w-md">
         <SheetHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 pr-8">
             <Badge variant="outline" className="text-[11px] uppercase">
               {item.category}
             </Badge>
-            <Button variant="ghost" size="icon-sm" asChild>
+            <Button variant="ghost" size="icon-sm" asChild className="shrink-0">
               <a href={item.url} target="_blank" rel="noopener noreferrer" title="Open original URL">
                 <ExternalLink className="h-4 w-4" />
               </a>
@@ -146,17 +146,17 @@ export function MediaDetailSheet({ item, isOpen, onOpenChange, onRename, onMove,
         <div className="space-y-2 text-xs">
           <p className="font-medium text-foreground">File Details</p>
           <div className="grid grid-cols-2 gap-2 rounded-lg border bg-card p-3">
-            <div>
+            <div className="min-w-0">
               <p className="text-muted-foreground">Size</p>
               <p className="font-medium font-mono">{formatFileSize(item.size)}</p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-muted-foreground">MIME Type</p>
               <p className="truncate font-medium font-mono" title={item.contentType}>
                 {item.contentType}
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-muted-foreground">Uploaded</p>
               <p className="font-medium">
                 {new Date(item.updatedAt).toLocaleString("en-US", {
@@ -165,7 +165,7 @@ export function MediaDetailSheet({ item, isOpen, onOpenChange, onRename, onMove,
                 })}
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-muted-foreground">ETag</p>
               <p className="truncate font-medium font-mono" title={item.etag}>
                 {item.etag ?? "—"}

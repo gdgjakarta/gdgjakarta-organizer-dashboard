@@ -360,13 +360,13 @@ export function AttendeeCompaniesDashboard() {
     return (
       <div aria-busy="true" className="space-y-6 pb-24">
         <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-60" />
+          <div className="space-y-2 min-w-0">
+            <Skeleton className="h-8 w-60 max-w-full" />
             <Skeleton className="h-4 w-96 max-w-full" />
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Skeleton className="h-8 w-44 rounded-lg" />
-            <Skeleton className="h-8 w-36 rounded-lg" />
+          <div className="flex flex-wrap items-center gap-2">
+            <Skeleton className="h-8 w-44 max-w-full rounded-lg" />
+            <Skeleton className="h-8 w-36 max-w-full rounded-lg" />
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -389,7 +389,7 @@ export function AttendeeCompaniesDashboard() {
       <div className="flex flex-col gap-4 border-b pb-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-bold text-2xl tracking-tight">Attendee Companies</h1>
+            <h1 className="break-words font-bold text-2xl tracking-tight">Attendee Companies</h1>
             <Badge variant={content.enabled ? "default" : "secondary"}>
               {content.enabled ? "Live on /partnership" : "Hidden"}
             </Badge>
@@ -400,8 +400,8 @@ export function AttendeeCompaniesDashboard() {
           </p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <div className="inline-flex h-8 items-center divide-x divide-border rounded-lg border border-border bg-background">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex h-8 max-w-full items-center divide-x divide-border rounded-lg border border-border bg-background">
             <Label
               htmlFor="attendee-companies-enabled"
               className="flex h-full cursor-pointer items-center gap-2 px-2.5 font-medium text-xs select-none"
@@ -454,9 +454,9 @@ export function AttendeeCompaniesDashboard() {
       </div>
 
       {curateStatus && (
-        <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm text-foreground">
-          <Loader2 className="size-4 animate-spin text-primary" />
-          <span>{curateStatus}</span>
+        <div className="flex min-w-0 items-center gap-2 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm text-foreground">
+          <Loader2 className="size-4 shrink-0 animate-spin text-primary" />
+          <span className="min-w-0 break-words">{curateStatus}</span>
         </div>
       )}
 
@@ -543,8 +543,8 @@ export function AttendeeCompaniesDashboard() {
 
       {/* Toolbar: Search, Filter, Bulk Actions */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 flex-wrap items-center gap-2">
-          <div className="relative min-w-[220px] flex-1 max-w-sm">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <div className="relative w-full min-w-0 flex-1 sm:min-w-[220px] sm:max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={searchQuery}
@@ -553,7 +553,7 @@ export function AttendeeCompaniesDashboard() {
               className="pl-9"
             />
           </div>
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/40 p-1">
+          <div className="flex max-w-full flex-wrap items-center gap-1 rounded-lg border bg-muted/40 p-1">
             {(
               [
                 { key: "all", label: `All (${stats.total})` },
@@ -640,8 +640,8 @@ export function AttendeeCompaniesDashboard() {
               >
                 <CardContent className="space-y-3 p-4">
                   {/* Top row: Logo preview + source badge + visibility toggle */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                       {company.logoSource ? (
                         <Badge variant="secondary" className="text-[10px]">
                           {LOGO_SOURCE_LABELS[company.logoSource]}
@@ -662,7 +662,7 @@ export function AttendeeCompaniesDashboard() {
                       type="button"
                       size="sm"
                       variant={company.visible ? "secondary" : "outline"}
-                      className="h-7 gap-1 px-2 text-xs"
+                      className="h-7 shrink-0 gap-1 px-2 text-xs"
                       onClick={() => handleToggleCompanyVisible(company.id)}
                       title={company.visible ? "Hide from live Partnership page" : "Show on live Partnership page"}
                     >
@@ -732,7 +732,7 @@ export function AttendeeCompaniesDashboard() {
                       className="h-8 font-medium text-sm"
                       aria-label="Company name"
                     />
-                    <div className="grid grid-cols-2 gap-1.5">
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                       <Input
                         value={company.category ?? ""}
                         maxLength={60}
@@ -752,7 +752,7 @@ export function AttendeeCompaniesDashboard() {
                   </div>
 
                   {/* Footer actions */}
-                  <div className="flex items-center justify-between gap-1 border-t pt-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 border-t pt-2.5">
                     <div className="flex items-center gap-1">
                       <Button
                         type="button"

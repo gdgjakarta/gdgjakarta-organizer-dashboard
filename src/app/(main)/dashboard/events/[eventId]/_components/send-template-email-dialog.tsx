@@ -225,15 +225,15 @@ export function SendTemplateEmailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader className="pr-8">
+          <div className="flex items-start gap-2 sm:items-center">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Send className="size-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="text-base sm:text-lg">Send Email via Request</DialogTitle>
-              <DialogDescription className="text-xs">
+              <DialogDescription className="break-words text-xs">
                 Dispatches pre-constructed <code className="text-primary">subjectEmail</code> and{" "}
                 <code className="text-primary">bodyEmail</code> via API webhook request.
               </DialogDescription>
@@ -283,16 +283,18 @@ export function SendTemplateEmailDialog({
 
           {/* Endpoint Specification Badge */}
           <div className="rounded-lg border border-border/70 bg-muted/20 p-2.5 text-xs">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 font-mono text-[11px] text-primary">
-                <Badge variant="outline" className="px-1.5 py-0 font-mono text-[10px]">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex min-w-0 items-start gap-1.5 font-mono text-[11px] text-primary">
+                <Badge variant="outline" className="shrink-0 px-1.5 py-0 font-mono text-[10px]">
                   POST
                 </Badge>
-                {selectedKey === "interest" || selectedKey.startsWith("cancelled") || selectedKey.startsWith("rejected")
-                  ? "https://n8n.gdgjakarta.com/webhook/api/send-email"
-                  : "https://n8n.gdgjakarta.com/webhook/api/add-bevy-attendee"}
+                <span className="min-w-0 break-all">
+                  {selectedKey === "interest" || selectedKey.startsWith("cancelled") || selectedKey.startsWith("rejected")
+                    ? "https://n8n.gdgjakarta.com/webhook/api/send-email"
+                    : "https://n8n.gdgjakarta.com/webhook/api/add-bevy-attendee"}
+                </span>
               </div>
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="shrink-0 text-[10px]">
                 X-API-Key Authorized
               </Badge>
             </div>
@@ -300,9 +302,9 @@ export function SendTemplateEmailDialog({
 
           {/* Recipient Attendee Section */}
           <div className="space-y-3 rounded-lg border p-3.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 font-semibold text-xs text-foreground">
-                <User className="size-3.5 text-primary" /> Recipient Attendee Data
+                <User className="size-3.5 shrink-0 text-primary" /> Recipient Attendee Data
               </div>
               {registrations.length > 0 && (
                 <span className="text-[11px] text-muted-foreground">{registrations.length} registrants loaded</span>
@@ -314,7 +316,7 @@ export function SendTemplateEmailDialog({
               <div className="space-y-1">
                 <Label className="text-[11px] text-muted-foreground">Quick Pick Registrant</Label>
                 <Select value={selectedRegId} onValueChange={handleSelectRegistrant}>
-                  <SelectTrigger className="h-8 text-xs">
+                  <SelectTrigger className="h-8 w-full min-w-0 text-xs">
                     <SelectValue placeholder="Choose a registrant or enter custom" />
                   </SelectTrigger>
                   <SelectContent>
@@ -388,7 +390,7 @@ export function SendTemplateEmailDialog({
 
               {selectedKey === "cancelled" && (
                 <div className="space-y-1 sm:col-span-2 pt-1 border-t">
-                  <Label className="text-[11px] font-medium flex items-center justify-between">
+                  <Label className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-medium">
                     <span>
                       Reason for Cancellation <strong className="text-destructive">*</strong>
                     </span>
@@ -411,7 +413,7 @@ export function SendTemplateEmailDialog({
 
           {/* Constructed Subject & Payload Preview */}
           <div className="space-y-2 rounded-lg border p-3.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Label className="font-semibold text-xs">Constructed Subject (subjectEmail)</Label>
               <button
                 type="button"
@@ -431,16 +433,18 @@ export function SendTemplateEmailDialog({
 
           {/* Body Preview Accordion / Tabs */}
           <Tabs defaultValue="preview" className="w-full">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <Label className="font-semibold text-xs">Constructed Body (bodyEmail HTML)</Label>
-              <TabsList className="h-7 p-0.5">
-                <TabsTrigger value="preview" className="h-6 px-2 text-[11px]">
-                  Visual Preview
-                </TabsTrigger>
-                <TabsTrigger value="code" className="h-6 px-2 text-[11px]">
-                  HTML Code
-                </TabsTrigger>
-              </TabsList>
+              <div className="max-w-full overflow-x-auto scrollbar-none">
+                <TabsList className="inline-flex h-8 w-max p-0.5 sm:h-7">
+                  <TabsTrigger value="preview" className="h-6 shrink-0 px-2 text-[11px]">
+                    Visual Preview
+                  </TabsTrigger>
+                  <TabsTrigger value="code" className="h-6 shrink-0 px-2 text-[11px]">
+                    HTML Code
+                  </TabsTrigger>
+                </TabsList>
+              </div>
             </div>
 
             <TabsContent value="preview" className="mt-2">

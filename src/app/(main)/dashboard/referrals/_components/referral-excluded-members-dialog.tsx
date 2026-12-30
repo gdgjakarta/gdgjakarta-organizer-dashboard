@@ -162,13 +162,13 @@ export function ReferralExcludedMembersDialog({
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-6">
+      <DialogContent className="flex max-h-[85vh] w-full max-w-[calc(100vw-2rem)] flex-col p-4 sm:max-w-2xl sm:p-6">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground shadow-xs">
+          <div className="flex min-w-0 items-center gap-2 pr-6">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground shadow-xs">
               <ShieldAlert className="size-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="text-base">Leaderboard Excluded Members</DialogTitle>
               <DialogDescription className="text-xs">
                 Members listed here will not appear in leaderboard rankings, podiums, or be eligible for prizes.
@@ -198,9 +198,12 @@ export function ReferralExcludedMembersDialog({
             {searchResults.length > 0 && (
               <div className="mt-2 divide-y rounded-lg border bg-background text-xs shadow-xs max-h-48 overflow-y-auto">
                 {searchResults.map((m) => (
-                  <div key={m.id} className="flex items-center justify-between p-2 hover:bg-muted/30">
-                    <div className="flex items-center gap-2">
-                      <Avatar className="size-6">
+                  <div
+                    key={m.id}
+                    className="flex flex-wrap items-center justify-between gap-2 p-2 hover:bg-muted/30"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
+                      <Avatar className="size-6 shrink-0">
                         <AvatarImage src={m.avatar_url ?? undefined} alt={m.name} />
                         <AvatarFallback className="text-[9px]">
                           {m.name
@@ -210,17 +213,17 @@ export function ReferralExcludedMembersDialog({
                             .join("")}
                         </AvatarFallback>
                       </Avatar>
-                      <div>
-                        <p className="font-medium text-xs leading-none">{m.name}</p>
-                        <p className="mt-0.5 text-[10px] text-muted-foreground leading-none">{m.email}</p>
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-xs leading-none">{m.name}</p>
+                        <p className="mt-0.5 truncate text-[10px] text-muted-foreground leading-none">{m.email}</p>
                       </div>
-                      <Badge variant="outline" className="text-[9px] px-1 py-0 text-muted-foreground">
+                      <Badge variant="outline" className="shrink-0 text-[9px] px-1 py-0 text-muted-foreground">
                         {m.role}
                       </Badge>
                     </div>
 
                     {m.isAlreadyExcluded ? (
-                      <Badge variant="secondary" className="gap-1 text-[10px] text-muted-foreground">
+                      <Badge variant="secondary" className="shrink-0 gap-1 text-[10px] text-muted-foreground">
                         <Check className="size-2.5" />
                         Already Excluded
                       </Badge>
@@ -230,7 +233,7 @@ export function ReferralExcludedMembersDialog({
                         variant="outline"
                         onClick={() => handleExcludeMember(m.id, m.name)}
                         disabled={actionInProgressId === m.id}
-                        className="h-6 gap-1 text-[11px]"
+                        className="h-6 shrink-0 gap-1 text-[11px]"
                       >
                         {actionInProgressId === m.id ? (
                           <Loader2 className="size-3 animate-spin" />
@@ -322,7 +325,7 @@ export function ReferralExcludedMembersDialog({
             )}
 
             {!loading && filteredExcludedList.length > 0 && (
-              <div className="overflow-hidden rounded-lg border">
+              <div className="w-full min-w-0 overflow-x-auto rounded-lg border">
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">

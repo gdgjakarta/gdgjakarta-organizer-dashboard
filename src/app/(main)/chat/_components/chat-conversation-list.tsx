@@ -63,7 +63,10 @@ export function ChatConversationList({ conversations, onSelectConversation, clas
       <Separator />
 
       <Tabs defaultValue="all">
-        <TabsList variant="line" className="w-full border-b px-0 **:data-[slot=tabs-trigger]:border-x-0">
+        <TabsList
+          variant="line"
+          className="w-full max-w-full justify-start overflow-x-auto scrollbar-none tabs-scroll-fade border-b px-0 **:data-[slot=tabs-trigger]:shrink-0 **:data-[slot=tabs-trigger]:border-x-0"
+        >
           <TabsTrigger value="all">
             All
             <span className="text-muted-foreground text-xs">(24)</span>

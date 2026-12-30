@@ -141,24 +141,24 @@ export function TierDialog({ open, onOpenChange, tier, onSave }: TierDialogProps
                 />
               </div>
 
-              <div className="flex items-center justify-between rounded-lg border p-3">
-                <div className="space-y-0.5">
+              <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                <div className="min-w-0 space-y-0.5">
                   <Label htmlFor="tier-status" className="text-xs font-medium cursor-pointer">
                     Visible on Public Page
                   </Label>
                   <p className="text-[11px] text-muted-foreground">Show in package grid</p>
                 </div>
-                <Switch id="tier-status" checked={isActive} onCheckedChange={setIsActive} />
+                <Switch id="tier-status" checked={isActive} onCheckedChange={setIsActive} className="shrink-0" />
               </div>
 
-              <div className="flex items-center justify-between rounded-lg border p-3">
-                <div className="space-y-0.5">
+              <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                <div className="min-w-0 space-y-0.5">
                   <Label htmlFor="tier-popular" className="text-xs font-medium cursor-pointer">
                     Featured / Popular
                   </Label>
                   <p className="text-[11px] text-muted-foreground">Accent ring styling</p>
                 </div>
-                <Switch id="tier-popular" checked={popular} onCheckedChange={setPopular} />
+                <Switch id="tier-popular" checked={popular} onCheckedChange={setPopular} className="shrink-0" />
               </div>
             </div>
 

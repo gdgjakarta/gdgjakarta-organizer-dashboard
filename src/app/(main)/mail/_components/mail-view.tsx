@@ -55,8 +55,8 @@ export function MailView({ mail, onClose }: MailDisplayProps) {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 px-2 py-3">
-      <div className="flex items-center">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 overflow-x-auto scrollbar-none sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label="Close message" onClick={handleClose}>
@@ -86,7 +86,7 @@ export function MailView({ mail, onClose }: MailDisplayProps) {
           </div>
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="ghost" size="icon-sm" aria-label="Pin thread">
@@ -164,7 +164,7 @@ export function MailView({ mail, onClose }: MailDisplayProps) {
         {mail ? (
           <div className="flex min-h-0 flex-1 flex-col gap-3">
             <div className="space-y-1.5">
-              <div className="font-medium leading-none">{mail.subject}</div>
+              <div className="break-words font-medium leading-snug">{mail.subject}</div>
 
               <div className="text-muted-foreground text-xs leading-none">
                 {format(new Date(mail.receivedAt), "EEE, d MMM yyyy, h:mm a")}
@@ -173,24 +173,24 @@ export function MailView({ mail, onClose }: MailDisplayProps) {
 
             <Separator />
 
-            <div className="flex gap-2">
-              <Avatar className="size-9 after:rounded-sm">
+            <div className="flex min-w-0 gap-2">
+              <Avatar className="size-9 shrink-0 after:rounded-sm">
                 <AvatarFallback className="rounded-sm bg-background">{mail.from.name[0]}</AvatarFallback>
               </Avatar>
 
-              <div className="flex h-full flex-col gap-1">
-                <div className="flex items-center gap-2">
+              <div className="flex h-full min-w-0 flex-1 flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <div className="text-xs">{mail.from.name}</div>
-                  <Separator className="h-3 data-vertical:self-center" orientation="vertical" />
-                  <div className="text-muted-foreground text-xs">{mail.from.email}</div>
+                  <Separator className="hidden h-3 data-vertical:self-center sm:block" orientation="vertical" />
+                  <div className="break-all text-muted-foreground text-xs">{mail.from.email}</div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="text-muted-foreground text-xs">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <div className="break-words text-muted-foreground text-xs">
                     To: <span className="text-foreground">{mail.to.map((recipient) => recipient.name).join(", ")}</span>
                   </div>
 
                   {mail.cc?.length ? (
-                    <div className="text-muted-foreground text-xs">
+                    <div className="break-words text-muted-foreground text-xs">
                       Cc:{" "}
                       <span className="text-foreground">{mail.cc.map((recipient) => recipient.name).join(", ")}</span>
                     </div>
@@ -222,10 +222,15 @@ export function MailView({ mail, onClose }: MailDisplayProps) {
                   <CollapsibleContent>
                     <div className="flex flex-wrap gap-2">
                       {mail.attachments.map((attachment) => (
-                        <Button size="xs" variant="secondary" key={attachment.id}>
-                          <SimpleIcon icon={attachment.icon} className="size-3 fill-current" />
-                          <span className="font-normal">{attachment.name}</span>
-                          <span className="font-normal text-muted-foreground">{attachment.size}</span>
+                        <Button
+                          size="xs"
+                          variant="secondary"
+                          key={attachment.id}
+                          className="h-auto max-w-full flex-wrap py-1 text-left"
+                        >
+                          <SimpleIcon icon={attachment.icon} className="size-3 shrink-0 fill-current" />
+                          <span className="break-all font-normal">{attachment.name}</span>
+                          <span className="shrink-0 font-normal text-muted-foreground">{attachment.size}</span>
                         </Button>
                       ))}
                     </div>
@@ -236,7 +241,9 @@ export function MailView({ mail, onClose }: MailDisplayProps) {
               </>
             ) : null}
 
-            <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap text-sm">{mail.body}</div>
+            <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words text-sm">
+              {mail.body}
+            </div>
 
             <div className="mt-auto flex flex-col gap-3">
               <Separator />
@@ -244,8 +251,8 @@ export function MailView({ mail, onClose }: MailDisplayProps) {
                 <InputGroupAddon align="inline-start">
                   <Reply />
                 </InputGroupAddon>
-                <InputGroupInput className="text-xs" placeholder={`Reply ${mail.from.name}...`} />
-                <InputGroupAddon className="gap-1" align="inline-end">
+                <InputGroupInput className="min-w-0 text-xs" placeholder={`Reply ${mail.from.name}...`} />
+                <InputGroupAddon className="shrink-0 gap-1" align="inline-end">
                   <InputGroupButton variant="ghost">
                     <Smile />
                   </InputGroupButton>

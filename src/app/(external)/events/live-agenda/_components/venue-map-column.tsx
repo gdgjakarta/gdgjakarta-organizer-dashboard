@@ -26,7 +26,7 @@ export function VenueMapColumn({ venueMapUrl, caption, colClassName, onImageErro
     <section
       aria-label="Venue map"
       className={cn(
-        "flex flex-col items-center justify-center gap-6 text-center",
+        "flex min-w-0 flex-col items-center justify-center gap-6 text-center",
         colClassName ?? "lg:col-start-1 lg:row-start-1",
       )}
     >
@@ -42,11 +42,11 @@ export function VenueMapColumn({ venueMapUrl, caption, colClassName, onImageErro
           setFailedUrl(safeUrl);
           onImageError?.(safeUrl);
         }}
-        className="h-auto w-64 rounded-2xl object-contain shadow-lg sm:w-72"
+        className="h-auto w-64 max-w-full rounded-2xl object-contain shadow-lg sm:w-72"
       />
 
       {trimmedCaption ? (
-        <h3 className="text-balance font-medium text-base text-shadow-[0_2px_16px] text-shadow-black/50 text-white/90">
+        <h3 className="max-w-full text-balance break-words font-medium text-base text-shadow-[0_2px_16px] text-shadow-black/50 text-white/90">
           {trimmedCaption}
         </h3>
       ) : null}

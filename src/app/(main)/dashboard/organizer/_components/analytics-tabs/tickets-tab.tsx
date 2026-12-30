@@ -35,7 +35,7 @@ export function TicketsTab({ data, isExpanded }: { data: TicketAnalyticsPayload;
           <Database className="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
           <span>Combined event registrations &amp; on-the-spot merchandise sales</span>
         </div>
-        <div className="flex items-center gap-1.5 tabular-nums">
+        <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
           <Badge variant="outline" className="text-[10px]">
             {data.kpis.paidTickets.current.toLocaleString()} paid tickets
           </Badge>
@@ -80,8 +80,8 @@ export function TicketsTab({ data, isExpanded }: { data: TicketAnalyticsPayload;
       </div>
 
       <div className={cn("grid gap-4", isExpanded ? "grid-cols-1 lg:grid-cols-12" : "grid-cols-1")}>
-        <div className={cn("rounded-lg border bg-muted/20 p-3", isExpanded && "lg:col-span-7")}>
-          <div className="mb-2 flex items-center justify-between gap-2">
+        <div className={cn("min-w-0 rounded-lg border bg-muted/20 p-3", isExpanded && "lg:col-span-7")}>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium text-foreground text-xs">Daily Ticket Registrations</span>
             <span className="text-[11px] text-muted-foreground">vs {data.range.prevLabel}</span>
           </div>

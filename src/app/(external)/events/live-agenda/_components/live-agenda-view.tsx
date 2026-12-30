@@ -306,7 +306,7 @@ export function LiveAgendaView({
         {isFullscreen ? <Minimize /> : <Maximize />}
       </Button>
 
-      <div className="relative z-10 flex flex-1 flex-col gap-6 overflow-y-auto p-6 md:p-10">
+      <div className="relative z-10 flex flex-1 flex-col gap-6 overflow-y-auto p-4 sm:p-6 md:p-10">
         {announcementMessage ? (
           <div
             role={isUrgentAnnouncement ? "alert" : "status"}
@@ -317,7 +317,7 @@ export function LiveAgendaView({
             )}
           >
             <AnnouncementIcon tone={announcementTone} />
-            <span className="text-balance">{announcementMessage}</span>
+            <span className="min-w-0 text-balance break-words">{announcementMessage}</span>
           </div>
         ) : null}
 

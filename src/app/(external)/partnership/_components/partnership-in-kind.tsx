@@ -53,7 +53,7 @@ export function PartnershipInKind() {
   return (
     <section id="in-kind" aria-labelledby="in-kind-heading" className="container mx-auto px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
       <div
-        className="relative overflow-hidden rounded-[2.5rem] border p-8 shadow-xl sm:p-12 lg:p-14"
+        className="relative overflow-hidden rounded-3xl border p-5 shadow-xl sm:rounded-[2.5rem] sm:p-12 lg:p-14"
         style={{
           backgroundColor: "var(--theme-bg-subtle)",
           borderColor: "var(--theme-border)",
@@ -68,24 +68,24 @@ export function PartnershipInKind() {
           }}
         />
 
-        <div className="relative grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        <div className="relative grid grid-cols-1 items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left column: narrative + CTA */}
-          <div className="space-y-5 lg:col-span-5">
+          <div className="min-w-0 space-y-5 lg:col-span-5">
             <div
-              className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1 font-medium text-xs shadow-xs"
+              className="inline-flex max-w-full items-center gap-2 rounded-full border px-3.5 py-1 font-medium text-xs shadow-xs"
               style={{
                 borderColor: "var(--theme-border)",
                 backgroundColor: "var(--background)",
                 color: "var(--theme-text)",
               }}
             >
-              <Handshake className="size-3.5" style={{ color: "var(--theme-primary)" }} />
+              <Handshake className="size-3.5 shrink-0" style={{ color: "var(--theme-primary)" }} />
               <span>Flexible Support</span>
             </div>
 
             <h2
               id="in-kind-heading"
-              className="font-extrabold text-2xl text-foreground leading-tight tracking-tight sm:text-3xl lg:text-4xl"
+              className="break-words font-extrabold text-2xl text-foreground leading-tight tracking-tight sm:text-3xl lg:text-4xl"
             >
               In-Kind Partnerships &amp; Contributions
             </h2>
@@ -99,7 +99,7 @@ export function PartnershipInKind() {
               <Button
                 asChild
                 size="lg"
-                className="rounded-full px-6 font-semibold shadow-[var(--theme-shadow)]"
+                className="h-auto min-h-11 max-w-full rounded-full px-6 py-2.5 whitespace-normal text-center font-semibold shadow-[var(--theme-shadow)]"
                 style={{
                   backgroundColor: "var(--theme-primary)",
                   color: "var(--theme-primary-foreground)",
@@ -111,7 +111,7 @@ export function PartnershipInKind() {
           </div>
 
           {/* Right column: 3x2 partner category cards */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 lg:col-span-7">
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 lg:col-span-7">
             {IN_KIND_CATEGORIES.map(({ title, subtitle, icon: Icon }) => {
               const mailtoHref = `mailto:${contactEmail}?subject=${encodeURIComponent(
                 `[In-Kind Partnership] ${title} Partner`,

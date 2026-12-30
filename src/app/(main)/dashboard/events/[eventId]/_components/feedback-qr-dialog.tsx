@@ -140,7 +140,7 @@ export function FeedbackQrDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader className="items-center text-center">
-          <div className="mb-2 inline-flex rounded-lg border bg-muted p-1">
+          <div className="mb-2 inline-flex max-w-full flex-wrap justify-center rounded-lg border bg-muted p-1">
             <button
               type="button"
               onClick={() => onAudienceChange("attendee")}
@@ -170,7 +170,7 @@ export function FeedbackQrDialog({
           </div>
 
           <DialogTitle className="line-clamp-2 text-lg sm:text-xl">{eventTitle || `Event ${eventId}`}</DialogTitle>
-          <DialogDescription className="flex items-center justify-center gap-2">
+          <DialogDescription className="flex flex-wrap items-center justify-center gap-2">
             <Badge variant="secondary" className="text-xs">
               {audience === "speaker" ? "Speaker Feedback Form" : "Attendee Feedback Form"}
             </Badge>
@@ -180,16 +180,16 @@ export function FeedbackQrDialog({
 
         <div className="flex flex-col items-center gap-4 py-2">
           {qrDataUrl ? (
-            <div className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+            <div className="rounded-2xl border border-border bg-white p-3 shadow-sm sm:p-5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={qrDataUrl}
                 alt={`QR Code for ${audience} feedback`}
-                className="size-64 select-none sm:size-72"
+                className="size-48 select-none sm:size-72"
               />
             </div>
           ) : (
-            <div className="flex size-64 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed bg-muted/40 p-6 text-center sm:size-72">
+            <div className="flex size-48 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed bg-muted/40 p-4 text-center sm:size-72 sm:p-6">
               <QrCode className="size-10 text-muted-foreground" />
               <p className="font-medium text-foreground text-sm">URL exceeds QR capacity (106 bytes)</p>
               <p className="text-muted-foreground text-xs">

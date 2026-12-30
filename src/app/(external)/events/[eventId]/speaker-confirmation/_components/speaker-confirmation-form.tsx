@@ -866,22 +866,22 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
       {/* Already Submitted / Edit Existing Response Banner */}
       <Card className="border-amber-500/25 bg-amber-500/[0.04]">
         <CardContent className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-1.5 font-semibold text-foreground text-sm">
-              <Pencil className="size-3.5 text-amber-600 dark:text-amber-400" />
-              <span>
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex items-start gap-1.5 font-semibold text-foreground text-sm sm:items-center">
+              <Pencil className="mt-0.5 size-3.5 shrink-0 text-amber-600 sm:mt-0 dark:text-amber-400" />
+              <span className="break-words">
                 {editingConfirmationId
                   ? "Editing Existing Confirmation Response"
                   : "Already submitted your speaker confirmation?"}
               </span>
             </div>
-            <p className="text-muted-foreground text-xs">
+            <p className="break-words text-muted-foreground text-xs">
               {editingConfirmationId
                 ? `You are updating your submitted speaker details for ${speakerEmail}. Submit below to save your changes.`
                 : "Enter your submitted email address to load and update your response (e.g. slide deck link, bio, or talk details)."}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:shrink-0 sm:flex-row sm:items-center">
             <Input
               type="email"
               placeholder="Enter your submitted email..."
@@ -899,7 +899,7 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
               type="button"
               variant="secondary"
               size="sm"
-              className="h-8 shrink-0 text-xs"
+              className="h-8 w-full shrink-0 text-xs sm:w-auto"
               onClick={handleLookupExistingResponse}
               disabled={isLookingUpEmail}
             >
@@ -920,16 +920,16 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+            <div className="min-w-0">
               <CardTitle className="font-semibold text-base">1. Speaker &amp; Poster Profile</CardTitle>
               <CardDescription>Used for event banners, schedule flyers, and Bevy speaker directory.</CardDescription>
             </div>
             {selectedBevyProfile && (
               <Badge
                 variant="outline"
-                className="h-6 gap-1 border-emerald-500/30 bg-emerald-500/10 text-emerald-700 text-xs dark:text-emerald-400"
+                className="h-auto max-w-full shrink-0 self-start gap-1 border-emerald-500/30 bg-emerald-500/10 py-0.5 text-emerald-700 text-xs sm:self-auto dark:text-emerald-400"
               >
-                <UserCheck className="size-3" />
+                <UserCheck className="size-3 shrink-0" />
                 Bevy Profile Connected (#{selectedBevyProfile.id})
               </Badge>
             )}
@@ -1189,7 +1189,7 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Label htmlFor="speaker_profile_url" className="text-sm">
                 Speaker Photo <span className="text-destructive">*</span>
               </Label>
@@ -1243,8 +1243,8 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
                   )}
                 </div>
                 {speakerProfileUrl ? (
-                  <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-2 text-xs">
-                    <div className="flex items-center gap-2 truncate">
+                  <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 p-2 text-xs">
+                    <div className="flex min-w-0 items-center gap-2 truncate">
                       <div className="relative size-7 shrink-0 overflow-hidden rounded border bg-background">
                         <Image src={speakerProfileUrl} alt="Preview" fill className="object-cover" unoptimized />
                       </div>
@@ -1358,7 +1358,7 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
           </div>
 
           <div className="space-y-2 pt-1">
-            <Label htmlFor="biography" className="flex items-center justify-between font-semibold text-xs">
+            <Label htmlFor="biography" className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-semibold text-xs">
               <span>Biography (Displayed on Event Page)</span>
               <span
                 className={`text-[11px] ${biography.length > 3000 ? "font-semibold text-destructive" : "text-muted-foreground"}`}
@@ -1390,12 +1390,12 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <Label htmlFor="talk_title">
                 Talk Title <span className="font-normal text-muted-foreground text-xs">(Displayed on Poster)</span>{" "}
                 <span className="text-destructive">*</span>
               </Label>
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-1">
                 {talkTitle.trim() && (
                   <Button
                     type="button"
@@ -1449,8 +1449,8 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Label htmlFor="talk_description">
                   Talk Description{" "}
                   <span className="font-normal text-muted-foreground text-xs">(Displayed on Caption)</span>
@@ -1509,14 +1509,14 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
                 <label
                   key={t.id}
                   htmlFor={`type_${t.id}`}
-                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
+                  className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
                     talkType === t.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50"
                   }`}
                 >
-                  <RadioGroupItem value={t.id} id={`type_${t.id}`} className="mt-0.5" />
-                  <div className="text-xs">
-                    <div className="font-semibold text-foreground">{t.label}</div>
-                    <div className="text-muted-foreground">{t.desc}</div>
+                  <RadioGroupItem value={t.id} id={`type_${t.id}`} className="mt-0.5 shrink-0" />
+                  <div className="min-w-0 text-xs">
+                    <div className="break-words font-semibold text-foreground">{t.label}</div>
+                    <div className="break-words text-muted-foreground">{t.desc}</div>
                   </div>
                 </label>
               ))}
@@ -1556,14 +1556,14 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
                 <label
                   key={choice}
                   htmlFor={`eco_${choice}`}
-                  className={`flex cursor-pointer items-center gap-2 rounded-md border p-2.5 text-xs transition-colors ${
+                  className={`flex min-w-0 cursor-pointer items-center gap-2 rounded-md border p-2.5 text-xs transition-colors ${
                     isFromGoogleEcosystem === choice
                       ? "border-primary bg-primary/10 font-semibold text-primary"
                       : "border-border text-foreground hover:bg-muted/50"
                   }`}
                 >
-                  <RadioGroupItem value={choice} id={`eco_${choice}`} />
-                  <span>{choice}</span>
+                  <RadioGroupItem value={choice} id={`eco_${choice}`} className="shrink-0" />
+                  <span className="min-w-0 break-words leading-snug">{choice}</span>
                 </label>
               ))}
             </RadioGroup>
@@ -1643,7 +1643,7 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
             <RadioGroup
               value={canShareSlides}
               onValueChange={(val) => setCanShareSlides(val as "Yes" | "No")}
-              className="flex items-center gap-4 pt-1"
+              className="flex flex-wrap items-center gap-3 pt-1 sm:gap-4"
             >
               <label
                 htmlFor="share_yes"
@@ -1721,17 +1721,17 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
 
                         <div className="min-w-0 flex-1 space-y-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                              <Label className="font-semibold text-sm text-foreground">{item.label}</Label>
+                            <div className="min-w-0">
+                              <Label className="break-words font-semibold text-foreground text-sm">{item.label}</Label>
                               {item.description && (
-                                <p className="mt-0.5 text-xs text-muted-foreground leading-relaxed">
+                                <p className="mt-0.5 break-words text-muted-foreground text-xs leading-relaxed">
                                   {item.description}
                                 </p>
                               )}
                             </div>
 
                             {/* Guideline & Product Preview Action Buttons */}
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               {hasImages && item.images && item.images.length > 0 && (
                                 <button
                                   type="button"
@@ -1740,7 +1740,7 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
                                   }
                                   className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-[11px] font-medium text-foreground shadow-2xs hover:bg-muted transition-colors"
                                 >
-                                  <ImageIcon className="size-3 text-muted-foreground" />
+                                  <ImageIcon className="size-3 shrink-0 text-muted-foreground" />
                                   <span>View Photo</span>
                                 </button>
                               )}
@@ -1751,7 +1751,7 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
                                   onClick={() => setViewingGuidelineItem(item)}
                                   className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary shadow-2xs hover:bg-primary/20 transition-colors"
                                 >
-                                  <Ruler className="size-3" />
+                                  <Ruler className="size-3 shrink-0" />
                                   <span>{item.guideline?.title || "Size Guideline"}</span>
                                 </button>
                               )}
@@ -1771,7 +1771,7 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
                                 }
                               }}
                             >
-                              <SelectTrigger className="mt-1 max-w-xs h-9 text-xs">
+                              <SelectTrigger className="mt-1 h-9 w-full max-w-xs text-xs">
                                 <SelectValue placeholder="Select variant / size" />
                               </SelectTrigger>
                               <SelectContent>
@@ -1870,15 +1870,15 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
             </a>
             .
           </div>
-          <Button type="submit" size="lg" disabled={isPending} className="w-full sm:w-auto">
+          <Button type="submit" size="lg" disabled={isPending} className="h-auto min-h-10 w-full whitespace-normal py-2 sm:w-auto">
             {isPending ? (
               <>
-                <Loader2 className="mr-2 size-4 animate-spin" />
+                <Loader2 className="mr-2 size-4 shrink-0 animate-spin" />
                 {editingConfirmationId ? "Updating Speaker Details..." : "Submitting & Sending Pass..."}
               </>
             ) : (
               <>
-                <Send className="mr-2 size-4" />
+                <Send className="mr-2 size-4 shrink-0" />
                 {editingConfirmationId ? "Update Speaker Response" : "Confirm Speaker Session"}
               </>
             )}
@@ -1891,7 +1891,7 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Ruler className="size-5 text-primary" />
+              <Ruler className="size-5 shrink-0 text-primary" />
               {viewingGuidelineItem?.guideline?.title || "Sizing & Product Guideline"}
             </DialogTitle>
             <DialogDescription>Size chart and specifications for {viewingGuidelineItem?.label}</DialogDescription>
@@ -1911,7 +1911,7 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
             )}
 
             {viewingGuidelineItem?.guideline?.text && (
-              <div className="rounded-lg border bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap leading-relaxed text-foreground">
+              <div className="break-words rounded-lg border bg-muted/40 p-3 font-mono text-foreground text-xs whitespace-pre-wrap leading-relaxed">
                 {viewingGuidelineItem.guideline.text}
               </div>
             )}
@@ -1936,10 +1936,10 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
           }
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl md:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl md:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Shirt className="size-5 text-primary" />
+              <Shirt className="size-5 shrink-0 text-primary" />
               {viewingImageGallery?.label || "Merchandise Product Preview"}
             </DialogTitle>
             <DialogDescription>Official commemorative speaker merchandise preview</DialogDescription>
@@ -1988,7 +1988,7 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
 
               {/* Thumbnails strip */}
               {viewingImageGallery.images.length > 1 && (
-                <div className="flex items-center justify-center gap-2 overflow-x-auto pb-1">
+                <div className="flex items-center justify-start gap-2 overflow-x-auto pb-1 scrollbar-none sm:justify-center">
                   {viewingImageGallery.images.map((imgUrl, idx) => {
                     const isActive = idx === activeGalleryIndex;
                     return (

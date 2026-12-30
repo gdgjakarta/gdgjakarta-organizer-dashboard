@@ -305,10 +305,10 @@ export function ConfigureTemplateDataDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-3xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
-        <DialogHeader className="p-6 pb-4 border-b">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <DialogTitle className="text-xl font-semibold flex items-center gap-2">
+        <DialogHeader className="border-b p-4 pr-10 pb-3 sm:p-6 sm:pr-12 sm:pb-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <DialogTitle className="flex flex-wrap items-center gap-2 font-semibold text-lg sm:text-xl">
                 <span>Configure Template Data</span>
                 <Badge variant="outline" className="font-normal text-xs bg-muted/50">
                   {currentMeta.badge}
@@ -334,7 +334,7 @@ export function ConfigureTemplateDataDialog({
 
           {/* Template Selector Dropdown */}
           <div className="mt-4 pt-3 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 flex-1 max-w-md">
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:max-w-md sm:flex-row sm:items-center sm:gap-2.5">
               <Label
                 htmlFor="template-selector-dropdown"
                 className="text-xs font-semibold text-foreground whitespace-nowrap"

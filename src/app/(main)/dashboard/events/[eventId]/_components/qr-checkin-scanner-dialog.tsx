@@ -1636,21 +1636,21 @@ export function QrCheckInScannerDialog({
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="inset-0 m-auto h-fit max-h-[92vh] translate-x-0 translate-y-0 overflow-y-auto sm:max-w-3xl [transform:none]">
-          <DialogHeader>
-            <div className="flex items-center gap-2.5">
+          <DialogHeader className="pr-8">
+            <div className="flex items-start gap-2.5 sm:items-center">
               <div
                 className={cn(
-                  "flex size-9 items-center justify-center rounded-lg",
+                  "flex size-9 shrink-0 items-center justify-center rounded-lg",
                   otsModeOnly ? "bg-amber-500/10 text-amber-600" : "bg-primary/10 text-primary",
                 )}
               >
                 {otsModeOnly ? <ShoppingBag className="size-5" /> : <QrCode className="size-5" />}
               </div>
-              <div>
-                <DialogTitle className="text-lg">
+              <div className="min-w-0">
+                <DialogTitle className="text-base sm:text-lg">
                   {otsModeOnly ? "Scan Attendee for OTS Merchandise" : "Bevy QR Scanner & On-Site Desk"}
                 </DialogTitle>
-                <DialogDescription className="text-xs">
+                <DialogDescription className="break-words text-xs">
                   {otsModeOnly ? (
                     <>
                       Scan Bevy ticket QR or enter Ticket Code / Bevy Attendee ID (e.g. GOOGA263443955 or 3447884) to
@@ -1752,7 +1752,7 @@ export function QrCheckInScannerDialog({
 
                   {mode !== "merchandise_collection" && mode !== "commitment_fee_collection" && (
                     <div className="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2">
-                      <div className="space-y-0.5">
+                      <div className="min-w-0 space-y-0.5">
                         <Label htmlFor="qr-sync-bevy" className="cursor-pointer font-medium text-xs">
                           Sync Check-in to Bevy API
                         </Label>
@@ -1762,12 +1762,12 @@ export function QrCheckInScannerDialog({
                             : "Saves check-in log to Firestore only"}
                         </p>
                       </div>
-                      <Switch id="qr-sync-bevy" checked={syncBevy} onCheckedChange={setSyncBevy} />
+                      <Switch className="shrink-0" id="qr-sync-bevy" checked={syncBevy} onCheckedChange={setSyncBevy} />
                     </div>
                   )}
 
                   <div className="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2">
-                    <div className="space-y-0.5">
+                    <div className="min-w-0 space-y-0.5">
                       <Label htmlFor="qr-auto-execute" className="cursor-pointer font-medium text-xs">
                         {mode === "merchandise_collection" || mode === "commitment_fee_collection"
                           ? "Auto-Collect on Scan"
@@ -1779,14 +1779,19 @@ export function QrCheckInScannerDialog({
                           : "Inspect attendee & answers before confirming"}
                       </p>
                     </div>
-                    <Switch id="qr-auto-execute" checked={autoExecuteOnScan} onCheckedChange={setAutoExecuteOnScan} />
+                    <Switch
+                      className="shrink-0"
+                      id="qr-auto-execute"
+                      checked={autoExecuteOnScan}
+                      onCheckedChange={setAutoExecuteOnScan}
+                    />
                   </div>
 
                   {mode === "merchandise_collection" && (
                     <div className="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2">
-                      <div className="space-y-0.5">
+                      <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-1.5">
-                          <MessageSquareHeart className="size-3.5 text-primary" />
+                          <MessageSquareHeart className="size-3.5 shrink-0 text-primary" />
                           <Label htmlFor="qr-require-feedback" className="cursor-pointer font-medium text-xs">
                             Require Feedback
                           </Label>
@@ -1798,6 +1803,7 @@ export function QrCheckInScannerDialog({
                         </p>
                       </div>
                       <Switch
+                        className="shrink-0"
                         id="qr-require-feedback"
                         checked={requireFeedbackForMerch}
                         onCheckedChange={setRequireFeedbackForMerch}
@@ -1807,9 +1813,9 @@ export function QrCheckInScannerDialog({
 
                   {mode === "event_checkin" && (
                     <div className="flex items-center justify-between gap-3 rounded-md border bg-background px-3 py-2">
-                      <div className="space-y-0.5">
+                      <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-1.5">
-                          <Printer className="size-3.5 text-primary" />
+                          <Printer className="size-3.5 shrink-0 text-primary" />
                           <Label htmlFor="qr-auto-print" className="cursor-pointer font-medium text-xs">
                             Auto-Print Badge Label
                           </Label>
@@ -1820,7 +1826,12 @@ export function QrCheckInScannerDialog({
                             : "Skip automatic printing for this scanning session"}
                         </p>
                       </div>
-                      <Switch id="qr-auto-print" checked={autoPrintEnabled} onCheckedChange={handleAutoPrintToggle} />
+                      <Switch
+                        className="shrink-0"
+                        id="qr-auto-print"
+                        checked={autoPrintEnabled}
+                        onCheckedChange={handleAutoPrintToggle}
+                      />
                     </div>
                   )}
                 </div>
@@ -2477,10 +2488,10 @@ export function QrCheckInScannerDialog({
                                 return (
                                   <div
                                     key={qId}
-                                    className="grid grid-cols-3 items-baseline gap-2 border-b pb-1.5 last:border-b-0 last:pb-0"
+                                    className="grid grid-cols-1 gap-0.5 border-b pb-1.5 last:border-b-0 last:pb-0 sm:grid-cols-3 sm:items-baseline sm:gap-2"
                                   >
-                                    <span className="font-medium text-muted-foreground">{qLabel}</span>
-                                    <span className="col-span-2 break-words font-medium text-foreground">
+                                    <span className="break-words font-medium text-muted-foreground">{qLabel}</span>
+                                    <span className="break-words font-medium text-foreground sm:col-span-2">
                                       {formatted}
                                     </span>
                                   </div>
@@ -2527,7 +2538,7 @@ export function QrCheckInScannerDialog({
                           key={entry.id}
                           className="flex items-center justify-between gap-2 rounded bg-background px-2.5 py-1.5 text-xs"
                         >
-                          <div className="truncate">
+                          <div className="min-w-0 truncate">
                             <span className="font-medium">
                               {entry.registration.member_name || entry.registration.member_email}
                             </span>{" "}

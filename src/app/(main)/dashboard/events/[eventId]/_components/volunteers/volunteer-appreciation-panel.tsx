@@ -291,14 +291,14 @@ export function VolunteerAppreciationPanel({ event, roles, applications }: Volun
 
         {bulkRunning && (
           <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="min-w-0 break-words font-medium">
                 Sending {bulkProgress.done}/{bulkProgress.total}: {bulkProgress.currentName}
               </span>
               <Button
                 size="sm"
                 variant="destructive"
-                className="h-7 px-2 text-xs"
+                className="h-7 shrink-0 px-2 text-xs"
                 onClick={() => {
                   stopRequestedRef.current = true;
                 }}
@@ -312,12 +312,12 @@ export function VolunteerAppreciationPanel({ event, roles, applications }: Volun
         )}
 
         {bulkFailedIds.length > 0 && !bulkRunning && (
-          <div className="flex items-center justify-between rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
-            <span>{bulkFailedIds.length} volunteer email(s) failed to send.</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+            <span className="min-w-0">{bulkFailedIds.length} volunteer email(s) failed to send.</span>
             <Button
               size="sm"
               variant="outline"
-              className="h-7 text-xs"
+              className="h-7 shrink-0 text-xs"
               onClick={() => void handleRunBulkSend(bulkFailedIds)}
             >
               Retry Failed

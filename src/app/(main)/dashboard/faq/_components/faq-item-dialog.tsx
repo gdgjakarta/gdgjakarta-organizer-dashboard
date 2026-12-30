@@ -71,7 +71,7 @@ export function FaqItemDialog({ open, onOpenChange, faqItem, categories, onSave 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto p-4 sm:max-w-2xl sm:p-6">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:max-w-2xl sm:p-6">
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader>
             <DialogTitle>{isEditing ? "Edit FAQ Item" : "Add New FAQ Item"}</DialogTitle>
@@ -118,14 +118,14 @@ export function FaqItemDialog({ open, onOpenChange, faqItem, categories, onSave 
               </div>
 
               <div className="flex flex-col justify-end space-y-1.5">
-                <div className="flex items-center justify-between rounded-lg border p-2.5">
-                  <div className="space-y-0.5">
+                <div className="flex items-center justify-between gap-2 rounded-lg border p-2.5">
+                  <div className="min-w-0 space-y-0.5">
                     <Label htmlFor="faq-status" className="cursor-pointer font-medium text-xs">
                       Published & Active
                     </Label>
                     <p className="text-[11px] text-muted-foreground">Visible on public FAQ</p>
                   </div>
-                  <Switch id="faq-status" checked={isActive} onCheckedChange={setIsActive} />
+                  <Switch id="faq-status" checked={isActive} onCheckedChange={setIsActive} className="shrink-0" />
                 </div>
               </div>
             </div>

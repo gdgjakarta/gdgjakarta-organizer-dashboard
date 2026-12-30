@@ -100,7 +100,7 @@ export function FaqView() {
   return (
     <div className="container mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
       {/* Back button & quick policy link */}
-      <div className="mb-8 flex items-center justify-between">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" size="sm" asChild className="gap-2 text-muted-foreground hover:text-foreground">
           <Link href="/">
             <ArrowLeft className="size-4" />
@@ -117,11 +117,11 @@ export function FaqView() {
 
       {/* Header */}
       <div className="mb-8 text-center sm:text-left">
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 font-medium text-primary text-xs">
-          <HelpCircle className="size-3.5" />
+        <div className="mb-4 inline-flex max-w-full items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 font-medium text-primary text-xs">
+          <HelpCircle className="size-3.5 shrink-0" />
           <span>{content.header.badge || "GDG Jakarta Community Help Center"}</span>
         </div>
-        <h1 className="font-extrabold text-3xl tracking-tight sm:text-4xl lg:text-5xl">
+        <h1 className="break-words font-extrabold text-3xl tracking-tight sm:text-4xl lg:text-5xl">
           {content.header.title || "Frequently Asked Questions"}
         </h1>
         <p className="mt-3 text-muted-foreground text-sm sm:text-base max-w-2xl">
@@ -133,16 +133,16 @@ export function FaqView() {
       {/* Crucial Verification Notice */}
       {content.notice.enabled && (
         <Alert className="mb-8 border-amber-500/30 bg-amber-500/10 text-amber-950 dark:text-amber-200">
-          <ShieldAlert className="size-5 text-amber-600 dark:text-amber-400" />
+          <ShieldAlert className="size-5 shrink-0 text-amber-600 dark:text-amber-400" />
           <AlertTitle className="font-semibold text-amber-900 dark:text-amber-100">
             {content.notice.title || "Crucial Payment Notice"}
           </AlertTitle>
-          <AlertDescription className="mt-1 text-amber-800 text-xs sm:text-sm leading-relaxed dark:text-amber-300">
+          <AlertDescription className="mt-1 min-w-0 break-words text-amber-800 text-xs sm:text-sm leading-relaxed dark:text-amber-300">
             {content.notice.description}{" "}
             {content.notice.verifiedEmails?.map((email) => (
               <code
                 key={email}
-                className="mr-1 rounded bg-amber-200/50 px-1 py-0.5 font-mono text-xs dark:bg-amber-950/70"
+                className="mr-1 inline-block max-w-full break-all rounded bg-amber-200/50 px-1 py-0.5 font-mono text-xs dark:bg-amber-950/70"
               >
                 {email}
               </code>
@@ -209,7 +209,7 @@ export function FaqView() {
         </div>
 
         {/* Results Header */}
-        <div className="flex items-center justify-between border-b pb-3 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3 text-xs text-muted-foreground">
           <span>
             Showing <strong className="text-foreground">{filteredFaqs.length}</strong>{" "}
             {filteredFaqs.length === 1 ? "question" : "questions"}
@@ -232,12 +232,12 @@ export function FaqView() {
               <AccordionItem
                 key={faq.id}
                 value={faq.id}
-                className="rounded-xl border border-border/60 bg-card/50 px-5 transition-all data-[state=open]:border-primary/40 data-[state=open]:bg-card data-[state=open]:shadow-xs"
+                className="rounded-xl border border-border/60 bg-card/50 px-4 transition-all sm:px-5 data-[state=open]:border-primary/40 data-[state=open]:bg-card data-[state=open]:shadow-xs"
               >
                 <AccordionTrigger className="text-left font-medium text-foreground py-4 hover:no-underline">
-                  <div className="flex flex-col gap-1 pr-4 sm:flex-row sm:items-center sm:gap-3">
-                    <span className="text-sm font-semibold">{faq.question}</span>
-                    <Badge variant="secondary" className="w-fit text-[11px] font-normal py-0 h-5">
+                  <div className="flex min-w-0 flex-col gap-1 pr-4 sm:flex-row sm:items-center sm:gap-3">
+                    <span className="break-words text-sm font-semibold">{faq.question}</span>
+                    <Badge variant="secondary" className="w-fit shrink-0 text-[11px] font-normal py-0 h-5">
                       {faq.categoryLabel}
                     </Badge>
                   </div>
@@ -247,7 +247,7 @@ export function FaqView() {
             ))}
           </Accordion>
         ) : (
-          <div className="rounded-xl border border-dashed p-12 text-center">
+          <div className="rounded-xl border border-dashed p-6 text-center sm:p-12">
             <HelpCircle className="mx-auto mb-3 size-10 text-muted-foreground/40" />
             <h3 className="font-semibold text-foreground text-sm">No matching questions found</h3>
             <p className="mt-1 text-muted-foreground text-xs">
@@ -271,21 +271,21 @@ export function FaqView() {
         <div className="grid gap-4 pt-6 sm:grid-cols-2">
           <Card className="border-primary/20 bg-primary/5">
             <CardContent className="pt-6">
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 font-semibold text-foreground text-sm">
-                    <CreditCard className="size-4 text-primary" />
-                    Official Payment Policy
+                    <CreditCard className="size-4 shrink-0 text-primary" />
+                    <span>Official Payment Policy</span>
                   </div>
                   <p className="text-muted-foreground text-xs leading-normal">
                     Read the complete official terms regarding commitment fees, non-attendance forfeiture, and verified
                     emails.
                   </p>
                 </div>
-                <Button size="sm" asChild variant="default" className="shrink-0 gap-1.5 text-xs">
+                <Button size="sm" asChild variant="default" className="w-fit gap-1.5 text-xs sm:shrink-0">
                   <Link href={content.notice.policyUrl || "/payment-policy"}>
                     Read Policy
-                    <ArrowRight className="size-3.5" />
+                    <ArrowRight className="size-3.5 shrink-0" />
                   </Link>
                 </Button>
               </div>
@@ -294,20 +294,20 @@ export function FaqView() {
 
           <Card className="border-border/70 bg-card/50">
             <CardContent className="pt-6">
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 font-semibold text-foreground text-sm">
-                    <ShieldCheck className="size-4 text-emerald-500" />
-                    Suspicious Activity?
+                    <ShieldCheck className="size-4 shrink-0 text-emerald-500" />
+                    <span>Suspicious Activity?</span>
                   </div>
-                  <p className="text-muted-foreground text-xs leading-normal">
+                  <p className="break-words text-muted-foreground text-xs leading-normal">
                     Received an unverified request? Contact us immediately at{" "}
-                    <code className="text-xs">{content.contact.email || "info@gdgjakarta.org"}</code> before paying.
+                    <code className="break-all text-xs">{content.contact.email || "info@gdgjakarta.org"}</code> before paying.
                   </p>
                 </div>
-                <Button size="sm" asChild variant="outline" className="shrink-0 gap-1.5 text-xs">
+                <Button size="sm" asChild variant="outline" className="w-fit gap-1.5 text-xs sm:shrink-0">
                   <a href={`mailto:${content.contact.email || "info@gdgjakarta.org"}`}>
-                    <Mail className="size-3.5" />
+                    <Mail className="size-3.5 shrink-0" />
                     Verify Email
                   </a>
                 </Button>
@@ -318,9 +318,9 @@ export function FaqView() {
       </div>
 
       {/* Bottom Contact Section */}
-      <div className="mt-16 rounded-2xl border bg-muted/30 p-6 sm:p-8">
+      <div className="mt-16 rounded-2xl border bg-muted/30 p-5 sm:p-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1.5">
+          <div className="min-w-0 space-y-1.5">
             <h3 className="font-bold text-foreground text-lg">
               {content.contact.title || "Still have questions or doubts?"}
             </h3>
@@ -330,20 +330,20 @@ export function FaqView() {
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Button size="sm" asChild variant="default">
+            <Button size="sm" asChild variant="default" className="h-auto min-h-8 max-w-full py-1.5 whitespace-normal break-all">
               <a href={`mailto:${content.contact.email || "info@gdgjakarta.org"}`} className="gap-2">
-                <Mail className="size-3.5" />
+                <Mail className="size-3.5 shrink-0" />
                 {content.contact.email || "info@gdgjakarta.org"}
               </a>
             </Button>
-            <Button size="sm" asChild variant="outline">
+            <Button size="sm" asChild variant="outline" className="max-w-full">
               <a
                 href={`https://instagram.com/${(content.contact.instagram || "gdgjakarta").replace(/^@/, "")}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="gap-2"
               >
-                <InstagramIcon className="size-3.5" />
+                <InstagramIcon className="size-3.5 shrink-0" />
                 {content.contact.instagram?.startsWith("@")
                   ? content.contact.instagram
                   : `@${content.contact.instagram}`}

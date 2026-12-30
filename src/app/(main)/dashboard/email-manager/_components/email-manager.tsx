@@ -271,11 +271,11 @@ export function EmailManager() {
   };
 
   return (
-    <div className="flex flex-col gap-6 p-6 md:p-8">
+    <div className="flex min-w-0 flex-col gap-6 p-4 sm:p-6 md:p-8">
       {/* Top Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-bold text-3xl tracking-tight">Emails</h1>
             <Badge variant="secondary" className="gap-1 px-2 py-0.5 font-semibold text-xs">
               <Sparkles className="size-3 text-amber-500" />
@@ -299,21 +299,23 @@ export function EmailManager() {
 
       {/* Main Tabs Navigation */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <div className="flex items-center justify-between border-b pb-2">
-          <TabsList className="h-9">
-            <TabsTrigger value="composer" className="gap-2 text-xs">
-              <Send className="size-3.5" />
-              Email Composer (Single &amp; Bulk)
-            </TabsTrigger>
-            <TabsTrigger value="campaigns" className="gap-2 text-xs">
-              <Clock className="size-3.5" />
-              Campaign Progress
-            </TabsTrigger>
-            <TabsTrigger value="documentation" className="gap-2 text-xs">
-              <Info className="size-3.5" />
-              Integration &amp; Guide
-            </TabsTrigger>
-          </TabsList>
+        <div className="min-w-0 border-b pb-2">
+          <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade">
+            <TabsList className="inline-flex h-9 w-max justify-start">
+              <TabsTrigger value="composer" className="shrink-0 flex-none whitespace-nowrap gap-2 px-3 text-xs">
+                <Send className="size-3.5" />
+                Email Composer (Single &amp; Bulk)
+              </TabsTrigger>
+              <TabsTrigger value="campaigns" className="shrink-0 flex-none whitespace-nowrap gap-2 px-3 text-xs">
+                <Clock className="size-3.5" />
+                Campaign Progress
+              </TabsTrigger>
+              <TabsTrigger value="documentation" className="shrink-0 flex-none whitespace-nowrap gap-2 px-3 text-xs">
+                <Info className="size-3.5" />
+                Integration &amp; Guide
+              </TabsTrigger>
+            </TabsList>
+          </div>
         </div>
 
         {/* Tab 1: Full-Screen Bulk Email Composer */}
@@ -509,7 +511,7 @@ export function EmailManager() {
                   </div>
                   <p className="text-muted-foreground text-xs">
                     Review and confirm in the dispatch dialog. The email is delivered via{" "}
-                    <code>https://n8n.gdgjakarta.com/webhook/api/send-email</code> directly to the user.
+                    <code className="break-all">https://n8n.gdgjakarta.com/webhook/api/send-email</code> directly to the user.
                   </p>
                 </div>
               </CardContent>

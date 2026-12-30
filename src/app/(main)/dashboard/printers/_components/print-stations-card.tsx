@@ -111,7 +111,7 @@ export function PrintStationsCard({ stations, ownStationId, jobs, isLoading = fa
           one idle printer (<code className="font-mono text-[11px]">deviceId::printerName</code>) so labels never
           duplicate.
         </CardDescription>
-        <CardAction className="flex items-center gap-1.5">
+        <CardAction className="flex flex-wrap items-center gap-1.5 max-sm:col-span-full max-sm:row-span-1 max-sm:row-start-auto max-sm:mt-1 max-sm:justify-self-start">
           {isLoading ? (
             <>
               <Shimmer className="h-5 w-20 rounded-full" />
@@ -143,18 +143,18 @@ export function PrintStationsCard({ stations, ownStationId, jobs, isLoading = fa
             {[0, 1].map((idx) => (
               <div key={idx} className="space-y-3 rounded-lg border p-3.5">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="space-y-1.5">
-                    <Shimmer className="h-4 w-44" />
-                    <Shimmer className="h-3 w-36" />
+                  <div className="min-w-0 space-y-1.5">
+                    <Shimmer className="h-4 w-44 max-w-full" />
+                    <Shimmer className="h-3 w-36 max-w-full" />
                   </div>
-                  <Shimmer className="h-5 w-16 rounded-full" />
+                  <Shimmer className="h-5 w-16 shrink-0 rounded-full" />
                 </div>
-                <div className="flex items-center justify-between rounded-md border bg-muted/20 px-3 py-2.5">
-                  <div className="space-y-1.5">
-                    <Shimmer className="h-3.5 w-32" />
-                    <Shimmer className="h-2.5 w-48" />
+                <div className="flex items-center justify-between gap-2 rounded-md border bg-muted/20 px-3 py-2.5">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <Shimmer className="h-3.5 w-32 max-w-full" />
+                    <Shimmer className="h-2.5 w-48 max-w-full" />
                   </div>
-                  <Shimmer className="h-5 w-14 rounded-full" />
+                  <Shimmer className="h-5 w-14 shrink-0 rounded-full" />
                 </div>
               </div>
             ))}
@@ -264,7 +264,7 @@ export function PrintStationsCard({ stations, ownStationId, jobs, isLoading = fa
                             className="rounded-md bg-muted/40 p-2 text-xs"
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="flex min-w-0 items-center gap-1.5">
+                              <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                                 {printer.transport === "bluetooth" || printer.transport === "web_bluetooth" ? (
                                   <Bluetooth className="size-3 shrink-0 text-blue-500" />
                                 ) : (

@@ -314,7 +314,7 @@ export function DocumentTemplatesTab() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={handleResetDefaults} className="text-xs gap-1.5">
             <RefreshCw className="h-3.5 w-3.5" />
             Restore Default Clauses
@@ -366,7 +366,7 @@ export function DocumentTemplatesTab() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label className="text-xs">Official Email</Label>
                   <Input
@@ -385,7 +385,7 @@ export function DocumentTemplatesTab() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 pt-2 border-t border-border">
                 <div className="space-y-1">
                   <Label className="text-xs">Bank Name</Label>
                   <Input
@@ -404,7 +404,7 @@ export function DocumentTemplatesTab() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label className="text-xs">Bank Account Number</Label>
                   <Input
@@ -486,7 +486,7 @@ export function DocumentTemplatesTab() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 pt-2 border-t border-border">
                 <div className="space-y-1">
                   <Label className="text-xs">Invoice Signer Name</Label>
                   <Input
@@ -505,7 +505,7 @@ export function DocumentTemplatesTab() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label className="text-xs">Quotation Signer Name</Label>
                   <Input
@@ -524,7 +524,7 @@ export function DocumentTemplatesTab() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label className="text-xs">LOA Signer Name</Label>
                   <Input
@@ -543,7 +543,7 @@ export function DocumentTemplatesTab() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label className="text-xs">MOU Signer Name</Label>
                   <Input
@@ -563,9 +563,9 @@ export function DocumentTemplatesTab() {
               </div>
 
               <div className="space-y-1.5 pt-2 border-t border-border">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1">
                   <Label className="text-xs">Organizer Signature Image (Optional)</Label>
-                  <span className="text-[10px] font-mono text-muted-foreground">community-dashboard/partnership</span>
+                  <span className="break-all text-[10px] font-mono text-muted-foreground">community-dashboard/partnership</span>
                 </div>
 
                 <input
@@ -580,8 +580,8 @@ export function DocumentTemplatesTab() {
                 />
 
                 {config.organizer_signature_url ? (
-                  <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 p-2.5">
-                    <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 p-2.5">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
                       <div className="h-12 w-24 shrink-0 rounded border border-border bg-white p-1.5 flex items-center justify-center">
                         <img
                           src={config.organizer_signature_url}
@@ -591,7 +591,7 @@ export function DocumentTemplatesTab() {
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-medium text-foreground">Signature Image Uploaded</p>
-                        <p className="text-[11px] font-mono text-muted-foreground truncate max-w-[180px]">
+                        <p className="max-w-full truncate text-[11px] font-mono text-muted-foreground sm:max-w-[180px]">
                           {config.organizer_signature_url}
                         </p>
                       </div>
@@ -640,7 +640,7 @@ export function DocumentTemplatesTab() {
                       <>
                         <UploadCloud className="h-6 w-6 text-muted-foreground mb-1.5" />
                         <p className="text-xs font-medium">Click to upload organizer signature image</p>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">
+                        <p className="text-[11px] text-muted-foreground mt-0.5 break-words">
                           PNG with transparent background recommended (stored in community-dashboard/partnership)
                         </p>
                       </>
@@ -664,20 +664,22 @@ export function DocumentTemplatesTab() {
             </CardHeader>
             <CardContent className="space-y-4">
               <Tabs value={previewType} onValueChange={(v) => setPreviewType(v as SponsorDocumentType)}>
-                <TabsList className="grid w-full grid-cols-4 h-8">
-                  <TabsTrigger value="loa" className="text-xs">
-                    LOA
-                  </TabsTrigger>
-                  <TabsTrigger value="mou" className="text-xs">
-                    MOU
-                  </TabsTrigger>
-                  <TabsTrigger value="quotation" className="text-xs">
-                    Quotation
-                  </TabsTrigger>
-                  <TabsTrigger value="invoice" className="text-xs">
-                    Invoice
-                  </TabsTrigger>
-                </TabsList>
+                <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+                  <TabsList className="inline-flex h-9 w-max min-w-full justify-start sm:grid sm:h-8 sm:w-full sm:grid-cols-4">
+                    <TabsTrigger value="loa" className="shrink-0 flex-none whitespace-nowrap px-3 text-xs">
+                      LOA
+                    </TabsTrigger>
+                    <TabsTrigger value="mou" className="shrink-0 flex-none whitespace-nowrap px-3 text-xs">
+                      MOU
+                    </TabsTrigger>
+                    <TabsTrigger value="quotation" className="shrink-0 flex-none whitespace-nowrap px-3 text-xs">
+                      Quotation
+                    </TabsTrigger>
+                    <TabsTrigger value="invoice" className="shrink-0 flex-none whitespace-nowrap px-3 text-xs">
+                      Invoice
+                    </TabsTrigger>
+                  </TabsList>
+                </div>
 
                 {/* LOA V2 Clauses */}
                 <TabsContent value="loa" className="space-y-3 pt-3">
@@ -920,7 +922,7 @@ export function DocumentTemplatesTab() {
               </Badge>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               <Button
                 type="button"
                 size="sm"

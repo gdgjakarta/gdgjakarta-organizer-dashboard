@@ -69,15 +69,15 @@ export function PartnershipWhyUs() {
           return (
             <div
               key={item.id || item.title || idx}
-              className="group relative flex flex-col justify-between rounded-2xl border bg-card p-6 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+              className="group relative flex min-w-0 flex-col justify-between rounded-2xl border bg-card p-5 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md sm:p-6"
               style={{
                 borderColor: "var(--theme-border)",
               }}
             >
               <div>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div
-                    className="flex size-11 items-center justify-center rounded-xl"
+                    className="flex size-11 shrink-0 items-center justify-center rounded-xl"
                     style={{
                       backgroundColor: "var(--theme-bg-subtle)",
                       color: "var(--theme-primary)",

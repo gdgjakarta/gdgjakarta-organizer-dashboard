@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function KanbanLoading() {
   return (
     <div className="flex h-full flex-col gap-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Skeleton className="h-8 w-40" />
         <Skeleton className="h-9 w-28" />
       </div>

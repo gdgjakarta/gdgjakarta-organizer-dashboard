@@ -178,12 +178,15 @@ export function ColumnCustomizer({
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent align="end" className="flex max-h-[520px] w-80 flex-col gap-2.5 p-3 sm:w-96">
+      <PopoverContent
+        align="end"
+        className="flex max-h-[min(520px,75dvh)] w-[min(20rem,calc(100vw-1rem))] flex-col gap-2.5 p-3 sm:w-96"
+      >
         {/* Header */}
-        <div className="flex items-center justify-between border-b pb-2">
-          <div>
+        <div className="flex items-center justify-between gap-2 border-b pb-2">
+          <div className="min-w-0">
             <div className="flex items-center gap-1.5 font-semibold text-foreground text-xs">
-              <Columns className="size-3.5 text-primary" />
+              <Columns className="size-3.5 shrink-0 text-primary" />
               <span>Customize Table Columns</span>
             </div>
             <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -194,7 +197,7 @@ export function ColumnCustomizer({
             type="button"
             variant="ghost"
             size="icon-xs"
-            className="size-6 text-muted-foreground hover:text-foreground"
+            className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
             onClick={() => setOpen(false)}
           >
             <X className="size-3.5" />

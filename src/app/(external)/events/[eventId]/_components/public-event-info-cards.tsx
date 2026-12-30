@@ -159,7 +159,7 @@ export function PublicEventInfoCards({ event, firestoreEvent }: PublicEventInfoC
             <span className="block font-medium text-muted-foreground text-xs uppercase tracking-wider">
               Date & Time
             </span>
-            <p className="font-semibold text-foreground text-sm leading-snug">{formattedDateRange}</p>
+            <p className="break-words font-semibold text-foreground text-sm leading-snug">{formattedDateRange}</p>
             {formattedTime && <p className="text-muted-foreground text-xs">{formattedTime}</p>}
             <p className="text-[11px] text-muted-foreground">{timezoneStr}</p>
           </div>
@@ -173,7 +173,7 @@ export function PublicEventInfoCards({ event, firestoreEvent }: PublicEventInfoC
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-medium text-primary text-xs hover:underline"
             >
-              <Calendar className="size-3" />
+              <Calendar className="size-3 shrink-0" />
               Add to Google Calendar
             </a>
           </div>
@@ -190,9 +190,9 @@ export function PublicEventInfoCards({ event, firestoreEvent }: PublicEventInfoC
             <span className="block font-medium text-muted-foreground text-xs uppercase tracking-wider">
               Location / Venue
             </span>
-            <p className="font-semibold text-foreground text-sm leading-snug">{venueTitle}</p>
+            <p className="break-words font-semibold text-foreground text-sm leading-snug">{venueTitle}</p>
             {fullAddress ? (
-              <p className="line-clamp-2 text-muted-foreground text-xs leading-relaxed">
+              <p className="line-clamp-2 break-words text-muted-foreground text-xs leading-relaxed">
                 {[event.venue_address, event.venue_city, event.venue_country].filter(Boolean).join(", ")}
               </p>
             ) : (
@@ -204,14 +204,14 @@ export function PublicEventInfoCards({ event, firestoreEvent }: PublicEventInfoC
         {/* Action row: Google Maps and/or Online Stream */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-border/40 border-t pt-2.5">
           {googleMapsUrl && !isVirtual ? (
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <a
                 href={googleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-medium text-primary text-xs hover:underline"
               >
-                <ExternalLink className="size-3" />
+                <ExternalLink className="size-3 shrink-0" />
                 View on Google Maps
               </a>
               <Button
@@ -219,7 +219,7 @@ export function PublicEventInfoCards({ event, firestoreEvent }: PublicEventInfoC
                 size="icon-xs"
                 onClick={handleCopyAddress}
                 title="Copy Address"
-                className="size-6 text-muted-foreground hover:text-foreground"
+                className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
               >
                 <Copy className={cn("size-3", addressCopied && "text-emerald-500")} />
               </Button>
@@ -227,7 +227,7 @@ export function PublicEventInfoCards({ event, firestoreEvent }: PublicEventInfoC
           ) : null}
 
           {onlineStreamUrl && (
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <a
                 href={onlineStreamUrl}
                 target="_blank"
@@ -237,7 +237,7 @@ export function PublicEventInfoCards({ event, firestoreEvent }: PublicEventInfoC
                   isVirtual ? "text-primary" : "text-emerald-600 dark:text-emerald-400",
                 )}
               >
-                <Video className="size-3" />
+                <Video className="size-3 shrink-0" />
                 {streamLabel}
               </a>
               <Button
@@ -245,7 +245,7 @@ export function PublicEventInfoCards({ event, firestoreEvent }: PublicEventInfoC
                 size="icon-xs"
                 onClick={handleCopyStreamUrl}
                 title={isPast ? "Copy Recording Link" : "Copy Stream Link"}
-                className="size-6 text-muted-foreground hover:text-foreground"
+                className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
               >
                 <Copy className={cn("size-3", streamCopied && "text-emerald-500")} />
               </Button>
@@ -268,7 +268,7 @@ export function PublicEventInfoCards({ event, firestoreEvent }: PublicEventInfoC
             <span className="block font-medium text-muted-foreground text-xs uppercase tracking-wider">
               Format & RSVPs
             </span>
-            <p className="font-semibold text-foreground text-sm leading-snug">{formatAttendanceTitle}</p>
+            <p className="break-words font-semibold text-foreground text-sm leading-snug">{formatAttendanceTitle}</p>
             <p className="text-muted-foreground text-xs">
               {event.total_attendees ? `${event.total_attendees} attendees registered` : "Registration open"}
             </p>

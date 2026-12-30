@@ -186,7 +186,7 @@ export function RefundApprovalDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="inset-0 m-auto h-fit max-h-[92vh] max-w-lg translate-x-0 translate-y-0 overflow-y-auto sm:max-w-lg [transform:none]">
+      <DialogContent className="inset-0 m-auto h-fit max-h-[92dvh] translate-x-0 translate-y-0 overflow-y-auto sm:max-w-lg [transform:none]">
         <DialogHeader>
           <div className="flex items-center gap-2">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -321,12 +321,12 @@ export function RefundApprovalDialog({
             </Label>
 
             {completionProofUrl ? (
-              <div className="flex items-center justify-between rounded-md border border-emerald-500/30 bg-emerald-500/5 p-2.5 text-xs">
-                <div className="flex items-center gap-2 overflow-hidden">
+              <div className="flex items-center justify-between gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/5 p-2.5 text-xs">
+                <div className="flex min-w-0 items-center gap-2 overflow-hidden">
                   <span className="flex size-7 shrink-0 items-center justify-center rounded bg-emerald-500/10 text-emerald-600">
                     <CheckCircle2 className="size-3.5" />
                   </span>
-                  <div className="truncate">
+                  <div className="min-w-0 truncate">
                     <p className="truncate font-medium text-foreground">{completionProofName || "Receipt Attached"}</p>
                     <a
                       href={completionProofUrl}
@@ -342,7 +342,7 @@ export function RefundApprovalDialog({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="size-7 p-0 text-muted-foreground hover:text-destructive"
+                  className="size-7 shrink-0 p-0 text-muted-foreground hover:text-destructive"
                   onClick={() => {
                     setCompletionProofUrl("");
                     setCompletionProofName("");

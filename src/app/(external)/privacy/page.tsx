@@ -57,10 +57,10 @@ export default function PrivacyPolicyPage() {
         {/* Section 1 */}
         <section className="space-y-3">
           <h2 className="flex items-center gap-2.5 font-bold text-foreground text-xl">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
               1
             </span>
-            Introduction
+            <span className="min-w-0 break-words">Introduction</span>
           </h2>
           <p>
             Welcome to the <strong>Google Developer Group (GDG) Jakarta Organizer & Community Dashboard</strong>{" "}
@@ -77,16 +77,16 @@ export default function PrivacyPolicyPage() {
         {/* Section 2 */}
         <section className="space-y-4">
           <h2 className="flex items-center gap-2.5 font-bold text-foreground text-xl">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
               2
             </span>
-            Information We Collect
+            <span className="min-w-0 break-words">Information We Collect</span>
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Card className="bg-card/50">
               <CardContent className="pt-6">
                 <div className="mb-2 flex items-center gap-2 font-semibold text-foreground text-sm">
-                  <UserCheck className="size-4 text-primary" />
+                  <UserCheck className="size-4 shrink-0 text-primary" />
                   Account & Profile Information
                 </div>
                 <p className="text-muted-foreground text-xs leading-normal">
@@ -99,7 +99,7 @@ export default function PrivacyPolicyPage() {
             <Card className="bg-card/50">
               <CardContent className="pt-6">
                 <div className="mb-2 flex items-center gap-2 font-semibold text-foreground text-sm">
-                  <Database className="size-4 text-primary" />
+                  <Database className="size-4 shrink-0 text-primary" />
                   Event Registrations & Tickets
                 </div>
                 <p className="text-muted-foreground text-xs leading-normal">
@@ -112,7 +112,7 @@ export default function PrivacyPolicyPage() {
             <Card className="bg-card/50">
               <CardContent className="pt-6">
                 <div className="mb-2 flex items-center gap-2 font-semibold text-foreground text-sm">
-                  <Cookie className="size-4 text-primary" />
+                  <Cookie className="size-4 shrink-0 text-primary" />
                   Cookies & Device Storage
                 </div>
                 <p className="text-muted-foreground text-xs leading-normal">
@@ -125,7 +125,7 @@ export default function PrivacyPolicyPage() {
             <Card className="bg-card/50">
               <CardContent className="pt-6">
                 <div className="mb-2 flex items-center gap-2 font-semibold text-foreground text-sm">
-                  <Lock className="size-4 text-primary" />
+                  <Lock className="size-4 shrink-0 text-primary" />
                   Technical & Security Logs
                 </div>
                 <p className="text-muted-foreground text-xs leading-normal">
@@ -140,10 +140,10 @@ export default function PrivacyPolicyPage() {
         {/* Section 3 */}
         <section className="space-y-3">
           <h2 className="flex items-center gap-2.5 font-bold text-foreground text-xl">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
               3
             </span>
-            Cookie Policy & Consent
+            <span className="min-w-0 break-words">Cookie Policy & Consent</span>
           </h2>
           <p>
             Cookies are small text files placed on your device to ensure the web application functions properly and to
@@ -172,10 +172,10 @@ export default function PrivacyPolicyPage() {
         {/* Section 4 */}
         <section className="space-y-3">
           <h2 className="flex items-center gap-2.5 font-bold text-foreground text-xl">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
               4
             </span>
-            How We Use Your Data
+            <span className="min-w-0 break-words">How We Use Your Data</span>
           </h2>
           <p>We use the data collected exclusively for legitimate community operations:</p>
           <ul className="list-disc space-y-1.5 pl-6">
@@ -194,10 +194,10 @@ export default function PrivacyPolicyPage() {
         {/* Section 5 */}
         <section className="space-y-3">
           <h2 className="flex items-center gap-2.5 font-bold text-foreground text-xl">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
               5
             </span>
-            Google Workspace APIs &amp; Limited Use
+            <span className="min-w-0 break-words">Google Workspace APIs &amp; Limited Use</span>
           </h2>
           <p>
             Authorized GDG Jakarta organizers may optionally connect their Google account to use Google Drive and Google
@@ -206,14 +206,14 @@ export default function PrivacyPolicyPage() {
           <ul className="list-disc space-y-1.5 pl-6">
             <li>
               <strong>Google Drive API (</strong>
-              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground text-xs">.../auth/drive</code>
+              <code className="break-all rounded bg-muted px-1.5 py-0.5 font-mono text-foreground text-xs">.../auth/drive</code>
               <strong>):</strong> Used exclusively on-demand when an organizer browses destination folders in My Drive
               or Shared Drives, moves a generated Event Report Google Doc into the selected folder, or manages sharing
               permissions on organizer-owned venue ticket folders.
             </li>
             <li>
               <strong>Google Docs API (</strong>
-              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground text-xs">
+              <code className="break-all rounded bg-muted px-1.5 py-0.5 font-mono text-foreground text-xs">
                 .../auth/documents
               </code>
               <strong>):</strong> Used exclusively on-demand when an organizer clicks &ldquo;Generate Google Doc&rdquo;
@@ -236,10 +236,10 @@ export default function PrivacyPolicyPage() {
         {/* Section 6 */}
         <section className="space-y-3">
           <h2 className="flex items-center gap-2.5 font-bold text-foreground text-xl">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
               6
             </span>
-            Third-Party Platforms
+            <span className="min-w-0 break-words">Third-Party Platforms</span>
           </h2>
           <p>Our dashboard integrates with the following trusted third-party providers:</p>
           <ul className="list-disc space-y-1.5 pl-6">
@@ -259,20 +259,20 @@ export default function PrivacyPolicyPage() {
         {/* Section 7 */}
         <section className="space-y-3">
           <h2 className="flex items-center gap-2.5 font-bold text-foreground text-xl">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary text-sm">
               7
             </span>
-            Your Rights & Contact
+            <span className="min-w-0 break-words">Your Rights & Contact</span>
           </h2>
           <p>
             You have the right to inspect, correct, or request the deletion of your personal account information from
             our records. If you have questions regarding this policy or wish to submit a data inquiry, please contact
             our lead organizers:
           </p>
-          <div className="mt-4 flex items-center gap-2 rounded-xl border bg-muted/30 p-4 text-foreground text-sm">
-            <Mail className="size-4 text-primary" />
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border bg-muted/30 p-4 text-foreground text-sm">
+            <Mail className="size-4 shrink-0 text-primary" />
             <span>Email us at: </span>
-            <a href="mailto:info@gdgjakarta.org" className="font-medium text-primary hover:underline">
+            <a href="mailto:info@gdgjakarta.org" className="break-all font-medium text-primary hover:underline">
               info@gdgjakarta.org
             </a>
           </div>

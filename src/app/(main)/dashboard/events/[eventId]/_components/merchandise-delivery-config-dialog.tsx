@@ -159,13 +159,13 @@ export function MerchandiseDeliveryConfigDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md gap-5">
-        <DialogHeader className="gap-1.5">
-          <div className="flex items-center gap-2">
+      <DialogContent className="gap-5 sm:max-w-md">
+        <DialogHeader className="gap-1.5 pr-8">
+          <div className="flex items-start gap-2 sm:items-center">
             <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
               <Truck className="size-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="text-base font-semibold">Merchandise Delivery Configuration</DialogTitle>
               <DialogDescription className="text-xs">
                 Configure handling fees and payment environment for no-show merchandise shipping.

@@ -375,7 +375,7 @@ export function VolunteerCurationPanel({
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[220px] flex-1">
+        <div className="relative w-full min-w-0 sm:min-w-[220px] sm:flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={searchQuery}
@@ -386,7 +386,7 @@ export function VolunteerCurationPanel({
         </div>
 
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-9 w-[150px] text-xs">
+          <SelectTrigger className="h-9 min-w-0 flex-1 text-xs sm:w-[150px] sm:flex-none">
             <SelectValue placeholder="All Statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -402,7 +402,7 @@ export function VolunteerCurationPanel({
         </Select>
 
         <Select value={roleFilter} onValueChange={setRoleFilter}>
-          <SelectTrigger className="h-9 w-[180px] text-xs">
+          <SelectTrigger className="h-9 min-w-0 flex-1 text-xs sm:w-[180px] sm:flex-none">
             <SelectValue placeholder="All Roles" />
           </SelectTrigger>
           <SelectContent>
@@ -416,7 +416,7 @@ export function VolunteerCurationPanel({
         </Select>
 
         <Select value={aiFilter} onValueChange={setAiFilter}>
-          <SelectTrigger className="h-9 w-[160px] text-xs">
+          <SelectTrigger className="h-9 min-w-0 flex-1 text-xs sm:w-[160px] sm:flex-none">
             <SelectValue placeholder="All AI Scores" />
           </SelectTrigger>
           <SelectContent>
@@ -430,7 +430,7 @@ export function VolunteerCurationPanel({
         </Select>
 
         <Select value={accessibilityFilter} onValueChange={setAccessibilityFilter}>
-          <SelectTrigger className="h-9 w-[170px] text-xs">
+          <SelectTrigger className="h-9 min-w-0 flex-1 text-xs sm:w-[170px] sm:flex-none">
             <SelectValue placeholder="All Accessibility" />
           </SelectTrigger>
           <SelectContent>

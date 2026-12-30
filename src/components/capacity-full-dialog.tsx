@@ -89,9 +89,9 @@ export function CapacityFullDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="z-[70] data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-lg max-w-lg sm:max-w-lg border-destructive/20 bg-background sm:p-6">
+      <AlertDialogContent className="z-[70] data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-lg sm:max-w-lg border-destructive/20 bg-background sm:p-6">
         <AlertDialogHeader className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive ring-8 ring-destructive/5">
                 <AlertCircle className="size-5" />
@@ -122,9 +122,9 @@ export function CapacityFullDialog({
         {/* Breakdown Card */}
         <div className="my-2 space-y-3 rounded-lg border border-border/80 bg-muted/40 p-3.5 text-xs">
           {attendeeName && (
-            <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 pb-2">
               <span className="font-medium text-muted-foreground">Applicant:</span>
-              <span className="truncate font-semibold text-foreground">
+              <span className="min-w-0 truncate font-semibold text-foreground">
                 {attendeeName}
                 {attendeeEmail && <span className="ml-1 font-normal text-muted-foreground">({attendeeEmail})</span>}
               </span>

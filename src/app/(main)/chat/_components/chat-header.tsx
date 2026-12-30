@@ -6,17 +6,17 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 export function ChatHeader() {
   return (
     <header className="sticky top-0 z-50 flex h-(--header-height) w-full items-center border-b bg-background">
-      <div className="flex h-full w-full items-center justify-between gap-3 px-4">
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <h1 className="text-nowrap font-medium text-base">Studio Chat</h1>
-          <InputGroup className="h-7 w-full max-w-sm">
-            <InputGroupInput className="h-7" placeholder="Search conversations..." />
+      <div className="flex h-full w-full items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+          <h1 className="shrink-0 text-nowrap font-medium text-base">Studio Chat</h1>
+          <InputGroup className="h-7 w-full min-w-0 max-w-sm">
+            <InputGroupInput className="h-7 min-w-0" placeholder="Search conversations..." />
             <InputGroupAddon>
               <Search />
             </InputGroupAddon>
           </InputGroup>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <Button variant="ghost" size="icon-sm" aria-label="New conversation">
             <MessageSquarePlus />
           </Button>

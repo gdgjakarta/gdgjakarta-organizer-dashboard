@@ -46,7 +46,7 @@ export function DateRangePicker({ value, onChange }: DateRangePickerProps) {
           {dateRangeLabel}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto overflow-hidden p-0" align="end">
+      <PopoverContent className="max-h-[80dvh] w-auto max-w-[calc(100vw-1rem)] overflow-auto p-0" align="end">
         <Calendar
           mode="range"
           defaultMonth={dateRange?.from}

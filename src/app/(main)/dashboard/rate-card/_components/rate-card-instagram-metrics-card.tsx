@@ -85,16 +85,16 @@ export function RateCardInstagramMetricsCard({
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-md border border-border/70 bg-muted/40 p-3">
+        <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+          <div className="min-w-0 rounded-md border border-border/70 bg-muted/40 p-3">
             <p className="text-xs text-muted-foreground">Followers</p>
-            <p className="text-xl font-semibold tabular-nums text-foreground">
+            <p className="break-words text-xl font-semibold tabular-nums text-foreground">
               {new Intl.NumberFormat("en-US").format(metrics.followersCount)}
             </p>
           </div>
-          <div className="rounded-md border border-border/70 bg-muted/40 p-3">
+          <div className="min-w-0 rounded-md border border-border/70 bg-muted/40 p-3">
             <p className="text-xs text-muted-foreground">Avg. Organic Reels Views</p>
-            <p className="text-xl font-semibold tabular-nums text-foreground">
+            <p className="break-words text-xl font-semibold tabular-nums text-foreground">
               {new Intl.NumberFormat("en-US").format(metrics.avgOrganicReelsViews)}
             </p>
           </div>
@@ -119,7 +119,7 @@ export function RateCardInstagramMetricsCard({
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-3 rounded-md border border-border/70 p-3">
-          <div className="space-y-0.5">
+          <div className="min-w-0 space-y-0.5">
             <Label htmlFor="rate-card-manual-metrics" className="text-sm">
               Manual override
             </Label>
@@ -127,7 +127,12 @@ export function RateCardInstagramMetricsCard({
               Pin the published numbers when Meta is unavailable or you need a fixed figure.
             </p>
           </div>
-          <Switch id="rate-card-manual-metrics" checked={isManual} onCheckedChange={handleToggleManual} />
+          <Switch
+            id="rate-card-manual-metrics"
+            className="shrink-0"
+            checked={isManual}
+            onCheckedChange={handleToggleManual}
+          />
         </div>
 
         {isManual ? (

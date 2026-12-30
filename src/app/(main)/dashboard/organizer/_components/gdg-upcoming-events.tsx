@@ -231,8 +231,11 @@ export function GDGUpcomingEvents({ events }: GDGUpcomingEventsProps) {
               const checkinCount = event.total_checked_in ?? (event as { checkin_count?: number }).checkin_count ?? 0;
 
               return (
-                <div key={event.id} className="flex items-center justify-between gap-3 sm:gap-4">
-                  <div className="flex min-w-0 items-center gap-3">
+                <div
+                  key={event.id}
+                  className="flex flex-col items-start justify-between gap-2.5 sm:flex-row sm:items-center sm:gap-4"
+                >
+                  <div className="flex min-w-0 max-w-full items-center gap-3">
                     <div className="size-11 shrink-0 overflow-hidden rounded-md border bg-muted/30">
                       <div className="grid h-1/3 place-items-center border-b bg-muted/60 font-semibold text-[9px] text-muted-foreground uppercase leading-none">
                         {monthStr}
@@ -248,7 +251,7 @@ export function GDGUpcomingEvents({ events }: GDGUpcomingEventsProps) {
                       >
                         {event.title}
                       </Link>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         <AudienceBadge audienceType={event.audience_type} />
                         {event.is_hidden ? (
                           <Badge
@@ -270,7 +273,7 @@ export function GDGUpcomingEvents({ events }: GDGUpcomingEventsProps) {
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
+                  <div className="flex w-full flex-wrap items-center justify-between gap-2 pl-14 sm:w-auto sm:shrink-0 sm:justify-end sm:gap-4 sm:pl-0">
                     <div className="flex items-center gap-1.5 text-sm">
                       <Users className="size-3.5 text-muted-foreground" />
                       <span className="font-medium text-foreground">{totalAttendees}</span>
@@ -292,7 +295,7 @@ export function GDGUpcomingEvents({ events }: GDGUpcomingEventsProps) {
         )}
       </CardContent>
       {eligibleEvents.length > PAGE_SIZE ? (
-        <CardFooter className="flex items-center justify-between gap-2 pt-2 text-muted-foreground text-xs tabular-nums">
+        <CardFooter className="flex flex-wrap items-center justify-between gap-2 pt-2 text-muted-foreground text-xs tabular-nums">
           <span>
             Showing {startIdx + 1}–{Math.min(startIdx + PAGE_SIZE, eligibleEvents.length)} of {eligibleEvents.length}
           </span>

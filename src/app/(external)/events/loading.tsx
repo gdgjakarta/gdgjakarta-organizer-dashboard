@@ -5,14 +5,14 @@ export default function EventsDirectoryLoading() {
   return (
     <div aria-busy="true" className="container mx-auto px-4 py-12 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-col items-center space-y-3 text-center">
-        <Skeleton className="h-11 w-72 sm:h-12" />
+        <Skeleton className="h-11 w-72 max-w-full sm:h-12" />
         <Skeleton className="h-5 w-full max-w-xl" />
       </div>
 
       {/* Centered Search & Filter Bar matching EventsDirectory */}
       <div className="mx-auto mb-8 max-w-xl space-y-3">
         <Skeleton className="h-10 w-full rounded-full" />
-        <div className="flex justify-center gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           <Skeleton className="h-8 w-20 rounded-full" />
           <Skeleton className="h-8 w-24 rounded-full" />
           <Skeleton className="h-8 w-20 rounded-full" />

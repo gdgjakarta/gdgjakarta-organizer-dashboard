@@ -18,7 +18,7 @@ export default function PublicCfpVoteLoading() {
 
       {/* Hero banner */}
       <div className="mb-6 space-y-4">
-        <Skeleton className="aspect-[2560/650] w-full rounded-2xl" />
+        <Skeleton className="aspect-[2560/650] min-h-40 w-full rounded-2xl sm:min-h-0" />
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Skeleton className="h-6 w-32 rounded-full" />
           <Skeleton className="h-6 w-40 rounded-full" />
@@ -33,10 +33,10 @@ export default function PublicCfpVoteLoading() {
       {/* Auth / active vote banner */}
       <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-2">
-          <Skeleton className="h-5 w-56" />
+          <Skeleton className="h-5 w-56 max-w-full" />
           <Skeleton className="h-4 w-80 max-w-full" />
         </div>
-        <Skeleton className="h-11 w-48 rounded-lg" />
+        <Skeleton className="h-11 w-48 max-w-full rounded-lg" />
       </div>
 
       {/* Filter toolbar */}
@@ -50,11 +50,11 @@ export default function PublicCfpVoteLoading() {
       {/* 2-column proposal cards */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {SKELETON_CARD_KEYS.map((key) => (
-          <div key={key} className="flex flex-col gap-4 rounded-2xl border border-border/60 bg-card p-5">
+          <div key={key} className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border/60 bg-card p-5">
             <div className="flex items-center gap-3">
-              <Skeleton className="size-10 rounded-full" />
-              <div className="flex-1 space-y-1.5">
-                <Skeleton className="h-4 w-40" />
+              <Skeleton className="size-10 shrink-0 rounded-full" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Skeleton className="h-4 w-40 max-w-full" />
                 <Skeleton className="h-3.5 w-56 max-w-full" />
               </div>
             </div>
@@ -69,7 +69,7 @@ export default function PublicCfpVoteLoading() {
               <Skeleton className="h-4 w-11/12" />
               <Skeleton className="h-4 w-3/4" />
             </div>
-            <div className="mt-auto flex items-center justify-between gap-2 border-border/50 border-t pt-4">
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-border/50 border-t pt-4">
               <Skeleton className="h-8 w-28 rounded-lg" />
               <div className="flex items-center gap-2">
                 <Skeleton className="h-8 w-24 rounded-lg" />

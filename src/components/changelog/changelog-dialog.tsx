@@ -99,12 +99,12 @@ export function ChangelogDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[88vh] max-w-[calc(100%-2rem)] flex-col overflow-hidden p-0 sm:max-h-[85vh] sm:max-w-2xl md:max-w-3xl lg:max-w-4xl">
+      <DialogContent className="flex max-h-[88dvh] max-w-[calc(100%-2rem)] flex-col overflow-hidden p-0 sm:max-h-[85vh] sm:max-w-2xl md:max-w-3xl lg:max-w-4xl">
         {/* Header with decorative banner */}
-        <div className="relative border-b bg-gradient-to-r from-primary/10 via-primary/5 to-transparent px-6 pt-6 pb-4">
-          <DialogHeader className="space-y-1.5 text-left">
-            <div className="flex items-center gap-2">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+        <div className="relative border-b bg-gradient-to-r from-primary/10 via-primary/5 to-transparent px-4 pt-5 pb-4 sm:px-6 sm:pt-6">
+          <DialogHeader className="space-y-1.5 pr-8 text-left">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
                 <Sparkles className="size-4" />
               </span>
               <Badge variant="secondary" className="gap-1 font-mono text-xs">
@@ -163,7 +163,7 @@ export function ChangelogDialog({
         </div>
 
         {/* Content list with native smooth scroll */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           <div className="relative space-y-6">
             {filteredReleases.map((release, releaseIdx) => {
               const isLatestRelease = releaseIdx === 0;
@@ -175,7 +175,7 @@ export function ChangelogDialog({
                 >
                   {/* Release Header */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <span className="font-mono font-semibold text-foreground text-sm">v{release.version}</span>
                       {release.badge && (
                         <Badge
@@ -189,7 +189,7 @@ export function ChangelogDialog({
                     </div>
 
                     <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
-                      <Calendar className="size-3.5" />
+                      <Calendar className="size-3.5 shrink-0" />
                       <span>{release.releaseDate}</span>
                     </div>
                   </div>
@@ -202,7 +202,7 @@ export function ChangelogDialog({
                         className="flex items-start gap-2.5 text-sm"
                       >
                         <div className="mt-0.5 shrink-0">{getCategoryBadge(item.category)}</div>
-                        <p className="flex-1 text-muted-foreground leading-snug">{item.text}</p>
+                        <p className="min-w-0 flex-1 text-muted-foreground leading-snug">{item.text}</p>
                       </div>
                     ))}
                   </div>

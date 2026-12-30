@@ -561,8 +561,8 @@ export function MerchandiseDeliveryTab({ event, eventId }: MerchandiseDeliveryTa
       <Card>
         <CardContent className="space-y-4 p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-1 items-center gap-2">
-              <div className="relative flex-1 sm:max-w-xs">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+              <div className="relative min-w-0 flex-1 basis-[180px] sm:max-w-xs">
                 <Search className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
                 <Input
                   placeholder="Search recipient, email, resi, city..."
@@ -573,7 +573,7 @@ export function MerchandiseDeliveryTab({ event, eventId }: MerchandiseDeliveryTa
               </div>
 
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="h-9 w-[170px] text-xs">
+                <SelectTrigger className="h-9 w-full min-w-0 sm:w-[170px] text-xs">
                   <SelectValue placeholder="Filter Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -599,7 +599,7 @@ export function MerchandiseDeliveryTab({ event, eventId }: MerchandiseDeliveryTa
               </Select>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"

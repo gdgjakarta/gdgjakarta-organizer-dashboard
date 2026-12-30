@@ -36,7 +36,7 @@ export function GDGKpiCards({
             </CardAction>
           </CardHeader>
           <CardContent className="flex flex-col">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold text-3xl text-foreground leading-none tracking-tight">
                 {totalMembers.toLocaleString()}
               </span>
@@ -58,7 +58,7 @@ export function GDGKpiCards({
             </CardAction>
           </CardHeader>
           <CardContent className="flex flex-col">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold text-3xl text-foreground leading-none tracking-tight">
                 {totalEvents.toLocaleString()}
               </span>
@@ -79,7 +79,9 @@ export function GDGKpiCards({
             </CardAction>
           </CardHeader>
           <CardContent className="flex flex-col">
-            <div className="font-bold text-3xl text-foreground leading-none tracking-tight">GDG Jakarta</div>
+            <div className="break-words font-bold text-2xl text-foreground leading-none tracking-tight sm:text-3xl">
+              GDG Jakarta
+            </div>
             <div className="mt-2 text-right text-muted-foreground text-xs">Community Chapter #642</div>
           </CardContent>
         </Card>

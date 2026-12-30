@@ -487,9 +487,11 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Public Sponsor Confirmation Link
               </p>
-              <p className="text-xs font-mono text-foreground truncate mt-0.5">{shareLink || "Loading link..."}</p>
+              <p className="mt-0.5 break-all font-mono text-foreground text-xs sm:truncate">
+                {shareLink || "Loading link..."}
+              </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="secondary"
@@ -529,14 +531,14 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
 
       {/* Confirmed Sponsors Table */}
       <Card>
-        <CardHeader className="flex flex-row items-start justify-between gap-4">
-          <div className="space-y-1">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          <div className="min-w-0 space-y-1">
             <CardTitle className="text-lg">Confirmed Sponsors ({confirmations.length})</CardTitle>
-            <CardDescription>
+            <CardDescription className="break-words">
               Sponsors mapped to this event on Bevy and self-service confirmation submissions.
             </CardDescription>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
             <Button size="sm" onClick={() => setIsAddSponsorOpen(true)} className="h-8 text-xs font-semibold">
               <Plus className="mr-1.5 h-3.5 w-3.5" />
               Add Sponsor to Event
@@ -550,7 +552,7 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
 
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative flex-1 max-w-md">
+            <div className="relative w-full min-w-0 sm:max-w-md sm:flex-1">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search company or contact..."
@@ -885,10 +887,10 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
       {/* Details Modal */}
       {selectedConfirmation && (
         <Dialog open={!!selectedConfirmation} onOpenChange={(open) => !open && setSelectedConfirmation(null)}>
-          <DialogContent className="max-h-[90vh] w-full max-w-2xl overflow-y-auto sm:max-w-2xl">
+          <DialogContent className="max-h-[90vh] w-full overflow-y-auto sm:max-w-2xl">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold flex items-center gap-2">
-                <Building2 className="h-5 w-5 text-primary" />
+              <DialogTitle className="flex flex-wrap items-center gap-2 font-bold text-lg">
+                <Building2 className="h-5 w-5 shrink-0 text-primary" />
                 {selectedConfirmation.company_name}
               </DialogTitle>
               <DialogDescription>Full details and assets submitted via Sponsor Confirmation form.</DialogDescription>
@@ -908,35 +910,35 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
               </div>
 
               {/* Details grid */}
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div>
+              <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                <div className="min-w-0">
                   <span className="font-medium text-muted-foreground">Tier:</span>
                   <p className="font-semibold text-foreground capitalize">{selectedConfirmation.selected_tier}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="font-medium text-muted-foreground">Website:</span>
-                  <p className="text-foreground truncate">{selectedConfirmation.company_url || "—"}</p>
+                  <p className="truncate text-foreground">{selectedConfirmation.company_url || "—"}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="font-medium text-muted-foreground">Contact Representative:</span>
                   <p className="font-semibold text-foreground">{selectedConfirmation.contact_name || "—"}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="font-medium text-muted-foreground">Work Email:</span>
                   {selectedConfirmation.contact_email?.trim() ? (
-                    <div className="flex items-center gap-1.5 mt-0.5">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                       <a
                         href={`mailto:${selectedConfirmation.contact_email}`}
-                        className="inline-flex items-center gap-1 rounded-md border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 font-medium text-sky-700 text-xs transition-colors hover:bg-sky-500/20 dark:text-sky-400"
+                        className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-md border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 font-medium text-sky-700 text-xs transition-colors hover:bg-sky-500/20 dark:text-sky-400"
                       >
-                        <Mail className="size-3 text-sky-600 dark:text-sky-400" />
-                        <span>{selectedConfirmation.contact_email}</span>
+                        <Mail className="size-3 shrink-0 text-sky-600 dark:text-sky-400" />
+                        <span className="break-all">{selectedConfirmation.contact_email}</span>
                       </a>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="size-5 text-muted-foreground hover:text-foreground"
+                        className="size-5 shrink-0 text-muted-foreground hover:text-foreground"
                         onClick={() => {
                           navigator.clipboard.writeText(selectedConfirmation.contact_email || "");
                           toast.success("Email copied!");
@@ -950,24 +952,24 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
                     <p className="text-foreground mt-0.5">—</p>
                   )}
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="font-medium text-muted-foreground">Phone / WhatsApp:</span>
                   {selectedConfirmation.contact_phone ? (
-                    <div className="flex items-center gap-1.5 mt-0.5">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                       <a
                         href={`https://wa.me/${selectedConfirmation.contact_phone.replace(/\D/g, "").replace(/^0/, "62")}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 text-xs transition-colors hover:bg-emerald-500/20 dark:text-emerald-400"
                       >
-                        <WhatsAppIcon className="size-3 text-emerald-600 dark:text-emerald-400" />
+                        <WhatsAppIcon className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
                         <span>{selectedConfirmation.contact_phone}</span>
                       </a>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="size-5 text-muted-foreground hover:text-foreground"
+                        className="size-5 shrink-0 text-muted-foreground hover:text-foreground"
                         onClick={() => {
                           navigator.clipboard.writeText(selectedConfirmation.contact_phone || "");
                           toast.success("Phone number copied!");
@@ -981,7 +983,7 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
                     <p className="text-foreground">—</p>
                   )}
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="font-medium text-muted-foreground">Submitted At:</span>
                   <p className="text-foreground">{new Date(selectedConfirmation.submitted_at).toLocaleString()}</p>
                 </div>
@@ -997,7 +999,7 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
               )}
             </div>
 
-            <DialogFooter className="sm:justify-between">
+            <DialogFooter className="gap-2 sm:justify-between">
               <Button
                 type="button"
                 variant="outline"
@@ -1012,7 +1014,7 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
                 <Pencil className="mr-1.5 h-3.5 w-3.5" />
                 Edit Sponsor
               </Button>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => setSelectedConfirmation(null)}>
                   Close
                 </Button>
@@ -1036,10 +1038,10 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
 
       {/* Send Proposal Dialog */}
       <Dialog open={isProposalDialogOpen} onOpenChange={setIsProposalDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold flex items-center gap-2">
-              <Mail className="h-5 w-5 text-primary" />
+            <DialogTitle className="flex flex-wrap items-center gap-2 font-bold text-lg">
+              <Mail className="h-5 w-5 shrink-0 text-primary" />
               Send Event Proposal Email
             </DialogTitle>
             <DialogDescription>
@@ -1264,10 +1266,10 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
       {/* Edit Confirmed Sponsor Dialog */}
       {editingConfirmation && (
         <Dialog open={!!editingConfirmation} onOpenChange={(open) => !open && setEditingConfirmation(null)}>
-          <DialogContent className="max-h-[90vh] w-full max-w-2xl overflow-y-auto sm:max-w-2xl">
+          <DialogContent className="max-h-[90vh] w-full overflow-y-auto sm:max-w-2xl">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold flex items-center gap-2">
-                <Building2 className="h-5 w-5 text-primary" />
+              <DialogTitle className="flex flex-wrap items-center gap-2 font-bold text-lg">
+                <Building2 className="h-5 w-5 shrink-0 text-primary" />
                 Edit Confirmed Sponsor
               </DialogTitle>
               <DialogDescription>Update sponsor registration details and tier for this event.</DialogDescription>
@@ -1343,7 +1345,7 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-medium">Sponsorship Tier</Label>
                   <Select
@@ -1383,13 +1385,13 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
 
               {/* 16:9 Logo Crop & Bevy Direct Upload for Edit */}
               <div className="space-y-1.5 pt-2 border-t border-border">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1">
                   <Label className="text-xs font-medium">Company Logo (16:9 Aspect Ratio)</Label>
                   <span className="text-[10px] text-muted-foreground">Uploads directly to Bevy</span>
                 </div>
                 {editingConfirmation.company_logo_url ? (
-                  <div className="flex items-center gap-3 rounded-lg border border-border p-2 bg-muted/30">
-                    <div className="relative aspect-video w-24 overflow-hidden rounded border border-border bg-white flex items-center justify-center p-1">
+                  <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-2 sm:flex-row sm:items-center">
+                    <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded border border-border bg-white flex items-center justify-center p-1">
                       <img
                         src={editingConfirmation.company_logo_url}
                         alt="Logo Preview"
@@ -1502,10 +1504,10 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
 
       {/* Add Sponsor to Event Dialog */}
       <Dialog open={isAddSponsorOpen} onOpenChange={setIsAddSponsorOpen}>
-        <DialogContent className="max-h-[90vh] w-full max-w-xl overflow-y-auto sm:max-w-xl">
+        <DialogContent className="max-h-[90vh] w-full overflow-y-auto sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-primary" />
+            <DialogTitle className="flex flex-wrap items-center gap-2 font-bold text-lg">
+              <Building2 className="h-5 w-5 shrink-0 text-primary" />
               Add Sponsor to Event
             </DialogTitle>
             <DialogDescription>
@@ -1527,12 +1529,12 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
                       variant="outline"
                       role="combobox"
                       aria-expanded={isChapterPickerOpen}
-                      className="w-full h-auto min-h-10 justify-between px-3 py-1.5 text-left font-normal bg-background hover:bg-muted/50 border-input"
+                      className="h-auto min-h-10 w-full min-w-0 justify-between border-input bg-background px-3 py-1.5 text-left font-normal hover:bg-muted/50"
                     >
                       {selectedChapterSponsorId === "custom" || !selectedChapterSponsorId ? (
-                        <div className="flex items-center gap-2 text-muted-foreground text-xs">
-                          <Plus className="size-3.5" />
-                          <span>-- Create / Type Custom Sponsor --</span>
+                        <div className="flex min-w-0 items-center gap-2 text-muted-foreground text-xs">
+                          <Plus className="size-3.5 shrink-0" />
+                          <span className="truncate">-- Create / Type Custom Sponsor --</span>
                         </div>
                       ) : (
                         (() => {
@@ -1587,11 +1589,11 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
                             }}
                             className="flex cursor-pointer items-center justify-between gap-2 px-2.5 py-2 text-xs"
                           >
-                            <div className="flex items-center gap-2">
-                              <Plus className="size-3.5 text-primary" />
-                              <span className="font-medium">-- Create / Type Custom Sponsor --</span>
+                            <div className="flex min-w-0 items-center gap-2">
+                              <Plus className="size-3.5 shrink-0 text-primary" />
+                              <span className="truncate font-medium">-- Create / Type Custom Sponsor --</span>
                             </div>
-                            {selectedChapterSponsorId === "custom" && <Check className="size-3.5 text-primary" />}
+                            {selectedChapterSponsorId === "custom" && <Check className="size-3.5 shrink-0 text-primary" />}
                           </CommandItem>
                         </CommandGroup>
                         <CommandGroup heading={`Chapter Partners (${chapterSponsors.length})`}>
@@ -1672,7 +1674,7 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium">Target Event Tier</Label>
                 <Select value={newSponsorTier} onValueChange={(val) => setNewSponsorTier(val as SponsorCategory)}>
@@ -1704,13 +1706,13 @@ export function SponsorsTab({ event }: SponsorsTabProps) {
 
             {/* 16:9 Logo Crop & Bevy Direct Upload for Add */}
             <div className="space-y-1.5 pt-1">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1">
                 <Label className="text-xs font-medium">Company Logo (16:9 Aspect Ratio)</Label>
                 <span className="text-[10px] text-muted-foreground">Uploads directly to Bevy</span>
               </div>
               {newSponsorLogo ? (
-                <div className="flex items-center gap-3 rounded-lg border border-border p-2 bg-muted/30">
-                  <div className="relative aspect-video w-24 overflow-hidden rounded border border-border bg-white flex items-center justify-center p-1">
+                <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-2 sm:flex-row sm:items-center">
+                  <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded border border-border bg-white flex items-center justify-center p-1">
                     <img src={newSponsorLogo} alt="Logo preview" className="max-h-full max-w-full object-contain" />
                   </div>
                   <div className="flex-1 min-w-0 space-y-1">

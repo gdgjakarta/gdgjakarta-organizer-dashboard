@@ -237,7 +237,7 @@ export function QuestionMediaUpload({
       {hasValue && !isUploading ? (
         <div
           className={cn(
-            "relative flex items-center justify-between gap-3 rounded-lg border bg-card p-3 shadow-2xs transition-all",
+            "relative flex flex-col gap-2.5 rounded-lg border bg-card p-3 shadow-2xs transition-all sm:flex-row sm:items-center sm:justify-between",
             hasError ? "border-destructive/60 bg-destructive/5" : "border-border hover:border-primary/40",
           )}
         >
@@ -261,7 +261,7 @@ export function QuestionMediaUpload({
                 </p>
                 <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
               </div>
-              <div className="flex items-center gap-2 pt-0.5 text-[11px] text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-muted-foreground">
                 {localFileSize && <span>{formatFileSize(localFileSize)}</span>}
                 <Badge variant="outline" className="px-1 py-0 font-normal text-[10px]">
                   Uploaded
@@ -271,7 +271,7 @@ export function QuestionMediaUpload({
           </div>
 
           {/* Action buttons */}
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
             {value && (
               <Button
                 type="button"
@@ -369,7 +369,7 @@ export function QuestionMediaUpload({
               </div>
 
               {!disabled && (
-                <div className="flex items-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                   <Button
                     type="button"
                     variant="outline"

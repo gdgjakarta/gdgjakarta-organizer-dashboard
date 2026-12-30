@@ -228,16 +228,16 @@ export function SponsorConfirmationForm({ event, token }: SponsorConfirmationFor
             <Sparkles className="h-4 w-4" />
             GDG Jakarta Partnership
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">GDG Jakarta - Sponsor & Partner</h1>
-          <p className="text-sm text-muted-foreground max-w-2xl">
+          <h1 className="break-words font-bold text-2xl tracking-tight sm:text-3xl">GDG Jakarta - Sponsor & Partner</h1>
+          <p className="max-w-2xl break-words text-muted-foreground text-sm">
             We are excited to have you as our sponsor at <strong>{event.title}</strong>! This form is to confirm your
             participation in the event and to gather your brand assets. All information displayed to the public is
             labeled below.
           </p>
 
-          <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted-foreground border-t border-border pt-3">
+          <div className="mt-3 flex flex-wrap gap-4 border-t border-border pt-3 text-muted-foreground text-xs">
             <div className="flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 text-foreground/70" />
+              <Calendar className="h-3.5 w-3.5 shrink-0 text-foreground/70" />
               <span>
                 {event.start_date
                   ? new Date(event.start_date).toLocaleDateString("en-US", {
@@ -251,8 +251,8 @@ export function SponsorConfirmationForm({ event, token }: SponsorConfirmationFor
               </span>
             </div>
             {event.venue?.name && (
-              <div className="flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-foreground/70" />
+              <div className="flex min-w-0 items-center gap-1.5 break-words">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-foreground/70" />
                 <span>{event.venue.name}</span>
               </div>
             )}
@@ -264,13 +264,13 @@ export function SponsorConfirmationForm({ event, token }: SponsorConfirmationFor
         {/* Section 1: Company Details & Poster Logo */}
         <Card className="shadow-xs border-border">
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
                 <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Section 1 of 2
                 </span>
-                <CardTitle className="text-lg font-bold mt-1">Company Details & Poster Logo</CardTitle>
-                <CardDescription>
+                <CardTitle className="mt-1 break-words font-bold text-lg">Company Details & Poster Logo</CardTitle>
+                <CardDescription className="break-words">
                   Enter your company information and brand assets for event posters and marketing.
                 </CardDescription>
               </div>
@@ -282,7 +282,7 @@ export function SponsorConfirmationForm({ event, token }: SponsorConfirmationFor
                 size="sm"
                 onClick={handleLookupByEmail}
                 disabled={isLookingUp}
-                className="text-xs"
+                className="shrink-0 self-start text-xs"
               >
                 {isLookingUp ? (
                   <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -391,14 +391,14 @@ export function SponsorConfirmationForm({ event, token }: SponsorConfirmationFor
               </p>
 
               {logoUrl ? (
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 rounded-lg border border-border p-3 bg-muted/30">
-                  <div className="relative aspect-video w-48 overflow-hidden rounded-md border border-border bg-white flex items-center justify-center p-2">
+                <div className="flex flex-col items-start gap-4 rounded-lg border border-border bg-muted/30 p-3 sm:flex-row sm:items-center">
+                  <div className="relative flex aspect-video w-48 max-w-full shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-white p-2">
                     <img src={logoUrl} alt="Company Logo Preview" className="max-h-full max-w-full object-contain" />
                   </div>
-                  <div className="flex-1 space-y-1">
-                    <p className="text-xs font-medium text-foreground">Poster Logo Prepared</p>
-                    <p className="text-xs text-muted-foreground truncate max-w-sm">{logoUrl}</p>
-                    <div className="pt-2 flex gap-2">
+                  <div className="min-w-0 w-full flex-1 space-y-1">
+                    <p className="font-medium text-foreground text-xs">Poster Logo Prepared</p>
+                    <p className="max-w-full truncate text-muted-foreground text-xs">{logoUrl}</p>
+                    <div className="flex flex-wrap gap-2 pt-2">
                       <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
                         <Crop className="mr-1.5 h-3.5 w-3.5" />
                         Replace Logo
@@ -510,7 +510,7 @@ export function SponsorConfirmationForm({ event, token }: SponsorConfirmationFor
 
         {/* Submit Button */}
         <div className="flex justify-end pt-2">
-          <Button type="submit" size="lg" disabled={isSubmitting} className="min-w-40 font-semibold">
+          <Button type="submit" size="lg" disabled={isSubmitting} className="w-full font-semibold sm:w-auto sm:min-w-40">
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

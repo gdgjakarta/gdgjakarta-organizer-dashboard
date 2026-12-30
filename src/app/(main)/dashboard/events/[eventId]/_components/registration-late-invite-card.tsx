@@ -61,9 +61,9 @@ export function RegistrationLateInviteCard({ eventId }: { eventId: string }) {
   return (
     <div className="rounded-lg border border-border/60 bg-muted/20 p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <KeyRound className="size-4 text-amber-600" aria-hidden="true" />
-          <div>
+        <div className="flex min-w-0 items-start gap-2">
+          <KeyRound className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <div className="min-w-0">
             <p className="font-medium text-xs">Secret Late-Submission Invite Link</p>
             <p className="text-[11px] text-muted-foreground">
               Allows invited attendees to register even when registration is draft, upcoming, or closed.
@@ -74,7 +74,7 @@ export function RegistrationLateInviteCard({ eventId }: { eventId: string }) {
           <Skeleton className="h-7 w-28" aria-busy="true" />
         ) : inviteUrl ? (
           <TooltipProvider>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button

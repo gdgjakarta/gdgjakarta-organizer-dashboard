@@ -28,12 +28,14 @@ export default async function SponsorConfirmationPage({ params, searchParams }: 
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center p-6 text-center">
         <div className="max-w-md rounded-lg border border-destructive/30 bg-destructive/5 p-6">
-          <h1 className="text-xl font-bold text-destructive">Invalid or Expired Sponsor Confirmation Link</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <h1 className="break-words font-bold text-destructive text-xl">
+            Invalid or Expired Sponsor Confirmation Link
+          </h1>
+          <p className="mt-2 text-muted-foreground text-sm">
             This sponsor confirmation form link is invalid, has expired, or sponsor confirmations have been closed by
             the event organizers.
           </p>
-          <p className="mt-4 text-xs text-muted-foreground">
+          <p className="mt-4 break-words text-muted-foreground text-xs">
             If your organization is partnering with GDG Jakarta for <strong>{event.title}</strong>, please contact the
             organizing team.
           </p>

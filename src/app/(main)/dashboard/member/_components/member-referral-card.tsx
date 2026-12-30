@@ -131,11 +131,11 @@ export function MemberReferralCard() {
 
       <CardHeader className="pb-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <div className="flex min-w-0 items-start gap-2 sm:items-center">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Gift className="size-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <CardTitle className="text-base font-semibold">Community Referral Program</CardTitle>
                 <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary text-[11px]">
@@ -160,10 +160,10 @@ export function MemberReferralCard() {
                 How it works
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
+            <DialogContent className="sm:max-w-md">
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  <Trophy className="size-5 text-amber-500" />
+                <DialogTitle className="flex items-center gap-2 pr-6">
+                  <Trophy className="size-5 shrink-0 text-amber-500" />
                   How Referral Program Works
                 </DialogTitle>
                 <DialogDescription>
@@ -236,7 +236,7 @@ export function MemberReferralCard() {
           <div className="space-y-3 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs text-muted-foreground">Your Referral Code:</span>
-              <div className="flex items-center gap-1.5 rounded-lg border bg-muted/60 px-3 py-1 font-mono font-bold text-sm tracking-wider">
+              <div className="flex max-w-full items-center gap-1.5 break-all rounded-lg border bg-muted/60 px-3 py-1 font-mono font-bold text-sm tracking-wider">
                 {referralCode}
               </div>
               <Button
@@ -270,11 +270,11 @@ export function MemberReferralCard() {
 
           {/* Right Column: Stats & Status Badge */}
           <div className="flex flex-wrap items-center gap-3 lg:col-span-5 lg:justify-end">
-            <div className="flex items-center gap-2 rounded-xl border bg-background/80 px-3.5 py-2 shadow-2xs">
-              <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <div className="flex min-w-0 items-center gap-2 rounded-xl border bg-background/80 px-3.5 py-2 shadow-2xs">
+              <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Trophy className="size-4" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Total Points</p>
                 <p className="text-base font-bold leading-none text-foreground">
                   {points} <span className="text-xs font-normal text-muted-foreground">pts</span>
@@ -282,11 +282,11 @@ export function MemberReferralCard() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 rounded-xl border bg-background/80 px-3.5 py-2 shadow-2xs">
-              <div className="flex size-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <div className="flex min-w-0 items-center gap-2 rounded-xl border bg-background/80 px-3.5 py-2 shadow-2xs">
+              <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                 <Users className="size-4" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Friends Referred</p>
                 <p className="text-base font-bold leading-none text-foreground">
                   {referralsCount} <span className="text-xs font-normal text-muted-foreground">tickets</span>

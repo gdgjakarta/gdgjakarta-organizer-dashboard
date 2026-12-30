@@ -356,10 +356,10 @@ export function Links({
   const uncategorizedCount = getLinkCountByFolder(links);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       {/* Header with Title and Primary Actions */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-bold text-2xl tracking-tight sm:text-3xl">Short Links</h1>
             <span className="rounded-md border bg-muted/60 px-2 py-0.5 font-medium text-muted-foreground text-xs">
@@ -369,7 +369,7 @@ export function Links({
               {provider === "cloudflare" ? "Cloudflare Edge" : "Short.io"}
             </Badge>
           </div>
-          <p className="text-muted-foreground text-sm">
+          <p className="break-words text-muted-foreground text-sm">
             Manage, categorize, generate, edit, and delete branded short links on {primaryDomain}.
           </p>
         </div>
@@ -404,13 +404,21 @@ export function Links({
         </div>
       </div>
 
-      <Tabs value={tab} onValueChange={setTab} className="flex flex-col gap-6">
-        <TabsList>
-          <TabsTrigger value="links">Links</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="domains">Domains</TabsTrigger>
-        </TabsList>
-        <TabsContent value="links" className="flex flex-col gap-6">
+      <Tabs value={tab} onValueChange={setTab} className="flex min-w-0 flex-col gap-6">
+        <div className="scrollbar-none tabs-scroll-fade w-full max-w-full overflow-x-auto pb-1">
+          <TabsList className="inline-flex w-max min-w-0">
+            <TabsTrigger value="links" className="shrink-0">
+              Links
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="shrink-0">
+              Analytics
+            </TabsTrigger>
+            <TabsTrigger value="domains" className="shrink-0">
+              Domains
+            </TabsTrigger>
+          </TabsList>
+        </div>
+        <TabsContent value="links" className="flex min-w-0 flex-col gap-6">
           {/* KPI Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Card className="p-4">
@@ -445,7 +453,9 @@ export function Links({
                   <span>Primary Domain</span>
                   <Globe className="size-4 text-emerald-500" />
                 </CardDescription>
-                <CardTitle className="font-bold font-mono text-lg tracking-tight sm:text-xl">{primaryDomain}</CardTitle>
+                <CardTitle className="break-all font-bold font-mono text-lg tracking-tight sm:text-xl">
+                  {primaryDomain}
+                </CardTitle>
               </CardHeader>
               <CardContent className="p-0 text-muted-foreground text-xs">
                 {provider === "cloudflare"
@@ -544,15 +554,15 @@ export function Links({
                       variant={isActive ? "default" : "outline"}
                       size="sm"
                       onClick={() => handleSelectFolder(folder.id)}
-                      className="h-8 gap-1.5 rounded-full text-xs"
+                      className="h-8 max-w-full gap-1.5 rounded-full text-xs"
                     >
                       <span
-                        className="size-2 rounded-full"
+                        className="size-2 shrink-0 rounded-full"
                         style={{ backgroundColor: isActive ? "currentColor" : color }}
                       />
-                      {folder.name}
+                      <span className="min-w-0 truncate">{folder.name}</span>
                       <span
-                        className={`ml-1 rounded-full px-1.5 py-0.2 text-[10px] ${
+                        className={`ml-1 shrink-0 rounded-full px-1.5 py-0.2 text-[10px] ${
                           isActive
                             ? "bg-primary-foreground/20 text-primary-foreground"
                             : "bg-muted text-muted-foreground"
@@ -568,7 +578,7 @@ export function Links({
 
             {/* Search Bar & Active/Archived Filter */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <InputGroup className="w-full sm:max-w-md">
+              <InputGroup className="w-full min-w-0 sm:max-w-md">
                 <InputGroupAddon>
                   <Search className="size-4 text-muted-foreground" />
                 </InputGroupAddon>
@@ -584,7 +594,7 @@ export function Links({
               </InputGroup>
 
               {provider === "cloudflare" && (
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <Button
                     type="button"
                     size="sm"

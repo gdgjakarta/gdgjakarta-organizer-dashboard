@@ -70,7 +70,7 @@ export function CreateFolderDialog({ currentPrefix, isOpen, onOpenChange, onSucc
             </DialogTitle>
             <DialogDescription>
               Create a new directory inside{" "}
-              <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">
+              <code className="break-all rounded bg-muted px-1 py-0.5 font-mono text-xs">
                 {currentPrefix ? `/${currentPrefix}` : "/ (Root)"}
               </code>
             </DialogDescription>
@@ -95,7 +95,7 @@ export function CreateFolderDialog({ currentPrefix, isOpen, onOpenChange, onSucc
             {folderName.trim() && (
               <div className="rounded-lg border bg-muted/40 p-3 text-xs">
                 <span className="text-muted-foreground">Target path: </span>
-                <span className="font-medium font-mono text-foreground">
+                <span className="break-all font-medium font-mono text-foreground">
                   {currentPrefix}
                   {formattedName}/
                 </span>

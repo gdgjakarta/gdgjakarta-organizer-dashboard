@@ -479,9 +479,9 @@ export function MerchandiseDeliveryRequestDialog({
 
               {/* Google Maps Pinpoint & Link (Optional) */}
               <div className="space-y-1.5 rounded-lg border border-border/70 bg-muted/20 p-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label htmlFor="mapsUrl" className="flex items-center gap-1.5 font-medium text-xs">
-                    <MapPin className="size-3.5 text-primary" />
+                    <MapPin className="size-3.5 shrink-0 text-primary" />
                     Google Maps Link or Pinpoint (Optional)
                   </Label>
                   <Button
@@ -489,19 +489,19 @@ export function MerchandiseDeliveryRequestDialog({
                     variant="outline"
                     size="sm"
                     onClick={() => setIsPinpointOpen(true)}
-                    className="h-7 gap-1 border-primary/30 px-2 text-[11px] text-primary hover:bg-primary/10"
+                    className="h-7 shrink-0 gap-1 border-primary/30 px-2 text-[11px] text-primary hover:bg-primary/10"
                   >
                     <MapPin className="size-3" />
                     Pinpoint on Map
                   </Button>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-1.5">
                   <Input
                     id="mapsUrl"
                     placeholder="e.g. https://maps.app.goo.gl/... or drop a pin"
                     value={mapsUrl}
                     onChange={(e) => setMapsUrl(e.target.value)}
-                    className="h-8 text-xs"
+                    className="h-8 min-w-0 flex-1 text-xs"
                   />
                   {mapsUrl && (
                     <Button
@@ -571,12 +571,14 @@ export function MerchandiseDeliveryRequestDialog({
                 <strong className="text-foreground">Rp {deliveryFee.toLocaleString("id-ID")}</strong>.
               </p>
               {invoiceNumber && (
-                <div className="mt-2 font-mono text-[11px] text-muted-foreground">Invoice: {invoiceNumber}</div>
+                <div className="mt-2 break-all font-mono text-[11px] text-muted-foreground">
+                  Invoice: {invoiceNumber}
+                </div>
               )}
             </div>
 
             {paymentEnvironment === "sandbox" && (
-              <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-amber-800 text-xs dark:text-amber-200">
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-amber-800 text-xs dark:text-amber-200">
                 <span className="font-semibold">🧪 Sandbox / Dev Mode:</span>
                 <span>Testing environment is active. You can simulate instant payment confirmation below.</span>
               </div>
@@ -607,7 +609,7 @@ export function MerchandiseDeliveryRequestDialog({
 
             <div className="rounded-lg border border-border/80 bg-muted/30 p-3 text-xs">
               <div className="font-medium text-foreground">Delivery Destination:</div>
-              <div className="mt-1 text-muted-foreground">
+              <div className="mt-1 break-words text-muted-foreground">
                 {recipientName} ({recipientPhone})<br />
                 {shippingAddress}, {city} {postalCode}
               </div>
@@ -623,7 +625,7 @@ export function MerchandiseDeliveryRequestDialog({
               >
                 ← Edit Address
               </Button>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
                   variant="outline"

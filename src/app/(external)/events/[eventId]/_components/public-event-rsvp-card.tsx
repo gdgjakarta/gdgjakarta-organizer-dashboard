@@ -360,7 +360,7 @@ export function PublicEventRsvpCard({
           ) : null}
 
           <div className="space-y-1 border-border/50 border-b pb-3.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
                 Registration Status
               </span>
@@ -531,36 +531,43 @@ export function PublicEventRsvpCard({
             {liveShortLink ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="w-full justify-between gap-1.5 text-xs">
-                    <div className="flex items-center gap-1.5 truncate">
-                      {copiedType ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
-                      <span>{copyButtonLabel}</span>
+                  <Button variant="outline" size="sm" className="w-full min-w-0 justify-between gap-1.5 text-xs">
+                    <div className="flex min-w-0 items-center gap-1.5 truncate">
+                      {copiedType ? (
+                        <Check className="size-3.5 shrink-0 text-emerald-500" />
+                      ) : (
+                        <Copy className="size-3.5 shrink-0" />
+                      )}
+                      <span className="truncate">{copyButtonLabel}</span>
                     </div>
-                    <div className="flex items-center gap-1">
-                      <Badge variant="secondary" className="px-1.5 py-0 font-mono text-[10px] text-muted-foreground">
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Badge
+                        variant="secondary"
+                        className="max-w-28 truncate px-1.5 py-0 font-mono text-[10px] text-muted-foreground"
+                      >
                         /{liveShortLink.path}
                       </Badge>
-                      <ChevronDown className="size-3 opacity-60" />
+                      <ChevronDown className="size-3 shrink-0 opacity-60" />
                     </div>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64">
+                <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-1rem)]">
                   <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
                     Share Event Links
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     onClick={() => handleCopyLink("short")}
-                    className="flex cursor-pointer items-center justify-between"
+                    className="flex cursor-pointer items-center justify-between gap-2"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                       {copiedType === "short" ? (
-                        <Check className="size-3.5 text-emerald-500" />
+                        <Check className="size-3.5 shrink-0 text-emerald-500" />
                       ) : (
-                        <Link2 className="size-3.5 text-primary" />
+                        <Link2 className="size-3.5 shrink-0 text-primary" />
                       )}
-                      <span className="font-medium">Copy Short Link</span>
+                      <span className="truncate font-medium">Copy Short Link</span>
                     </div>
-                    <span className="max-w-[100px] truncate font-mono text-[10px] text-muted-foreground">
+                    <span className="max-w-[100px] shrink-0 truncate font-mono text-[10px] text-muted-foreground">
                       /{liveShortLink.path}
                     </span>
                   </DropdownMenuItem>
@@ -569,9 +576,9 @@ export function PublicEventRsvpCard({
                     className="flex cursor-pointer items-center gap-2"
                   >
                     {copiedType === "full" ? (
-                      <Check className="size-3.5 text-emerald-500" />
+                      <Check className="size-3.5 shrink-0 text-emerald-500" />
                     ) : (
-                      <Copy className="size-3.5 text-muted-foreground" />
+                      <Copy className="size-3.5 shrink-0 text-muted-foreground" />
                     )}
                     <span>Copy Full Event Link</span>
                   </DropdownMenuItem>
@@ -580,17 +587,17 @@ export function PublicEventRsvpCard({
                       <DropdownMenuSeparator />
                       <DropdownMenuItem
                         onClick={() => handleCopyLink("bevy")}
-                        className="flex cursor-pointer items-center justify-between"
+                        className="flex cursor-pointer items-center justify-between gap-2"
                       >
-                        <div className="flex items-center gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
                           {copiedType === "bevy" ? (
-                            <Check className="size-3.5 text-emerald-500" />
+                            <Check className="size-3.5 shrink-0 text-emerald-500" />
                           ) : (
-                            <ExternalLink className="size-3.5 text-muted-foreground" />
+                            <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
                           )}
-                          <span>Copy Bevy Short Link</span>
+                          <span className="truncate">Copy Bevy Short Link</span>
                         </div>
-                        <span className="max-w-[100px] truncate font-mono text-[10px] text-muted-foreground">
+                        <span className="max-w-[100px] shrink-0 truncate font-mono text-[10px] text-muted-foreground">
                           /{bevyShortLink.path}
                         </span>
                       </DropdownMenuItem>
@@ -640,10 +647,10 @@ export function PublicEventRsvpCard({
       </Card>
 
       {/* ── MOBILE STICKY BOTTOM BAR ──────────────────────────────── */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-border/60 border-t bg-background/95 p-3.5 shadow-lg backdrop-blur-md lg:hidden">
-        <div className="mx-auto flex max-w-md items-center justify-between gap-3">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-border/60 border-t bg-background/95 px-3.5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-lg backdrop-blur-md lg:hidden">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-2 sm:gap-3">
           {thumbnailImageUrl ? (
-            <div className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-border/50 bg-muted/20 shadow-2xs">
+            <div className="relative hidden size-9 shrink-0 overflow-hidden rounded-lg border border-border/50 bg-muted/20 shadow-2xs min-[360px]:block sm:size-10">
               <Image
                 src={thumbnailImageUrl}
                 alt={event.title}
@@ -659,33 +666,35 @@ export function PublicEventRsvpCard({
 
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold text-foreground text-sm">{event.title}</p>
-            <p className="text-muted-foreground text-xs">{registrationBadgeLabel}</p>
+            <p className="truncate text-muted-foreground text-xs">{registrationBadgeLabel}</p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex max-w-[68%] shrink-0 items-center gap-1.5 sm:gap-2">
             {liveShortLink ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon" title="Share or Copy Link" className="size-9">
+                  <Button variant="outline" size="icon" title="Share or Copy Link" className="size-9 shrink-0">
                     {copiedType ? <Check className="size-4 text-emerald-500" /> : <Share2 className="size-4" />}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="mb-2 w-56">
+                <DropdownMenuContent align="end" className="mb-2 w-56 max-w-[calc(100vw-1rem)]">
                   <DropdownMenuItem
                     onClick={() => handleCopyLink("short")}
-                    className="flex cursor-pointer items-center justify-between"
+                    className="flex cursor-pointer items-center justify-between gap-2"
                   >
-                    <div className="flex items-center gap-2">
-                      <Link2 className="size-3.5 text-primary" />
-                      <span className="font-medium text-xs">Copy Short Link</span>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Link2 className="size-3.5 shrink-0 text-primary" />
+                      <span className="truncate font-medium text-xs">Copy Short Link</span>
                     </div>
-                    <span className="font-mono text-[10px] text-muted-foreground">/{liveShortLink.path}</span>
+                    <span className="max-w-24 shrink-0 truncate font-mono text-[10px] text-muted-foreground">
+                      /{liveShortLink.path}
+                    </span>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => handleCopyLink("full")}
                     className="flex cursor-pointer items-center gap-2"
                   >
-                    <Copy className="size-3.5 text-muted-foreground" />
+                    <Copy className="size-3.5 shrink-0 text-muted-foreground" />
                     <span className="text-xs">Copy Full Event Link</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -696,7 +705,7 @@ export function PublicEventRsvpCard({
                 size="icon"
                 onClick={() => handleCopyLink("full")}
                 title="Copy Link"
-                className="size-9"
+                className="size-9 shrink-0"
               >
                 {copiedType === "full" ? <Check className="size-4 text-emerald-500" /> : <Share2 className="size-4" />}
               </Button>
@@ -708,7 +717,7 @@ export function PublicEventRsvpCard({
                   return (
                     <Button size="sm" variant="outline" asChild className="gap-1.5 text-xs">
                       <a href={photoAlbumUrl} target="_blank" rel="noopener noreferrer">
-                        <Camera className="size-3.5" />
+                        <Camera className="size-3.5 shrink-0" />
                         Photos
                       </a>
                     </Button>
@@ -723,14 +732,14 @@ export function PublicEventRsvpCard({
                       asChild
                     >
                       <a href={highlightVideoUrl} target="_blank" rel="noopener noreferrer">
-                        <Video className="size-3.5" />
+                        <Video className="size-3.5 shrink-0" />
                         Recap
                       </a>
                     </Button>
                   );
                 }
                 return (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     {firestoreEvent && (
                       <AttendanceCertificateActions
                         event={firestoreEvent}
@@ -738,7 +747,7 @@ export function PublicEventRsvpCard({
                         variant="compact"
                       />
                     )}
-                    <Button disabled size="sm">
+                    <Button disabled size="sm" className="shrink-0">
                       Closed
                     </Button>
                   </div>
@@ -751,10 +760,10 @@ export function PublicEventRsvpCard({
                     disabled
                     variant="outline"
                     size="sm"
-                    className="relative cursor-default gap-1.5 overflow-hidden border-border/60 bg-muted/50 font-medium text-muted-foreground opacity-90 shadow-xs"
+                    className="relative max-w-[140px] cursor-default gap-1.5 overflow-hidden border-border/60 bg-muted/50 font-medium text-muted-foreground opacity-90 shadow-xs sm:max-w-none"
                   >
                     <Sparkles className="relative z-10 size-3.5 shrink-0 animate-pulse text-muted-foreground/60" />
-                    <span className="relative z-10 text-xs">Checking...</span>
+                    <span className="relative z-10 truncate text-xs">Checking...</span>
                     <div className="shimmer-wave" aria-hidden="true" />
                   </Button>
                 );
@@ -768,7 +777,7 @@ export function PublicEventRsvpCard({
                         size="sm"
                         className="gap-1.5 bg-amber-600 font-semibold text-white shadow-xs hover:bg-amber-700"
                       >
-                        <CreditCard className="size-3.5" />
+                        <CreditCard className="size-3.5 shrink-0" />
                         Pay
                       </Button>
                     </a>
@@ -781,7 +790,7 @@ export function PublicEventRsvpCard({
                     size="sm"
                     aria-disabled="true"
                     className={cn(
-                      "relative cursor-default gap-1.5 overflow-hidden font-medium text-xs",
+                      "relative max-w-[150px] cursor-default gap-1.5 overflow-hidden font-medium text-xs sm:max-w-none",
                       isApproved &&
                         "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-300",
                       isWaitlisted &&
@@ -790,18 +799,22 @@ export function PublicEventRsvpCard({
                         "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-300",
                     )}
                   >
-                    {isApproved && <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />}
-                    {isWaitlisted && <Clock className="size-3.5 text-blue-600 dark:text-blue-400" />}
+                    {isApproved && <Check className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}
+                    {isWaitlisted && <Clock className="size-3.5 shrink-0 text-blue-600 dark:text-blue-400" />}
                     {(isPendingReview || isWaitingPayment) && (
-                      <Clock className="size-3.5 text-amber-600 dark:text-amber-400" />
+                      <Clock className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                     )}
-                    <span>{registrationStatusLabel}</span>
+                    <span className="truncate">{registrationStatusLabel}</span>
                   </Button>
                 );
               }
 
               return (
-                <Button size="sm" className="gap-1.5 shadow-xs" onClick={() => setIsRegistrationModalOpen(true)}>
+                <Button
+                  size="sm"
+                  className="max-w-[150px] gap-1.5 shadow-xs sm:max-w-none"
+                  onClick={() => setIsRegistrationModalOpen(true)}
+                >
                   {!user && (
                     <>
                       <Image
@@ -809,21 +822,21 @@ export function PublicEventRsvpCard({
                         alt="Google"
                         width={16}
                         height={16}
-                        className="size-3.5 object-contain"
+                        className="size-3.5 shrink-0 object-contain"
                       />
-                      {windowStatus.isWaitlist ? "Join & Waitlist" : "Join & RSVP"}
+                      <span className="truncate">{windowStatus.isWaitlist ? "Join & Waitlist" : "Join & RSVP"}</span>
                     </>
                   )}
                   {user && windowStatus.isWaitlist && (
                     <>
-                      <Clock className="size-3.5" />
-                      Join Waitlist
+                      <Clock className="size-3.5 shrink-0" />
+                      <span className="truncate">Join Waitlist</span>
                     </>
                   )}
                   {user && !windowStatus.isWaitlist && (
                     <>
-                      <Sparkles className="size-3.5" />
-                      RSVP
+                      <Sparkles className="size-3.5 shrink-0" />
+                      <span className="truncate">RSVP</span>
                     </>
                   )}
                 </Button>

@@ -30,10 +30,10 @@ export default function PartnershipLoading() {
 
       {/* 2. Featured Event Spotlight Card (12-col split: narrative + demographics) */}
       <section className="container mx-auto px-4 py-12 sm:px-6 lg:px-8">
-        <div className="rounded-[2.5rem] border bg-muted/20 p-8 sm:p-12 lg:p-16">
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
-            <div className="space-y-6 lg:col-span-7">
-              <Skeleton className="h-6 w-48 rounded-full" />
+        <div className="rounded-3xl border bg-muted/20 p-5 sm:rounded-[2.5rem] sm:p-12 lg:p-16">
+          <div className="grid grid-cols-1 gap-10 sm:gap-12 lg:grid-cols-12 lg:items-center">
+            <div className="min-w-0 space-y-6 lg:col-span-7">
+              <Skeleton className="h-6 w-48 max-w-full rounded-full" />
               <Skeleton className="h-12 w-3/4" />
               <div className="space-y-2">
                 <Skeleton className="h-4 w-full" />
@@ -42,8 +42,8 @@ export default function PartnershipLoading() {
               <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2">
                 {["hl-1", "hl-2", "hl-3", "hl-4"].map((id) => (
                   <div key={id} className="rounded-xl border bg-background/80 p-4">
-                    <Skeleton className="h-4 w-32" />
-                    <Skeleton className="mt-2 h-3 w-24" />
+                    <Skeleton className="h-4 w-32 max-w-full" />
+                    <Skeleton className="mt-2 h-3 w-24 max-w-full" />
                   </div>
                 ))}
               </div>
@@ -54,9 +54,9 @@ export default function PartnershipLoading() {
               </div>
             </div>
 
-            <div className="rounded-2xl border bg-card p-6 lg:col-span-5">
-              <div className="mb-6 flex items-center justify-between">
-                <Skeleton className="h-5 w-44" />
+            <div className="min-w-0 rounded-2xl border bg-card p-5 sm:p-6 lg:col-span-5">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+                <Skeleton className="h-5 w-44 max-w-full" />
                 <Skeleton className="h-4 w-24" />
               </div>
               <div className="space-y-5">

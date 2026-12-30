@@ -433,8 +433,8 @@ export function ChapterLeaveFeedbackTab({ onCountChange }: ChapterLeaveFeedbackT
             </CardDescription>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-56">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 md:w-auto">
+            <div className="relative w-full min-w-0 sm:w-56">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={searchQuery}
@@ -445,7 +445,7 @@ export function ChapterLeaveFeedbackTab({ onCountChange }: ChapterLeaveFeedbackT
             </div>
 
             <Select value={reasonFilter} onValueChange={setReasonFilter}>
-              <SelectTrigger size="sm" className="h-8 min-w-[150px] text-xs">
+              <SelectTrigger size="sm" className="h-8 w-full min-w-[150px] text-xs sm:w-auto">
                 <SelectValue placeholder="All reasons" />
               </SelectTrigger>
               <SelectContent align="end">
@@ -459,7 +459,7 @@ export function ChapterLeaveFeedbackTab({ onCountChange }: ChapterLeaveFeedbackT
             </Select>
 
             <Select value={sourceFilter} onValueChange={setSourceFilter}>
-              <SelectTrigger size="sm" className="h-8 min-w-[130px] text-xs">
+              <SelectTrigger size="sm" className="h-8 w-full min-w-[130px] text-xs sm:w-auto">
                 <SelectValue placeholder="All sources" />
               </SelectTrigger>
               <SelectContent align="end">

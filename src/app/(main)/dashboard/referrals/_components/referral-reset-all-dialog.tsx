@@ -80,13 +80,13 @@ export function ReferralResetAllDialog({
         </Button>
       </DialogTrigger>
 
-      <DialogContent className="max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex size-9 items-center justify-center rounded-xl bg-destructive/10 text-destructive shadow-xs">
+          <div className="flex min-w-0 items-center gap-2 pr-6">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive shadow-xs">
               <AlertTriangle className="size-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="text-base text-destructive">Reset All Referral Points?</DialogTitle>
               <DialogDescription className="text-xs">
                 This will reset referral points and referred tickets counts for all community members.

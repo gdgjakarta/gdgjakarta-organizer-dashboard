@@ -205,18 +205,18 @@ export function PartnerVoucherReportView({ shareToken }: PartnerVoucherReportVie
   return (
     <div className="container mx-auto max-w-5xl space-y-6 px-4 py-8">
       {/* Event & Partner Header */}
-      <div className="relative overflow-hidden rounded-2xl border bg-card p-6 shadow-sm">
+      <div className="relative overflow-hidden rounded-2xl border bg-card p-4 shadow-sm sm:p-6">
         <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant="outline"
                 className="gap-1 border-primary/30 bg-primary/10 font-semibold text-primary text-xs"
               >
-                <Building2 className="size-3" /> Partner Live Portal
+                <Building2 className="size-3 shrink-0" /> Partner Live Portal
               </Badge>
               {report.partner_name && (
-                <Badge variant="secondary" className="font-medium text-xs">
+                <Badge variant="secondary" className="max-w-full whitespace-normal font-medium text-xs">
                   {report.partner_name}
                 </Badge>
               )}
@@ -233,11 +233,11 @@ export function PartnerVoucherReportView({ shareToken }: PartnerVoucherReportVie
               </Badge>
             </div>
 
-            <h1 className="font-extrabold text-2xl text-foreground tracking-tight sm:text-3xl">{report.event_title}</h1>
+            <h1 className="break-words font-extrabold text-2xl text-foreground tracking-tight sm:text-3xl">{report.event_title}</h1>
 
             {report.event_start_date && (
               <div className="flex items-center gap-1.5 text-muted-foreground text-xs">
-                <Calendar className="size-3.5 text-primary" />
+                <Calendar className="size-3.5 shrink-0 text-primary" />
                 <span>
                   {new Date(report.event_start_date).toLocaleDateString("id-ID", {
                     day: "numeric",
@@ -250,12 +250,12 @@ export function PartnerVoucherReportView({ shareToken }: PartnerVoucherReportVie
           </div>
 
           {/* Voucher promo badge */}
-          <div className="flex flex-col items-start gap-1.5 rounded-xl border bg-muted/30 p-3.5 md:items-end">
+          <div className="flex w-full max-w-full flex-col items-start gap-1.5 rounded-xl border bg-muted/30 p-3.5 md:w-auto md:items-end">
             <div className="font-bold text-[10px] text-muted-foreground uppercase tracking-wider">
               {report.is_code_masked ? "Voucher Reference (Masked)" : "Voucher Promo Code"}
             </div>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold font-mono text-base text-foreground tracking-wider sm:text-lg">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="break-all font-extrabold font-mono text-base text-foreground tracking-wider sm:text-lg">
                 {report.voucher_display_code}
               </span>
               <Badge className="bg-primary font-bold text-primary-foreground text-xs">{report.discount_display}</Badge>
@@ -336,9 +336,9 @@ export function PartnerVoucherReportView({ shareToken }: PartnerVoucherReportVie
 
       {/* Redemptions Table Card */}
       <Card className="border-border/80 shadow-xs">
-        <CardHeader className="flex flex-col gap-3 border-b p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
+        <CardHeader className="flex flex-col gap-3 border-b p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="font-bold text-base sm:text-lg">Attendee Redemptions</CardTitle>
               <Badge variant="secondary" className="text-xs">
                 {report.redemptions.length} records
@@ -349,7 +349,7 @@ export function PartnerVoucherReportView({ shareToken }: PartnerVoucherReportVie
             </CardDescription>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             <div className="relative w-full sm:w-56">
               <Search className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -365,16 +365,16 @@ export function PartnerVoucherReportView({ shareToken }: PartnerVoucherReportVie
               size="sm"
               onClick={handleExportMaskedCsv}
               disabled={report.redemptions.length === 0}
-              className="h-8 shrink-0 gap-1.5 text-xs"
+              className="h-8 w-full gap-1.5 text-xs sm:w-auto sm:shrink-0"
             >
-              <Download className="size-3.5" /> Export CSV
+              <Download className="size-3.5 shrink-0" /> Export CSV
             </Button>
           </div>
         </CardHeader>
 
         <CardContent className="p-0">
           {filteredRedemptions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-12 text-center">
+            <div className="flex flex-col items-center justify-center p-8 text-center sm:p-12">
               <UserCheck className="mb-2 size-10 text-muted-foreground/40" />
               <h3 className="font-semibold text-foreground text-sm">No redemptions found</h3>
               <p className="mt-1 max-w-sm text-muted-foreground text-xs">
@@ -442,7 +442,7 @@ export function PartnerVoucherReportView({ shareToken }: PartnerVoucherReportVie
       {/* Privacy compliance callout */}
       <div className="flex items-start gap-3 rounded-xl border border-border/80 bg-muted/20 p-4 text-muted-foreground text-xs">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <p className="font-semibold text-foreground">Privacy Protection Notice</p>
           <p>
             To uphold Google Developer Group (GDG) Jakarta attendee privacy standards and comply with international

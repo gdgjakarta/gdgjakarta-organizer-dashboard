@@ -100,16 +100,16 @@ export function CertificateOverlayEditor({ type, backgroundPdfUrl, fields, onCha
   const selected = fields[selectedIdx];
 
   return (
-    <div className="space-y-4 rounded-lg border bg-muted/20 p-4">
+    <div className="space-y-4 rounded-lg border bg-muted/20 p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <p className="text-sm font-medium">Google Drawing Overlay Positioning</p>
           <p className="text-xs text-muted-foreground">
             Coordinates are fractions (0–100%) of page width/height. Use Google Slides mode for exact Google Sans Flex
             fonts.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"
@@ -130,7 +130,7 @@ export function CertificateOverlayEditor({ type, backgroundPdfUrl, fields, onCha
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <div className="relative overflow-hidden rounded-md border bg-background">
+        <div className="relative min-w-0 overflow-hidden rounded-md border bg-background">
           {!backgroundPdfUrl ? (
             <div className="flex aspect-[4/3] items-center justify-center p-6 text-center text-xs text-muted-foreground">
               Sync your Google Drawing background above to preview overlay positions here.
@@ -176,7 +176,7 @@ export function CertificateOverlayEditor({ type, backgroundPdfUrl, fields, onCha
           )}
         </div>
 
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <div className="flex flex-wrap gap-1.5">
             {fields.map((f, idx) => (
               <Badge
@@ -205,7 +205,7 @@ export function CertificateOverlayEditor({ type, backgroundPdfUrl, fields, onCha
                 </Button>
               </div>
               <Select value={selected.key} onValueChange={(v) => updateField(selectedIdx, { key: v })}>
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger className="h-8 w-full min-w-0 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -217,8 +217,8 @@ export function CertificateOverlayEditor({ type, backgroundPdfUrl, fields, onCha
                 </SelectContent>
               </Select>
 
-              <div className="grid grid-cols-3 gap-2">
-                <div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="min-w-0">
                   <Label className="text-[11px]">X (%)</Label>
                   <Input
                     type="number"
@@ -230,7 +230,7 @@ export function CertificateOverlayEditor({ type, backgroundPdfUrl, fields, onCha
                     onChange={(e) => updateField(selectedIdx, { x: Number(e.target.value) / 100 })}
                   />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <Label className="text-[11px]">Y (%)</Label>
                   <Input
                     type="number"
@@ -242,7 +242,7 @@ export function CertificateOverlayEditor({ type, backgroundPdfUrl, fields, onCha
                     onChange={(e) => updateField(selectedIdx, { y: Number(e.target.value) / 100 })}
                   />
                 </div>
-                <div>
+                <div className="col-span-2 min-w-0 sm:col-span-1">
                   <Label className="text-[11px]">Width (%)</Label>
                   <Input
                     type="number"
@@ -257,8 +257,8 @@ export function CertificateOverlayEditor({ type, backgroundPdfUrl, fields, onCha
               </div>
 
               {selected.key !== "qr_code" && selected.key !== "verification_badge" && (
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <div className="min-w-0">
                     <Label className="text-[11px]">Font (pt)</Label>
                     <Input
                       type="number"
@@ -269,13 +269,13 @@ export function CertificateOverlayEditor({ type, backgroundPdfUrl, fields, onCha
                       onChange={(e) => updateField(selectedIdx, { font_size: Number(e.target.value) || 14 })}
                     />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <Label className="text-[11px]">Align</Label>
                     <Select
                       value={selected.align}
                       onValueChange={(v) => updateField(selectedIdx, { align: v as "left" | "center" | "right" })}
                     >
-                      <SelectTrigger className="h-8 text-xs">
+                      <SelectTrigger className="h-8 w-full min-w-0 text-xs">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -285,7 +285,7 @@ export function CertificateOverlayEditor({ type, backgroundPdfUrl, fields, onCha
                       </SelectContent>
                     </Select>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <Label className="text-[11px]">Color</Label>
                     <Input
                       type="color"

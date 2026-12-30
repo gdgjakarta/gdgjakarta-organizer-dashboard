@@ -64,7 +64,9 @@ function AgendaItemCard({ item }: AgendaItemCardProps) {
           </div>
 
           {/* Activity / Session Title */}
-          <h5 className="font-semibold text-foreground text-sm leading-snug sm:text-base">{item.activity}</h5>
+          <h5 className="break-words font-semibold text-foreground text-sm leading-snug sm:text-base">
+            {item.activity}
+          </h5>
 
           {/* Speaker / Presenters List */}
           {item.speakers && item.speakers.length > 0 ? (
@@ -74,7 +76,7 @@ function AgendaItemCard({ item }: AgendaItemCardProps) {
                 return (
                   <div
                     key={sp.name}
-                    className="inline-flex items-center gap-2 rounded-xl border border-border/50 bg-muted/40 px-2.5 py-1 text-xs"
+                    className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-xl border border-border/50 bg-muted/40 px-2.5 py-1 text-xs"
                   >
                     <Avatar className="size-5 shrink-0">
                       {sp.avatar && <AvatarImage src={sp.avatar} alt={sp.name} />}
@@ -82,12 +84,12 @@ function AgendaItemCard({ item }: AgendaItemCardProps) {
                         <User className="size-3" />
                       </AvatarFallback>
                     </Avatar>
-                    <div className="min-w-0">
+                    <div className="min-w-0 break-words">
                       <span className="font-medium text-foreground">{sp.name}</span>
                       {sp.role && <span className="text-[11px] text-muted-foreground"> • {sp.role}</span>}
                     </div>
                     {cleanType && (
-                      <Badge variant="secondary" className="h-4 px-1 text-[9px] font-medium">
+                      <Badge variant="secondary" className="h-4 shrink-0 px-1 text-[9px] font-medium">
                         {cleanType}
                       </Badge>
                     )}
@@ -96,14 +98,14 @@ function AgendaItemCard({ item }: AgendaItemCardProps) {
               })}
             </div>
           ) : item.speakerName ? (
-            <div className="inline-flex items-center gap-2 rounded-xl bg-muted/40 px-2.5 py-1 text-xs">
+            <div className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-xl bg-muted/40 px-2.5 py-1 text-xs">
               <Avatar className="size-5 shrink-0">
                 {item.speakerAvatar && <AvatarImage src={item.speakerAvatar} alt={item.speakerName} />}
                 <AvatarFallback className="text-[10px]">
                   <User className="size-3" />
                 </AvatarFallback>
               </Avatar>
-              <div className="min-w-0">
+              <div className="min-w-0 break-words">
                 <span className="font-medium text-foreground">{item.speakerName}</span>
                 {item.speakerRole && <span className="text-[11px] text-muted-foreground"> • {item.speakerRole}</span>}
               </div>
@@ -114,12 +116,12 @@ function AgendaItemCard({ item }: AgendaItemCardProps) {
           {item.description &&
             (item.description.includes("<") && item.description.includes(">") ? (
               <div
-                className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground text-xs leading-relaxed break-words [&_p]:my-1 [&_a]:text-primary [&_a]:underline"
+                className="prose prose-sm dark:prose-invert max-w-none break-words text-muted-foreground text-xs leading-relaxed [&_a]:text-primary [&_a]:underline [&_img]:max-w-full [&_p]:my-1 [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
                 // biome-ignore lint/security/noDangerouslySetInnerHtml: Bevy verified agenda HTML content
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.description) }}
               />
             ) : (
-              <p className="whitespace-pre-line text-muted-foreground text-xs leading-relaxed break-words">
+              <p className="whitespace-pre-line break-words text-muted-foreground text-xs leading-relaxed">
                 {item.description}
               </p>
             ))}
@@ -132,12 +134,12 @@ function AgendaItemCard({ item }: AgendaItemCardProps) {
                   asChild
                   variant="outline"
                   size="sm"
-                  className="h-7 gap-1.5 border-primary/30 bg-primary/5 px-2.5 text-primary text-xs hover:bg-primary/10 hover:text-primary"
+                  className="h-auto min-h-7 max-w-full gap-1.5 border-primary/30 bg-primary/5 px-2.5 py-1 text-primary text-xs hover:bg-primary/10 hover:text-primary"
                 >
                   <a href={item.slidesUrl} target="_blank" rel="noopener noreferrer">
-                    <Presentation className="size-3.5" />
-                    <span>{item.slidesTitle ?? "Open Slides"}</span>
-                    <ExternalLink className="size-2.5" />
+                    <Presentation className="size-3.5 shrink-0" />
+                    <span className="min-w-0 truncate">{item.slidesTitle ?? "Open Slides"}</span>
+                    <ExternalLink className="size-2.5 shrink-0" />
                   </a>
                 </Button>
               )}
@@ -151,11 +153,11 @@ function AgendaItemCard({ item }: AgendaItemCardProps) {
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted/70 hover:text-foreground"
+                    className="inline-flex max-w-full items-center gap-1 rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted/70 hover:text-foreground"
                   >
-                    <Link2 className="size-2.5 text-primary" />
+                    <Link2 className="size-2.5 shrink-0 text-primary" />
                     <span className="max-w-[180px] truncate">{link.title || link.url}</span>
-                    <ExternalLink className="size-2" />
+                    <ExternalLink className="size-2 shrink-0" />
                   </a>
                 );
               })}
@@ -232,7 +234,7 @@ export function UnifiedAgendaTimeline({
                 key={group.id}
                 size="sm"
                 variant={selectedSessionId === group.id ? "default" : "outline"}
-                className="h-8 rounded-full text-xs"
+                className="h-auto min-h-8 max-w-full whitespace-normal rounded-full py-1 text-left text-xs"
                 onClick={() => setSelectedSessionId(group.id)}
               >
                 {group.sessionTitle}
@@ -259,9 +261,9 @@ export function UnifiedAgendaTimeline({
             <div key={group.id} className="space-y-4">
               {/* Session Group Header Banner: omit bulky duplicate box for single generic schedule */}
               {isSingleGenericGroup && group.timeRange && (
-                <div className="flex items-center justify-between px-1 text-muted-foreground text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-muted-foreground text-xs">
                   <span className="flex items-center gap-1.5 font-medium">
-                    <Clock className="size-3.5 text-primary" />
+                    <Clock className="size-3.5 shrink-0 text-primary" />
                     {group.timeRange}
                   </span>
                   <Badge variant="outline" className="text-xs">
@@ -273,19 +275,19 @@ export function UnifiedAgendaTimeline({
               {!isSingleGenericGroup && (
                 <div className="space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-2xs sm:p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       {unified.hasMultipleSessions && (
-                        <span className="flex size-7 items-center justify-center rounded-xl bg-primary/10 font-bold text-primary text-xs">
+                        <span className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-bold text-primary text-xs">
                           {gIdx + 1}
                         </span>
                       )}
-                      <div>
-                        <h4 className="font-bold text-foreground text-base tracking-tight sm:text-lg">
+                      <div className="min-w-0">
+                        <h4 className="break-words font-bold text-foreground text-base tracking-tight sm:text-lg">
                           {group.sessionTitle}
                         </h4>
                         {group.timeRange && (
                           <p className="mt-0.5 flex items-center gap-1.5 text-muted-foreground text-xs">
-                            <Clock className="size-3.5 text-primary" />
+                            <Clock className="size-3.5 shrink-0 text-primary" />
                             <span>{group.timeRange}</span>
                           </p>
                         )}
@@ -299,7 +301,7 @@ export function UnifiedAgendaTimeline({
                           variant="outline"
                           className="gap-1 border-amber-500/30 bg-amber-500/10 text-amber-700 text-xs dark:text-amber-400"
                         >
-                          <Clock className="size-3" />
+                          <Clock className="size-3 shrink-0" />
                           Check-in: {group.checkinDeadline}
                         </Badge>
                       )}
@@ -316,17 +318,17 @@ export function UnifiedAgendaTimeline({
                       )}
 
                       {group.location && (
-                        <span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
-                          <MapPin className="size-3 text-primary" />
+                        <span className="inline-flex min-w-0 items-center gap-1 break-words text-muted-foreground text-xs">
+                          <MapPin className="size-3 shrink-0 text-primary" />
                           {group.locationUrl ? (
                             <a
                               href={group.locationUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-0.5 text-primary hover:underline"
+                              className="inline-flex min-w-0 items-center gap-0.5 break-words text-primary hover:underline"
                             >
                               <span>{group.location}</span>
-                              <ExternalLink className="size-2.5" />
+                              <ExternalLink className="size-2.5 shrink-0" />
                             </a>
                           ) : (
                             <span>{group.location}</span>
@@ -345,12 +347,12 @@ export function UnifiedAgendaTimeline({
                     <div className="border-border/50 border-t pt-2.5 text-muted-foreground text-xs leading-relaxed">
                       {group.description.includes("<") && group.description.includes(">") ? (
                         <div
-                          className="prose prose-sm dark:prose-invert max-w-none text-muted-foreground text-xs leading-relaxed break-words [&_p]:my-1 [&_a]:text-primary [&_a]:underline"
+                          className="prose prose-sm dark:prose-invert max-w-none break-words text-muted-foreground text-xs leading-relaxed [&_a]:text-primary [&_a]:underline [&_img]:max-w-full [&_p]:my-1 [&_pre]:max-w-full [&_pre]:overflow-x-auto [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto"
                           // biome-ignore lint/security/noDangerouslySetInnerHtml: Session description HTML content
                           dangerouslySetInnerHTML={{ __html: sanitizeHtml(group.description) }}
                         />
                       ) : (
-                        <p className="whitespace-pre-line">{group.description}</p>
+                        <p className="whitespace-pre-line break-words">{group.description}</p>
                       )}
                     </div>
                   )}
@@ -363,12 +365,12 @@ export function UnifiedAgendaTimeline({
                           asChild
                           variant="outline"
                           size="sm"
-                          className="h-7 gap-1.5 border-primary/30 bg-primary/5 px-2.5 text-primary text-xs hover:bg-primary/10 hover:text-primary"
+                          className="h-auto min-h-7 max-w-full gap-1.5 border-primary/30 bg-primary/5 px-2.5 py-1 text-primary text-xs hover:bg-primary/10 hover:text-primary"
                         >
                           <a href={group.slidesUrl} target="_blank" rel="noopener noreferrer">
-                            <Presentation className="size-3.5" />
-                            <span>{group.slidesTitle ?? "Session Slides"}</span>
-                            <ExternalLink className="size-2.5" />
+                            <Presentation className="size-3.5 shrink-0" />
+                            <span className="min-w-0 truncate">{group.slidesTitle ?? "Session Slides"}</span>
+                            <ExternalLink className="size-2.5 shrink-0" />
                           </a>
                         </Button>
                       )}
@@ -382,11 +384,11 @@ export function UnifiedAgendaTimeline({
                             href={link.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted/70 hover:text-foreground"
+                            className="inline-flex max-w-full items-center gap-1 rounded-md border border-border/70 bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted/70 hover:text-foreground"
                           >
-                            <Link2 className="size-2.5 text-primary" />
+                            <Link2 className="size-2.5 shrink-0 text-primary" />
                             <span className="max-w-[180px] truncate">{link.title || link.url}</span>
-                            <ExternalLink className="size-2" />
+                            <ExternalLink className="size-2 shrink-0" />
                           </a>
                         );
                       })}

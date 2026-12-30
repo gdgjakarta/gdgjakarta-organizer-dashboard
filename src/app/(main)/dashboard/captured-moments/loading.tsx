@@ -4,15 +4,15 @@ export default function Loading() {
   return (
     <div aria-busy="true" className="space-y-6 pb-24">
       <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-8 w-56" />
+        <div className="space-y-2 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <Skeleton className="h-8 w-56 max-w-full" />
             <Skeleton className="h-5 w-24 rounded-full" />
           </div>
           <Skeleton className="h-4 w-96 max-w-full" />
         </div>
         <div className="flex flex-wrap gap-2">
-          <Skeleton className="h-9 w-48" />
+          <Skeleton className="h-9 w-48 max-w-full" />
           <Skeleton className="h-9 w-32" />
         </div>
       </div>

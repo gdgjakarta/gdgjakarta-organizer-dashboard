@@ -101,7 +101,7 @@ export function PaymentPolicySectionDialog({ open, onOpenChange, section, onSave
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto p-4 sm:max-w-2xl sm:p-6">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:max-w-2xl sm:p-6">
         <form onSubmit={handleSubmit} className="space-y-4">
           <DialogHeader>
             <DialogTitle>{isEditing ? "Edit Policy Section" : "Add Policy Section"}</DialogTitle>
@@ -159,14 +159,14 @@ export function PaymentPolicySectionDialog({ open, onOpenChange, section, onSave
 
           {/* Callout Notice Box */}
           <div className="rounded-lg border p-3.5 space-y-3 bg-muted/20">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
                 <Label className="text-xs font-medium">Highlight / Alert Box</Label>
                 <p className="text-[11px] text-muted-foreground">
                   Optional banner callout inside this section (e.g. warning, anti-fraud notice).
                 </p>
               </div>
-              <Switch checked={hasCallout} onCheckedChange={setHasCallout} />
+              <Switch checked={hasCallout} onCheckedChange={setHasCallout} className="shrink-0" />
             </div>
 
             {hasCallout && (
@@ -216,14 +216,14 @@ export function PaymentPolicySectionDialog({ open, onOpenChange, section, onSave
           </div>
 
           {/* Active Switch */}
-          <div className="flex items-center justify-between rounded-lg border p-3">
-            <div>
+          <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+            <div className="min-w-0">
               <Label className="text-xs font-medium">Publish Section</Label>
               <p className="text-[11px] text-muted-foreground">
                 When disabled, this section is hidden from the public Payment Policy page.
               </p>
             </div>
-            <Switch checked={isActive} onCheckedChange={setIsActive} />
+            <Switch checked={isActive} onCheckedChange={setIsActive} className="shrink-0" />
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">

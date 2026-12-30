@@ -589,9 +589,9 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
           </div>
 
           {/* Top Action Buttons - Aligned to top right */}
-          <div className="flex flex-wrap shrink-0 items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* View Mode Toggle: Table vs Arrange/Reorder Grid */}
-            <div className="flex items-center rounded-lg border border-border p-0.5 bg-muted/40">
+            <div className="flex max-w-full flex-wrap items-center rounded-lg border border-border p-0.5 bg-muted/40">
               <Button
                 variant={viewMode === "table" ? "secondary" : "ghost"}
                 size="sm"
@@ -648,7 +648,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                 <p className="text-xs font-mono text-foreground truncate mt-0.5">{shareLink || "Unavailable"}</p>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {isLoading ? (
                 <Skeleton className="h-8 w-24" />
               ) : (
@@ -698,7 +698,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                 />
               )}
             </div>
-            <div className="flex items-center gap-2 sm:self-end">
+            <div className="flex flex-wrap items-center gap-2 sm:self-end">
               {isLoading ? (
                 <>
                   <Skeleton className="h-8 w-16" />
@@ -756,7 +756,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                 />
               )}
             </div>
-            <div className="flex items-center gap-2 sm:self-end">
+            <div className="flex flex-wrap items-center gap-2 sm:self-end">
               {isLoading ? (
                 <>
                   <Skeleton className="h-8 w-16" />
@@ -1220,10 +1220,16 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                 value={reorderPlacementTab}
                 onValueChange={(v) => setReorderPlacementTab(v as BevyChapterPlacement)}
               >
-                <TabsList>
-                  <TabsTrigger value="sponsor">Local Sponsors ({localSponsorsCount})</TabsTrigger>
-                  <TabsTrigger value="partner">Partners ({partnersCount})</TabsTrigger>
-                </TabsList>
+                <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
+                  <TabsList className="inline-flex h-9 w-max justify-start">
+                    <TabsTrigger value="sponsor" className="shrink-0 flex-none whitespace-nowrap px-3">
+                      Local Sponsors ({localSponsorsCount})
+                    </TabsTrigger>
+                    <TabsTrigger value="partner" className="shrink-0 flex-none whitespace-nowrap px-3">
+                      Partners ({partnersCount})
+                    </TabsTrigger>
+                  </TabsList>
+                </div>
               </Tabs>
 
               {isLoading ? (
@@ -1309,12 +1315,12 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                               </div>
 
                               {/* Card bottom actions bar matching Bevy screenshot */}
-                              <div className="px-3 py-2 bg-muted/20 flex items-center justify-between gap-1 text-xs">
-                                <span className="font-medium text-foreground truncate max-w-[130px]" title={s.company}>
+                              <div className="px-3 py-2 bg-muted/20 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-xs">
+                                <span className="min-w-0 font-medium text-foreground truncate max-w-full" title={s.company}>
                                   {s.company}
                                 </span>
 
-                                <div className="flex items-center gap-1 shrink-0">
+                                <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1">
                                   <button
                                     type="button"
                                     onClick={(e) => {
@@ -1473,12 +1479,12 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                               </div>
 
                               {/* Card bottom actions bar */}
-                              <div className="px-3 py-2 bg-muted/20 flex items-center justify-between gap-1 text-xs">
-                                <span className="font-medium text-foreground truncate max-w-[130px]" title={s.company}>
+                              <div className="px-3 py-2 bg-muted/20 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-xs">
+                                <span className="min-w-0 font-medium text-foreground truncate max-w-full" title={s.company}>
                                   {s.company}
                                 </span>
 
-                                <div className="flex items-center gap-1 shrink-0">
+                                <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1">
                                   <button
                                     type="button"
                                     disabled={movingId === s.id}
@@ -1538,7 +1544,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
 
       {/* Add / Edit Sponsor Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="max-h-[90vh] w-full max-w-2xl overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[90dvh] w-full overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold flex items-center gap-2">
               <Building2 className="h-5 w-5 text-primary" />
@@ -1679,8 +1685,8 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
               <div className="space-y-1.5 pt-2 border-t border-border">
                 <Label className="text-xs font-medium">Company Logo (16:9 Aspect Ratio)</Label>
                 {editingSponsor.logo ? (
-                  <div className="flex items-center gap-3 rounded-lg border border-border p-2 bg-muted/30">
-                    <div className="relative aspect-video w-24 overflow-hidden rounded border border-border bg-white flex items-center justify-center p-1">
+                  <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-2 bg-muted/30">
+                    <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded border border-border bg-white flex items-center justify-center p-1">
                       <img
                         src={editingSponsor.logo}
                         alt="Logo Preview"
@@ -1776,11 +1782,11 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
       {/* View Sponsor Details Modal */}
       {viewingSponsor && (
         <Dialog open={!!viewingSponsor} onOpenChange={(open) => !open && setViewingSponsor(null)}>
-          <DialogContent className="max-h-[90vh] w-full max-w-2xl overflow-y-auto sm:max-w-2xl">
+          <DialogContent className="max-h-[90dvh] w-full overflow-y-auto sm:max-w-2xl">
             <DialogHeader>
               <DialogTitle className="text-lg font-bold flex items-center gap-2">
-                <Building2 className="h-5 w-5 text-primary" />
-                {viewingSponsor.company}
+                <Building2 className="h-5 w-5 shrink-0 text-primary" />
+                <span className="min-w-0 break-words">{viewingSponsor.company}</span>
               </DialogTitle>
               <DialogDescription>Chapter sponsor overview and recorded contact profile.</DialogDescription>
             </DialogHeader>
@@ -1806,7 +1812,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
               </div>
 
               {/* Details grid */}
-              <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
                 <div>
                   <span className="font-medium text-muted-foreground">Tier:</span>
                   <div className="mt-0.5">
@@ -1848,7 +1854,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                     </Badge>
                   </div>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="font-medium text-muted-foreground">Website:</span>
                   <div className="mt-0.5 flex items-center gap-1.5">
                     {viewingSponsor.url ? (
@@ -1876,23 +1882,23 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                   <span className="font-medium text-muted-foreground">Contact Representative:</span>
                   <p className="mt-0.5 font-semibold text-foreground">{viewingSponsor.contact_name || "—"}</p>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="font-medium text-muted-foreground">Work Email:</span>
                   {viewingSponsor.contact_email ? (
-                    <div className="mt-1 flex items-center gap-1.5">
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <a
                         href={`mailto:${viewingSponsor.contact_email}`}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-sky-500/20 bg-sky-500/10 px-2 py-0.5 font-medium text-sky-700 text-xs transition-colors hover:bg-sky-500/20 dark:text-sky-400"
+                        className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-sky-500/20 bg-sky-500/10 px-2 py-0.5 font-medium text-sky-700 text-xs transition-colors hover:bg-sky-500/20 dark:text-sky-400"
                         title="Send Email"
                       >
-                        <Mail className="size-3 text-sky-600 dark:text-sky-400" />
-                        <span>{viewingSponsor.contact_email}</span>
+                        <Mail className="size-3 shrink-0 text-sky-600 dark:text-sky-400" />
+                        <span className="break-all">{viewingSponsor.contact_email}</span>
                       </a>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="size-6 text-muted-foreground hover:text-foreground"
+                        className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
                         onClick={() => {
                           navigator.clipboard.writeText(viewingSponsor.contact_email || "");
                           toast.success("Email copied to clipboard!");
@@ -1906,25 +1912,25 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                     <p className="mt-0.5 text-foreground">—</p>
                   )}
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="font-medium text-muted-foreground">Phone / WhatsApp:</span>
                   {viewingSponsor.contact_phone ? (
-                    <div className="mt-1 flex items-center gap-1.5">
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <a
                         href={`https://wa.me/${viewingSponsor.contact_phone.replace(/\D/g, "").replace(/^0/, "62")}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-700 text-xs transition-colors hover:bg-emerald-500/20 dark:text-emerald-400"
+                        className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-700 text-xs transition-colors hover:bg-emerald-500/20 dark:text-emerald-400"
                         title="Chat on WhatsApp"
                       >
-                        <WhatsAppIcon className="size-3 text-emerald-600 dark:text-emerald-400" />
-                        <span>{viewingSponsor.contact_phone}</span>
+                        <WhatsAppIcon className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        <span className="break-all">{viewingSponsor.contact_phone}</span>
                       </a>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="size-6 text-muted-foreground hover:text-foreground"
+                        className="size-6 shrink-0 text-muted-foreground hover:text-foreground"
                         onClick={() => {
                           navigator.clipboard.writeText(viewingSponsor.contact_phone || "");
                           toast.success("Phone number copied to clipboard!");
@@ -1956,7 +1962,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
               )}
             </div>
 
-            <DialogFooter className="sm:justify-between">
+            <DialogFooter className="flex-wrap gap-2 sm:justify-between">
               <Button
                 type="button"
                 variant="outline"

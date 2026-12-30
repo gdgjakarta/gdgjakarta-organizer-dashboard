@@ -87,7 +87,7 @@ export function DomainsTab({ primaryDomainId, provider }: DomainsTabProps) {
           onChange={(e) => setHostname(e.target.value)}
           placeholder="links.example.com"
           aria-label="New domain hostname"
-          className="max-w-sm"
+          className="w-full min-w-0 sm:max-w-sm"
           disabled={isPending}
         />
         <Button type="button" onClick={add} disabled={isPending || !hostname.trim()} className="gap-1.5">
@@ -101,9 +101,9 @@ export function DomainsTab({ primaryDomainId, provider }: DomainsTabProps) {
       <div className="grid gap-2">
         {domains?.map((d) => (
           <Card key={d.id} className="flex-row flex-wrap items-center justify-between gap-3 p-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Globe className="size-4 text-muted-foreground" />
-              <span className="font-mono text-sm">{d.hostname}</span>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <Globe className="size-4 shrink-0 text-muted-foreground" />
+              <span className="break-all font-mono text-sm">{d.hostname}</span>
               <Badge variant={d.state === "configured" ? "secondary" : "outline"} className="text-[10px]">
                 {d.state.replace(/_/g, " ")}
               </Badge>
@@ -120,7 +120,7 @@ export function DomainsTab({ primaryDomainId, provider }: DomainsTabProps) {
               )}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <Button
                 type="button"
                 size="xs"
@@ -169,7 +169,7 @@ export function DomainsTab({ primaryDomainId, provider }: DomainsTabProps) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove {deleting?.hostname}?</AlertDialogTitle>
+            <AlertDialogTitle className="break-words">Remove {deleting?.hostname}?</AlertDialogTitle>
             <AlertDialogDescription>
               All links on this domain will stop working. Type the hostname to confirm.
             </AlertDialogDescription>

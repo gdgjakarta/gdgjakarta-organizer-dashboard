@@ -88,7 +88,7 @@ export function N8nWeatherCard({ health, onRefresh, isRefreshing = false }: N8nW
             </TooltipProvider>
             <CardTitle className="font-semibold text-sm">n8n Executions Weather</CardTitle>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
@@ -148,7 +148,7 @@ export function N8nWeatherCard({ health, onRefresh, isRefreshing = false }: N8nW
             <span className="text-muted-foreground">Waiting</span>
             <span className="font-mono font-semibold tabular-nums">{showCounts ? health.counts.waiting : "—"}</span>
           </div>
-          <div className="ml-auto flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground sm:ml-auto">
             <span>
               Last updated{" "}
               <time dateTime={health.checkedAt} suppressHydrationWarning>

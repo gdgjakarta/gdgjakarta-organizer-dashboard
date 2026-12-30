@@ -988,7 +988,9 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
       {/* Dashboard Header (matches /dashboard/organizer) */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1">
-          <div className="font-semibold text-3xl text-foreground tracking-tight">Thermal Printers & Label Station</div>
+          <div className="font-semibold text-2xl text-foreground tracking-tight sm:text-3xl">
+            Thermal Printers & Label Station
+          </div>
           <p className="text-muted-foreground text-sm">
             Configure Clabel 221B badge roll dimensions, customize label templates, and run the automated print station
             with <strong>{PRINT_STATION_APP_NAME}</strong>.
@@ -1049,16 +1051,16 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
       {queueError && (
         <div className="flex items-start gap-2.5 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-rose-700 text-xs dark:text-rose-300">
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          <div className="space-y-0.5">
+          <div className="min-w-0 space-y-0.5">
             <div className="font-semibold">Print Queue Access Error</div>
-            <div>{queueError}</div>
+            <div className="break-words">{queueError}</div>
           </div>
         </div>
       )}
 
       {isStationRunning && !workerHealth && !hasConnectedWebBluetooth && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-amber-800 text-xs dark:text-amber-300">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <AlertTriangle className="size-4 shrink-0" />
             <span>
               <strong>{PRINT_STATION_APP_NAME} is not responding on port 17777.</strong> Queue claiming is paused on
@@ -1074,7 +1076,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
 
       {workerHealth && isWorkerVersionOutdated(workerHealth.version) && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-amber-800 text-xs dark:text-amber-300">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <AlertTriangle className="size-4 shrink-0" />
             <span>
               <strong>Legacy Print Worker v{workerHealth.version} detected.</strong> Upgrade to{" "}
@@ -1104,7 +1106,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
             </CardAction>
           </CardHeader>
           <CardContent className="flex flex-col">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold text-3xl text-foreground leading-none tracking-tight">
                 {isStationRunning ? "Listening" : "Idle"}
               </span>
@@ -1139,7 +1141,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
             </CardAction>
           </CardHeader>
           <CardContent className="flex flex-col">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold text-3xl text-foreground leading-none tracking-tight">
                 {config.paper_width_mm} × {config.paper_height_mm} mm
               </span>
@@ -1160,7 +1162,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
             </CardAction>
           </CardHeader>
           <CardContent className="flex flex-col">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {isLoadingQueue || isRefreshingQueue ? (
                 <>
                   <Shimmer className="h-8 w-14" />
@@ -1192,21 +1194,21 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
 
       {/* Main Content Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col gap-5">
-        <div className="flex items-center justify-between">
-          <TabsList>
-            <TabsTrigger value="editor" className="gap-1.5">
+        <div className="flex min-w-0 items-center justify-between">
+          <TabsList className="w-full max-w-full justify-start overflow-x-auto scrollbar-none tabs-scroll-fade sm:w-fit">
+            <TabsTrigger value="editor" className="shrink-0 gap-1.5">
               <Code2 className="size-3.5" />
               Badge Template &amp; Size
             </TabsTrigger>
-            <TabsTrigger value="shipping" className="gap-1.5">
+            <TabsTrigger value="shipping" className="shrink-0 gap-1.5">
               <Package className="size-3.5" />
               Shipping Labels
             </TabsTrigger>
-            <TabsTrigger value="queue" className="gap-1.5">
+            <TabsTrigger value="queue" className="shrink-0 gap-1.5">
               <Clock className="size-3.5" />
               Print Queue
             </TabsTrigger>
-            <TabsTrigger value="instructions" className="gap-1.5">
+            <TabsTrigger value="instructions" className="shrink-0 gap-1.5">
               <Laptop className="size-3.5" />
               Station Setup
             </TabsTrigger>
@@ -1259,8 +1261,8 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between rounded-lg border bg-muted/20 p-3.5">
-                  <div className="space-y-0.5 pr-4">
+                <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/20 p-3.5">
+                  <div className="min-w-0 space-y-0.5">
                     <Label className="cursor-pointer font-medium text-sm" htmlFor="auto-print-switch">
                       Global Auto-Print on Check-in
                     </Label>
@@ -1431,7 +1433,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
                 Real-time print history from QR check-in scans and shipping labels across the venue. Each job is held by
                 exactly one printer.
               </CardDescription>
-              <CardAction className="flex flex-wrap items-center gap-2">
+              <CardAction className="flex flex-wrap items-center gap-2 max-sm:col-span-full max-sm:row-span-1 max-sm:row-start-auto max-sm:mt-1 max-sm:justify-self-start">
                 {queueLastFetchedAt && (
                   <span
                     className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground tabular-nums"
@@ -1800,7 +1802,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
               </CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="space-y-1.5 rounded-lg border p-4">
+              <div className="min-w-0 space-y-1.5 rounded-lg border p-4">
                 <div className="font-semibold text-foreground text-sm">1. Install Driver & Set Default Printer</div>
                 <p className="text-muted-foreground text-xs leading-relaxed">
                   Connect your Clabel 221B via USB and install the official Clabel driver from{" "}
@@ -1816,7 +1818,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
                 </p>
               </div>
 
-              <div className="space-y-1.5 rounded-lg border p-4">
+              <div className="min-w-0 space-y-1.5 rounded-lg border p-4">
                 <div className="font-semibold text-foreground text-sm">2. Configure Roll Dimensions in Driver</div>
                 <p className="text-muted-foreground text-xs leading-relaxed">
                   Open Printer Preferences &rarr; Page Setup. Set the paper size to match your sticker roll (e.g. 50mm ×
@@ -1824,7 +1826,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
                 </p>
               </div>
 
-              <div className="space-y-2 rounded-lg border border-primary/40 p-4 md:col-span-2">
+              <div className="min-w-0 space-y-2 rounded-lg border border-primary/40 p-4 md:col-span-2">
                 <div className="font-semibold text-foreground text-sm">
                   3. Install &amp; Launch {PRINT_STATION_APP_NAME} (Recommended, Native macOS Menu Bar App)
                 </div>
@@ -1848,7 +1850,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
                 </p>
               </div>
 
-              <div className="space-y-2 rounded-lg border p-4 md:col-span-2">
+              <div className="min-w-0 space-y-2 rounded-lg border p-4 md:col-span-2">
                 <div className="font-semibold text-foreground text-sm">
                   4. Fallback: Launch Chrome with Kiosk Printing (Zero Dialogs)
                 </div>
@@ -1857,7 +1859,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
                   <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-foreground">--kiosk-printing</code>{" "}
                   flag on your check-in laptop:
                 </p>
-                <div className="space-y-1 overflow-x-auto rounded-lg bg-zinc-950 p-3.5 font-mono text-xs text-zinc-100">
+                <div className="max-w-full space-y-1 overflow-x-auto rounded-lg bg-zinc-950 p-3.5 font-mono text-xs text-zinc-100">
                   <div className="text-zinc-400"># Windows (Command Prompt / Shortcut Target):</div>
                   <div className="text-emerald-400">
                     &quot;C:\Program Files\Google\Chrome\Application\chrome.exe&quot; --kiosk-printing

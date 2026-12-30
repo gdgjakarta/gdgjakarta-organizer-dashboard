@@ -9,7 +9,7 @@ export function PersonalDetails({ profile }: { profile: ProfileRecord }) {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-heading font-medium text-base">Personal information</h2>
           <Badge className="rounded-sm" variant="outline">
             <LockKeyhole data-icon="inline-start" />
@@ -35,7 +35,7 @@ export function PersonalDetails({ profile }: { profile: ProfileRecord }) {
             </div>
             <div className="flex flex-col gap-1">
               <dt className="text-muted-foreground text-xs">Personal email</dt>
-              <dd className="text-sm">{profile.personalEmail}</dd>
+              <dd className="break-all text-sm">{profile.personalEmail}</dd>
             </div>
           </div>
 
@@ -55,7 +55,7 @@ export function PersonalDetails({ profile }: { profile: ProfileRecord }) {
       <Separator className="my-4" />
 
       <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h2 className="font-heading font-medium text-base">Address and emergency contact</h2>
           <Badge className="rounded-sm" variant="outline">
             <LockKeyhole data-icon="inline-start" />

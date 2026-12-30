@@ -461,12 +461,14 @@ export function HighlightsMediaTab({ event }: HighlightsMediaTabProps) {
           </div>
 
           {photoAlbumUrl && (
-            <div className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/30 p-3.5">
-              <div className="flex items-center gap-2 text-xs">
-                <Camera className="size-4 text-primary" />
-                <span className="font-medium text-foreground">{photoAlbumTitle || "Official Event Photo Album"}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-muted/30 p-3.5">
+              <div className="flex min-w-0 items-center gap-2 text-xs">
+                <Camera className="size-4 shrink-0 text-primary" />
+                <span className="truncate font-medium text-foreground">
+                  {photoAlbumTitle || "Official Event Photo Album"}
+                </span>
               </div>
-              <Button asChild size="sm" variant="outline" className="h-7 gap-1.5 text-xs">
+              <Button asChild size="sm" variant="outline" className="h-7 shrink-0 gap-1.5 text-xs">
                 <a href={photoAlbumUrl} target="_blank" rel="noopener noreferrer">
                   <span>Open Album</span>
                   <ExternalLink className="size-3" />

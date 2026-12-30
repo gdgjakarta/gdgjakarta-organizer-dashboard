@@ -174,9 +174,9 @@ export function PhotoAiDialog({ open, onOpenChange, photo, initialMode, onApply 
                 placeholder="e.g., DevFest Jakarta keynote speaker Ibnu on stage with clean brightness, readable slide, and GDG Jakarta watermark in the bottom-right corner."
                 className="text-xs"
               />
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
                 <span>Gemini also inspects the photo image when available.</span>
-                <span>{context.length}/600</span>
+                <span className="shrink-0">{context.length}/600</span>
               </div>
             </div>
 
@@ -228,7 +228,7 @@ export function PhotoAiDialog({ open, onOpenChange, photo, initialMode, onApply 
           </div>
         )}
 
-        <DialogFooter className="gap-2 sm:justify-between">
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
           <Button type="button" variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={generating}>
             Cancel
           </Button>

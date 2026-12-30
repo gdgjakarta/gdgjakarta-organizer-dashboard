@@ -70,16 +70,16 @@ export function RateCardHero({ content, metrics }: RateCardHeroProps) {
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant="secondary"
-                className="h-6 gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 text-primary"
+                className="h-auto min-h-6 max-w-full gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-0.5 whitespace-normal text-primary"
               >
-                <Sparkles className="size-3.5" aria-hidden="true" />
+                <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
                 {content.header.badge}
               </Badge>
-              <Badge variant="outline" className="h-6 rounded-full bg-background/80 px-3">
+              <Badge variant="outline" className="h-auto min-h-6 max-w-full rounded-full bg-background/80 px-3 py-0.5 whitespace-normal">
                 {content.header.audienceLabel}
               </Badge>
             </div>
-            <Badge variant="outline" className="h-6 rounded-full bg-background/60 px-3 text-muted-foreground">
+            <Badge variant="outline" className="h-auto min-h-6 max-w-full rounded-full bg-background/60 px-3 py-0.5 whitespace-normal text-muted-foreground">
               {content.header.updatedLabel}
             </Badge>
           </div>
@@ -88,11 +88,11 @@ export function RateCardHero({ content, metrics }: RateCardHeroProps) {
             <p className="text-xs font-semibold uppercase tracking-widest text-primary">
               Google Developer Group Jakarta
             </p>
-            <h1 className="max-w-3xl text-3xl font-bold tracking-tight text-foreground sm:text-5xl sm:leading-[1.1]">
+            <h1 className="max-w-3xl break-words text-3xl font-bold tracking-tight text-foreground sm:text-5xl sm:leading-[1.1]">
               {content.header.title}
             </h1>
             <div
-              className="prose prose-sm dark:prose-invert max-w-2xl leading-relaxed text-muted-foreground sm:text-base [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:pl-5"
+              className="prose prose-sm dark:prose-invert max-w-2xl min-w-0 break-words leading-relaxed text-muted-foreground sm:text-base [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_strong]:font-semibold [&_strong]:text-foreground [&_ul]:list-disc [&_ul]:pl-5"
               // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML sanitized via sanitizeHtml()
               dangerouslySetInnerHTML={{ __html: sanitizeHtml(content.header.subtitle) }}
             />

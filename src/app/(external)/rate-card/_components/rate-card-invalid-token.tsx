@@ -13,7 +13,7 @@ export function RateCardInvalidToken() {
   return (
     <div className="mx-auto flex min-h-[65vh] w-full max-w-xl items-center justify-center px-4 py-16">
       <Card className="w-full rounded-3xl border-border/70 bg-gradient-to-b from-muted/30 to-card shadow-sm">
-        <CardContent className="flex flex-col items-center gap-5 p-8 text-center sm:p-10">
+        <CardContent className="flex flex-col items-center gap-5 p-6 text-center sm:p-10">
           <div className="flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground ring-1 ring-border/70">
             <Lock className="size-6" aria-hidden="true" />
           </div>
@@ -28,18 +28,18 @@ export function RateCardInvalidToken() {
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-            <Button asChild size="lg" className="h-10 gap-2 rounded-full px-5 font-medium shadow-sm">
+            <Button asChild size="lg" className="h-10 max-w-full gap-2 rounded-full px-5 font-medium shadow-sm">
               <a href="mailto:info@gdgjakarta.org?subject=GDG%20Jakarta%20Rate%20Card%20Access">
-                <Mail className="size-4" aria-hidden="true" />
+                <Mail className="size-4 shrink-0" aria-hidden="true" />
                 <span>Email GDG Jakarta</span>
-                <ArrowUpRight className="size-4 opacity-80" aria-hidden="true" />
+                <ArrowUpRight className="size-4 shrink-0 opacity-80" aria-hidden="true" />
               </a>
             </Button>
             <Button
               asChild
               size="lg"
               variant="outline"
-              className="h-10 rounded-full border-border/80 bg-background/80 px-5 font-medium shadow-xs"
+              className="h-10 max-w-full rounded-full border-border/80 bg-background/80 px-5 font-medium shadow-xs"
             >
               <Link href="/partnership">View partnership options</Link>
             </Button>

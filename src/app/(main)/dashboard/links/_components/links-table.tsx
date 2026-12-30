@@ -42,8 +42,8 @@ export function LinksTable({ table }: { table: ReactTable<DataTableFeatures, Sho
   const rowsPerPage = `${table.state.pagination.pageSize}`;
 
   return (
-    <div className="flex flex-1 flex-col gap-4">
-      <section aria-label="Short links table" className="rounded-md">
+    <div className="flex min-w-0 flex-1 flex-col gap-4">
+      <section aria-label="Short links table" className="w-full min-w-0 overflow-x-auto rounded-md">
         <Table className="**:data-[slot='table-cell']:px-4 **:data-[slot='table-head']:px-4">
           <TableHeader className="[&_tr]:border-t">
             {table.getHeaderGroups().map((headerGroup) => (
@@ -88,8 +88,8 @@ export function LinksTable({ table }: { table: ReactTable<DataTableFeatures, Sho
 
       <Separator />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4">
-        <div className="flex items-center gap-4 text-muted-foreground text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-2 sm:px-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground text-sm">
           <div className="flex items-center gap-2">
             <span>Rows per page</span>
             <Select
@@ -116,8 +116,8 @@ export function LinksTable({ table }: { table: ReactTable<DataTableFeatures, Sho
           </span>
         </div>
 
-        <Pagination className="mx-0 w-auto">
-          <PaginationContent>
+        <Pagination className="mx-0 w-auto max-w-full">
+          <PaginationContent className="flex-wrap justify-center">
             <PaginationItem>
               <PaginationPrevious
                 href="#"

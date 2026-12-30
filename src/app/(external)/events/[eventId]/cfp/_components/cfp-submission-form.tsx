@@ -465,11 +465,11 @@ export function CfpSubmissionForm({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-3 text-center">
-          <Badge variant="outline" className="font-mono text-xs">
+          <Badge variant="outline" className="max-w-full break-all whitespace-normal font-mono text-xs">
             ID: {submittedResult.submissionId}
           </Badge>
           {submittedResult.emailSent && (
-            <p className="text-muted-foreground text-xs">
+            <p className="break-words text-muted-foreground text-xs">
               A confirmation email has been sent to <span className="font-medium text-foreground">{speakerEmail}</span>.
             </p>
           )}
@@ -501,7 +501,7 @@ export function CfpSubmissionForm({
     <Card className="border-border/70 bg-card shadow-xs">
       <CardHeader className="space-y-4 border-border/50 border-b pb-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
+          <div className="min-w-0 flex-1">
             <CardTitle className="text-lg sm:text-xl">
               {isEditing ? "Edit Talk Proposal" : "Submit a Talk Proposal"}
             </CardTitle>
@@ -512,14 +512,14 @@ export function CfpSubmissionForm({
             </CardDescription>
           </div>
           {isEditing && (
-            <Badge variant="secondary" className="font-mono text-xs">
+            <Badge variant="secondary" className="shrink-0 font-mono text-xs">
               Editing
             </Badge>
           )}
         </div>
 
         {/* Mobile-first 3-step stepper */}
-        <nav aria-label="Proposal submission steps" className="grid grid-cols-3 gap-2">
+        <nav aria-label="Proposal submission steps" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {STEPS.map((s) => {
             const Icon = s.icon;
             const isActive = step === s.id;
@@ -539,7 +539,7 @@ export function CfpSubmissionForm({
                   }
                 }}
                 className={cn(
-                  "flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2.5 text-left transition-all sm:justify-start sm:px-3",
+                  "flex min-w-0 items-center justify-start gap-2 rounded-xl border px-3 py-2.5 text-left transition-all sm:gap-1.5",
                   isActive
                     ? "border-primary bg-primary/10 text-primary shadow-2xs"
                     : isCompleted
@@ -559,8 +559,8 @@ export function CfpSubmissionForm({
                 >
                   {isCompleted ? "✓" : s.id}
                 </span>
-                <Icon className="hidden size-3.5 shrink-0 sm:block" />
-                <span className="truncate font-medium text-[11px] sm:text-xs">{s.title}</span>
+                <Icon className="size-3.5 shrink-0" />
+                <span className="truncate font-medium text-xs">{s.title}</span>
               </button>
             );
           })}
@@ -580,7 +580,7 @@ export function CfpSubmissionForm({
                     {speakerName ? speakerName.slice(0, 2).toUpperCase() : "SP"}
                   </AvatarFallback>
                 </Avatar>
-                <div className="space-y-2">
+                <div className="min-w-0 flex-1 space-y-2">
                   <div>
                     <h4 className="font-medium text-sm">Speaker Headshot</h4>
                     <p className="text-muted-foreground text-xs">
@@ -588,7 +588,7 @@ export function CfpSubmissionForm({
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 font-medium text-xs transition-colors hover:bg-muted">
+                    <label className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 font-medium text-xs transition-colors hover:bg-muted">
                       {isUploadingPhoto ? (
                         <Loader2 className="size-3.5 animate-spin" />
                       ) : (
@@ -1067,9 +1067,9 @@ function CustomQuestionField({
       ) : question.type === "radio" ? (
         <RadioGroup value={stringVal} onValueChange={onChange} className="space-y-2 pt-1">
           {(question.options ?? []).map((opt) => (
-            <div key={opt} className="flex items-center space-x-2">
-              <RadioGroupItem value={opt} id={`q-${question.id}-${opt}`} />
-              <Label htmlFor={`q-${question.id}-${opt}`} className="font-normal text-sm">
+            <div key={opt} className="flex min-w-0 items-start space-x-2">
+              <RadioGroupItem value={opt} id={`q-${question.id}-${opt}`} className="mt-0.5 shrink-0" />
+              <Label htmlFor={`q-${question.id}-${opt}`} className="break-words font-normal text-sm leading-snug">
                 {opt}
               </Label>
             </div>
@@ -1080,10 +1080,11 @@ function CustomQuestionField({
           {(question.options ?? []).map((opt) => {
             const checked = arrayVal.includes(opt);
             return (
-              <div key={opt} className="flex items-center space-x-2">
+              <div key={opt} className="flex min-w-0 items-start space-x-2">
                 <Checkbox
                   id={`q-${question.id}-${opt}`}
                   checked={checked}
+                  className="mt-0.5 shrink-0"
                   onCheckedChange={(isChecked) => {
                     if (isChecked) {
                       onChange([...arrayVal, opt]);
@@ -1092,7 +1093,7 @@ function CustomQuestionField({
                     }
                   }}
                 />
-                <Label htmlFor={`q-${question.id}-${opt}`} className="font-normal text-sm">
+                <Label htmlFor={`q-${question.id}-${opt}`} className="break-words font-normal text-sm leading-snug">
                   {opt}
                 </Label>
               </div>

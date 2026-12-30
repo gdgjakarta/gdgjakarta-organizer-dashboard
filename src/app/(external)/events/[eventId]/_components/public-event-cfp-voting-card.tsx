@@ -83,19 +83,19 @@ export function PublicEventCfpVotingCard({ eventId, cfpConfig, showSchedule = tr
     <Card className="border-primary/25 bg-linear-to-br from-primary/5 via-card to-card shadow-xs">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Vote className="size-4" aria-hidden="true" />
             </div>
-            <div>
-              <CardTitle className="text-base">Community Proposal Voting</CardTitle>
-              <CardDescription className="text-xs">
+            <div className="min-w-0">
+              <CardTitle className="break-words text-base">Community Proposal Voting</CardTitle>
+              <CardDescription className="break-words text-xs">
                 {pv?.headline?.trim() || "Vote on curated talk proposals for GDG Jakarta"}
               </CardDescription>
             </div>
           </div>
 
-          <Badge variant="outline" className={cn("gap-1 text-xs", statusBadge.className)}>
+          <Badge variant="outline" className={cn("shrink-0 gap-1 text-xs", statusBadge.className)}>
             <StatusIcon className="size-3" aria-hidden="true" />
             {statusBadge.label}
           </Badge>
@@ -103,7 +103,7 @@ export function PublicEventCfpVotingCard({ eventId, cfpConfig, showSchedule = tr
       </CardHeader>
 
       <CardContent className="space-y-4">
-        {introText && <p className="line-clamp-2 text-muted-foreground text-xs leading-relaxed">{introText}</p>}
+        {introText && <p className="line-clamp-2 break-words text-muted-foreground text-xs leading-relaxed">{introText}</p>}
 
         <div
           className={cn(
@@ -115,13 +115,13 @@ export function PublicEventCfpVotingCard({ eventId, cfpConfig, showSchedule = tr
             <div className="flex flex-wrap items-center gap-3 text-muted-foreground text-xs">
               {votingWindow.state === "upcoming" && pv?.open_at && (
                 <span className="inline-flex items-center gap-1.5">
-                  <CalendarClock className="size-3.5 text-primary" aria-hidden="true" />
+                  <CalendarClock className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                   Opens {formatWibDateTime(pv.open_at)}
                 </span>
               )}
               {votingWindow.state !== "upcoming" && pv?.close_at && (
                 <span className="inline-flex items-center gap-1.5">
-                  <CalendarClock className="size-3.5 text-primary" aria-hidden="true" />
+                  <CalendarClock className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
                   {votingWindow.canVote ? "Closes:" : "Closed:"} {formatWibDateTime(pv.close_at)}
                 </span>
               )}
@@ -135,11 +135,11 @@ export function PublicEventCfpVotingCard({ eventId, cfpConfig, showSchedule = tr
             asChild
             size="sm"
             variant={votingWindow.canVote ? "default" : "outline"}
-            className="gap-1.5 self-start sm:self-auto"
+            className="max-w-full gap-1.5 self-start sm:self-auto"
           >
             <Link href={`/events/${eventId}/cfp/vote`}>
               {ctaLabel}
-              <ArrowRight className="size-3.5" aria-hidden="true" />
+              <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
             </Link>
           </Button>
         </div>

@@ -58,7 +58,7 @@ function MailMobileLayout({ mails }: Pick<MailProps, "mails">) {
       <MailInbox mails={mails} onSelectMail={() => setIsMailOpen(true)} />
 
       <Drawer open={isMailOpen} onOpenChange={setIsMailOpen}>
-        <DrawerContent>
+        <DrawerContent className="pb-[env(safe-area-inset-bottom)] data-[vaul-drawer-direction=bottom]:h-[85dvh] data-[vaul-drawer-direction=bottom]:max-h-[85dvh]">
           <DrawerTitle className="sr-only">Mail message</DrawerTitle>
           <DrawerDescription className="sr-only">Read the selected email message</DrawerDescription>
           <MailView mail={selectedMail} onClose={() => setIsMailOpen(false)} />

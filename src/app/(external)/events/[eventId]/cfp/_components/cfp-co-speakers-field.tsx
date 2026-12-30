@@ -107,9 +107,9 @@ export function CfpCoSpeakersField({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2">
-            <Users className="size-4 text-primary" />
+        <div className="min-w-0 space-y-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Users className="size-4 shrink-0 text-primary" />
             <h4 className="font-semibold text-sm">Co-Speakers (Optional)</h4>
             <Badge variant="secondary" className="text-[11px]">
               {value.length} / {effectiveMax}
@@ -152,7 +152,7 @@ export function CfpCoSpeakersField({
         <div className="space-y-4">
           {value.map((coSpeaker, index) => (
             <div key={`co-speaker-${index}`} className="space-y-4 rounded-xl border border-border/70 bg-muted/20 p-4">
-              <div className="flex items-center justify-between gap-2 border-border/50 border-b pb-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-border/50 border-b pb-2.5">
                 <span className="font-semibold text-xs uppercase tracking-wide text-muted-foreground">
                   Co-Speaker #{index + 1}
                 </span>
@@ -178,7 +178,7 @@ export function CfpCoSpeakersField({
                 </Avatar>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 font-medium text-xs transition-colors hover:bg-muted">
+                  <label className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 font-medium text-xs transition-colors hover:bg-muted">
                     {uploadingIndex === index ? (
                       <Loader2 className="size-3.5 animate-spin" />
                     ) : (

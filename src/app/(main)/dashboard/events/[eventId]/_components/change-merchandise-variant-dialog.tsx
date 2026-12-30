@@ -86,15 +86,15 @@ export function ChangeMerchandiseVariantDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader className="pr-8">
+          <div className="flex items-start gap-2 sm:items-center">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <Package className="size-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="font-semibold text-base">Change Merchandise Variant</DialogTitle>
-              <DialogDescription className="text-xs">
+              <DialogDescription className="break-words text-xs">
                 Update the handed over variant for <span className="font-medium text-foreground">{itemName}</span>.
               </DialogDescription>
             </div>

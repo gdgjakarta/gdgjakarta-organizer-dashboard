@@ -285,7 +285,7 @@ export function HtmlEditText({
       </div>
 
       {/* Footer Info Bar */}
-      <div className="flex items-center justify-between border-border/40 border-t bg-muted/20 px-2.5 py-1 text-[10px] text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-1 border-border/40 border-t bg-muted/20 px-2.5 py-1 text-[10px] text-muted-foreground">
         <span>Rich HTML (supports headings, bold, italic, underline, strike, quote, links, lists)</span>
         <span className="font-mono">{isCodeMode ? "HTML Mode" : "Visual Mode"}</span>
       </div>

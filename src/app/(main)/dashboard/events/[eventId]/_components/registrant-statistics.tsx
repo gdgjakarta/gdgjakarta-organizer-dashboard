@@ -1413,9 +1413,9 @@ export function RegistrantStatistics({
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <BarChart3 className="size-4 text-primary" />
+                <BarChart3 className="size-4 shrink-0 text-primary" />
                 <CardTitle className="text-base sm:text-lg">Attendee Form Statistics & Demographics</CardTitle>
               </div>
               <CardDescription className="mt-0.5 text-xs">
@@ -1425,9 +1425,9 @@ export function RegistrantStatistics({
             </div>
 
             {/* Scope & Field Controls */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               {/* Field dropdown selector */}
-              <div className="w-[220px]">
+              <div className="min-w-0 flex-1 sm:w-[220px] sm:flex-none">
                 <DropdownMenu modal={false}>
                   <DropdownMenuTrigger asChild>
                     <button
@@ -1442,7 +1442,7 @@ export function RegistrantStatistics({
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
                     align="end"
-                    className="max-h-80 w-auto min-w-(--radix-dropdown-menu-trigger-width)"
+                    className="max-h-80 w-auto max-w-[calc(100vw-2rem)] min-w-(--radix-dropdown-menu-trigger-width)"
                   >
                     {availableFields.map((field) => (
                       <DropdownMenuItem

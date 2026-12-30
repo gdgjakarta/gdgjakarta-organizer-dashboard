@@ -28,7 +28,7 @@ function DemographicBreakdownCard({
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground">
           {icon}
-          <span>{title}</span>
+          <span className="min-w-0 break-words">{title}</span>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -80,8 +80,8 @@ export function RateCardAudienceInsights({ insights }: RateCardAudienceInsightsP
               <Card className="rounded-2xl border-border/70 bg-card/90 shadow-xs">
                 <CardContent className="flex flex-col gap-2 p-5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-medium text-muted-foreground">30-Day Views / Impressions</p>
-                    <span className="flex size-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <p className="min-w-0 text-xs font-medium text-muted-foreground">30-Day Views / Impressions</p>
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                       <Eye className="size-4" aria-hidden="true" />
                     </span>
                   </div>
@@ -97,8 +97,8 @@ export function RateCardAudienceInsights({ insights }: RateCardAudienceInsightsP
               <Card className="rounded-2xl border-border/70 bg-card/90 shadow-xs">
                 <CardContent className="flex flex-col gap-2 p-5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-medium text-muted-foreground">30-Day Accounts Reached</p>
-                    <span className="flex size-8 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                    <p className="min-w-0 text-xs font-medium text-muted-foreground">30-Day Accounts Reached</p>
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
                       <TrendingUp className="size-4" aria-hidden="true" />
                     </span>
                   </div>
@@ -114,8 +114,8 @@ export function RateCardAudienceInsights({ insights }: RateCardAudienceInsightsP
               <Card className="rounded-2xl border-border/70 bg-card/90 shadow-xs">
                 <CardContent className="flex flex-col gap-2 p-5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-medium text-muted-foreground">Engagement Rate (by Reach)</p>
-                    <span className="flex size-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                    <p className="min-w-0 text-xs font-medium text-muted-foreground">Engagement Rate (by Reach)</p>
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                       <Activity className="size-4" aria-hidden="true" />
                     </span>
                   </div>

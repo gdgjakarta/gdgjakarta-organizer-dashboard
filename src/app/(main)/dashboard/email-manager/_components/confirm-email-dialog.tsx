@@ -52,11 +52,11 @@ export function ConfirmEmailDialog({
   const renderRecipientDetails = () => {
     if (isSingle) {
       return (
-        <div className="flex items-start justify-between gap-2 border-t pt-2">
+        <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1 border-t pt-2">
           <span className="text-muted-foreground text-xs">Recipient:</span>
-          <div className="text-right">
+          <div className="min-w-0 text-right">
             <div className="font-semibold text-foreground text-xs">{singleRecipient?.name ?? "Single Recipient"}</div>
-            <div className="font-mono text-[11px] text-muted-foreground">{singleRecipient?.email}</div>
+            <div className="break-all font-mono text-[11px] text-muted-foreground">{singleRecipient?.email}</div>
           </div>
         </div>
       );
@@ -201,7 +201,7 @@ export function ConfirmEmailDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-lg">
+      <AlertDialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <AlertDialogHeader>
           <div className="flex items-center gap-2.5">
             <div
@@ -209,7 +209,7 @@ export function ConfirmEmailDialog({
             >
               {headerIconConfig.icon}
             </div>
-            <div>
+            <div className="min-w-0">
               <AlertDialogTitle className="text-lg">{dialogText.title}</AlertDialogTitle>
               <AlertDialogDescription className="text-xs">{dialogText.description}</AlertDialogDescription>
             </div>
@@ -219,36 +219,44 @@ export function ConfirmEmailDialog({
         <div className="space-y-3 py-2 text-sm">
           {/* Target Event */}
           <div className="space-y-2 rounded-lg border bg-muted/30 p-3">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
               <span className="text-muted-foreground text-xs">Target Event:</span>
-              <span className="font-semibold text-foreground text-right text-xs">{eventTitle ?? "No event bound"}</span>
+              <span className="min-w-0 break-words font-semibold text-foreground text-right text-xs">
+                {eventTitle ?? "No event bound"}
+              </span>
             </div>
 
             {/* Recipient Details */}
             {renderRecipientDetails()}
 
             {/* Subject */}
-            <div className="flex items-start justify-between gap-2 border-t pt-2">
+            <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1 border-t pt-2">
               <span className="text-muted-foreground text-xs">Subject Line:</span>
-              <span className="max-w-[260px] truncate font-medium text-foreground text-right text-xs" title={subject}>
+              <span
+                className="min-w-0 max-w-full break-words font-medium text-foreground text-right text-xs sm:max-w-[260px]"
+                title={subject}
+              >
                 {subject}
               </span>
             </div>
 
             {/* Target API Method */}
-            <div className="flex items-center justify-between gap-2 border-t pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t pt-2">
               <span className="text-muted-foreground text-xs">Delivery API:</span>
               {isSingle ? (
                 <Badge
                   variant="outline"
-                  className="gap-1 border-emerald-500/30 text-[11px] text-emerald-600 dark:text-emerald-400"
+                  className="max-w-full gap-1 whitespace-normal border-emerald-500/30 text-left text-[11px] text-emerald-600 dark:text-emerald-400"
                 >
-                  <CheckCircle2 className="size-3" />
+                  <CheckCircle2 className="size-3 shrink-0" />
                   Send Email API (/send-email)
                 </Badge>
               ) : (
-                <Badge variant="outline" className="gap-1 border-sky-500/30 text-[11px] text-sky-600 dark:text-sky-400">
-                  <Zap className="size-3" />
+                <Badge
+                  variant="outline"
+                  className="max-w-full gap-1 whitespace-normal border-sky-500/30 text-left text-[11px] text-sky-600 dark:text-sky-400"
+                >
+                  <Zap className="size-3 shrink-0" />
                   Send Bulk Email API (/send-bulk-email)
                 </Badge>
               )}

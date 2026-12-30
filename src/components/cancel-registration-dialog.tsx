@@ -124,8 +124,8 @@ export function CancelRegistrationDialog({
     <AlertDialog open={open} onOpenChange={(val) => !isCancelling && onOpenChange(val)}>
       <AlertDialogContent className="data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-md sm:max-w-md">
         <AlertDialogHeader>
-          <div className="flex items-center gap-2.5 text-destructive">
-            <div className="rounded-full bg-destructive/10 p-2">
+          <div className="flex items-center gap-2.5 text-left text-destructive">
+            <div className="shrink-0 rounded-full bg-destructive/10 p-2">
               <AlertTriangle className="size-5" />
             </div>
             <AlertDialogTitle className="font-semibold text-base">Cancel Your Registration?</AlertDialogTitle>
@@ -153,7 +153,7 @@ export function CancelRegistrationDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <AlertDialogFooter className="mt-2 flex-row justify-end gap-2">
+        <AlertDialogFooter className="mt-2 flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" size="sm" disabled={isCancelling} onClick={() => onOpenChange(false)}>
             Keep Registration
           </Button>

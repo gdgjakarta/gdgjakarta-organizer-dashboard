@@ -949,7 +949,7 @@ export function CopyEventFormDialog({ open, onOpenChange, currentEventId, onAppl
         </div>
 
         {/* Footer */}
-        <DialogFooter className="m-0 px-4 py-3 sm:px-6 border-t border-border/60 bg-muted/20 flex flex-row items-center justify-between sm:justify-between shrink-0">
+        <DialogFooter className="m-0 shrink-0 flex-row flex-wrap items-center justify-between gap-2 border-t border-border/60 bg-muted/20 px-4 py-3 sm:justify-between sm:px-6">
           <div className="text-[11px] text-muted-foreground hidden lg:block max-w-md truncate">
             {selectedEvent && selectedEvent.questions.length > 0 && (
               <span>
@@ -958,7 +958,7 @@ export function CopyEventFormDialog({ open, onOpenChange, currentEventId, onAppl
             )}
           </div>
 
-          <div className="flex items-center gap-2 ml-auto">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>

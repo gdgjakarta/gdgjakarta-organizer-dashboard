@@ -381,10 +381,10 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Header Greeting */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div className="min-w-0">
           <h1 className="font-bold text-2xl tracking-tight sm:text-3xl">My Events & Proposals</h1>
           <p className="text-muted-foreground text-sm">
             Manage GDG Jakarta events you registered for and track your speaker talk proposals.
@@ -399,21 +399,23 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
       </div>
 
       {/* ── Top-level Section Tabs (Registered Events | My Proposals | Volunteer Applications) ── */}
-      <Tabs value={activeSection} onValueChange={handleSectionChange} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3 sm:w-[560px]">
-          <TabsTrigger value="registrations" className="gap-1.5 text-xs sm:text-sm">
-            <CalendarCheck className="size-3.5" />
-            Registered Events
-          </TabsTrigger>
-          <TabsTrigger value="proposals" className="gap-1.5 text-xs sm:text-sm">
-            <Mic className="size-3.5" />
-            My Proposals
-          </TabsTrigger>
-          <TabsTrigger value="volunteers" className="gap-1.5 text-xs sm:text-sm">
-            <HandHeart className="size-3.5" />
-            Volunteer Applications
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={activeSection} onValueChange={handleSectionChange} className="min-w-0 space-y-6">
+        <div className="scrollbar-none tabs-scroll-fade w-full max-w-full overflow-x-auto pb-1">
+          <TabsList className="inline-flex w-max min-w-full sm:grid sm:w-[560px] sm:grid-cols-3">
+            <TabsTrigger value="registrations" className="shrink-0 gap-1.5 text-xs sm:text-sm">
+              <CalendarCheck className="size-3.5 shrink-0" />
+              Registered Events
+            </TabsTrigger>
+            <TabsTrigger value="proposals" className="shrink-0 gap-1.5 text-xs sm:text-sm">
+              <Mic className="size-3.5 shrink-0" />
+              My Proposals
+            </TabsTrigger>
+            <TabsTrigger value="volunteers" className="shrink-0 gap-1.5 text-xs sm:text-sm">
+              <HandHeart className="size-3.5 shrink-0" />
+              Volunteer Applications
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="registrations" className="space-y-6">
           {/* ── Summary Stats Row ─────────────────────────────────────────── */}
@@ -422,7 +424,7 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
               type="button"
               onClick={() => setStatusFilter("all")}
               className={cn(
-                "rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                "min-w-0 rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                 statusFilter === "all"
                   ? "border-primary bg-primary/5 ring-1 ring-primary/30"
                   : "border-border/60 bg-card",
@@ -436,13 +438,13 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
               type="button"
               onClick={() => setStatusFilter("pending")}
               className={cn(
-                "rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-amber-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500",
+                "min-w-0 rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-amber-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500",
                 statusFilter === "pending"
                   ? "border-amber-500 bg-amber-500/15 ring-1 ring-amber-500/40"
                   : "border-amber-500/30 bg-amber-500/5",
               )}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1">
                 <p className="text-[11px] text-amber-700 dark:text-amber-300">Pending Review</p>
                 <Badge
                   variant="outline"
@@ -458,14 +460,14 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
               type="button"
               onClick={() => setStatusFilter("waiting_for_payment")}
               className={cn(
-                "rounded-xl border p-3 text-left shadow-2xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600",
+                "min-w-0 rounded-xl border p-3 text-left shadow-2xs transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600",
                 waitingPaymentCount > 0
                   ? "border-amber-600/50 bg-amber-500/10 hover:bg-amber-500/15 dark:bg-amber-950/20"
                   : "border-border/60 bg-card hover:bg-muted/30",
                 statusFilter === "waiting_for_payment" && "border-amber-600 bg-amber-500/20 ring-1 ring-amber-600/40",
               )}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1">
                 <p className="text-[11px] text-amber-800 dark:text-amber-200">Waiting Payment</p>
                 {waitingPaymentCount > 0 && (
                   <Badge
@@ -483,13 +485,13 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
               type="button"
               onClick={() => setStatusFilter("approved")}
               className={cn(
-                "rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-emerald-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                "min-w-0 rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-emerald-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
                 statusFilter === "approved"
                   ? "border-emerald-500 bg-emerald-500/15 ring-1 ring-emerald-500/40"
                   : "border-emerald-500/30 bg-emerald-500/5",
               )}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-1">
                 <p className="text-[11px] text-emerald-700 dark:text-emerald-300">Confirmed / Paid</p>
                 {paidCount > 0 && (
                   <Badge
@@ -507,7 +509,7 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
               type="button"
               onClick={() => setStatusFilter("attended")}
               className={cn(
-                "rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-purple-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500",
+                "min-w-0 rounded-xl border p-3 text-left shadow-2xs transition-all hover:border-purple-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500",
                 statusFilter === "attended"
                   ? "border-purple-500 bg-purple-500/15 ring-1 ring-purple-500/40"
                   : "border-purple-500/30 bg-purple-500/5",
@@ -520,7 +522,7 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
 
           {/* ── Search & Filter Controls ──────────────────────────────────── */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative max-w-sm flex-1">
+            <div className="relative w-full min-w-0 sm:max-w-sm sm:flex-1">
               <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Search by event title, track, or ticket..."
@@ -539,10 +541,10 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
               )}
             </div>
 
-            <div className="flex items-center gap-2">
-              <Filter className="size-3.5 text-muted-foreground" />
+            <div className="flex w-full items-center gap-2 sm:w-auto">
+              <Filter className="size-3.5 shrink-0 text-muted-foreground" />
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="h-9 w-[190px] text-xs">
+                <SelectTrigger className="h-9 w-full text-xs sm:w-[190px]">
                   <SelectValue placeholder="Filter by status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -559,18 +561,20 @@ export function MyEventsList({ allEvents }: MyEventsListProps) {
           </div>
 
           {/* ── Tabs (All / Upcoming / Past) ──────────────────────────────── */}
-          <Tabs defaultValue="all" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-3 sm:w-[420px]">
-              <TabsTrigger value="all" className="gap-1.5 text-xs sm:text-sm">
-                All ({filteredRegistrations.length})
-              </TabsTrigger>
-              <TabsTrigger value="upcoming" className="gap-1.5 text-xs sm:text-sm">
-                Upcoming ({upcomingRegs.length})
-              </TabsTrigger>
-              <TabsTrigger value="past" className="gap-1.5 text-xs sm:text-sm">
-                Past & Attended ({pastRegs.length})
-              </TabsTrigger>
-            </TabsList>
+          <Tabs defaultValue="all" className="min-w-0 space-y-6">
+            <div className="scrollbar-none tabs-scroll-fade w-full max-w-full overflow-x-auto pb-1">
+              <TabsList className="inline-flex w-max min-w-full sm:grid sm:w-[420px] sm:grid-cols-3">
+                <TabsTrigger value="all" className="shrink-0 gap-1.5 text-xs sm:text-sm">
+                  All ({filteredRegistrations.length})
+                </TabsTrigger>
+                <TabsTrigger value="upcoming" className="shrink-0 gap-1.5 text-xs sm:text-sm">
+                  Upcoming ({upcomingRegs.length})
+                </TabsTrigger>
+                <TabsTrigger value="past" className="shrink-0 gap-1.5 text-xs sm:text-sm">
+                  Past & Attended ({pastRegs.length})
+                </TabsTrigger>
+              </TabsList>
+            </div>
 
             <TabsContent value="all" className="space-y-4">
               {renderRegistrationGrid(filteredRegistrations)}

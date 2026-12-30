@@ -61,11 +61,11 @@ export function AccountChapterTab({ user, member }: AccountChapterTabProps) {
       <Card className="border-none shadow-xs">
         <CardHeader>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex size-12 items-center justify-center rounded-2xl bg-muted/60 p-2">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-muted/60 p-2">
                 <GdgLogo size={40} className="h-6 w-auto" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <CardTitle className="text-lg">Google Developer Group (GDG) Jakarta</CardTitle>
                 <CardDescription>Official Google Developer Community Chapter in Indonesia</CardDescription>
               </div>
@@ -120,7 +120,7 @@ export function AccountChapterTab({ user, member }: AccountChapterTabProps) {
               <CardTitle className="text-lg">Role & Community Privileges</CardTitle>
               <CardDescription>Your assigned access level and capabilities within GDG Jakarta</CardDescription>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"

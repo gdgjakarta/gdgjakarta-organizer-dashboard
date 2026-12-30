@@ -114,14 +114,16 @@ export function ReferralLeaderboardWidget() {
         ) : (
           <>
             {leader && (
-              <div className="flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs">
-                <div className="flex items-center gap-2">
-                  <Crown className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                  <span className="font-semibold text-amber-950 dark:text-amber-200">#1 Leader: {leader.name}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs">
+                <div className="flex min-w-0 items-center gap-2">
+                  <Crown className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <span className="truncate font-semibold text-amber-950 dark:text-amber-200">
+                    #1 Leader: {leader.name}
+                  </span>
                 </div>
                 <Badge
                   variant="outline"
-                  className="border-amber-500/40 bg-amber-500/20 font-bold text-[10px] text-amber-900 dark:text-amber-100"
+                  className="shrink-0 border-amber-500/40 bg-amber-500/20 font-bold text-[10px] text-amber-900 dark:text-amber-100"
                 >
                   <Gift className="mr-1 size-2.5" />
                   Merch Winner

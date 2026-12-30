@@ -1055,7 +1055,7 @@ export function CopyTemplateDataDialog({
         </div>
 
         {/* Footer */}
-        <DialogFooter className="m-0 border-t bg-muted/20 p-4 px-6 pb-6 pt-4 flex flex-row items-center justify-between gap-3">
+        <DialogFooter className="m-0 flex flex-row flex-wrap items-center justify-between gap-2 border-t bg-muted/20 p-4 px-4 pt-4 pb-5 sm:gap-3 sm:px-6 sm:pb-6">
           <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)} className="text-xs h-8">
             Cancel
           </Button>

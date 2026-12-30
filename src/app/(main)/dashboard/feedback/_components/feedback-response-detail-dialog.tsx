@@ -77,7 +77,7 @@ function renderAnswerValue(
       <div className="divide-y rounded-lg border bg-muted/20">
         {entries.map(([rowLabel, rating]) => (
           <div key={rowLabel} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
-            <span className="font-medium text-foreground">{rowLabel}</span>
+            <span className="min-w-0 break-words font-medium text-foreground">{rowLabel}</span>
             <Badge variant="outline" className="shrink-0 font-normal tabular-nums">
               {rating}
             </Badge>
@@ -87,7 +87,7 @@ function renderAnswerValue(
     );
   }
 
-  return <p className="whitespace-pre-wrap text-foreground text-sm leading-relaxed">{String(value)}</p>;
+  return <p className="whitespace-pre-wrap break-words text-foreground text-sm leading-relaxed">{String(value)}</p>;
 }
 
 export function FeedbackResponseDetailDialog({
@@ -137,7 +137,7 @@ export function FeedbackResponseDetailDialog({
         <DialogHeader>
           <div className="flex flex-wrap items-center gap-2 pr-6">
             <DialogTitle className="flex items-center gap-2 font-bold text-lg">
-              <MessageSquareHeart className="size-5 text-primary" />
+              <MessageSquareHeart className="size-5 shrink-0 text-primary" />
               Feedback Response Details
             </DialogTitle>
             <Badge
@@ -165,9 +165,9 @@ export function FeedbackResponseDetailDialog({
           {/* Contact Card: strictly rendered only when non-anonymous AND consented */}
           {isConsented ? (
             <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
-              <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 font-semibold text-emerald-700 text-xs uppercase tracking-wider dark:text-emerald-400">
-                  <ShieldCheck className="size-4" />
+                  <ShieldCheck className="size-4 shrink-0" />
                   Contactable Respondent
                 </span>
                 <Badge
@@ -178,21 +178,21 @@ export function FeedbackResponseDetailDialog({
                 </Badge>
               </div>
               <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-                <div className="flex items-center gap-2 text-foreground">
+                <div className="flex min-w-0 items-center gap-2 text-foreground">
                   <User className="size-4 shrink-0 text-muted-foreground" />
                   <span className="truncate font-medium">{response.respondent_name || "—"}</span>
                 </div>
-                <div className="flex items-center gap-2 text-foreground">
+                <div className="flex min-w-0 items-center gap-2 text-foreground">
                   <Mail className="size-4 shrink-0 text-muted-foreground" />
                   <span className="truncate">{response.respondent_email || "—"}</span>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-3 rounded-xl border bg-muted/30 px-4 py-3">
-              <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/30 px-4 py-3">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <Lock className="size-4 shrink-0 text-muted-foreground" />
-                <div>
+                <div className="min-w-0">
                   <p className="font-medium text-foreground text-xs">Anonymous Submission (Zero-PII)</p>
                   <p className="text-muted-foreground text-xs">
                     Respondent chose not to share their name or email address.
