@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.34",
+    releaseDate: "2026-12-30",
+    title: "Brand Guidelines Co-Branding & Don'ts SVG Refresh",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Refreshed cobranding-horizontal.svg, cobranding-vertical.svg, and dont-low-contrast.svg from Figma with the updated GDG Jakarta logo on /brand-guidelines, added dont-change-layout.svg, and updated DontExampleCard and defaults to render the complete layout-misuse export.",
+      },
+    ],
+  },
+  {
     version: "1.1.33",
     releaseDate: "2026-12-30",
     title: "Media Bucket Grid Transparency Checkerboard",
-    badge: "Latest",
     items: [
       {
         category: "Improved",

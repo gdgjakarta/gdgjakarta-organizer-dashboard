@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.34] - 2026-12-30
+
+### Improved
+- **Brand Guidelines Co-Branding Clearspace & Don'ts SVGs (`/brand-guidelines`)**: Refreshed `cobranding-horizontal.svg`, `cobranding-vertical.svg`, and `dont-low-contrast.svg` from Figma with the updated GDG Jakarta logo, added `dont-change-layout.svg`, and simplified `DontExampleCard` and defaults to render the complete layout-misuse export.
+
+---
+
 ## [1.1.33] - 2026-12-30
 
 ### Improved
