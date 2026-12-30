@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner";
 
 import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
+import { GoogleEcosystemDetailsField } from "@/components/google-ecosystem-details-field";
 import { AdjustImageDialog } from "@/components/ui/adjust-image-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +36,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { type AccessibilityFields, validateAccessibilityInput } from "@/lib/accessibility/schema";
 import type { CfpCoSpeaker, CfpJoinedSubmission, EventCfpConfig } from "@/lib/cfp/types";
 import type { CustomQuestion } from "@/lib/firestore/types";
+import {
+  CFP_GOOGLE_ECOSYSTEM_OPTIONS,
+  getEcosystemDetailKind,
+  normalizeCfpEcosystemOption,
+  parseGdeExpertiseDetails,
+  resolveEcosystemDetailsForSubmit,
+} from "@/lib/speakers/google-ecosystem";
 import { cn } from "@/lib/utils";
 import { submitCfpProposalAction, updateOwnCfpProposalAction } from "@/server/cfp-actions";
 
@@ -70,14 +78,6 @@ const STEPS = [
   { id: 2, title: "Talk Proposal", icon: Mic },
   { id: 3, title: "Co-Speakers & Q&A", icon: Users },
 ] as const;
-
-const GOOGLE_ECOSYSTEM_OPTIONS = [
-  "None / Independent",
-  "Google Developer Expert (GDE)",
-  "Google Employee / Googler",
-  "Women Techmakers Ambassador",
-  "GDG / GDSC Organizer",
-];
 
 const LANGUAGE_OPTIONS = ["Indonesian", "English", "Indonesian / English"];
 
@@ -126,9 +126,20 @@ export function CfpSubmissionForm({
   const [speakerAvatarUrl, setSpeakerAvatarUrl] = useState(
     initialSubmission?.identity?.speaker_avatar_url ?? memberPrefill?.avatar_url ?? "",
   );
-  const [speakerGoogleEcosystem, setSpeakerGoogleEcosystem] = useState(
-    initialSubmission?.identity?.speaker_google_ecosystem ?? "None / Independent",
-  );
+  const initialEcosystem = normalizeCfpEcosystemOption(initialSubmission?.identity?.speaker_google_ecosystem);
+  const initialEcoKind = getEcosystemDetailKind(initialEcosystem);
+  const initialEcoDetails = initialSubmission?.identity?.speaker_google_ecosystem_details ?? "";
+  const initialParsedGde =
+    initialEcoKind === "gde"
+      ? parseGdeExpertiseDetails(initialEcoDetails)
+      : { selected: [], otherEnabled: false, otherText: "" };
+
+  const [speakerGoogleEcosystem, setSpeakerGoogleEcosystem] = useState(initialEcosystem);
+  const [chapterDetails, setChapterDetails] = useState(initialEcoKind === "chapter" ? initialEcoDetails : "");
+  const [gdeSelected, setGdeSelected] = useState<string[]>(initialParsedGde.selected);
+  const [gdeOtherEnabled, setGdeOtherEnabled] = useState(initialParsedGde.otherEnabled);
+  const [gdeOtherText, setGdeOtherText] = useState(initialParsedGde.otherText);
+  const [ecosystemDetailsError, setEcosystemDetailsError] = useState("");
   const [accessibility, setAccessibility] = useState<AccessibilityFields>({
     accessibility_status: initialSubmission?.identity?.accessibility_status,
     accessibility_needs: initialSubmission?.identity?.accessibility_needs ?? [],
@@ -251,6 +262,20 @@ export function CfpSubmissionForm({
       toast.error(a11yRes.error);
       return false;
     }
+    const ecoRes = resolveEcosystemDetailsForSubmit({
+      ecosystem: speakerGoogleEcosystem,
+      chapter: chapterDetails,
+      gdeSelected,
+      gdeOtherEnabled,
+      gdeOtherText,
+      includeGooglerDetails: false,
+    });
+    if (!ecoRes.valid) {
+      setEcosystemDetailsError(ecoRes.error);
+      toast.error(ecoRes.error);
+      return false;
+    }
+    setEcosystemDetailsError("");
     return true;
   };
 
@@ -331,6 +356,20 @@ export function CfpSubmissionForm({
       .filter(Boolean)
       .slice(0, 20);
 
+    const ecoRes = resolveEcosystemDetailsForSubmit({
+      ecosystem: speakerGoogleEcosystem,
+      chapter: chapterDetails,
+      gdeSelected,
+      gdeOtherEnabled,
+      gdeOtherText,
+      includeGooglerDetails: false,
+    });
+    if (!ecoRes.valid) {
+      setEcosystemDetailsError(ecoRes.error);
+      toast.error(ecoRes.error);
+      return;
+    }
+
     const payload = {
       title: title.trim(),
       abstract: abstract.trim(),
@@ -355,6 +394,8 @@ export function CfpSubmissionForm({
       speaker_github_url: speakerGithubUrl.trim() || null,
       speaker_portfolio_url: speakerPortfolioUrl.trim() || null,
       speaker_google_ecosystem: speakerGoogleEcosystem === "None / Independent" ? null : speakerGoogleEcosystem,
+      speaker_google_ecosystem_details:
+        speakerGoogleEcosystem === "None / Independent" ? null : ecoRes.details,
       co_speakers: config.allow_co_speakers ? coSpeakers : [],
       accessibility_status: accessibility.accessibility_status!,
       accessibility_needs: accessibility.accessibility_needs ?? [],
@@ -632,12 +673,18 @@ export function CfpSubmissionForm({
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="speaker_google_ecosystem">Google Developer Ecosystem</Label>
-                  <Select value={speakerGoogleEcosystem} onValueChange={setSpeakerGoogleEcosystem}>
+                  <Select
+                    value={speakerGoogleEcosystem}
+                    onValueChange={(val) => {
+                      setSpeakerGoogleEcosystem(val);
+                      setEcosystemDetailsError("");
+                    }}
+                  >
                     <SelectTrigger id="speaker_google_ecosystem">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {GOOGLE_ECOSYSTEM_OPTIONS.map((opt) => (
+                      {CFP_GOOGLE_ECOSYSTEM_OPTIONS.map((opt) => (
                         <SelectItem key={opt} value={opt}>
                           {opt}
                         </SelectItem>
@@ -645,6 +692,35 @@ export function CfpSubmissionForm({
                     </SelectContent>
                   </Select>
                 </div>
+                {getEcosystemDetailKind(speakerGoogleEcosystem) !== "none" &&
+                  getEcosystemDetailKind(speakerGoogleEcosystem) !== "googler" && (
+                    <div className="sm:col-span-2">
+                      <GoogleEcosystemDetailsField
+                        ecosystem={speakerGoogleEcosystem}
+                        chapterValue={chapterDetails}
+                        onChapterChange={setChapterDetails}
+                        gdeSelected={gdeSelected}
+                        onGdeSelectedChange={(next) => {
+                          setGdeSelected(next);
+                          if (ecosystemDetailsError) setEcosystemDetailsError("");
+                        }}
+                        gdeOtherEnabled={gdeOtherEnabled}
+                        onGdeOtherEnabledChange={(enabled) => {
+                          setGdeOtherEnabled(enabled);
+                          if (ecosystemDetailsError) setEcosystemDetailsError("");
+                        }}
+                        gdeOtherText={gdeOtherText}
+                        onGdeOtherTextChange={(val) => {
+                          setGdeOtherText(val);
+                          if (ecosystemDetailsError) setEcosystemDetailsError("");
+                        }}
+                        showGooglerField={false}
+                        error={ecosystemDetailsError}
+                        disabled={isSubmitting}
+                        idPrefix="cfp-eco"
+                      />
+                    </div>
+                  )}
               </div>
 
               <div className="space-y-1.5">

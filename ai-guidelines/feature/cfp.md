@@ -31,7 +31,7 @@ Because Cloudflare Workers uses Firestore REST with the caller's Firebase ID tok
    - `hasTeamAccess()` can read and update only `['avg_score', 'review_count', 'updated_at']`.
    - `isStrictOrganizer()` manages decisions, promotion, schedule assignment, notifications, and deletion.
 4. **`cfp_submission_identities/{submissionId}`**:
-   - Stores speaker & co-speaker PII (`co_speakers` capped at 2).
+   - Stores speaker & co-speaker PII (`co_speakers` capped at 2), including `speaker_google_ecosystem` (with `GDG / GDGoC Organizer`) and optional `speaker_google_ecosystem_details` (max 500 chars; Chapter name for WTM / GDG / GDGoC organizers or comma-separated official GDE expertise selections).
    - Readable by owner, `isStrictOrganizer()`, or `hasTeamAccess()` **only when `blind_mode != true`** (`isEventCfpBlindModeOff(eventId)`).
    - Server Action `listEventCfpSubmissionsAction()` additionally strips `speaker_uid` and nulls `identity` via `projectCfpSubmission()` when blind mode is active.
 5. **`cfp_reviews/{submissionId}_{reviewerUid}`**:
@@ -41,7 +41,7 @@ Because Cloudflare Workers uses Firestore REST with the caller's Firebase ID tok
 
 - **Auto-Receipt**: `submitCfpProposalAction()` renders `cfp_received` and dispatches via `sendEmailDirectInternal()` (n8n `/send-email`, non-blocking).
 - **Bulk Decision Emails**: `dispatchCfpBulkEmailsAction()` uses `sendEmailBlast()` (n8n `/send-bulk-email`) with `cfp_accepted`, `cfp_waitlisted`, and `cfp_rejected` templates and per-recipient `[[Name]]`, `[[TalkTitle]]`, `[[CfpTrack]]`, `[[SpeakerConfirmationUrl]]`, and `[[MyProposalsUrl]]` tokens (all app links on `https://gdgjakarta.com`).
-- **1-Click Speaker Promotion**: `promoteCfpToSpeakerAction()` ensures `events.speaker_config.share_token` exists and writes prefilled `event_speaker_confirmations` docs for the primary speaker and any co-speakers.
+- **1-Click Speaker Promotion**: `promoteCfpToSpeakerAction()` ensures `events.speaker_config.share_token` exists and writes prefilled `event_speaker_confirmations` docs for the primary speaker and any co-speakers, normalizing `is_from_google_ecosystem` and copying `speaker_google_ecosystem_details` into `ecosystem_details`.
 - **Schedule Slot Assignment**: `assignCfpScheduleSlotAction()` validates `HH:MM - HH:MM WIB` intervals via `parseTimeLabel()` (`src/lib/events/live-agenda.ts`), checks overlaps with `findAgendaSlotConflicts()`, preserves existing `events.agenda.days` items, syncs `events.presentation_slides` (with co-speakers), and optionally creates a breakout in `events.sessions`.
 
 ## 4. Public Proposal Showcase, Anonymous Voting & Material Feedback

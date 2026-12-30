@@ -419,12 +419,19 @@ export function CfpProposalDetailSheet({
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="font-semibold text-foreground text-sm">{proposal.speaker_name}</p>
                           {proposal.speaker_google_ecosystem && (
-                            <Badge
-                              variant="outline"
-                              className={cn("text-[10px]", getEcosystemBadgeClass(proposal.speaker_google_ecosystem))}
-                            >
-                              {proposal.speaker_google_ecosystem}
-                            </Badge>
+                            <>
+                              <Badge
+                                variant="outline"
+                                className={cn("text-[10px]", getEcosystemBadgeClass(proposal.speaker_google_ecosystem))}
+                              >
+                                {proposal.speaker_google_ecosystem}
+                              </Badge>
+                              {proposal.speaker_google_ecosystem_details && (
+                                <span className="text-[11px] text-muted-foreground">
+                                  ({proposal.speaker_google_ecosystem_details})
+                                </span>
+                              )}
+                            </>
                           )}
                         </div>
                         {(proposal.speaker_job_title || proposal.speaker_company) && (

@@ -142,6 +142,7 @@ export interface CfpSubmissionIdentity extends AccessibilityFields {
   speaker_github_url?: string | null;
   speaker_portfolio_url?: string | null;
   speaker_google_ecosystem?: string | null;
+  speaker_google_ecosystem_details?: string | null;
   co_speakers?: CfpCoSpeaker[] | null;
   created_at: string;
   updated_at: string;
@@ -241,6 +242,7 @@ export interface CfpPublicShowcaseProposal {
   speaker_github_url?: string | null;
   speaker_portfolio_url?: string | null;
   speaker_google_ecosystem?: string | null;
+  speaker_google_ecosystem_details?: string | null;
   co_speakers?: CfpPublicCoSpeaker[] | null;
   published: boolean;
   showcased_at: string;

@@ -550,7 +550,7 @@ export const GDE_EXPERTISE_MAPPING: GdeExpertiseItem[] = [
   {
     pillar: "Cloud",
     technologyArea: "Google Cloud",
-    subcategories: ["Cloud AI", "Data Cloud", "Modern and Enterprise", "Infrastructure", "Security and Operations"],
+    subcategories: ["Cloud AI", "Data Cloud", "Modern and Enterprise Infrastructure", "Security and Operations"],
   },
   {
     pillar: "Cloud",

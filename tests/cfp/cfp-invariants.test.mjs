@@ -212,6 +212,36 @@ describe("Blind Mode projection & review stats", () => {
     assert.equal(conf.job_title, "Staff Engineer");
     assert.equal(conf.company_institution, "Acme Corp");
     assert.equal(conf.share_token, "spk_tok123");
+
+    const gdeConf = buildSpeakerConfirmationFromCfp({
+      eventId: "ev_1",
+      eventTitle: "DevFest Jakarta 2026",
+      submission: sampleSub,
+      identity: {
+        ...sampleIdentity,
+        speaker_google_ecosystem: "Google Developer Expert (GDE)",
+        speaker_google_ecosystem_details: "Google Cloud - Cloud AI, Firebase",
+      },
+      shareToken: "spk_tok123",
+      nowIso: "2026-06-20T00:00:00Z",
+    });
+    assert.equal(gdeConf.is_from_google_ecosystem, "GDE");
+    assert.equal(gdeConf.ecosystem_details, "Google Cloud - Cloud AI, Firebase");
+
+    const chapterConf = buildSpeakerConfirmationFromCfp({
+      eventId: "ev_1",
+      eventTitle: "DevFest Jakarta 2026",
+      submission: sampleSub,
+      identity: {
+        ...sampleIdentity,
+        speaker_google_ecosystem: "Women Techmakers Ambassador",
+        speaker_google_ecosystem_details: "WTM Melbourne",
+      },
+      shareToken: "spk_tok123",
+      nowIso: "2026-06-20T00:00:00Z",
+    });
+    assert.equal(chapterConf.is_from_google_ecosystem, "WTM");
+    assert.equal(chapterConf.ecosystem_details, "WTM Melbourne");
   });
 });
 
@@ -685,6 +715,7 @@ describe("CFP public showcase, anonymous voting & material feedback", () => {
       speaker_github_url: "https://github.com/andi",
       speaker_portfolio_url: "data:text/html,<script>alert(1)</script>",
       speaker_google_ecosystem: "GDE Cloud",
+      speaker_google_ecosystem_details: "Google Cloud - Cloud AI, Firebase",
       accessibility_status: "yes",
       accessibility_needs: ["wheelchair_access"],
       accessibility_notes: "Ramp access needed",
@@ -718,6 +749,8 @@ describe("CFP public showcase, anonymous voting & material feedback", () => {
     assert.equal(showcase.speaker_twitter_url, null);
     assert.equal(showcase.speaker_github_url, "https://github.com/andi");
     assert.equal(showcase.speaker_portfolio_url, null);
+    assert.equal(showcase.speaker_google_ecosystem, "GDE Cloud");
+    assert.equal(showcase.speaker_google_ecosystem_details, "Google Cloud - Cloud AI, Firebase");
 
     const forbiddenKeys = [
       "speaker_email",

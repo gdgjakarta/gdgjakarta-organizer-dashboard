@@ -194,10 +194,22 @@ export function CfpReviewWorkspace({
               Anonymous {active.pseudonym}
             </Badge>
           ) : (
-            <span>
-              <strong className="text-foreground">{active.identity.speaker_name}</strong>
-              {active.identity.speaker_job_title ? ` — ${active.identity.speaker_job_title}` : ""}
-              {active.identity.speaker_company ? ` @ ${active.identity.speaker_company}` : ""}
+            <span className="inline-flex flex-wrap items-center gap-1.5">
+              <span>
+                <strong className="text-foreground">{active.identity.speaker_name}</strong>
+                {active.identity.speaker_job_title ? ` — ${active.identity.speaker_job_title}` : ""}
+                {active.identity.speaker_company ? ` @ ${active.identity.speaker_company}` : ""}
+              </span>
+              {active.identity.speaker_google_ecosystem && (
+                <Badge variant="outline" className="text-[10px]">
+                  {active.identity.speaker_google_ecosystem}
+                </Badge>
+              )}
+              {active.identity.speaker_google_ecosystem && active.identity.speaker_google_ecosystem_details && (
+                <span className="text-[11px] text-muted-foreground">
+                  ({active.identity.speaker_google_ecosystem_details})
+                </span>
+              )}
             </span>
           )}
           {active.co_speakers_count ? (

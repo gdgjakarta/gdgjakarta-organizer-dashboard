@@ -1208,7 +1208,7 @@ service cloud.firestore {
           'id', 'event_id', 'speaker_uid', 'speaker_name', 'speaker_email', 'speaker_phone',
           'speaker_job_title', 'speaker_company', 'speaker_bio', 'speaker_avatar_url',
           'speaker_linkedin_url', 'speaker_twitter_url', 'speaker_github_url', 'speaker_portfolio_url',
-          'speaker_google_ecosystem', 'co_speakers', 'created_at', 'updated_at',
+          'speaker_google_ecosystem', 'speaker_google_ecosystem_details', 'co_speakers', 'created_at', 'updated_at',
           'accessibility_status', 'accessibility_needs', 'accessibility_notes'
         ]) &&
         data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
@@ -1220,6 +1220,8 @@ service cloud.firestore {
         optHttpUrl(data.get('speaker_twitter_url', '')) &&
         optHttpUrl(data.get('speaker_github_url', '')) &&
         optHttpUrl(data.get('speaker_portfolio_url', '')) &&
+        optStr(data, 'speaker_google_ecosystem', 100) &&
+        optStr(data, 'speaker_google_ecosystem_details', 500) &&
         (cs == null || (cs is list && cs.size() <= 2 &&
           (cs.size() < 1 || isValidCfpCoSpeaker(cs[0])) &&
           (cs.size() < 2 || isValidCfpCoSpeaker(cs[1])))) &&
@@ -1297,7 +1299,7 @@ service cloud.firestore {
           'duration_minutes', 'tags', 'slides_url',
           'speaker_name', 'speaker_job_title', 'speaker_company', 'speaker_bio', 'speaker_avatar_url',
           'speaker_linkedin_url', 'speaker_twitter_url', 'speaker_github_url', 'speaker_portfolio_url',
-          'speaker_google_ecosystem', 'co_speakers', 'published', 'showcased_at', 'updated_at'
+          'speaker_google_ecosystem', 'speaker_google_ecosystem_details', 'co_speakers', 'published', 'showcased_at', 'updated_at'
         ]) &&
         isSafeDocId(data.id) && data.id.size() <= 128 &&
         isSafeDocId(data.event_id) && data.event_id.size() <= 128 &&
@@ -1308,6 +1310,7 @@ service cloud.firestore {
         optHttpUrl(data.get('speaker_twitter_url', '')) &&
         optHttpUrl(data.get('speaker_github_url', '')) &&
         optHttpUrl(data.get('speaker_portfolio_url', '')) &&
+        optStr(data, 'speaker_google_ecosystem_details', 500) &&
         (cs == null || (cs is list && cs.size() <= 2 &&
           (cs.size() < 1 || isValidPublicCoSpeaker(cs[0])) &&
           (cs.size() < 2 || isValidPublicCoSpeaker(cs[1]))));

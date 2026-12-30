@@ -3,6 +3,7 @@ import { z } from "zod";
 import { accessibilitySchema, stripAccessibilityFields } from "@/lib/accessibility/schema";
 import { parseTimeLabel } from "@/lib/events/live-agenda";
 import type { EventSpeakerConfirmation, FirestoreEvent, SpeakerTalkType } from "@/lib/firestore/types";
+import { normalizeSpeakerConfirmationEcosystem } from "@/lib/speakers/google-ecosystem";
 
 import {
   type CfpAiConsensus,
@@ -130,6 +131,7 @@ export const cfpSubmitSchema = z
     speaker_github_url: optionalHttpUrlSchema,
     speaker_portfolio_url: optionalUrlSchema,
     speaker_google_ecosystem: z.string().trim().max(100).nullable().optional(),
+    speaker_google_ecosystem_details: z.string().trim().max(500).nullable().optional(),
     co_speakers: z.array(cfpCoSpeakerSchema).max(2).optional().default([]),
   })
   .and(accessibilitySchema);
@@ -330,7 +332,10 @@ export function buildSpeakerConfirmationFromCfp(params: {
     linkedin_url: identity.speaker_linkedin_url?.trim() || undefined,
     twitter_url: identity.speaker_twitter_url?.trim() || undefined,
     portfolio_url: identity.speaker_portfolio_url?.trim() || undefined,
-    is_from_google_ecosystem: identity.speaker_google_ecosystem?.trim() || undefined,
+    is_from_google_ecosystem: identity.speaker_google_ecosystem?.trim()
+      ? normalizeSpeakerConfirmationEcosystem(identity.speaker_google_ecosystem)
+      : undefined,
+    ecosystem_details: identity.speaker_google_ecosystem_details?.trim() || undefined,
     talk_title: submission.title.trim(),
     talk_type: (submission.format?.trim() || "Technical Talk (45 mins)") as SpeakerTalkType,
     talk_description: submission.abstract.trim().slice(0, 1000),
@@ -553,6 +558,7 @@ export function buildPublicShowcaseFromCfp(params: {
     speaker_github_url: sanitizeHttpUrl(identity.speaker_github_url),
     speaker_portfolio_url: sanitizeHttpUrl(identity.speaker_portfolio_url),
     speaker_google_ecosystem: trimOrNull(identity.speaker_google_ecosystem, 100),
+    speaker_google_ecosystem_details: trimOrNull(identity.speaker_google_ecosystem_details, 500),
     co_speakers: coSpeakers?.length ? coSpeakers : null,
     published: true,
     showcased_at: submission.showcased_at?.trim() || now,

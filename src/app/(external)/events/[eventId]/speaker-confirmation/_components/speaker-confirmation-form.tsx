@@ -26,6 +26,7 @@ import {
 import { toast } from "sonner";
 
 import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
+import { GoogleEcosystemDetailsField } from "@/components/google-ecosystem-details-field";
 import { Badge } from "@/components/ui/badge";
 import {
   type AccessibilityFields,
@@ -62,7 +63,15 @@ import type {
   SpeakerEcosystemType,
   SpeakerTalkType,
 } from "@/lib/firestore/types";
-import { GDE_EXPERTISE_MAPPING, SPEAKER_SLIDE_TEMPLATE_PRESETS } from "@/lib/firestore/types";
+import { SPEAKER_SLIDE_TEMPLATE_PRESETS } from "@/lib/firestore/types";
+import {
+  getEcosystemDetailKind,
+  normalizeSpeakerConfirmationEcosystem,
+  parseGdeExpertiseDetails,
+  resolveEcosystemDetailsForSubmit,
+  SPEAKER_CONFIRMATION_ECOSYSTEM_CHOICES,
+  type SpeakerConfirmationEcosystemChoice,
+} from "@/lib/speakers/google-ecosystem";
 import { searchBevyPersonsAction } from "@/server/bevy-actions";
 import {
   generateSpeakerTalkWithAiAction,
@@ -75,8 +84,7 @@ interface SpeakerConfirmationFormProps {
   token: string;
 }
 
-const GOOGLE_ECOSYSTEM_CHOICES = ["GDG", "GDE", "WTM", "Googler", "GDGoC / GDSC", "None above"] as const;
-type GoogleEcosystemChoice = (typeof GOOGLE_ECOSYSTEM_CHOICES)[number];
+type GoogleEcosystemChoice = SpeakerConfirmationEcosystemChoice;
 
 const TALK_TYPES: { id: SpeakerTalkType; label: string; desc: string }[] = [
   { id: "Keynote", label: "Keynote Session", desc: "Main stage opening or signature address (30-45m)" },
@@ -139,12 +147,11 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
   const [speakerProfileUrl, setSpeakerProfileUrl] = useState("");
   const [googleEcosystem, setGoogleEcosystem] = useState<SpeakerEcosystemType>("Google Cloud Platform (GCP)");
   const [isFromGoogleEcosystem, setIsFromGoogleEcosystem] = useState<GoogleEcosystemChoice>("None above");
-  const [ecosystemDetails, setEcosystemDetails] = useState("");
-  const [gdePillar, setGdePillar] = useState<string>("");
-  const [gdeTechArea, setGdeTechArea] = useState<string>("");
-  const [gdeSubcategory, setGdeSubcategory] = useState<string>("");
-  const [gdeIsOther, setGdeIsOther] = useState(false);
-  const [gdeOtherInput, setGdeOtherInput] = useState("");
+  const [chapterDetails, setChapterDetails] = useState("");
+  const [googlerDetails, setGooglerDetails] = useState("");
+  const [gdeSelected, setGdeSelected] = useState<string[]>([]);
+  const [gdeOtherEnabled, setGdeOtherEnabled] = useState(false);
+  const [gdeOtherText, setGdeOtherText] = useState("");
   const [presenterRole, setPresenterRole] = useState<SpeakerRoleKey>("speakers");
   const [talkType, setTalkType] = useState<SpeakerTalkType>("Technical Talk (45 mins)");
   const [talkTitle, setTalkTitle] = useState("");
@@ -228,12 +235,29 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
       setGoogleEcosystem(conf.google_ecosystem_or_technology as SpeakerEcosystemType);
     }
     if (conf.is_from_google_ecosystem) {
-      setIsFromGoogleEcosystem(conf.is_from_google_ecosystem as GoogleEcosystemChoice);
-      setEcosystemDetails(conf.ecosystem_details || "");
-      if (conf.is_from_google_ecosystem === "GDE" && conf.ecosystem_details) {
-        setGdeIsOther(true);
-        setGdeOtherInput(conf.ecosystem_details);
+      const normalized = normalizeSpeakerConfirmationEcosystem(conf.is_from_google_ecosystem);
+      const kind = getEcosystemDetailKind(normalized);
+      const details = conf.ecosystem_details || "";
+      setIsFromGoogleEcosystem(normalized);
+      setChapterDetails(kind === "chapter" ? details : "");
+      setGooglerDetails(kind === "googler" ? details : "");
+      if (kind === "gde") {
+        const parsedGde = parseGdeExpertiseDetails(details);
+        setGdeSelected(parsedGde.selected);
+        setGdeOtherEnabled(parsedGde.otherEnabled);
+        setGdeOtherText(parsedGde.otherText);
+      } else {
+        setGdeSelected([]);
+        setGdeOtherEnabled(false);
+        setGdeOtherText("");
       }
+    } else {
+      setIsFromGoogleEcosystem("None above");
+      setChapterDetails("");
+      setGooglerDetails("");
+      setGdeSelected([]);
+      setGdeOtherEnabled(false);
+      setGdeOtherText("");
     }
     if (conf.presenter_role) {
       setPresenterRole(conf.presenter_role as SpeakerRoleKey);
@@ -592,8 +616,17 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
       newErrors.speakerProfileUrl = "Speaker photo is required for session posters and website roster.";
     }
 
-    if (isFromGoogleEcosystem === "GDE" && gdeIsOther && !gdeOtherInput.trim()) {
-      newErrors.gdeOtherInput = "Please specify your GDE expertise area.";
+    const ecoRes = resolveEcosystemDetailsForSubmit({
+      ecosystem: isFromGoogleEcosystem,
+      chapter: chapterDetails,
+      gdeSelected,
+      gdeOtherEnabled,
+      gdeOtherText,
+      googlerDetails,
+      includeGooglerDetails: true,
+    });
+    if (!ecoRes.valid) {
+      newErrors.ecosystemDetails = ecoRes.error;
     }
 
     const accValidation = validateAccessibilityInput(accessibility);
@@ -607,28 +640,13 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
       return;
     }
 
-    if (!accValidation.success) {
+    if (!accValidation.success || !ecoRes.valid) {
       return;
     }
 
     setErrors({});
 
-    // Resolve final ecosystem details
-    let finalEcosystemDetails = "";
-    if (isFromGoogleEcosystem === "GDE") {
-      if (gdeIsOther) {
-        finalEcosystemDetails = gdeOtherInput.trim();
-      } else {
-        const parts = [gdeTechArea, gdeSubcategory].filter(Boolean);
-        finalEcosystemDetails = parts.join(" - ");
-      }
-    } else if (
-      isFromGoogleEcosystem === "GDG" ||
-      isFromGoogleEcosystem === "WTM" ||
-      isFromGoogleEcosystem === "Googler"
-    ) {
-      finalEcosystemDetails = ecosystemDetails.trim();
-    }
+    const finalEcosystemDetails = ecoRes.details ?? "";
 
     // Resolve dietary list
     const combinedDietary = [...dietaryRestrictions];
@@ -1505,11 +1523,11 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
             </RadioGroup>
           </div>
 
-          {/* Google Developers Ecosystem Selection */}
+          {/* Google Developer Ecosystem Selection */}
           <div className="space-y-3 rounded-lg border bg-muted/20 p-4">
             <div className="space-y-1">
               <Label className="font-semibold text-sm">
-                Are you from Google Developers Ecosystem?{" "}
+                Are you from Google Developer Ecosystem?{" "}
                 <span className="font-normal text-muted-foreground text-xs">(Displayed on Poster)</span>{" "}
                 <span className="text-destructive">*</span>
               </Label>
@@ -1521,23 +1539,20 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
               onValueChange={(val) => {
                 const choice = val as GoogleEcosystemChoice;
                 setIsFromGoogleEcosystem(choice);
+                if (errors.ecosystemDetails) {
+                  setErrors((prev) => ({ ...prev, ecosystemDetails: "" }));
+                }
                 if (choice === "None above") {
-                  setEcosystemDetails("");
-                  setGdePillar("");
-                  setGdeTechArea("");
-                  setGdeSubcategory("");
-                  setGdeIsOther(false);
-                  setGdeOtherInput("");
-                } else if (choice === "GDE") {
-                  if (!gdeTechArea && !gdeIsOther) {
-                    setGdeTechArea(GDE_EXPERTISE_MAPPING[0].technologyArea);
-                    setGdePillar(GDE_EXPERTISE_MAPPING[0].pillar);
-                  }
+                  setChapterDetails("");
+                  setGooglerDetails("");
+                  setGdeSelected([]);
+                  setGdeOtherEnabled(false);
+                  setGdeOtherText("");
                 }
               }}
-              className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-5"
+              className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3"
             >
-              {GOOGLE_ECOSYSTEM_CHOICES.map((choice) => (
+              {SPEAKER_CONFIRMATION_ECOSYSTEM_CHOICES.map((choice) => (
                 <label
                   key={choice}
                   htmlFor={`eco_${choice}`}
@@ -1554,155 +1569,39 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
             </RadioGroup>
 
             {/* Dynamic Ecosystem Details Input */}
-            {isFromGoogleEcosystem === "GDE" && (
-              <div className="mt-4 space-y-3 border-t pt-3">
-                <div className="space-y-1">
-                  <Label className="font-semibold text-xs">
-                    Google Developers Expert (GDE) Expertise Area{" "}
-                    <span className="font-normal text-muted-foreground text-xs">(Displayed on Poster)</span>{" "}
-                    <span className="text-destructive">*</span>
-                  </Label>
-                  <p className="text-[11px] text-muted-foreground">
-                    Select your official GDE category from the table mapping, or select &quot;Other&quot; to specify
-                    manually.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label className="text-[11px] text-muted-foreground">Pillar &amp; Technology Area</Label>
-                    <Select
-                      value={gdeIsOther ? "__other__" : gdeTechArea || GDE_EXPERTISE_MAPPING[0].technologyArea}
-                      onValueChange={(val) => {
-                        if (val === "__other__") {
-                          setGdeIsOther(true);
-                          setGdeSubcategory("");
-                        } else {
-                          setGdeIsOther(false);
-                          setGdeTechArea(val);
-                          const matched = GDE_EXPERTISE_MAPPING.find((m) => m.technologyArea === val);
-                          if (matched) {
-                            setGdePillar(matched.pillar);
-                            setGdeSubcategory(matched.subcategories[0] || "");
-                          }
-                        }
-                      }}
-                    >
-                      <SelectTrigger className="text-xs">
-                        <SelectValue placeholder="Select GDE area" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {GDE_EXPERTISE_MAPPING.map((item) => (
-                          <SelectItem key={item.technologyArea} value={item.technologyArea} className="text-xs">
-                            <span className="font-semibold text-primary">[{item.pillar}]</span> {item.technologyArea}
-                          </SelectItem>
-                        ))}
-                        <SelectItem value="__other__" className="font-medium text-amber-600 text-xs">
-                          + Other (Manual input)
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {gdeIsOther ? (
-                    <div className="space-y-1.5">
-                      <Label className="text-[11px] text-muted-foreground">Custom GDE Expertise Area</Label>
-                      <Input
-                        placeholder="e.g. Chrome Extension, WebML"
-                        value={gdeOtherInput ?? ""}
-                        onChange={(e) => setGdeOtherInput(e.target.value)}
-                        className="text-xs"
-                        required
-                      />
-                    </div>
-                  ) : (
-                    (() => {
-                      const currentItem = GDE_EXPERTISE_MAPPING.find(
-                        (m) => m.technologyArea === (gdeTechArea || GDE_EXPERTISE_MAPPING[0].technologyArea),
-                      );
-                      if (currentItem && currentItem.subcategories.length > 0) {
-                        return (
-                          <div className="space-y-1.5">
-                            <Label className="text-[11px] text-muted-foreground">Subcategory (Optional)</Label>
-                            <Select
-                              value={gdeSubcategory}
-                              onValueChange={(val) => setGdeSubcategory(val === "__none__" ? "" : val)}
-                            >
-                              <SelectTrigger className="text-xs">
-                                <SelectValue placeholder="Select subcategory (optional)" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="__none__" className="text-muted-foreground text-xs">
-                                  None (General {currentItem.technologyArea})
-                                </SelectItem>
-                                {currentItem.subcategories.map((sub) => (
-                                  <SelectItem key={sub} value={sub} className="text-xs">
-                                    {sub}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                        );
-                      }
-                      return (
-                        <div className="space-y-1.5">
-                          <Label className="text-[11px] text-muted-foreground">Pillar Info</Label>
-                          <div className="flex h-9 items-center rounded-md border bg-muted/40 px-3 text-muted-foreground text-xs">
-                            Pillar: {gdePillar || currentItem?.pillar || "Technology"}
-                          </div>
-                        </div>
-                      );
-                    })()
-                  )}
-                </div>
-              </div>
-            )}
-
-            {(isFromGoogleEcosystem === "GDG" ||
-              isFromGoogleEcosystem === "WTM" ||
-              isFromGoogleEcosystem === "GDGoC / GDSC") && (
-              <div className="mt-4 space-y-2 border-t pt-3">
-                <Label htmlFor="chapter_details" className="font-semibold text-xs">
-                  {isFromGoogleEcosystem === "GDGoC / GDSC"
-                    ? "From which GDGoC / GDSC Campus chapter?"
-                    : "From which chapter?"}{" "}
-                  <span className="font-normal text-muted-foreground text-xs">(Optional, Displayed on Poster)</span>
-                </Label>
-                <Input
-                  id="chapter_details"
-                  placeholder={
-                    isFromGoogleEcosystem === "GDGoC / GDSC"
-                      ? "e.g. GDGoC Universitas Indonesia, GDSC ITB"
-                      : "e.g. GDG Jakarta, GDG Cloud Jakarta, WTM Jakarta"
-                  }
-                  value={ecosystemDetails ?? ""}
-                  onChange={(e) => setEcosystemDetails(e.target.value)}
-                  className="text-xs"
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  {isFromGoogleEcosystem === "GDGoC / GDSC"
-                    ? "Optional: If you are an organizer, lead, or core team member of a GDGoC or GDSC campus chapter."
-                    : "Optional: If you are an organizer or lead in a GDG or Women Techmakers chapter."}
-                </p>
-              </div>
-            )}
-
-            {isFromGoogleEcosystem === "Googler" && (
-              <div className="mt-4 space-y-2 border-t pt-3">
-                <Label htmlFor="googler_details" className="font-semibold text-xs">
-                  Googler Team / Expertise{" "}
-                  <span className="font-normal text-muted-foreground text-xs">(Optional, Displayed on Poster)</span>
-                </Label>
-                <Input
-                  id="googler_details"
-                  placeholder="e.g. Google Developer Relations, Google Cloud Indonesia"
-                  value={ecosystemDetails ?? ""}
-                  onChange={(e) => setEcosystemDetails(e.target.value)}
-                  className="text-xs"
-                />
-              </div>
-            )}
+            <GoogleEcosystemDetailsField
+              ecosystem={isFromGoogleEcosystem}
+              chapterValue={chapterDetails}
+              onChapterChange={setChapterDetails}
+              gdeSelected={gdeSelected}
+              onGdeSelectedChange={(next) => {
+                setGdeSelected(next);
+                if (errors.ecosystemDetails) {
+                  setErrors((prev) => ({ ...prev, ecosystemDetails: "" }));
+                }
+              }}
+              gdeOtherEnabled={gdeOtherEnabled}
+              onGdeOtherEnabledChange={(enabled) => {
+                setGdeOtherEnabled(enabled);
+                if (errors.ecosystemDetails) {
+                  setErrors((prev) => ({ ...prev, ecosystemDetails: "" }));
+                }
+              }}
+              gdeOtherText={gdeOtherText}
+              onGdeOtherTextChange={(val) => {
+                setGdeOtherText(val);
+                if (errors.ecosystemDetails) {
+                  setErrors((prev) => ({ ...prev, ecosystemDetails: "" }));
+                }
+              }}
+              googlerValue={googlerDetails}
+              onGooglerChange={setGooglerDetails}
+              showGooglerField
+              chapterHintSuffix="(Optional, Displayed on Poster)"
+              gdeHintSuffix="(Displayed on Poster)"
+              error={errors.ecosystemDetails}
+              idPrefix="speaker-confirmation-eco"
+            />
           </div>
 
           <div className="space-y-2">
