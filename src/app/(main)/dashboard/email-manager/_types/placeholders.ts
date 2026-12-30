@@ -141,7 +141,8 @@ export function buildDefaultEventPlaceholders(
   event?: PublishedEventOption,
   customValues?: Record<string, string>,
 ): EventDynamicPlaceholders {
-  const fallbackBanner = "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png";
+  const fallbackBanner =
+    "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png";
   const standard: EventDynamicPlaceholders = !event
     ? {
         EventName: "GDG Jakarta Event",

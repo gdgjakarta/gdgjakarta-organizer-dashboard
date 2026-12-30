@@ -162,7 +162,8 @@ export async function sendEmailBlast(data: BulkEmailInput) {
     headerRow: validData.headerRow ?? 1,
     subjectEmail: validData.subject,
     headerUrl:
-      validData.headerUrl || "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png",
+      validData.headerUrl ||
+      "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png",
     bodyEmail,
     totalRecipients: totalCount,
     recipients: recipientsPayload,

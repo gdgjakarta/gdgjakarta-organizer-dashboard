@@ -128,7 +128,7 @@ describe("Chapter Unsubscribe Token Crypto", () => {
 
 describe("Chapter Unsubscribe Email Footer Injection", () => {
   test("injects footer inside .footer directly below bubble signature with brand-compliant wording", () => {
-    const html = `<html><body><div class="container"><div class="footer"><img alt="GDG Jakarta" src="https://assets.gdgjakarta.org/gdg-jakarta/gdg-sign-bubble-transparent.png" /></div></div></body></html>`;
+    const html = `<html><body><div class="container"><div class="footer"><img alt="GDG Jakarta" src="https://assets.gdgjakarta.org/gdg-jakarta/logo/gdg-sign-bubble-transparent.png" /></div></div></body></html>`;
     const out = injectChapterUnsubscribeFooter(html);
 
     assert.ok(out.includes(UNSUBSCRIBE_URL_TOKEN));

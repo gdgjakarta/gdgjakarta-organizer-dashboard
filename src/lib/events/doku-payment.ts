@@ -9,7 +9,7 @@ import { assertSafeWebhookUrl } from "@/lib/security/webhook-validator";
 import { calculatePaymentGatewayFee } from "./payment-fee";
 
 export const DEFAULT_PAYMENT_HEADER_EMAIL_URL =
-  "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png";
+  "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png";
 
 export interface PaymentCustomer {
   name: string;

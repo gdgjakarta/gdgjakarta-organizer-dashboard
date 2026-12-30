@@ -114,7 +114,7 @@ function renderEventLevel(data: QuickEmailTemplate) {
   const headerBannerUrl =
     data.headerUrl?.trim() ||
     data.eventDetails?.bannerUrl ||
-    "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png";
+    "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png";
   const eventDesc = data.eventDetails?.descriptionShort || "";
   const sessionTitle = data.sessionTitle || "Keynote: Building Production AI Agents with Gemini";
   const eventVenueUrl =

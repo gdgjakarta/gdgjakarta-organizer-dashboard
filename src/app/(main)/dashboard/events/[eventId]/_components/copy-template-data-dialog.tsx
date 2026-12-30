@@ -89,7 +89,8 @@ interface EnrichedTemplateEventOption {
   totalCustomChecklists: number;
 }
 
-const FALLBACK_BANNER_URL = "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png";
+const FALLBACK_BANNER_URL =
+  "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png";
 
 export function CopyTemplateDataDialog({
   open,
@@ -662,7 +663,12 @@ export function CopyTemplateDataDialog({
             {/* Event List */}
             <ScrollArea className="flex-1 min-h-0">
               {isLoading && (
-                <div className="space-y-2 p-3" role="status" aria-busy="true" aria-label="Loading published and past events">
+                <div
+                  className="space-y-2 p-3"
+                  role="status"
+                  aria-busy="true"
+                  aria-label="Loading published and past events"
+                >
                   <Shimmer className="h-14 w-full" />
                   <Shimmer className="h-14 w-full" />
                   <Shimmer className="h-14 w-full" />

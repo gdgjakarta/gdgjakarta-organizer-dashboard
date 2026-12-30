@@ -149,7 +149,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
   const [brandGuideUrl, setBrandGuideUrl] = useState("https://gdgjakarta.org/brand-guide");
   const [isSavingBrandGuide, setIsSavingBrandGuide] = useState(false);
   const [emailHeaderUrl, setEmailHeaderUrl] = useState(
-    "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png",
+    "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png",
   );
   const [isSavingEmailHeader, setIsSavingEmailHeader] = useState(false);
 
@@ -173,7 +173,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
         setBrandGuideUrl(cfgRes.config.brand_guide_url || "https://gdgjakarta.org/brand-guide");
         setEmailHeaderUrl(
           cfgRes.config.email_header_url ||
-            "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png",
+            "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png",
         );
       }
     } catch {
@@ -751,7 +751,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                   type="url"
                   value={emailHeaderUrl}
                   onChange={(e) => setEmailHeaderUrl(e.target.value)}
-                  placeholder="https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png"
+                  placeholder="https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png"
                   className="h-8 text-xs font-mono bg-background"
                 />
               )}
@@ -787,7 +787,7 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
                       !emailHeaderUrl.trim() ||
                       emailHeaderUrl.trim() ===
                         (chapterConfig?.email_header_url ||
-                          "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png")
+                          "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png")
                     }
                     className="text-xs h-8"
                   >
@@ -1316,7 +1316,10 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
 
                               {/* Card bottom actions bar matching Bevy screenshot */}
                               <div className="px-3 py-2 bg-muted/20 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-xs">
-                                <span className="min-w-0 font-medium text-foreground truncate max-w-full" title={s.company}>
+                                <span
+                                  className="min-w-0 font-medium text-foreground truncate max-w-full"
+                                  title={s.company}
+                                >
                                   {s.company}
                                 </span>
 
@@ -1480,7 +1483,10 @@ export function PartnersTab({ onSignPartnerPdf }: PartnersTabProps = {}) {
 
                               {/* Card bottom actions bar */}
                               <div className="px-3 py-2 bg-muted/20 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-xs">
-                                <span className="min-w-0 font-medium text-foreground truncate max-w-full" title={s.company}>
+                                <span
+                                  className="min-w-0 font-medium text-foreground truncate max-w-full"
+                                  title={s.company}
+                                >
                                   {s.company}
                                 </span>
 

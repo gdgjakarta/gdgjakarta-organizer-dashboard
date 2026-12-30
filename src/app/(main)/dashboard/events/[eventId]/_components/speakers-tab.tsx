@@ -33,18 +33,11 @@ import {
 import { toast } from "sonner";
 
 import { HtmlEditorPreview } from "@/app/(main)/dashboard/email-manager/_components/html-editor-preview";
+import { AccessibilityDetailBlock, AccessibilityIndicatorBadge } from "@/components/accessibility-badge";
+import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
 import { DatePicker } from "@/components/date-picker";
 import { GoogleMapsPinpointDialog } from "@/components/maps/google-maps-pinpoint-dialog";
 import { AdjustImageDialog } from "@/components/ui/adjust-image-dialog";
-import {
-  AccessibilityDetailBlock,
-  AccessibilityIndicatorBadge,
-} from "@/components/accessibility-badge";
-import { AccessibilityNeedsField } from "@/components/accessibility-needs-field";
-import {
-  type AccessibilityFields,
-  hasAccessibilityNeeds,
-} from "@/lib/accessibility/schema";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -75,6 +68,7 @@ import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { type AccessibilityFields, hasAccessibilityNeeds } from "@/lib/accessibility/schema";
 import { isExecutiveOrganizer } from "@/lib/auth-roles";
 import type { BevyImageUploadResponse, BevyPersonSearchResult } from "@/lib/bevy/client";
 import { SPEAKER_ROLES_CONFIG, type SpeakerRoleKey } from "@/lib/bevy/speakers";
@@ -1397,7 +1391,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
     const headerImageUrl =
       event.banner_url ||
       event.picture_url ||
-      "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png";
+      "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png";
 
     const formattedDate = resolvedDetails.date;
     const venueName = resolvedDetails.location;
@@ -1539,7 +1533,7 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
               </div>
             </div>
             <div class="footer">
-              <img src="https://assets.gdgjakarta.org/gdg-jakarta/gdg-sign-bubble-transparent.png" style="width: 110px; display: inline-block; margin-bottom: 6px;" alt="GDG Jakarta" />
+              <img src="https://assets.gdgjakarta.org/gdg-jakarta/logo/gdg-sign-bubble-transparent.png" style="width: 110px; display: inline-block; margin-bottom: 6px;" alt="GDG Jakarta" />
               <div>Google Developer Group (GDG) Jakarta &bull; Empowering developers across Indonesia</div>
             </div>
           </div>
@@ -1575,7 +1569,9 @@ export function SpeakersTab({ eventId, event }: SpeakersTabProps) {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Mic className="size-5 shrink-0 text-primary" />
-              <CardTitle className="min-w-0 break-words text-base sm:text-lg">Speaker Confirmation & Handbook</CardTitle>
+              <CardTitle className="min-w-0 break-words text-base sm:text-lg">
+                Speaker Confirmation & Handbook
+              </CardTitle>
               <Badge variant={config.enabled ? "default" : "secondary"} className="shrink-0">
                 {config.enabled ? "Active" : "Closed"}
               </Badge>

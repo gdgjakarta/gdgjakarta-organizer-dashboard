@@ -1364,7 +1364,10 @@ export function EmailBlastForm({
                     <ChevronDown className="size-3 opacity-60" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-[min(20rem,calc(100vw-2rem))] max-h-[30rem] overflow-y-auto">
+                <DropdownMenuContent
+                  align="end"
+                  className="w-[min(20rem,calc(100vw-2rem))] max-h-[30rem] overflow-y-auto"
+                >
                   <DropdownMenuItem
                     onClick={() => setIsSaveTemplateOpen(true)}
                     className="flex cursor-pointer items-center gap-2 py-2 font-medium text-xs text-primary focus:text-primary"
@@ -1608,7 +1611,10 @@ export function EmailBlastForm({
                       <Users className="size-3.5" />
                       Bevy Event Audience
                     </TabsTrigger>
-                    <TabsTrigger value="spreadsheet" className="shrink-0 flex-none whitespace-nowrap gap-1.5 px-3 text-xs">
+                    <TabsTrigger
+                      value="spreadsheet"
+                      className="shrink-0 flex-none whitespace-nowrap gap-1.5 px-3 text-xs"
+                    >
                       <FileSpreadsheet className="size-3.5" />
                       Google Sheets Import
                     </TabsTrigger>
@@ -1930,7 +1936,7 @@ export function EmailBlastForm({
                 <>
                   <Input
                     id="headerUrl"
-                    placeholder="https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png"
+                    placeholder="https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png"
                     {...register("headerUrl")}
                     onChange={(e) => {
                       setValue("headerUrl", e.target.value);

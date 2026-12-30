@@ -772,7 +772,7 @@ export function SpeakerConfirmationForm({ event, token }: SpeakerConfirmationFor
   const headerImageUrl =
     event.banner_url ||
     event.picture_url ||
-    "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png";
+    "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png";
 
   return (
     <>

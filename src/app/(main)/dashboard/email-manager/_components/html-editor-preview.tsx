@@ -168,7 +168,7 @@ export function HtmlEditorPreview({
       const eventBannerUrl =
         headerUrl ??
         selectedEvent?.bannerUrl ??
-        "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png";
+        "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png";
       const eventDesc =
         selectedEvent?.descriptionShort ?? "Join the largest Google developer community conference in Jakarta!";
       const sessionTitle = "Keynote: Building Production AI Agents with Gemini";

@@ -13,7 +13,8 @@ import {
 import { SPEAKER_SLIDE_TEMPLATE_PRESETS } from "@/lib/firestore/types";
 import { getFirestoreEventByIdServer } from "@/server/firestore-admin";
 
-const DEFAULT_EMAIL_HEADER_URL = "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png";
+const DEFAULT_EMAIL_HEADER_URL =
+  "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png";
 
 export const dynamic = "force-dynamic";
 
@@ -177,7 +178,7 @@ export default async function SpeakerHandbookPage({ params, searchParams }: Page
           <div className="flex flex-col items-center justify-center gap-2">
             <Image
               alt="GDG Jakarta"
-              src="https://assets.gdgjakarta.org/gdg-jakarta/gdg-sign-bubble-transparent.png"
+              src="https://assets.gdgjakarta.org/gdg-jakarta/logo/gdg-sign-bubble-transparent.png"
               width={112}
               height={38}
               className="inline-block h-auto w-28 opacity-90"

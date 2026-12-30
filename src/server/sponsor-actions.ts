@@ -1295,7 +1295,7 @@ export async function submitChapterSponsorConfirmationAction(
         const configuredBrandGuideUrl = config.brand_guide_url || "https://gdgjakarta.org/brand-guide";
         const configuredEmailHeaderUrl =
           config.email_header_url ||
-          "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png";
+          "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png";
         const confirmationShareUrl = `https://gdgjakarta.com/partnership/partner-confirmation?token=${encodeURIComponent(token.trim())}`;
 
         const simData: TemplateSimulatedData = {

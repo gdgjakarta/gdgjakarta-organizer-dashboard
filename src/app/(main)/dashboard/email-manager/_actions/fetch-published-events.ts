@@ -232,7 +232,7 @@ export async function fetchBevyEventDetailAction(
       detail.cropped_picture_url ||
       (detail as unknown as { picture_url?: string }).picture_url ||
       thumbnailUrl ||
-      "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png";
+      "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png";
 
     let defaultVenue = "Jakarta, Indonesia";
     if (detail.is_virtual_event) {

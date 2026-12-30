@@ -375,7 +375,7 @@ export async function sendTemplateEmailRequestAction(
       eventName: parsed.data.eventName || "GDG Jakarta Event",
       eventHeaderEmailUrl:
         parsed.data.headerEmailUrl ||
-        "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png",
+        "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png",
       actionButtonUrl: parsed.data.actionButtonUrl || "https://gdg.community.dev/gdg-jakarta",
       templateKey: parsed.data.templateKey,
     };

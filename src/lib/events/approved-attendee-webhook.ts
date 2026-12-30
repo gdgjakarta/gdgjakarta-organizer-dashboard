@@ -112,7 +112,8 @@ export function buildApprovedAttendeePayload(
 
   const eventName = (event?.title ?? registration.event_title).trim();
 
-  const defaultHeader = "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png";
+  const defaultHeader =
+    "https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png";
   const eventHeaderEmailUrl =
     event?.banner_url ??
     event?.picture_url ??

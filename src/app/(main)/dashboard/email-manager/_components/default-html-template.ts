@@ -236,7 +236,7 @@ export const defaultHtmlTemplate = `<!DOCTYPE html>
     <div class="container">
       <div class="center">
         <!-- Header Image -->
-        <img src="[[EventBannerUrl]]" onerror="this.src='https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png'" alt="Event Header" class="header-img" />
+        <img src="[[EventBannerUrl]]" onerror="this.src='https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png'" alt="Event Header" class="header-img" />
       </div>
       
       <div class="content">
@@ -272,7 +272,7 @@ export const defaultHtmlTemplate = `<!DOCTYPE html>
       
       <div class="center">
         <div class="footer">
-          <img alt="GDG Jakarta" src="https://assets.gdgjakarta.org/gdg-jakarta/gdg-sign-bubble-transparent.png" style="width: 113px; height: auto;" />
+          <img alt="GDG Jakarta" src="https://assets.gdgjakarta.org/gdg-jakarta/logo/gdg-sign-bubble-transparent.png" style="width: 113px; height: auto;" />
         </div>
       </div>
     </div>
@@ -453,7 +453,7 @@ export const speakerInvitationHtmlTemplate = `<!DOCTYPE html>
     <div class="container">
       <div class="center">
         <!-- Header Image -->
-        <img src="[[EventBannerUrl]]" onerror="this.src='https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png'" alt="Event Header" class="header-img" />
+        <img src="[[EventBannerUrl]]" onerror="this.src='https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png'" alt="Event Header" class="header-img" />
       </div>
       
       <div class="content">
@@ -537,7 +537,7 @@ export const speakerInvitationHtmlTemplate = `<!DOCTYPE html>
       
       <div class="center">
         <div class="footer">
-          <img alt="GDG Jakarta" src="https://assets.gdgjakarta.org/gdg-jakarta/gdg-sign-bubble-transparent.png" style="width: 113px; height: auto;" />
+          <img alt="GDG Jakarta" src="https://assets.gdgjakarta.org/gdg-jakarta/logo/gdg-sign-bubble-transparent.png" style="width: 113px; height: auto;" />
         </div>
       </div>
     </div>
@@ -692,7 +692,7 @@ export const memberRegisterInvitationHtmlTemplate = `<!DOCTYPE html>
     <div class="container">
       <div class="center">
         <!-- Header Image -->
-        <img src="[[EventBannerUrl]]" onerror="this.src='https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png'" alt="Event Header" class="header-img" />
+        <img src="[[EventBannerUrl]]" onerror="this.src='https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png'" alt="Event Header" class="header-img" />
       </div>
       
       <div class="content">
@@ -759,7 +759,7 @@ export const memberRegisterInvitationHtmlTemplate = `<!DOCTYPE html>
       
       <div class="center">
         <div class="footer">
-          <img alt="GDG Jakarta" src="https://assets.gdgjakarta.org/gdg-jakarta/gdg-sign-bubble-transparent.png" style="width: 113px; height: auto;" />
+          <img alt="GDG Jakarta" src="https://assets.gdgjakarta.org/gdg-jakarta/logo/gdg-sign-bubble-transparent.png" style="width: 113px; height: auto;" />
         </div>
       </div>
     </div>
@@ -914,7 +914,7 @@ export const memberOnlineInvitationHtmlTemplate = `<!DOCTYPE html>
     <div class="container">
       <div class="center">
         <!-- Header Image -->
-        <img src="[[EventBannerUrl]]" onerror="this.src='https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png'" alt="Event Header" class="header-img" />
+        <img src="[[EventBannerUrl]]" onerror="this.src='https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png'" alt="Event Header" class="header-img" />
       </div>
       
       <div class="content">
@@ -980,7 +980,7 @@ export const memberOnlineInvitationHtmlTemplate = `<!DOCTYPE html>
       
       <div class="center">
         <div class="footer">
-          <img alt="GDG Jakarta" src="https://assets.gdgjakarta.org/gdg-jakarta/gdg-sign-bubble-transparent.png" style="width: 113px; height: auto;" />
+          <img alt="GDG Jakarta" src="https://assets.gdgjakarta.org/gdg-jakarta/logo/gdg-sign-bubble-transparent.png" style="width: 113px; height: auto;" />
         </div>
       </div>
     </div>
@@ -1135,7 +1135,7 @@ export const venueTicketHtmlTemplate = `<!DOCTYPE html>
   <body>
     <div class="container">
       <div class="center">
-        <img src="[[EventBannerUrl]]" onerror="this.src='https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-emailheaders-1244x388-blue.png'" alt="Event Header" class="header-img" />
+        <img src="[[EventBannerUrl]]" onerror="this.src='https://assets.gdgjakarta.org/gdg-jakarta/email-header/gdg-jakarta-emailheaders-1244x388-blue.png'" alt="Event Header" class="header-img" />
       </div>
       <div class="content">
         <div class="start">
@@ -1192,7 +1192,7 @@ export const venueTicketHtmlTemplate = `<!DOCTYPE html>
       </div>
       <div class="center">
         <div class="footer">
-          <img alt="GDG Jakarta" src="https://assets.gdgjakarta.org/gdg-jakarta/gdg-sign-bubble-transparent.png" style="width: 113px; height: auto;" />
+          <img alt="GDG Jakarta" src="https://assets.gdgjakarta.org/gdg-jakarta/logo/gdg-sign-bubble-transparent.png" style="width: 113px; height: auto;" />
         </div>
       </div>
     </div>

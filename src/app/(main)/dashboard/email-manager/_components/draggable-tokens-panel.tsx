@@ -221,7 +221,7 @@ export const PREBUILT_HTML_BLOCKS: DraggableTokenItem[] = [
     description: "GDG Jakarta bubble logo footer block",
     snippet: `<div class="center">
   <div class="footer">
-    <img alt="GDG Jakarta" src="https://assets.gdgjakarta.org/gdg-jakarta/gdg-sign-bubble-transparent.png" style="width: 113px; height: auto;" />
+    <img alt="GDG Jakarta" src="https://assets.gdgjakarta.org/gdg-jakarta/logo/gdg-sign-bubble-transparent.png" style="width: 113px; height: auto;" />
   </div>
 </div>`,
   },
@@ -482,7 +482,12 @@ export function DraggableTokensPanel({
         {hasSheetTokens && (
           <TabsContent value="sheet" className="mt-2.5 space-y-1.5">
             {isLoadingSheetTokens && (
-              <div className="grid grid-cols-2 gap-2 py-2 sm:grid-cols-3 md:grid-cols-4" role="status" aria-busy="true" aria-label="Loading column titles from sheet">
+              <div
+                className="grid grid-cols-2 gap-2 py-2 sm:grid-cols-3 md:grid-cols-4"
+                role="status"
+                aria-busy="true"
+                aria-label="Loading column titles from sheet"
+              >
                 <Shimmer className="h-7 w-full" />
                 <Shimmer className="h-7 w-full" />
                 <Shimmer className="h-7 w-full" />
