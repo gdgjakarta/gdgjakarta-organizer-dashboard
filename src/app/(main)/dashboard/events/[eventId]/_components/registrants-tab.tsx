@@ -1,8 +1,5 @@
 "use client";
 
-import { AccessibilityIndicatorBadge } from "@/components/accessibility-badge";
-import { getAccessibilityNeedLabel } from "@/lib/accessibility/schema";
-
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import { format } from "date-fns";
@@ -51,6 +48,7 @@ import {
   getFeatureTemplateOverrides,
   venueTicketHtmlTemplate,
 } from "@/app/(main)/dashboard/email-manager/_components/default-html-template";
+import { AccessibilityIndicatorBadge } from "@/components/accessibility-badge";
 import { CapacityFullDialog } from "@/components/capacity-full-dialog";
 import { Shimmer } from "@/components/shimmer";
 import {
@@ -89,6 +87,7 @@ import {
 } from "@/components/ui/pagination";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { getAccessibilityNeedLabel } from "@/lib/accessibility/schema";
 import { hasTeamOperationalAccess } from "@/lib/auth-roles";
 import type { BevyAttendee, CheckInRateResult } from "@/lib/bevy/types";
 import { formatFirestoreDate } from "@/lib/date-utils";
@@ -2179,8 +2178,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
         tokensLower.length === 0 ||
         tokensLower.some((tokenLower) => matchesRegistrationToken(reg, tokenLower, bevyAtt));
 
-      const matchesAccessibility =
-        accessibilityFilter === "all" || reg.accessibility_status === "yes";
+      const matchesAccessibility = accessibilityFilter === "all" || reg.accessibility_status === "yes";
 
       const matchesSession =
         sessionFilter === "all" ||
@@ -2349,6 +2347,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
     questionLabelMap,
     venueTicketFilter,
     bevyAttendeesMap,
+    accessibilityFilter,
   ]);
 
   // Status Counters for Filters & Badges (reflects active non-status filters)

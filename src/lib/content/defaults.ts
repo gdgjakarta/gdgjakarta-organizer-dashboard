@@ -71,7 +71,7 @@ export const DEFAULT_FAQ_CONTENT: FaqContent = {
       categoryLabel: "Commitment Fee",
       question: "Can I transfer my RSVP and commitment fee to a friend or colleague?",
       answer:
-        "Event reservations and commitment fees are generally non-transferable due to venue security guidelines and badge printing.\n\nIf you have an urgent emergency, contact us at least 48 hours prior to the event at info@gdgjakarta.org with your registration details and your proxy's information for organizer consideration.",
+        "By default, event reservations and commitment fees are non-transferable unless Ticket Transfer is explicitly enabled on the event.\n\nIf the event has Ticket Transfer enabled by the organizers, confirmed or paid attendees who have not checked in can transfer their ticket in-app via My Events → Transfer Ticket before the transfer cutoff deadline. Both you and the recipient must sign an electronic Ticket Transfer Acknowledgement document.\n\nIf self-service Ticket Transfer is not enabled for an event and you have an urgent emergency, contact us at least 48 hours prior to the event at info@gdgjakarta.org with your registration details and your proxy's information for organizer consideration.",
       order: 4,
       isActive: true,
     },
@@ -156,13 +156,23 @@ export const DEFAULT_FAQ_CONTENT: FaqContent = {
       isActive: true,
     },
     {
+      id: "registration-ticket-transfer",
+      category: "registration",
+      categoryLabel: "Registration",
+      question: "How does the Ticket Transfer with Signed Acknowledgement process work?",
+      answer:
+        "When an event has Ticket Transfer enabled by GDG Jakarta organizers, eligible attendees can transfer their ticket to another person through a verified, dual-signed flow:\n• Eligibility: Available only on events with Ticket Transfer enabled, before the transfer cutoff deadline, for confirmed or paid tickets that have not been checked in (and have no pending refund). Each ticket can only be transferred once.\n• Step 1 — Initiate (Giver): Open My Events in your Member Dashboard, click Transfer Ticket on your eligible registration, enter the recipient's full name and email, review the acknowledgement terms, and draw or type your e-signature.\n• Step 2 — Claim & Sign (Receiver): The recipient opens the secure invite link sent to their email, signs in with Google using the matching recipient email, completes any required attendee and accessibility fields, accepts the terms, and adds their e-signature.\n• Step 3 — Approval & Completion: Depending on the event settings, the transfer completes automatically or after organizer review. Once completed, the original ticket and QR code are permanently invalidated, a new ticket and QR code are issued to the recipient, and a cryptographically signed Ticket Transfer Acknowledgement PDF is archived and emailed to both parties (verifiable via the QR code on the PDF).",
+      order: 13,
+      isActive: true,
+    },
+    {
       id: "general-who-can-join",
       category: "general",
       categoryLabel: "General",
       question: "Who can attend GDG Jakarta events?",
       answer:
         "Everyone interested in technology is welcome! GDG Jakarta is an inclusive developer community open to software engineers, students, designers, data scientists, product managers, and tech hobbyists regardless of background or experience level.\n\nAll participants are expected to adhere to the official Google Community Guidelines.",
-      order: 13,
+      order: 14,
       isActive: true,
     },
     {
@@ -172,7 +182,7 @@ export const DEFAULT_FAQ_CONTENT: FaqContent = {
       question: "How can I become a speaker or volunteer for GDG Jakarta?",
       answer:
         "We are always looking for passionate speakers to share knowledge and volunteers to help make our events successful!\n\nWe regularly post Call for Speakers (CFS) and Call for Volunteers (CFV) links on our Instagram @gdgjakarta. You can also email your proposal directly to info@gdgjakarta.org.",
-      order: 14,
+      order: 15,
       isActive: true,
     },
   ],
@@ -679,7 +689,7 @@ export const DEFAULT_PAYMENT_POLICY_CONTENT: PaymentPolicyContent = {
         "**Purpose of Commitment Fee**: High RSVP no-show rates prevent truly interested developers from attending. A nominal commitment fee acts as a show-up guarantee, ensuring dedicated participants secure their physical seats.",
         "**Official Ticketing Platform**: Official ticket registrations and payment checkouts are exclusively managed through the official GDG Jakarta portal or verified Google Bevy chapter platform (gdg.community.dev/gdg-jakarta) with authorized payment gateway integration.",
         "**Non-Refundable Policy**: Unless explicitly stated on a specific event registration page or in the case of event cancellation initiated by GDG Jakarta, all commitment fees and ticket purchases are non-refundable once approved and processed.",
-        "**Non-Transferable Tickets**: Tickets and registered badges are personal to the registrant and may not be sold, resold, auctioned, or transferred to another individual without written authorization from GDG Jakarta organizers.",
+        "**Ticket Transfers**: Tickets and registered badges are personal to the registrant and may not be sold, resold, or auctioned. Transfers to another individual are only permitted on events where official in-app Ticket Transfer is enabled (completed with a dual-signed Acknowledgement Document via gdgjakarta.com) or with explicit written authorization from GDG Jakarta organizers.",
       ],
       callout: {
         type: "warning",

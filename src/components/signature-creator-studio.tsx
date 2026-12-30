@@ -245,7 +245,9 @@ export function SignatureCreatorStudio({
   allowedModes = DEFAULT_ALLOWED_MODES,
 }: SignatureCreatorStudioProps) {
   const visibleModes = useMemo<InternalTabMode[]>(() => {
-    const deduped = Array.from(new Set((allowedModes.length > 0 ? allowedModes : DEFAULT_ALLOWED_MODES).map(toInternalMode)));
+    const deduped = Array.from(
+      new Set((allowedModes.length > 0 ? allowedModes : DEFAULT_ALLOWED_MODES).map(toInternalMode)),
+    );
     return deduped.length > 0 ? deduped : ["initials", "draw", "upload"];
   }, [allowedModes]);
 
@@ -277,6 +279,7 @@ export function SignatureCreatorStudio({
   const activeTypedText = typedTarget === "initials" ? initialsInput : fullNameInput;
 
   useEffect(() => {
+    if (activeMode !== "initials") return;
     const canvas = typedCanvasRef.current;
     if (!canvas) return;
     renderTypedSignatureToCanvas(canvas, activeTypedText, typeStyle, typeInkColor, typedTarget === "initials");
@@ -670,11 +673,17 @@ export function SignatureCreatorStudio({
     <div className="space-y-3">
       <Tabs value={activeMode} onValueChange={(v) => setActiveMode(v as InternalTabMode)}>
         <div className="w-full max-w-full overflow-x-auto scrollbar-none tabs-scroll-fade pb-1">
-          <TabsList className={cn("inline-flex h-9 w-max min-w-full justify-start sm:grid sm:h-8 sm:w-full", gridColsClass)}>
+          <TabsList
+            className={cn("inline-flex h-9 w-max min-w-full justify-start sm:grid sm:h-8 sm:w-full", gridColsClass)}
+          >
             {visibleModes.map((mode) => {
               if (mode === "initials") {
                 return (
-                  <TabsTrigger key="initials" value="initials" className="shrink-0 flex-none whitespace-nowrap text-xs gap-1.5 px-3">
+                  <TabsTrigger
+                    key="initials"
+                    value="initials"
+                    className="shrink-0 flex-none whitespace-nowrap text-xs gap-1.5 px-3"
+                  >
                     <Type className="h-3.5 w-3.5" />
                     Initials / Type
                   </TabsTrigger>
@@ -682,14 +691,22 @@ export function SignatureCreatorStudio({
               }
               if (mode === "draw") {
                 return (
-                  <TabsTrigger key="draw" value="draw" className="shrink-0 flex-none whitespace-nowrap text-xs gap-1.5 px-3">
+                  <TabsTrigger
+                    key="draw"
+                    value="draw"
+                    className="shrink-0 flex-none whitespace-nowrap text-xs gap-1.5 px-3"
+                  >
                     <PenTool className="h-3.5 w-3.5" />
                     Draw
                   </TabsTrigger>
                 );
               }
               return (
-                <TabsTrigger key="upload" value="upload" className="shrink-0 flex-none whitespace-nowrap text-xs gap-1.5 px-3">
+                <TabsTrigger
+                  key="upload"
+                  value="upload"
+                  className="shrink-0 flex-none whitespace-nowrap text-xs gap-1.5 px-3"
+                >
                   <ImageUp className="h-3.5 w-3.5" />
                   Upload
                 </TabsTrigger>
@@ -942,14 +959,24 @@ export function SignatureCreatorStudio({
                   <Label htmlFor="remove-white-bg" className="min-w-0 text-[11px] font-medium cursor-pointer">
                     Remove white background (transparent PNG)
                   </Label>
-                  <Switch id="remove-white-bg" checked={removeWhiteBg} onCheckedChange={setRemoveWhiteBg} className="shrink-0" />
+                  <Switch
+                    id="remove-white-bg"
+                    checked={removeWhiteBg}
+                    onCheckedChange={setRemoveWhiteBg}
+                    className="shrink-0"
+                  />
                 </div>
 
                 <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-2.5 py-1.5">
                   <Label htmlFor="bold-upload-sig" className="min-w-0 text-[11px] font-medium cursor-pointer">
                     Bold signature strokes (thicker ink)
                   </Label>
-                  <Switch id="bold-upload-sig" checked={boldUpload} onCheckedChange={setBoldUpload} className="shrink-0" />
+                  <Switch
+                    id="bold-upload-sig"
+                    checked={boldUpload}
+                    onCheckedChange={setBoldUpload}
+                    className="shrink-0"
+                  />
                 </div>
               </div>
             ) : (

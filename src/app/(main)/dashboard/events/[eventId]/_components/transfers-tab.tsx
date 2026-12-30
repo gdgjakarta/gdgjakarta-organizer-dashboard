@@ -410,9 +410,7 @@ export function TransfersTab({ eventId, event }: TransfersTabProps) {
                       <TableRow key={t.id}>
                         <TableCell className="align-top">
                           <div className="flex flex-col gap-0.5">
-                            <span className="font-mono font-semibold text-xs text-foreground">
-                              {t.document_number}
-                            </span>
+                            <span className="font-mono font-semibold text-xs text-foreground">{t.document_number}</span>
                             {t.ecert_status === "signed" && (
                               <span className="inline-flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400">
                                 <ShieldCheck className="size-3" />
@@ -435,9 +433,7 @@ export function TransfersTab({ eventId, event }: TransfersTabProps) {
                             </div>
                           </div>
                           {t.reason && (
-                            <p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground">
-                              Reason: {t.reason}
-                            </p>
+                            <p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground">Reason: {t.reason}</p>
                           )}
                         </TableCell>
 
@@ -460,7 +456,10 @@ export function TransfersTab({ eventId, event }: TransfersTabProps) {
                             {meta.label}
                           </Badge>
                           {t.rejection_reason && (
-                            <p className="mt-1 max-w-44 truncate text-[10px] text-destructive" title={t.rejection_reason}>
+                            <p
+                              className="mt-1 max-w-44 truncate text-[10px] text-destructive"
+                              title={t.rejection_reason}
+                            >
                               {t.rejection_reason}
                             </p>
                           )}
@@ -505,11 +504,7 @@ export function TransfersTab({ eventId, event }: TransfersTabProps) {
 
                             {t.status === "completed" && (
                               <Button asChild size="xs" variant="ghost" className="gap-1">
-                                <a
-                                  href={`/ticket-transfer/${t.id}/verify`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                >
+                                <a href={`/ticket-transfer/${t.id}/verify`} target="_blank" rel="noopener noreferrer">
                                   <ExternalLink className="size-3" />
                                   Verify
                                 </a>

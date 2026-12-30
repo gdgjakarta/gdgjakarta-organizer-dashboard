@@ -128,13 +128,16 @@ export async function generateSignedTicketTransferPdf(
     color: rgb(1, 1, 1),
   });
 
-  page.drawText(toWinAnsiSafe(`Document No: ${params.documentNumber}   |   Completed: ${formatIsoDisplay(params.completedAt)}`), {
-    x: margin,
-    y: height - 76,
-    size: 8.5,
-    font: fontRegular,
-    color: rgb(0.86, 0.92, 1),
-  });
+  page.drawText(
+    toWinAnsiSafe(`Document No: ${params.documentNumber}   |   Completed: ${formatIsoDisplay(params.completedAt)}`),
+    {
+      x: margin,
+      y: height - 76,
+      size: 8.5,
+      font: fontRegular,
+      color: rgb(0.86, 0.92, 1),
+    },
+  );
 
   let cursorY = height - 114;
 

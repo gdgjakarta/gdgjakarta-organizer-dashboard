@@ -34,10 +34,7 @@ export interface TicketTransferEligibilityResult {
  * Evaluates whether a registration is eligible to initiate a ticket transfer.
  */
 export function checkTicketTransferEligibility(
-  event: Pick<
-    FirestoreEvent,
-    "status" | "start_date" | "ticket_transfer_enabled" | "ticket_transfer_deadline"
-  >,
+  event: Pick<FirestoreEvent, "status" | "start_date" | "ticket_transfer_enabled" | "ticket_transfer_deadline">,
   registration: Pick<
     FirestoreRegistration,
     "status" | "is_checked_in" | "active_transfer_id" | "transferred_out_transfer_id"
@@ -123,9 +120,7 @@ const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
 const MAX_SIGNATURE_PNG_BYTES = 2 * 1024 * 1024; // 2 MB
 const MIN_SIGNATURE_PNG_BYTES = 64;
 
-export type SignaturePngValidationResult =
-  | { valid: true; bytes: Uint8Array }
-  | { valid: false; error: string };
+export type SignaturePngValidationResult = { valid: true; bytes: Uint8Array } | { valid: false; error: string };
 
 /**
  * Validates a base64 PNG signature data URL (`data:image/png;base64,...`) and decodes its raw PNG bytes.
@@ -181,7 +176,10 @@ export function formatTransferDocumentNumber(transferId: string, dateIso?: strin
   const mm = String(effectiveDate.getUTCMonth() + 1).padStart(2, "0");
   const dd = String(effectiveDate.getUTCDate()).padStart(2, "0");
 
-  const cleanCode = transferId.replace(/^trf_?/i, "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  const cleanCode = transferId
+    .replace(/^trf_?/i, "")
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .toUpperCase();
   const suffix = (cleanCode.slice(-6) || "000000").padStart(6, "0");
 
   return `GDGJKT-TRF-${yyyy}${mm}${dd}-${suffix}`;

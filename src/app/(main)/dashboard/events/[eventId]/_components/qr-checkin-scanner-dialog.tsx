@@ -2,9 +2,6 @@
 
 import * as React from "react";
 
-import { AccessibilityIndicatorBadge } from "@/components/accessibility-badge";
-import { getAccessibilityNeedLabel } from "@/lib/accessibility/schema";
-
 import {
   AlertCircle,
   Banknote,
@@ -33,6 +30,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { AccessibilityIndicatorBadge } from "@/components/accessibility-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,6 +40,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getAccessibilityNeedLabel } from "@/lib/accessibility/schema";
 import type { BevyAttendee } from "@/lib/bevy/types";
 import { parseFeedbackClaimCode } from "@/lib/events/feedback-claims";
 import { DEFAULT_COMBINED_QUESTIONS } from "@/lib/events/registration-defaults";
@@ -921,8 +920,7 @@ export function QrCheckInScannerDialog({
   const executeModeAction = React.useCallback(
     async (reg: FirestoreRegistration, resolvedAttendeeId: number | null, rawQr: string, targetStatus = true) => {
       if (reg.status === "transferred") {
-        const receiverLabel =
-          reg.transferred_to_member_name || reg.transferred_to_member_email || "another attendee";
+        const receiverLabel = reg.transferred_to_member_name || reg.transferred_to_member_email || "another attendee";
         toast.error(`This ticket was transferred to ${receiverLabel} and is no longer valid.`);
         return;
       }
@@ -1333,9 +1331,7 @@ export function QrCheckInScannerDialog({
 
         if (registration.status === "transferred") {
           const receiverLabel =
-            registration.transferred_to_member_name ||
-            registration.transferred_to_member_email ||
-            "another attendee";
+            registration.transferred_to_member_name || registration.transferred_to_member_email || "another attendee";
           toast.error(`This ticket was transferred to ${receiverLabel} and is no longer valid.`);
           return;
         }

@@ -43,10 +43,7 @@ interface TicketTransferStatusDialogProps {
   onCancelled?: (transferId: string) => void;
 }
 
-const STATUS_META: Record<
-  TicketTransferStatus,
-  { label: string; badgeClass: string; bannerClass: string }
-> = {
+const STATUS_META: Record<TicketTransferStatus, { label: string; badgeClass: string; bannerClass: string }> = {
   awaiting_receiver: {
     label: "Awaiting Recipient",
     badgeClass: "border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300",
@@ -126,7 +123,9 @@ export function TicketTransferStatusDialog({
 
         <div className="space-y-4">
           {/* Status Banner */}
-          <div className={cn("flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3", meta.bannerClass)}>
+          <div
+            className={cn("flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3", meta.bannerClass)}
+          >
             <div className="flex items-center gap-2">
               {transfer.status === "completed" ? (
                 <CheckCircle2 className="size-4 shrink-0" />

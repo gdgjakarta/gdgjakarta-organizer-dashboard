@@ -52,12 +52,8 @@ registerHooks({
   },
 });
 
-const transferHelpers = await import(
-  pathToFileURL(path.join(REPO_ROOT, "src/lib/events/ticket-transfer.ts")).href
-);
-const pdfModule = await import(
-  pathToFileURL(path.join(REPO_ROOT, "src/lib/pdf/ticket-transfer-pdf.ts")).href
-);
+const transferHelpers = await import(pathToFileURL(path.join(REPO_ROOT, "src/lib/events/ticket-transfer.ts")).href);
+const pdfModule = await import(pathToFileURL(path.join(REPO_ROOT, "src/lib/pdf/ticket-transfer-pdf.ts")).href);
 const { PDFDocument } = await import("pdf-lib");
 
 const {
