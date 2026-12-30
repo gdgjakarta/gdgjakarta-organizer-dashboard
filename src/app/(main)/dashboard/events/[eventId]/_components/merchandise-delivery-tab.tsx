@@ -151,11 +151,15 @@ export function MerchandiseDeliveryTab({ event, eventId }: MerchandiseDeliveryTa
       ? event.merchandise_delivery_shipping_time_weeks
       : 1,
   );
+  const [refundDeliveryEnabled, setRefundDeliveryEnabled] = useState<boolean>(
+    Boolean(event.merchandise_refund_delivery_enabled),
+  );
   const [deliveryNotes, setDeliveryNotes] = useState<string | null>(event.merchandise_delivery_notes ?? null);
   const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false);
 
   // Sync if server event prop changes
   useEffect(() => {
+    setRefundDeliveryEnabled(Boolean(event.merchandise_refund_delivery_enabled));
     if (event.merchandise_delivery_payment_environment) {
       setCurrentEnv(event.merchandise_delivery_payment_environment);
     }
@@ -172,6 +176,7 @@ export function MerchandiseDeliveryTab({ event, eventId }: MerchandiseDeliveryTa
       setDeliveryNotes(event.merchandise_delivery_notes ?? null);
     }
   }, [
+    event.merchandise_refund_delivery_enabled,
     event.merchandise_delivery_payment_environment,
     event.merchandise_delivery_fee,
     event.merchandise_delivery_lead_time_weeks,
@@ -215,6 +220,9 @@ export function MerchandiseDeliveryTab({ event, eventId }: MerchandiseDeliveryTa
       try {
         const { subscribeFirestoreEventDoc } = await import("@/lib/firestore/client");
         unsubscribe = subscribeFirestoreEventDoc(String(eventId), (docData) => {
+          if (typeof docData.merchandise_refund_delivery_enabled === "boolean") {
+            setRefundDeliveryEnabled(docData.merchandise_refund_delivery_enabled);
+          }
           if (docData.merchandise_delivery_payment_environment) {
             setCurrentEnv(docData.merchandise_delivery_payment_environment);
           }
@@ -417,6 +425,17 @@ export function MerchandiseDeliveryTab({ event, eventId }: MerchandiseDeliveryTa
             <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-foreground text-sm">Merchandise Delivery Configuration</span>
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    "font-semibold text-[10px]",
+                    refundDeliveryEnabled
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      : "border-border bg-muted/50 text-muted-foreground",
+                  )}
+                >
+                  {refundDeliveryEnabled ? "Refund & Delivery Enabled" : "Refund & Delivery Disabled"}
+                </Badge>
                 <Badge
                   variant="outline"
                   className={cn(
@@ -1335,16 +1354,19 @@ export function MerchandiseDeliveryTab({ event, eventId }: MerchandiseDeliveryTa
       <MerchandiseDeliveryConfigDialog
         isOpen={isConfigDialogOpen}
         onOpenChange={setIsConfigDialogOpen}
-        event={event}
+        event={{ ...event, merchandise_refund_delivery_enabled: refundDeliveryEnabled }}
         eventId={eventId}
         currentEnv={currentEnv}
         currentFee={deliveryFee}
-        onSuccess={(newEnv, newFee, newLeadTime, newShippingTime, newNotes) => {
+        onSuccess={(newEnv, newFee, newLeadTime, newShippingTime, newNotes, newRefundDeliveryEnabled) => {
           setCurrentEnv(newEnv);
           setDeliveryFee(newFee);
           setLeadTimeWeeks(newLeadTime);
           setShippingTimeWeeks(newShippingTime);
           setDeliveryNotes(newNotes ?? null);
+          if (typeof newRefundDeliveryEnabled === "boolean") {
+            setRefundDeliveryEnabled(newRefundDeliveryEnabled);
+          }
         }}
       />
     </div>

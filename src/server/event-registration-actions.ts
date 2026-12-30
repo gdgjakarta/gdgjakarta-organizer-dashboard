@@ -3039,6 +3039,9 @@ export async function submitMerchandiseDeliveryRequestServerAction(
     }
 
     const eventDoc = rawEvent ? normalizeEventDoc(rawEvent, eventId) : null;
+    if (!eventDoc?.merchandise_refund_delivery_enabled) {
+      return { success: false, error: "Merchandise refund and delivery are not enabled for this event." };
+    }
     const configuredEnv = eventDoc?.merchandise_delivery_payment_environment ?? eventDoc?.payment_environment;
     const isSandbox = configuredEnv === "sandbox" || (!configuredEnv && Boolean(eventDoc?.is_test));
     const deliveryPaymentEnv: "production" | "sandbox" = isSandbox ? "sandbox" : "production";
@@ -3598,6 +3601,9 @@ export async function submitRefundRequestServerAction(
     }
 
     if (refundType === "merchandise") {
+      if (!eventDoc?.merchandise_refund_delivery_enabled) {
+        return { success: false, error: "Merchandise refund and delivery are not enabled for this event." };
+      }
       if (!hasUncollectedMerchandise(reg, eventDoc)) {
         return { success: false, error: "No uncollected merchandise is eligible for refund on this registration." };
       }

@@ -203,6 +203,17 @@ export function isRegistrationEligibleForRefund(
       };
     }
 
+    if (!event?.merchandise_refund_delivery_enabled) {
+      return {
+        isEligible: false,
+        canSubmitNew: false,
+        hasActiveRequest: false,
+        reason: "Merchandise refund and delivery are not enabled for this event.",
+        cutoffInfo,
+        isMerchandiseRefund: true,
+      };
+    }
+
     if (!hasUncollected && !hasActiveRequest) {
       return {
         isEligible: false,

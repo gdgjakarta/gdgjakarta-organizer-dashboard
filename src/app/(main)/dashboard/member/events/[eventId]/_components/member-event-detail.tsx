@@ -39,9 +39,9 @@ import { CancelRegistrationDialog } from "@/components/cancel-registration-dialo
 import { EditRegistrationModal } from "@/components/edit-registration-modal";
 import { EventCardImage } from "@/components/event-card-image";
 import { EventRegistrationModal } from "@/components/event-registration-modal";
+import { AttendanceCertificateActions } from "@/components/events/attendance-certificate-actions";
 import { RefundRequestDialog } from "@/components/refund/refund-request-dialog";
 import { RefundStatusDialog } from "@/components/refund/refund-status-dialog";
-import { AttendanceCertificateActions } from "@/components/events/attendance-certificate-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -950,7 +950,10 @@ export function MemberEventDetail({ event, initialRegistration = null, from }: M
         {isPast &&
           Boolean(registration.selected_merchandise && registration.selected_merchandise.length > 0) &&
           !registration.is_merchandise_collected &&
-          !registration.is_merchandise_refunded && (
+          !registration.is_merchandise_refunded &&
+          (Boolean(event.merchandise_refund_delivery_enabled) ||
+            Boolean(registration.delivery_request) ||
+            registration.refund_request?.refund_type === "merchandise") && (
             <div className="space-y-2 pt-2">
               <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs">
                 <div className="flex items-center justify-between">
@@ -971,7 +974,18 @@ export function MemberEventDetail({ event, initialRegistration = null, from }: M
                 </p>
 
                 <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
-                  {!registration.delivery_request ? (
+                  {registration.delivery_request ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsDeliveryStatusOpen(true)}
+                      className="flex-1 gap-1.5 text-xs shadow-xs"
+                    >
+                      <Truck className="size-3.5" />
+                      Delivery Status ({registration.delivery_request.status.replace("_", " ")})
+                    </Button>
+                  ) : event.merchandise_refund_delivery_enabled ? (
                     <Button
                       type="button"
                       variant="outline"
@@ -984,20 +998,20 @@ export function MemberEventDetail({ event, initialRegistration = null, from }: M
                         ? "Request Free Delivery 📦"
                         : "Request Delivery 📦"}
                     </Button>
-                  ) : (
+                  ) : null}
+
+                  {registration.refund_request ? (
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => setIsDeliveryStatusOpen(true)}
+                      onClick={() => setIsRefundStatusOpen(true)}
                       className="flex-1 gap-1.5 text-xs shadow-xs"
                     >
-                      <Truck className="size-3.5" />
-                      Delivery Status ({registration.delivery_request.status.replace("_", " ")})
+                      <CreditCard className="size-3.5" />
+                      Refund Status ({registration.refund_request.status.replace("_", " ")})
                     </Button>
-                  )}
-
-                  {!registration.refund_request ? (
+                  ) : event.merchandise_refund_delivery_enabled ? (
                     <Button
                       type="button"
                       variant="outline"
@@ -1011,18 +1025,7 @@ export function MemberEventDetail({ event, initialRegistration = null, from }: M
                       <CreditCard className="size-3.5" />
                       Refund Merchandise 💳
                     </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setIsRefundStatusOpen(true)}
-                      className="flex-1 gap-1.5 text-xs shadow-xs"
-                    >
-                      <CreditCard className="size-3.5" />
-                      Refund Status ({registration.refund_request.status.replace("_", " ")})
-                    </Button>
-                  )}
+                  ) : null}
                 </div>
               </div>
             </div>

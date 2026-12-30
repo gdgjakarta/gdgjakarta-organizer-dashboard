@@ -1017,6 +1017,7 @@ export async function updateEventMerchandiseDeliveryConfigAction(
   eventId: string,
   config:
     | {
+        refundDeliveryEnabled?: boolean;
         environment?: "production" | "sandbox";
         fee?: number;
         leadTimeWeeks?: number;

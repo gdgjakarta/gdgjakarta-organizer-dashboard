@@ -164,12 +164,17 @@ const FAQ_DATA: FaqItem[] = [
     answer: (
       <div className="space-y-2 text-sm leading-relaxed text-muted-foreground">
         <p className="font-semibold text-destructive">
-          No. If you are unable to attend, we will not provide any kind of refund or merchandise delivery for any
-          reason.
+          No, unless explicitly stated on a specific event registration page.
         </p>
         <p>
-          GDG Jakarta is a community-run chapter and does not operate postal shipping or home delivery logistics. If you
-          purchase merchandise, please ensure you or someone authorized can attend in person to collect it.
+          By default, GDG Jakarta is a community-run chapter and does not operate postal shipping or home delivery
+          logistics. If you purchase merchandise, please ensure you or someone authorized can attend in person to
+          collect it.
+        </p>
+        <p>
+          However, when explicitly stated on a specific event registration page, a merchandise refund or courier
+          delivery may be available with a <strong>valid and concrete reasonable reason</strong> for being unable to
+          attend (you will need to cover the delivery cost if you are unable to attend the event).
         </p>
       </div>
     ),
@@ -188,8 +193,12 @@ const FAQ_DATA: FaqItem[] = [
           <strong>ONLY</strong> come from our verified email addresses:
         </p>
         <div className="flex flex-wrap gap-2 my-2">
-          <code className="max-w-full break-all rounded bg-muted px-2 py-1 font-mono text-xs text-foreground">info@gdgjakarta.org</code>
-          <code className="max-w-full break-all rounded bg-muted px-2 py-1 font-mono text-xs text-foreground">info@gdgjakarta.com</code>
+          <code className="max-w-full break-all rounded bg-muted px-2 py-1 font-mono text-xs text-foreground">
+            info@gdgjakarta.org
+          </code>
+          <code className="max-w-full break-all rounded bg-muted px-2 py-1 font-mono text-xs text-foreground">
+            info@gdgjakarta.com
+          </code>
         </div>
         <p>
           Any payment request originating from free Gmail accounts, WhatsApp messages, Telegram groups, or Instagram DMs

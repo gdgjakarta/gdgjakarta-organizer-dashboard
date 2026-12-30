@@ -101,7 +101,7 @@ export const DEFAULT_FAQ_CONTENT: FaqContent = {
       categoryLabel: "Merchandise",
       question: "Can I request a refund or postal delivery if I cannot attend the event to collect my merchandise?",
       answer:
-        "No. If you are unable to attend, we will not provide any kind of refund or merchandise delivery for any reason.\n\nGDG Jakarta is a community-run chapter and does not operate postal shipping or home delivery logistics. If you purchase merchandise, please ensure you or someone authorized can attend in person to collect it.",
+        "No, unless explicitly stated on a specific event registration page.\n\nBy default, GDG Jakarta is a community-run chapter and does not operate postal shipping or home delivery logistics. If you purchase merchandise, please ensure you or someone authorized can attend in person to collect it.\n\nHowever, when explicitly stated on a specific event registration page, a merchandise refund or courier delivery may be available with a valid and concrete reasonable reason for being unable to attend (you will need to cover the delivery cost if you are unable to attend the event).",
       order: 7,
       isActive: true,
     },

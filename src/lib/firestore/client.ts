@@ -3344,6 +3344,7 @@ const ALLOWED_EVENT_DOC_KEYS = new Set<string>([
   "webhook_url",
   "payment_webhook_url",
   "payment_environment",
+  "merchandise_refund_delivery_enabled",
   "merchandise_delivery_payment_environment",
   "merchandise_delivery_fee",
   "merchandise_delivery_lead_time_weeks",
@@ -5098,6 +5099,7 @@ export async function updateEventMerchandiseDeliveryConfig(
   eventId: string,
   config:
     | {
+        refundDeliveryEnabled?: boolean;
         environment?: "production" | "sandbox";
         fee?: number;
         leadTimeWeeks?: number;
@@ -5109,6 +5111,7 @@ export async function updateEventMerchandiseDeliveryConfig(
 ): Promise<void> {
   if (typeof window === "undefined") return;
   const eventRef = doc(db, "events", String(eventId));
+  const refundDeliveryEnabled = typeof config === "object" ? config.refundDeliveryEnabled : undefined;
   const envValue = typeof config === "string" ? config : config.environment;
   const feeValue = typeof config === "object" ? config.fee : undefined;
   const leadTimeWeeks = typeof config === "object" ? config.leadTimeWeeks : undefined;
@@ -5116,6 +5119,9 @@ export async function updateEventMerchandiseDeliveryConfig(
   const notesValue = typeof config === "object" ? config.notes : undefined;
 
   const updatePayload: Record<string, unknown> = {
+    ...(typeof refundDeliveryEnabled === "boolean"
+      ? { merchandise_refund_delivery_enabled: refundDeliveryEnabled }
+      : {}),
     ...(envValue ? { merchandise_delivery_payment_environment: envValue } : {}),
     ...(typeof feeValue === "number" ? { merchandise_delivery_fee: feeValue } : {}),
     ...(typeof leadTimeWeeks === "number" ? { merchandise_delivery_lead_time_weeks: leadTimeWeeks } : {}),

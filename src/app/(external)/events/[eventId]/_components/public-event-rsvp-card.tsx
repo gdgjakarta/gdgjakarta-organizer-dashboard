@@ -186,6 +186,8 @@ export function PublicEventRsvpCard({
       max_tickets_per_person: firestoreEvent?.max_tickets_per_person,
       merchandise: firestoreEvent?.merchandise,
       max_merchandise_per_person: firestoreEvent?.max_merchandise_per_person,
+      merchandise_refund_delivery_enabled: firestoreEvent?.merchandise_refund_delivery_enabled,
+      merchandise_delivery_fee: firestoreEvent?.merchandise_delivery_fee,
       vouchers: firestoreEvent?.vouchers,
       bundles: firestoreEvent?.bundles,
       registration_status: firestoreEvent?.registration_status ?? "Closed",

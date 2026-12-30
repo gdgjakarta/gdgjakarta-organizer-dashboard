@@ -33,9 +33,9 @@ import { CancelRegistrationDialog } from "@/components/cancel-registration-dialo
 import { EditRegistrationModal } from "@/components/edit-registration-modal";
 import { EventCardImage } from "@/components/event-card-image";
 import { EventRegistrationModal } from "@/components/event-registration-modal";
+import { AttendanceCertificateActions } from "@/components/events/attendance-certificate-actions";
 import { RefundRequestDialog } from "@/components/refund/refund-request-dialog";
 import { RefundStatusDialog } from "@/components/refund/refund-status-dialog";
-import { AttendanceCertificateActions } from "@/components/events/attendance-certificate-actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -724,7 +724,11 @@ export function EventCardItem({
               if (!reg) return null;
               const hasPurchasedMerch = Boolean(reg.selected_merchandise && reg.selected_merchandise.length > 0);
               const isUncollected = !reg.is_merchandise_collected && !reg.is_merchandise_refunded;
-              const isEligibleForMerchActions = isPast && isUncollected && hasPurchasedMerch;
+              const isEligibleForMerchActions =
+                isPast &&
+                isUncollected &&
+                hasPurchasedMerch &&
+                Boolean(effectiveEvent.merchandise_refund_delivery_enabled);
               const deliveryReq = reg.delivery_request;
               const refundReq = reg.refund_request;
               const isCheckedIn = Boolean(reg.is_checked_in) || reg.status === "attended";
@@ -976,7 +980,11 @@ export function EventCardItem({
               {(() => {
                 const hasPurchasedMerch = Boolean(reg.selected_merchandise && reg.selected_merchandise.length > 0);
                 const isUncollected = !reg.is_merchandise_collected && !reg.is_merchandise_refunded;
-                const isEligibleForMerchActions = isPast && isUncollected && hasPurchasedMerch;
+                const isEligibleForMerchActions =
+                  isPast &&
+                  isUncollected &&
+                  hasPurchasedMerch &&
+                  Boolean(effectiveEvent.merchandise_refund_delivery_enabled);
                 const deliveryReq = reg.delivery_request;
                 const refundReq = reg.refund_request;
                 const isCheckedIn = Boolean(reg.is_checked_in) || reg.status === "attended";

@@ -18,6 +18,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
   DEFAULT_MERCHANDISE_LEAD_TIME_WEEKS,
@@ -41,6 +42,7 @@ interface MerchandiseDeliveryConfigDialogProps {
     newLeadTime: number,
     newShippingTime: number,
     newNotes?: string | null,
+    newRefundDeliveryEnabled?: boolean,
   ) => void;
 }
 
@@ -57,6 +59,9 @@ export function MerchandiseDeliveryConfigDialog({
   currentFee,
   onSuccess,
 }: MerchandiseDeliveryConfigDialogProps) {
+  const [refundDeliveryEnabled, setRefundDeliveryEnabled] = useState<boolean>(
+    Boolean(event.merchandise_refund_delivery_enabled),
+  );
   const [fee, setFee] = useState<number>(currentFee);
   const [env, setEnv] = useState<"production" | "sandbox">(currentEnv);
   const [leadTimeWeeks, setLeadTimeWeeks] = useState<number>(
@@ -74,6 +79,7 @@ export function MerchandiseDeliveryConfigDialog({
 
   useEffect(() => {
     if (isOpen) {
+      setRefundDeliveryEnabled(Boolean(event.merchandise_refund_delivery_enabled));
       setFee(currentFee);
       setEnv(currentEnv);
       setLeadTimeWeeks(
@@ -92,6 +98,7 @@ export function MerchandiseDeliveryConfigDialog({
     isOpen,
     currentFee,
     currentEnv,
+    event.merchandise_refund_delivery_enabled,
     event.merchandise_delivery_lead_time_weeks,
     event.merchandise_delivery_shipping_time_weeks,
     event.merchandise_delivery_notes,
@@ -109,6 +116,7 @@ export function MerchandiseDeliveryConfigDialog({
         const res = await updateEventMerchandiseDeliveryConfigAction(
           eventId,
           {
+            refundDeliveryEnabled,
             environment: env,
             fee: fee,
             leadTimeWeeks,
@@ -145,7 +153,7 @@ export function MerchandiseDeliveryConfigDialog({
             );
           }
 
-          onSuccess?.(env, fee, leadTimeWeeks, shippingTimeWeeks, deliveryNotes.trim() || null);
+          onSuccess?.(env, fee, leadTimeWeeks, shippingTimeWeeks, deliveryNotes.trim() || null, refundDeliveryEnabled);
           onOpenChange(false);
         } else {
           toast.error(res.error || "Failed to update configuration.");
@@ -175,6 +183,24 @@ export function MerchandiseDeliveryConfigDialog({
         </DialogHeader>
 
         <div className="space-y-4 py-1">
+          {/* Enable Merchandise Refund & Delivery on Registration Page */}
+          <div className="flex items-start justify-between gap-3 rounded-lg border border-border/80 bg-muted/20 p-3">
+            <div className="space-y-0.5">
+              <FieldLabel htmlFor="dialog-merch-refund-delivery-enabled" className="font-semibold text-xs">
+                Enable Merchandise Refund &amp; Delivery
+              </FieldLabel>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                Displays a notice on the event registration page that merchandise can be refunded or delivered with a
+                valid reasonable reason if unable to attend (delivery cost paid by attendee).
+              </p>
+            </div>
+            <Switch
+              id="dialog-merch-refund-delivery-enabled"
+              checked={refundDeliveryEnabled}
+              onCheckedChange={setRefundDeliveryEnabled}
+            />
+          </div>
+
           {/* Configurable Delivery Price (IDR) */}
           <Field className="space-y-1.5">
             <FieldLabel htmlFor="dialog-merch-delivery-fee" className="font-semibold text-xs">

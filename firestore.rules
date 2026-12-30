@@ -539,7 +539,8 @@ service cloud.firestore {
           'referral_discount_type', 'referral_discount_percentage', 'referral_discount_amount', 'referral_enabled',
           'webhook_url', 'payment_environment', 'merchandise_delivery_payment_environment',
           'merchandise_delivery_fee', 'merchandise_delivery_lead_time_weeks',
-          'merchandise_delivery_shipping_time_weeks', 'merchandise_delivery_notes', 'payment_webhook_url',
+          'merchandise_delivery_shipping_time_weeks', 'merchandise_delivery_notes',
+          'merchandise_refund_delivery_enabled', 'payment_webhook_url',
           'headerEmailUrl', 'header_email_url', 'paymentDeadlinesInMinutes', 'paymentDeadlineMinutes',
           'payment_deadline_minutes', 'payment_email_template', 'paymentEmailTemplate',
           'payment_fee_enabled', 'payment_fee_bearer', 'payment_fee_type', 'payment_fee_fixed_amount',
@@ -569,7 +570,8 @@ service cloud.firestore {
         data.get('registration_status', '') in [null, '', 'Draft', 'Published', 'Closed'] &&
         (ma == null || (ma is number && ma >= 0 && ma <= 1000000)) &&
         (data.get('tickets', null) == null || (data.tickets is list && data.tickets.size() <= 50)) &&
-        (data.get('sessions', null) == null || (data.sessions is list && data.sessions.size() <= 30));
+        (data.get('sessions', null) == null || (data.sessions is list && data.sessions.size() <= 30)) &&
+        optBool(data, 'merchandise_refund_delivery_enabled');
     }
 
     function isValidSyncMetadata(data) {

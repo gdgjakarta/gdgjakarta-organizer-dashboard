@@ -28,6 +28,7 @@ import {
   Sparkles,
   Tag,
   Ticket,
+  Truck,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -3794,6 +3795,26 @@ export function EventRegistrationModal({
                           <p className="text-muted-foreground text-xs">
                             Add exclusive community swag, apparel, and event merchandise to your registration.
                           </p>
+                        )}
+
+                        {eventConfig.merchandise_refund_delivery_enabled && (
+                          <div className="flex items-start gap-2.5 rounded-lg border border-blue-500/30 bg-blue-500/5 p-3 text-xs text-blue-900 dark:text-blue-200">
+                            <Truck className="mt-0.5 size-4 shrink-0 text-blue-600 dark:text-blue-400" />
+                            <div className="space-y-0.5 leading-relaxed">
+                              <p className="font-semibold text-blue-950 dark:text-blue-100">
+                                Merchandise Refund &amp; Delivery Policy
+                              </p>
+                              <p className="text-[11px]">
+                                Merchandise may be refunded or delivered if you have a valid and reasonable reason for
+                                being unable to attend the event. However, you will need to pay your own delivery cost
+                                {typeof eventConfig.merchandise_delivery_fee === "number" &&
+                                eventConfig.merchandise_delivery_fee > 0
+                                  ? ` (Rp ${eventConfig.merchandise_delivery_fee.toLocaleString("id-ID")})`
+                                  : ""}{" "}
+                                if you are unable to attend the event.
+                              </p>
+                            </div>
+                          </div>
                         )}
 
                         <div className="space-y-3 pt-1">

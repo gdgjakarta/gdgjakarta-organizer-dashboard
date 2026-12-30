@@ -869,6 +869,7 @@ export interface FirestoreEvent {
   referral_enabled?: boolean; // Enable or disable referral discount for this event (default true)
   webhook_url?: string | null;
   payment_environment?: "production" | "sandbox";
+  merchandise_refund_delivery_enabled?: boolean; // When true, shows merchandise refund & delivery policy notice on registration
   merchandise_delivery_payment_environment?: "production" | "sandbox";
   merchandise_delivery_fee?: number;
   merchandise_delivery_lead_time_weeks?: number; // Production & QC duration in weeks (default: 3)
