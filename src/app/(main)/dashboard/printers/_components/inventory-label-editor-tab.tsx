@@ -3,15 +3,32 @@
 import * as React from "react";
 
 import Editor, { type OnMount } from "@monaco-editor/react";
-import { BookmarkCheck, Code, Columns2, Eye, Loader2, Printer, RotateCcw, Rows2 } from "lucide-react";
+import { BookmarkCheck, Code, Columns2, Eye, Loader2, Plus, Printer, RotateCcw, Rows2, Trash2 } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   buildDefaultInventoryLabelTemplate,
@@ -22,8 +39,16 @@ import {
   INVENTORY_LOGO_PRESETS,
   INVENTORY_TAG_PRESETS,
   isValidInventoryLogoUrl,
+  MAX_CUSTOM_INVENTORY_LOGO_PRESETS,
+  normalizeInventoryLogoPresets,
+  sanitizeInventoryLogoUrl,
 } from "@/lib/printers/inventory-label";
-import type { InventoryLabelConfig, InventoryLogoLayout, InventoryLogoSurface } from "@/lib/printers/types";
+import type {
+  InventoryLabelConfig,
+  InventoryLogoLayout,
+  InventoryLogoPreset,
+  InventoryLogoSurface,
+} from "@/lib/printers/types";
 
 type EditorInstance = Parameters<OnMount>[0];
 
@@ -42,6 +67,8 @@ export interface InventoryLabelEditorTabProps {
   value: string;
   customDefaultHtml?: string;
   labelConfig: InventoryLabelConfig;
+  customPresets?: InventoryLogoPreset[];
+  onSaveCustomPresets?: (nextPresets: InventoryLogoPreset[]) => Promise<boolean>;
   onChangeHtml: (nextHtml: string) => void;
   onChangeConfig: (nextConfig: InventoryLabelConfig) => void;
   onSaveAsDefault: () => Promise<void>;
@@ -56,6 +83,8 @@ export function InventoryLabelEditorTab({
   value,
   customDefaultHtml,
   labelConfig,
+  customPresets,
+  onSaveCustomPresets,
   onChangeHtml,
   onChangeConfig,
   onSaveAsDefault,
@@ -69,6 +98,12 @@ export function InventoryLabelEditorTab({
   const editorRef = React.useRef<EditorInstance | null>(null);
   const [copies, setCopies] = React.useState(1);
   const [isPrinting, setIsPrinting] = React.useState(false);
+  const [addPresetOpen, setAddPresetOpen] = React.useState(false);
+  const [isSavingPreset, setIsSavingPreset] = React.useState(false);
+  const [newPresetLabel, setNewPresetLabel] = React.useState("");
+  const [newPresetUrl, setNewPresetUrl] = React.useState("");
+  const [newPresetLayout, setNewPresetLayout] = React.useState<InventoryLogoLayout>("horizontal");
+  const [newPresetSurface, setNewPresetSurface] = React.useState<InventoryLogoSurface>("light");
   // Defer reading window.location.origin until mount to avoid SSR hydration mismatches on srcDoc.
   const [previewOrigin, setPreviewOrigin] = React.useState<string | undefined>(undefined);
 
@@ -82,15 +117,28 @@ export function InventoryLabelEditorTab({
   const logoUrlErrorId = React.useId();
   const labelTagId = React.useId();
   const itemNameId = React.useId();
+  const newPresetLabelId = React.useId();
+  const newPresetUrlId = React.useId();
 
   const effectiveHtml = value.trim() ? value : buildDefaultInventoryLabelTemplate(widthMm, heightMm, orientation);
+
+  const normalizedCustomPresets = React.useMemo(() => normalizeInventoryLogoPresets(customPresets), [customPresets]);
+  const allPresets = React.useMemo(
+    () => [...INVENTORY_LOGO_PRESETS, ...normalizedCustomPresets],
+    [normalizedCustomPresets],
+  );
 
   const logoUrlTrimmed = labelConfig.logoUrl.trim();
   const isLogoUrlInvalid = logoUrlTrimmed.length > 0 && !isValidInventoryLogoUrl(labelConfig.logoUrl);
 
-  const matchedPresetId = React.useMemo(
-    () => INVENTORY_LOGO_PRESETS.find((preset) => preset.url === logoUrlTrimmed)?.id ?? "",
-    [logoUrlTrimmed],
+  const matchedPreset = React.useMemo(
+    () => allPresets.find((preset) => preset.url === logoUrlTrimmed) ?? null,
+    [allPresets, logoUrlTrimmed],
+  );
+  const matchedPresetId = matchedPreset?.id ?? "";
+  const isMatchedCustomPreset = React.useMemo(
+    () => Boolean(matchedPreset && normalizedCustomPresets.some((p) => p.id === matchedPreset.id)),
+    [matchedPreset, normalizedCustomPresets],
   );
 
   const renderedPreviewHtml = React.useMemo(
@@ -128,7 +176,7 @@ export function InventoryLabelEditorTab({
   };
 
   const handlePresetChange = (presetId: string) => {
-    const preset = INVENTORY_LOGO_PRESETS.find((item) => item.id === presetId);
+    const preset = allPresets.find((item) => item.id === presetId);
     if (!preset) return;
     onChangeConfig({
       ...labelConfig,
@@ -136,6 +184,68 @@ export function InventoryLabelEditorTab({
       logoLayout: preset.layout,
       logoSurface: preset.surface,
     });
+  };
+
+  const handleOpenAddPreset = () => {
+    setNewPresetLabel("");
+    setNewPresetUrl(logoUrlTrimmed && !isLogoUrlInvalid ? logoUrlTrimmed : "");
+    setNewPresetLayout(labelConfig.logoLayout);
+    setNewPresetSurface(labelConfig.logoSurface);
+    setAddPresetOpen(true);
+  };
+
+  const newPresetUrlTrimmed = newPresetUrl.trim();
+  const isNewPresetUrlInvalid = newPresetUrlTrimmed.length > 0 && !isValidInventoryLogoUrl(newPresetUrl);
+  const canSaveNewPreset =
+    newPresetLabel.trim().length > 0 &&
+    newPresetUrlTrimmed.length > 0 &&
+    !isNewPresetUrlInvalid &&
+    normalizedCustomPresets.length < MAX_CUSTOM_INVENTORY_LOGO_PRESETS;
+
+  const handleConfirmAddPreset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onSaveCustomPresets || !canSaveNewPreset) return;
+    const cleanUrl = sanitizeInventoryLogoUrl(newPresetUrlTrimmed);
+    if (!cleanUrl) return;
+    const slug = newPresetLabel
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 32);
+    const id = `custom-${slug || "logo"}-${Date.now().toString(36)}`;
+    const newPreset: InventoryLogoPreset = {
+      id,
+      label: newPresetLabel.trim().slice(0, 80),
+      url: cleanUrl,
+      layout: newPresetLayout,
+      surface: newPresetSurface,
+    };
+    setIsSavingPreset(true);
+    try {
+      const ok = await onSaveCustomPresets([...normalizedCustomPresets, newPreset]);
+      if (ok) {
+        onChangeConfig({
+          ...labelConfig,
+          logoUrl: newPreset.url,
+          logoLayout: newPreset.layout,
+          logoSurface: newPreset.surface,
+        });
+        setAddPresetOpen(false);
+      }
+    } finally {
+      setIsSavingPreset(false);
+    }
+  };
+
+  const handleDeleteSelectedPreset = async () => {
+    if (!onSaveCustomPresets || !matchedPreset || !isMatchedCustomPreset) return;
+    setIsSavingPreset(true);
+    try {
+      await onSaveCustomPresets(normalizedCustomPresets.filter((p) => p.id !== matchedPreset.id));
+    } finally {
+      setIsSavingPreset(false);
+    }
   };
 
   const handleInsertToken = (tag: string) => {
@@ -203,7 +313,7 @@ export function InventoryLabelEditorTab({
           </CardDescription>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:justify-end">
           <Button
             type="button"
             size="sm"
@@ -332,19 +442,66 @@ export function InventoryLabelEditorTab({
           </div>
 
           <div className="space-y-1.5 lg:col-span-3">
-            <Label htmlFor={logoPresetId} className="text-xs font-medium">
-              Logo Preset
-            </Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor={logoPresetId} className="text-xs font-medium">
+                Logo Preset
+              </Label>
+              {onSaveCustomPresets && (
+                <div className="flex items-center gap-1">
+                  {isMatchedCustomPreset && (
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="size-6 text-muted-foreground hover:text-destructive"
+                      onClick={() => void handleDeleteSelectedPreset()}
+                      disabled={isSavingPreset}
+                      title="Delete selected custom preset"
+                      aria-label="Delete selected custom preset"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 gap-1 px-1.5 text-[11px] text-primary hover:text-primary"
+                    onClick={handleOpenAddPreset}
+                    disabled={isSavingPreset || normalizedCustomPresets.length >= MAX_CUSTOM_INVENTORY_LOGO_PRESETS}
+                  >
+                    <Plus className="size-3" />
+                    Add Preset
+                  </Button>
+                </div>
+              )}
+            </div>
             <Select value={matchedPresetId} onValueChange={handlePresetChange}>
               <SelectTrigger id={logoPresetId} className="w-full text-xs">
                 <SelectValue placeholder="Custom / Choose preset" />
               </SelectTrigger>
               <SelectContent>
-                {INVENTORY_LOGO_PRESETS.map((preset) => (
-                  <SelectItem key={preset.id} value={preset.id} className="text-xs">
-                    {preset.label}
-                  </SelectItem>
-                ))}
+                <SelectGroup>
+                  <SelectLabel className="text-[11px]">Brand Kit</SelectLabel>
+                  {INVENTORY_LOGO_PRESETS.map((preset) => (
+                    <SelectItem key={preset.id} value={preset.id} className="text-xs">
+                      {preset.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+                {normalizedCustomPresets.length > 0 && (
+                  <>
+                    <SelectSeparator />
+                    <SelectGroup>
+                      <SelectLabel className="text-[11px]">Custom Presets</SelectLabel>
+                      {normalizedCustomPresets.map((preset) => (
+                        <SelectItem key={preset.id} value={preset.id} className="text-xs">
+                          {preset.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </>
+                )}
               </SelectContent>
             </Select>
           </div>
@@ -524,6 +681,129 @@ export function InventoryLabelEditorTab({
           </div>
         </div>
       </CardContent>
+
+      <Dialog open={addPresetOpen} onOpenChange={setAddPresetOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add Logo Preset</DialogTitle>
+            <DialogDescription className="text-xs">
+              Save a reusable logo URL, layout, and surface combination for all organizers.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(e) => void handleConfirmAddPreset(e)} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor={newPresetLabelId} className="text-xs font-medium">
+                Preset Name
+              </Label>
+              <Input
+                id={newPresetLabelId}
+                type="text"
+                maxLength={80}
+                required
+                value={newPresetLabel}
+                onChange={(e) => setNewPresetLabel(e.target.value)}
+                placeholder="e.g. DevFest Jakarta 2026 Light"
+                className="text-xs"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor={newPresetUrlId} className="text-xs font-medium">
+                Logo URL
+              </Label>
+              <Input
+                id={newPresetUrlId}
+                type="url"
+                required
+                value={newPresetUrl}
+                onChange={(e) => setNewPresetUrl(e.target.value)}
+                placeholder="https://... or /brand-guidelines/..."
+                aria-invalid={isNewPresetUrlInvalid}
+                className="text-xs"
+              />
+              {isNewPresetUrlInvalid && (
+                <p className="text-destructive text-xs">
+                  Enter a valid http(s):// URL or a relative /path with no spaces or quotes.
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Logo Layout</Label>
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  spacing={0}
+                  size="sm"
+                  value={newPresetLayout}
+                  onValueChange={(val) => {
+                    if (val === "horizontal" || val === "vertical") setNewPresetLayout(val);
+                  }}
+                  aria-label="New preset logo layout"
+                  className="w-full"
+                >
+                  <ToggleGroupItem
+                    value="horizontal"
+                    className="flex-1 gap-1 text-xs data-[state=on]:bg-primary/10 data-[state=on]:text-primary"
+                  >
+                    <Rows2 className="size-3.5" />
+                    Horizontal
+                  </ToggleGroupItem>
+                  <ToggleGroupItem
+                    value="vertical"
+                    className="flex-1 gap-1 text-xs data-[state=on]:bg-primary/10 data-[state=on]:text-primary"
+                  >
+                    <Columns2 className="size-3.5" />
+                    Vertical
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Logo Surface</Label>
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  spacing={0}
+                  size="sm"
+                  value={newPresetSurface}
+                  onValueChange={(val) => {
+                    if (val === "dark" || val === "light") setNewPresetSurface(val);
+                  }}
+                  aria-label="New preset logo surface"
+                  className="w-full"
+                >
+                  <ToggleGroupItem
+                    value="dark"
+                    className="flex-1 gap-1 text-xs data-[state=on]:bg-primary/10 data-[state=on]:text-primary"
+                  >
+                    <span className="size-3 shrink-0 rounded-sm bg-zinc-950 ring-1 ring-border" aria-hidden="true" />
+                    Dark
+                  </ToggleGroupItem>
+                  <ToggleGroupItem
+                    value="light"
+                    className="flex-1 gap-1 text-xs data-[state=on]:bg-primary/10 data-[state=on]:text-primary"
+                  >
+                    <span className="size-3 shrink-0 rounded-sm border bg-white" aria-hidden="true" />
+                    Light
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" size="sm" onClick={() => setAddPresetOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={!canSaveNewPreset || isSavingPreset}>
+                {isSavingPreset && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
+                Save Preset
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

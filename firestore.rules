@@ -874,6 +874,7 @@ service cloud.firestore {
         'id', 'enabled', 'paper_width_mm', 'paper_height_mm', 'orientation',
         'template_html', 'shipping_template_html', 'shipping_default_template_html',
         'inventory_template_html', 'inventory_default_template_html', 'inventory_label_config',
+        'inventory_logo_presets',
         'auto_print_on_checkin', 'bluetooth_density', 'bluetooth_gap_mm',
         'selected_event_id', 'sample_data', 'updated_at', 'updated_by'
       ]) &&
@@ -894,7 +895,8 @@ service cloud.firestore {
         optMap(data, 'sample_data', 200) &&
         optStr(data, 'updated_at', 50) &&
         optStr(data, 'updated_by', 150) &&
-        isValidInventoryLabelConfig(data.get('inventory_label_config', null));
+        isValidInventoryLabelConfig(data.get('inventory_label_config', null)) &&
+        optList(data, 'inventory_logo_presets', 30);
     }
 
     function isValidSystemHealthSetting(data) {

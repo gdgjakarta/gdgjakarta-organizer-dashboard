@@ -65,6 +65,7 @@ import {
   DEFAULT_INVENTORY_LABEL_CONFIG,
   isValidInventoryLogoUrl,
   normalizeInventoryLabelConfig,
+  normalizeInventoryLogoPresets,
   syncInventoryTemplateDimensions,
 } from "@/lib/printers/inventory-label";
 import { PRINT_STATION_APP_NAME, printViaWorker } from "@/lib/printers/local-worker";
@@ -79,6 +80,7 @@ import {
 import {
   BROWSER_PRINTER_NAME,
   CLABEL_PAPER_PRESETS,
+  type InventoryLogoPreset,
   isPrintStationOnline,
   isWorkerVersionOutdated,
   type LabelTemplateData,
@@ -974,6 +976,25 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
     }
   };
 
+  const handleSaveInventoryCustomPresets = async (nextPresets: InventoryLogoPreset[]): Promise<boolean> => {
+    const normalized = normalizeInventoryLogoPresets(nextPresets);
+    const nextToSave: PrinterConfig = {
+      ...config,
+      inventory_logo_presets: normalized,
+      selected_event_id: selectedEvent?.id || config.selected_event_id,
+      updated_by: user?.email || user?.name || "Organizer",
+    };
+    const res = await savePrinterConfigAction(nextToSave);
+    if (res.success) {
+      setConfig(nextToSave);
+      setSavedConfig(nextToSave);
+      toast.success("Updated Inventory Logo presets.");
+      return true;
+    }
+    toast.error(res.error || "Failed to save Inventory Logo presets.");
+    return false;
+  };
+
   // Print one or more copies of an inventory label through the active station, local worker, Web BLE, or queue
   const handlePrintInventoryLabel = async (
     renderedHtml: string,
@@ -1648,6 +1669,8 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
             value={config.inventory_template_html || ""}
             customDefaultHtml={config.inventory_default_template_html}
             labelConfig={config.inventory_label_config ?? DEFAULT_INVENTORY_LABEL_CONFIG}
+            customPresets={config.inventory_logo_presets}
+            onSaveCustomPresets={handleSaveInventoryCustomPresets}
             onChangeHtml={(nextHtml) => setConfig((prev) => ({ ...prev, inventory_template_html: nextHtml }))}
             onChangeConfig={(nextConfig) => setConfig((prev) => ({ ...prev, inventory_label_config: nextConfig }))}
             onSaveAsDefault={handleSaveInventoryAsDefault}

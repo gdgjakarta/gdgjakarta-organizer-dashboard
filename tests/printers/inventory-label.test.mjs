@@ -57,9 +57,11 @@ const {
   DEFAULT_INVENTORY_LABEL_CONFIG,
   DEFAULT_INVENTORY_LABEL_TEMPLATE,
   INVENTORY_LOGO_PRESETS,
+  MAX_CUSTOM_INVENTORY_LOGO_PRESETS,
   isValidInventoryLogoUrl,
   sanitizeInventoryLogoUrl,
   normalizeInventoryLabelConfig,
+  normalizeInventoryLogoPresets,
   buildInventoryLabelCoreCss,
   buildDefaultInventoryLabelTemplate,
   syncInventoryTemplateDimensions,
@@ -352,6 +354,71 @@ describe("normalizeInventoryLabelConfig", () => {
   });
 });
 
+describe("normalizeInventoryLogoPresets", () => {
+  test("sanitizes valid custom presets, drops invalid URLs and built-in ID collisions, and enforces max cap", () => {
+    const raw = [
+      {
+        id: "custom-devfest",
+        label: "  DevFest 2026  ",
+        url: "HTTPS://assets.gdgjakarta.org/devfest.png",
+        layout: "vertical",
+        surface: "dark",
+      },
+      // Duplicate ID
+      {
+        id: "custom-devfest",
+        label: "Duplicate",
+        url: "https://assets.gdgjakarta.org/dup.png",
+        layout: "horizontal",
+        surface: "light",
+      },
+      // Built-in ID collision
+      {
+        id: "brand-primary-light",
+        label: "Shadow Builtin",
+        url: "https://assets.gdgjakarta.org/x.png",
+        layout: "horizontal",
+        surface: "light",
+      },
+      // Dangerous URL
+      {
+        id: "custom-xss",
+        label: "XSS",
+        url: "javascript:alert(1)",
+        layout: "horizontal",
+        surface: "light",
+      },
+      // Empty URL
+      {
+        id: "custom-empty",
+        label: "Empty",
+        url: "   ",
+        layout: "horizontal",
+        surface: "light",
+      },
+    ];
+
+    const normalized = normalizeInventoryLogoPresets(raw);
+    assert.equal(normalized.length, 1);
+    assert.deepEqual(normalized[0], {
+      id: "custom-devfest",
+      label: "DevFest 2026",
+      url: "https://assets.gdgjakarta.org/devfest.png",
+      layout: "vertical",
+      surface: "dark",
+    });
+
+    const overCap = Array.from({ length: MAX_CUSTOM_INVENTORY_LOGO_PRESETS + 5 }, (_, i) => ({
+      id: `custom-${i}`,
+      label: `Logo ${i}`,
+      url: `/brand-guidelines/logo-${i}.svg`,
+      layout: "horizontal",
+      surface: "light",
+    }));
+    assert.equal(normalizeInventoryLogoPresets(overCap).length, MAX_CUSTOM_INVENTORY_LOGO_PRESETS);
+  });
+});
+
 describe("Static firestore.rules invariants for inventory labels", () => {
   test("validates inventory logo URL, inventory label config, tightened printer setting bounds, and inventory_label job_type", () => {
     const rules = fs.readFileSync(path.join(REPO_ROOT, "firestore.rules"), "utf8");
@@ -373,6 +440,7 @@ describe("Static firestore.rules invariants for inventory labels", () => {
     assert.ok(printerSettingBlock.includes("'inventory_template_html'"));
     assert.ok(printerSettingBlock.includes("'inventory_default_template_html'"));
     assert.ok(printerSettingBlock.includes("'inventory_label_config'"));
+    assert.ok(printerSettingBlock.includes("'inventory_logo_presets'"));
     assert.match(printerSettingBlock, /isValidInventoryLabelConfig\(/);
     assert.match(printerSettingBlock, /data\.id\s*==\s*'printer'/);
     assert.ok(printerSettingBlock.includes("optBool(data, 'auto_print_on_checkin')"));

@@ -35,6 +35,14 @@ export type PrintTransport = "usb" | "bluetooth" | "web_bluetooth";
 export type InventoryLogoSurface = "dark" | "light";
 export type InventoryLogoLayout = "horizontal" | "vertical";
 
+export interface InventoryLogoPreset {
+  id: string;
+  label: string;
+  url: string;
+  layout: InventoryLogoLayout;
+  surface: InventoryLogoSurface;
+}
+
 export interface InventoryLabelConfig {
   labelTag: string;
   itemName: string;
@@ -59,6 +67,8 @@ export interface PrinterConfig {
   inventory_default_template_html?: string;
   /** Active Inventory Label configurator settings (tag, item name, logo URL, surface, layout). */
   inventory_label_config?: InventoryLabelConfig;
+  /** Organizer-saved custom Inventory Logo presets (appended to built-in Brand Kit SVG presets). */
+  inventory_logo_presets?: InventoryLogoPreset[];
   auto_print_on_checkin: boolean;
   /** Thermal print darkness for Bluetooth TSPL printing (1–15, default 8). */
   bluetooth_density?: number;

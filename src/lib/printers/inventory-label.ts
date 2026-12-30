@@ -1,19 +1,15 @@
 import { escapeHtml } from "./name-fit";
 import { ensureFullLabelHtml } from "./templates";
-import type { InventoryLabelConfig, InventoryLogoLayout, InventoryLogoSurface } from "./types";
+import type { InventoryLabelConfig, InventoryLogoLayout, InventoryLogoPreset, InventoryLogoSurface } from "./types";
+
+export type { InventoryLogoPreset };
 
 export const DEFAULT_INVENTORY_HORIZONTAL_LOGO_URL = "/brand-guidelines/primary-logo-dark.svg";
 export const DEFAULT_INVENTORY_VERTICAL_LOGO_URL = "/brand-guidelines/tertiary-logo-light.svg";
 
 export const INVENTORY_TAG_PRESETS = ["X-Banner", "Roll-Up", "Backdrop", "Equipment", "Merch Box"] as const;
 
-export interface InventoryLogoPreset {
-  id: string;
-  label: string;
-  url: string;
-  layout: InventoryLogoLayout;
-  surface: InventoryLogoSurface;
-}
+export const MAX_CUSTOM_INVENTORY_LOGO_PRESETS = 30;
 
 export const INVENTORY_LOGO_PRESETS: InventoryLogoPreset[] = [
   {
@@ -126,6 +122,31 @@ export function normalizeInventoryLabelConfig(raw?: Partial<InventoryLabelConfig
 
 export function getDefaultLogoUrlForLayout(layout: InventoryLogoLayout): string {
   return layout === "vertical" ? DEFAULT_INVENTORY_VERTICAL_LOGO_URL : DEFAULT_INVENTORY_HORIZONTAL_LOGO_URL;
+}
+
+const BUILTIN_PRESET_IDS = new Set(INVENTORY_LOGO_PRESETS.map((p) => p.id));
+
+/**
+ * Sanitizes and bounds custom organizer logo presets (max 30, valid non-empty URLs, unique non-built-in IDs).
+ */
+export function normalizeInventoryLogoPresets(raw?: unknown): InventoryLogoPreset[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>(BUILTIN_PRESET_IDS);
+  const result: InventoryLogoPreset[] = [];
+  for (const item of raw) {
+    if (result.length >= MAX_CUSTOM_INVENTORY_LOGO_PRESETS) break;
+    if (!item || typeof item !== "object") continue;
+    const candidate = item as Partial<InventoryLogoPreset>;
+    const id = typeof candidate.id === "string" ? candidate.id.trim().slice(0, 64) : "";
+    const label = typeof candidate.label === "string" ? candidate.label.trim().slice(0, 80) : "";
+    const url = typeof candidate.url === "string" ? sanitizeInventoryLogoUrl(candidate.url) : "";
+    const layout: InventoryLogoLayout = candidate.layout === "vertical" ? "vertical" : "horizontal";
+    const surface: InventoryLogoSurface = candidate.surface === "dark" ? "dark" : "light";
+    if (!id || !label || !url || seen.has(id)) continue;
+    seen.add(id);
+    result.push({ id, label, url, layout, surface });
+  }
+  return result;
 }
 
 /**
