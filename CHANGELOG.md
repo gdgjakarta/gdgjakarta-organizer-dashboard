@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.40] - 2026-12-31
+
+### Added
+- **Bucket Storage Bulk Download & Bulk Move (`/dashboard/media`)**: Added a zero-dependency streaming PKZIP builder (`src/lib/r2/zip.ts`), Executive Organizer–gated `POST /api/media/bulk-download` (up to 100 files), `bulkMoveMediaAction` / `bulkMoveMediaObjects` (up to 200 files in bounded batches), **Download ZIP** and **Move** actions on the sticky selection bar, parent-directory navigation in `MoveMediaDialog`, and unit tests in `tests/r2/bulk-zip.test.mjs`.
+- **Self-Service Ticket Transfers (`/dashboard/member`, `/events/[eventId]/transfer`, `/dashboard/events/[eventId]`)**: Added end-to-end ticket transfer support with giver/receiver signatures and legal acknowledgements, Google-verified recipient claim/verify pages, optional organizer approval, per-event eligibility and transfer limits, R2-archived signed acknowledgement PDFs, invalidation of giver QR/Bevy credentials with new recipient credentials, QR scanner transfer guards, and Firestore security rules.
+
+---
+
 ## [1.1.39] - 2026-12-31
 
 ### Changed

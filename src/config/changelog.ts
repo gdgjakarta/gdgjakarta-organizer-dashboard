@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.40",
+    releaseDate: "2026-12-31",
+    title: "Bucket Storage Bulk Download & Move and Self-Service Ticket Transfers",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added Bulk Download (streaming ZIP archive for up to 100 files) and Bulk Move (up to 200 files with parent directory navigation) to Bucket Storage (/dashboard/media).",
+      },
+      {
+        category: "Added",
+        text: "Added end-to-end Ticket Transfers with giver and recipient signatures, Google-verified recipient claim pages, optional organizer approval, per-event limits, R2-archived signed acknowledgement PDFs, and automatic QR/Bevy credential rotation.",
+      },
+    ],
+  },
+  {
     version: "1.1.39",
     releaseDate: "2026-12-31",
     title: "Printer Security Hardening, Firestore Rules & Brand Kit Inventory Defaults",
-    badge: "Latest",
     items: [
       {
         category: "Changed",
