@@ -16,10 +16,29 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.25",
+    releaseDate: "2026-12-30",
+    title: "Conditional Chapter & Official GDE Expertise Fields on Speaker Forms",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added conditional Chapter (GDG Jakarta / GDGoC ITB / WTM Melbourne) and multi-select official GDE Expertise checkbox fields (Cloud, AI, Web, Mobile pillars plus Other) to both the Speaker Confirmation and Call for Speakers forms.",
+      },
+      {
+        category: "Added",
+        text: "Persisted speaker_google_ecosystem_details in CFP identities and public showcase records, displayed it beside ecosystem badges on proposal detail and reviewer views, and carried it over during 1-click speaker promotion.",
+      },
+      {
+        category: "Fixed",
+        text: "Fixed the split Modern and Enterprise Infrastructure subcategory in GDE_EXPERTISE_MAPPING (with legacy alias support) and resolved dropped GDGoC / GDSC chapter details on Speaker Confirmation submission.",
+      },
+    ],
+  },
+  {
     version: "1.1.24",
     releaseDate: "2026-12-28",
     title: "Nested Event Sidebar Navigation & Event Details Stability Fixes",
-    badge: "Latest",
     items: [
       {
         category: "Improved",

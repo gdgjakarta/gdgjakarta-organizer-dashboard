@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.25] - 2026-12-30
+
+### Added
+- **Conditional Chapter & GDE Expertise Fields (`Speaker Confirmation`, `CFP`)**: Shared `GoogleEcosystemDetailsField` across both the Speaker Confirmation form (`/events/[eventId]/speaker-confirmation`) and the Call for Speakers form (`/events/[eventId]/cfp`). Selecting Women Techmakers or GDG / GDGoC reveals the **Chapter** text field (placeholder `e.g. GDG Jakarta / GDGoC ITB / WTM Melbourne`); selecting GDE / Google Developer Expert reveals multi-select **GDE Expertise** checkboxes grouped under the 4 official pillars (**Cloud**, **AI**, **Web**, **Mobile**) plus an **Other** custom input.
+- **CFP Ecosystem Details Persistence & Display**: Added `speaker_google_ecosystem_details` (max 500 chars) to `cfp_submission_identities` and `cfp_public_showcase` (allowlisted in `firestore.rules`), displayed it beside the ecosystem badge on the CFP proposal detail sheet and reviewer workspace (when blind mode is off), and forwarded it during 1-click speaker promotion into `event_speaker_confirmations`.
+
+### Fixed
+- **Official GDE Category Mapping & `GDGoC / GDSC` Chapter Submit**: Fixed the split `"Modern and Enterprise"` / `"Infrastructure"` typo in `GDE_EXPERTISE_MAPPING` to `"Modern and Enterprise Infrastructure"` (with legacy alias parsing) and fixed Speaker Confirmation submit silently dropping `GDGoC / GDSC` chapter details.
+
+---
+
 ## [1.1.24] - 2026-12-28
 
 ### Improved
