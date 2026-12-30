@@ -48,7 +48,7 @@ service cloud.firestore {
     //   - site_config: strict organizer only, docId == 'sponsor_document_templates', explicit key allowlist.
     //   - referral_redemptions: read (strict organizer or verified referrer only); write (strict
     //     organizer, immutable id/referrer_id/referee_id/event_id/created_at on update).
-    //   - content_settings: read (public allowlisted 7 CMS docIds, else strict organizer); write by tier
+    //   - content_settings: read (public allowlisted 8 CMS docIds, else strict organizer); write by tier
     //     with URL scheme validation on CTA/poster/album URLs.
     //   - system_settings: get ('maintenance' public; 'system_health'/'email_blast_templates'/
     //     'referral'/'chapter_sponsors' strict organizer; 'printer'/venue_tickets_* team); list
@@ -655,7 +655,12 @@ service cloud.firestore {
           optList(data, 'examplePhotos', 50) &&
           optHttpUrl(data.get('exampleAlbumUrl', ''))) ||
         (docId == 'captured_moments' && isValidCapturedMomentsSettings(data)) ||
-        (docId == 'attendee_companies' && isValidAttendeeCompaniesSettings(data))
+        (docId == 'attendee_companies' && isValidAttendeeCompaniesSettings(data)) ||
+        (docId == 'brand_guidelines' &&
+          hasOnlyAllowedFields(data, [
+            'header', 'messaging', 'typography', 'logos', 'colors',
+            'coBranding', 'legal', 'contact', 'updatedAt', 'updatedBy'
+          ]))
       );
     }
 
@@ -1855,11 +1860,12 @@ service cloud.firestore {
     match /content_settings/{docId} {
       allow read: if docId in [
         'faq', 'partnership', 'featured_event', 'payment_policy',
-        'documentation_guideline', 'captured_moments', 'attendee_companies'
+        'documentation_guideline', 'captured_moments', 'attendee_companies',
+        'brand_guidelines'
       ] || isStrictOrganizer();
 
       allow create, update: if (
-        docId in ['partnership', 'documentation_guideline', 'captured_moments', 'attendee_companies'] &&
+        docId in ['partnership', 'documentation_guideline', 'captured_moments', 'attendee_companies', 'brand_guidelines'] &&
         isStrictOrganizer() &&
         isValidContentSettings(request.resource.data, docId)
       ) || (

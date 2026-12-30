@@ -8,6 +8,7 @@ import { revalidateDashboardPath } from "@/server/server-actions";
 
 import {
   DEFAULT_ATTENDEE_COMPANIES_CONTENT,
+  DEFAULT_BRAND_GUIDELINES_CONTENT,
   DEFAULT_CAPTURED_MOMENTS_CONTENT,
   DEFAULT_DOCUMENTATION_GUIDELINE_CONTENT,
   DEFAULT_FAQ_CONTENT,
@@ -17,6 +18,7 @@ import {
 } from "./defaults";
 import type {
   AttendeeCompaniesContent,
+  BrandGuidelinesContent,
   CapturedMomentsContent,
   DocumentationGuidelineContent,
   FaqContent,
@@ -35,7 +37,8 @@ type ContentKind =
   | "paymentPolicy"
   | "documentationGuideline"
   | "capturedMoments"
-  | "attendeeCompanies";
+  | "attendeeCompanies"
+  | "brandGuidelines";
 
 interface ContentConfig<T> {
   cacheKey: string;
@@ -55,6 +58,7 @@ const CONFIGS: {
   documentationGuideline: ContentConfig<DocumentationGuidelineContent>;
   capturedMoments: ContentConfig<CapturedMomentsContent>;
   attendeeCompanies: ContentConfig<AttendeeCompaniesContent>;
+  brandGuidelines: ContentConfig<BrandGuidelinesContent>;
 } = {
   faq: {
     cacheKey: "gdg_faq_content_cache",
@@ -121,6 +125,16 @@ const CONFIGS: {
     save: async (content) => (await import("@/lib/firestore/client")).saveAttendeeCompaniesContentDoc(content),
     subscribe: async (onUpdate) =>
       (await import("@/lib/firestore/client")).subscribeAttendeeCompaniesContentDoc(onUpdate),
+  },
+  brandGuidelines: {
+    cacheKey: "gdg_brand_guidelines_content_cache",
+    defaults: DEFAULT_BRAND_GUIDELINES_CONTENT,
+    revalidatePaths: ["/brand-guidelines", "/dashboard/brand-guidelines"],
+    label: "Brand Guidelines",
+    load: async () => (await import("@/lib/firestore/client")).getBrandGuidelinesContentDoc(),
+    save: async (content) => (await import("@/lib/firestore/client")).saveBrandGuidelinesContentDoc(content),
+    subscribe: async (onUpdate) =>
+      (await import("@/lib/firestore/client")).subscribeBrandGuidelinesContentDoc(onUpdate),
   },
 };
 
@@ -277,6 +291,10 @@ export function useCapturedMomentsContent() {
 
 export function useAttendeeCompaniesContent() {
   return useContent(CONFIGS.attendeeCompanies);
+}
+
+export function useBrandGuidelinesContent() {
+  return useContent(CONFIGS.brandGuidelines);
 }
 
 export type { ContentKind };

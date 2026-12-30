@@ -36,6 +36,7 @@ const EXECUTIVE_ORGANIZER_ONLY_PREFIXES = [
   "/dashboard/maintenance",
   "/dashboard/rate-card",
   "/dashboard/documentation-guideline",
+  "/dashboard/brand-guidelines",
   "/dashboard/captured-moments",
   "/dashboard/attendee-companies",
   "/dashboard/health",

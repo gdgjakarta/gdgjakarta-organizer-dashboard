@@ -29,6 +29,7 @@ export { deleteField };
 import { app, auth } from "@/config/firebase";
 import type {
   AttendeeCompaniesContent,
+  BrandGuidelinesContent,
   CapturedMomentsContent,
   DocumentationGuidelineContent,
   FaqContent,
@@ -4914,6 +4915,55 @@ export function subscribeAttendeeCompaniesContentDoc(
     },
     (err) => {
       console.warn("[Firestore] subscribeAttendeeCompaniesContentDoc error:", err);
+      onError?.(err);
+    },
+  );
+}
+
+// ── Brand Guidelines Content Settings ──────────────────────────────────────
+
+export async function getBrandGuidelinesContentDoc(): Promise<BrandGuidelinesContent | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const docRef = doc(db, "content_settings", "brand_guidelines");
+    const snap = await getDoc(docRef);
+    if (!snap.exists()) return null;
+    return snap.data() as BrandGuidelinesContent;
+  } catch (error) {
+    console.error("[Firestore] getBrandGuidelinesContentDoc error:", error);
+    return null;
+  }
+}
+
+export async function saveBrandGuidelinesContentDoc(content: BrandGuidelinesContent): Promise<void> {
+  if (typeof window === "undefined") return;
+  const docRef = doc(db, "content_settings", "brand_guidelines");
+  const sanitized = sanitizeFirestoreData({
+    ...content,
+    updatedAt: new Date().toISOString(),
+  });
+  await setDoc(docRef, sanitized, { merge: true });
+}
+
+export function subscribeBrandGuidelinesContentDoc(
+  onUpdate: (content: BrandGuidelinesContent) => void,
+  onError?: (error: Error) => void,
+): () => void {
+  if (typeof window === "undefined") {
+    return () => {
+      // noop in server or non-window environment
+    };
+  }
+  const docRef = doc(db, "content_settings", "brand_guidelines");
+  return onSnapshot(
+    docRef,
+    (snap) => {
+      if (snap.exists()) {
+        onUpdate(snap.data() as BrandGuidelinesContent);
+      }
+    },
+    (err) => {
+      console.warn("[Firestore] subscribeBrandGuidelinesContentDoc error:", err);
       onError?.(err);
     },
   );

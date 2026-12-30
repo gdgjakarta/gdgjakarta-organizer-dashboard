@@ -1,5 +1,6 @@
 import type {
   AttendeeCompaniesContent,
+  BrandGuidelinesContent,
   CapturedMomentsContent,
   DocumentationGuidelineContent,
   DocumentationPhotoCategoryOption,
@@ -1199,4 +1200,205 @@ export const DEFAULT_ATTENDEE_COMPANIES_CONTENT: AttendeeCompaniesContent = {
   description:
     "Engineers, product builders, and tech leaders from leading Indonesian and global companies join GDG Jakarta events.",
   companies: [],
+};
+
+// ── Brand Guidelines Defaults ──────────────────────────────────────────────
+
+export const DEFAULT_BRAND_GUIDELINES_CONTENT: BrandGuidelinesContent = {
+  header: {
+    badge: "GDG Jakarta Official Brand Kit",
+    title: "External Brand Guidelines",
+    subtitle:
+      "Official guidelines for using the Google Developer Group (GDG) Jakarta name, typography, logos, colors, and co-branding assets across external and partner materials.",
+    version: "Document version 1.0",
+    primaryLogoLightUrl: "/brand-guidelines/primary-logo-light.svg",
+    primaryLogoDarkUrl: "/brand-guidelines/primary-logo-dark.svg",
+  },
+  messaging: {
+    title: "Brand Messaging",
+    body: "Google Developer Group (GDG) is a local community for developers to connect and learn together. Anyone with an interest in technology and digital products—from beginners to experienced developers—is welcome to join. Google Developer Group (GDG) Jakarta is one of the local developer community chapters based in Jakarta. Other Google Developer Group chapters may have their own specific guidelines; therefore, please do not refer to the guidelines of other chapters when representing GDG Jakarta.",
+    keyRules: [
+      "Always refer to this chapter in the singular: Google Developer Group Jakarta, Google Developer Group (GDG) Jakarta, or GDG Jakarta.",
+      "Do not refer to other Google Developer Group chapters' guidelines when representing GDG Jakarta.",
+      "Use inclusive language welcoming developers of all experience levels—from beginners to experienced builders.",
+    ],
+  },
+  typography: {
+    title: "Brand Typeface",
+    fontName: "Google Sans Flex",
+    description:
+      "Google Developer Group (GDG) Jakarta uses Google’s official typeface member, named Google Sans Flex. Its parent typeface is Google Sans, which has been used across Google’s products, the use of inherent members is perfectly aligned with GDG Jakarta latest messages.",
+    downloadLabel: "Get typeface/font style",
+    downloadUrl: "https://fonts.google.com/specimen/Google+Sans+Flex",
+    stylesTitle: "Typography Styles to Use",
+    styles: [
+      {
+        id: "style-regular",
+        name: "Google Sans Flex Regular",
+        weight: 400,
+        description: "The most recommended and most used for body copy and headline.",
+        isActive: true,
+      },
+      {
+        id: "style-medium",
+        name: "Google Sans Flex Medium",
+        weight: 500,
+        description:
+          "The recommended variable to be used when the text is less visible in decent colored area (e.g. Red, Green, Blue, Yellow).",
+        isActive: true,
+      },
+      {
+        id: "style-semibold",
+        name: "Google Sans Flex Semibold",
+        weight: 600,
+        description:
+          "Works best for headline when the Regular variable is not contrast enough with the other object on your design.",
+        isActive: true,
+      },
+    ],
+    showGlyphMap: true,
+  },
+  logos: {
+    title: "Logos",
+    intro:
+      "Our logo identity is the foundation of GDG Jakarta brand. It reflects our essence and core values, and it acts as a clear visual cue that helps community recognize and distinguish us in a crowded, competitive market.",
+    disclaimer:
+      "*Don’t modify every parts of the logo other than we provided below including colors, shape, text, and dimensions.",
+    variants: [
+      {
+        id: "logo-primary",
+        name: "Primary Logo",
+        layoutType: "primary",
+        description: "The horizontal GDG Jakarta lockup for standard light and dark backgrounds.",
+        lightImageUrl: "/brand-guidelines/primary-logo-light.svg",
+        darkImageUrl: "/brand-guidelines/primary-logo-dark.svg",
+        downloadLabel: "Get current logo",
+        downloadUrl: "/brand-guidelines/primary-logo-light.svg",
+        isActive: true,
+      },
+      {
+        id: "logo-secondary",
+        name: "Secondary Logo",
+        layoutType: "secondary",
+        description: "The two-line full chapter name lockup paired with the GDG bracket mark.",
+        lightImageUrl: "/brand-guidelines/gdg-bracket-mark.svg",
+        darkImageUrl: "/brand-guidelines/gdg-bracket-mark.svg",
+        downloadLabel: "Get current logo",
+        downloadUrl: "/brand-guidelines/gdg-bracket-mark.svg",
+        isActive: true,
+      },
+      {
+        id: "logo-tertiary",
+        name: "Tertiary Logo",
+        layoutType: "tertiary",
+        description: "The stacked vertical full chapter name lockup for narrow or square placements.",
+        lightImageUrl: "/brand-guidelines/gdg-bracket-mark.svg",
+        darkImageUrl: "/brand-guidelines/gdg-bracket-mark.svg",
+        downloadLabel: "Get current logo",
+        downloadUrl: "/brand-guidelines/gdg-bracket-mark.svg",
+        isActive: true,
+      },
+    ],
+    dontsTitle: "What you shouldn’t do",
+    dontsIntro: "Follow the guidelines below regarding what to avoid when using the GDG Jakarta logo.",
+    donts: [
+      {
+        id: "dont-layout",
+        label: "Don’t change the layout from the original",
+        exampleType: "layout",
+        isActive: true,
+      },
+      {
+        id: "dont-contrast",
+        label: "Don’t put the logo on low contrast area",
+        exampleType: "low-contrast",
+        imageUrl: "/brand-guidelines/dont-low-contrast.svg",
+        isActive: true,
+      },
+    ],
+  },
+  colors: {
+    title: "Colors",
+    intro:
+      "Our primary colors are natural tones: Dark Gray and White. In addition, we incorporate Google’s core colors—Red, Green, Blue, and Yellow—which must be used by both our team and yours. Supporting colors consist of variations of these hues with lower saturation levels. Please refer to the list of colors below.",
+    groups: [
+      {
+        id: "core-colors",
+        name: "Core Colors",
+        description: "Primary Google Developer Group accent colors used across digital and print materials.",
+        swatches: [
+          { id: "core-red", name: "Core Red", hex: "#EA4335", textTone: "light" },
+          { id: "core-green", name: "Core Green", hex: "#34A853", textTone: "light" },
+          { id: "core-yellow", name: "Core Yellow", hex: "#F9AB00", textTone: "dark" },
+          { id: "core-blue", name: "Core Blue", hex: "#4285F4", textTone: "light" },
+        ],
+      },
+      {
+        id: "halftones",
+        name: "Supporting — Halftones",
+        description: "Bright halftone variations for illustrations, highlights, and energetic graphics.",
+        swatches: [
+          { id: "half-red", name: "Halftone Red", hex: "#FF7DAF", textTone: "dark" },
+          { id: "half-green", name: "Halftone Green", hex: "#5CDB6D", textTone: "dark" },
+          { id: "half-yellow", name: "Halftone Yellow", hex: "#FFD427", textTone: "dark" },
+          { id: "half-blue", name: "Halftone Blue", hex: "#57CAFF", textTone: "dark" },
+        ],
+      },
+      {
+        id: "pastels",
+        name: "Supporting — Pastels",
+        description: "Lower-saturation pastel tints for soft backgrounds, badges, and supporting surfaces.",
+        swatches: [
+          { id: "pastel-red", name: "Pastel Red", hex: "#F8D8D8", textTone: "dark" },
+          { id: "pastel-green", name: "Pastel Green", hex: "#CCF6C5", textTone: "dark" },
+          { id: "pastel-yellow", name: "Pastel Yellow", hex: "#FFE7A5", textTone: "dark" },
+          { id: "pastel-blue", name: "Pastel Blue", hex: "#C3ECF6", textTone: "dark" },
+        ],
+      },
+      {
+        id: "neutrals",
+        name: "Primary Neutrals",
+        description: "Natural Dark Gray and Off White tones forming the foundation of the visual system.",
+        swatches: [
+          { id: "neutral-dark", name: "Dark Gray", hex: "#121212", textTone: "light" },
+          { id: "neutral-white", name: "Off White", hex: "#FEFEFE", textTone: "dark" },
+        ],
+      },
+    ],
+  },
+  coBranding: {
+    title: "Co-Branding",
+    intro:
+      "Co-branding is when collaborators looking for how to arrange their brand mark with GDG Jakarta. Follow below rules to achieve the most efficient output.",
+    clearspaceTitle: "Co-Branding Clearspace",
+    lockups: [
+      {
+        id: "lockup-horizontal",
+        title: "Horizontal lockup suggestion",
+        description: "Use the width of the GDG bracket mark as the minimum clearspace between partner marks.",
+        imageUrl: "/brand-guidelines/cobranding-horizontal.svg",
+        isActive: true,
+      },
+      {
+        id: "lockup-vertical",
+        title: "Vertical lockup suggestion",
+        description: "Maintain one bracket-mark height of clearspace above and below the GDG Jakarta lockup.",
+        imageUrl: "/brand-guidelines/cobranding-vertical.svg",
+        isActive: true,
+      },
+    ],
+  },
+  legal: {
+    title: "Legal & Regulatory Brand Guidelines",
+    paragraphs: [
+      "This document is designed to assist your team in the proper use of our name, brand, and trademarks across public-facing materials, such as merchandise, press releases, and social media posts. The Google Developer Group (GDG) Jakarta brand and trademarks are valuable assets that must be used correctly and only as permitted. Other Google Developer Group chapters may have their own specific guidelines; therefore, please do not refer to those other chapters when representing GDG Jakarta.",
+      "You may have an agreement with Google Developer Group (GDG) Jakarta that refers to these guidelines or other guidelines. If you have a written agreement with us that provides any terms that are additional to or inconsistent with these guidelines, the additional or inconsistent terms in that agreement control. You should not use Google Developer Group (GDG) Jakarta’s marks unless you have a written approval from or agreement with Google Developer Group (GDG) Jakarta, except when fair uses are permitted and follow these guidelines. These guidelines merely provide examples and are not exhaustive. Google Developer Group (GDG) Jakarta reserves all rights to decline uses of its name and marks and to take actions to protect its trademark rights, regardless of these guidelines.",
+    ],
+  },
+  contact: {
+    heading: "Thank you!",
+    label: "Contact & support:",
+    email: "hello@gdgjakarta.com",
+    note: "Questions about logo usage, co-branding approvals, or press assets? Reach out to our organizer team.",
+  },
 };

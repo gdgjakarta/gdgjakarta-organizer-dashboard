@@ -444,3 +444,114 @@ export interface AttendeeCompaniesContent {
   updatedAt?: string;
   updatedBy?: string;
 }
+
+// ── Brand Guidelines Types ─────────────────────────────────────────────────
+
+export interface BrandTypographyStyle {
+  id: string;
+  name: string;
+  weight: number;
+  description: string;
+  isActive?: boolean;
+}
+
+export interface BrandLogoVariant {
+  id: string;
+  name: string;
+  layoutType: "primary" | "secondary" | "tertiary" | "custom";
+  description: string;
+  lightImageUrl: string;
+  darkImageUrl: string;
+  downloadLabel: string;
+  downloadUrl: string;
+  isActive?: boolean;
+}
+
+export interface BrandLogoDontItem {
+  id: string;
+  label: string;
+  exampleType: "layout" | "low-contrast" | "custom";
+  imageUrl?: string;
+  isActive?: boolean;
+}
+
+export interface BrandColorSwatch {
+  id: string;
+  name: string;
+  hex: string;
+  textTone: "light" | "dark";
+  usage?: string;
+}
+
+export interface BrandColorGroup {
+  id: string;
+  name: string;
+  description: string;
+  swatches: BrandColorSwatch[];
+}
+
+export interface BrandCoBrandingLockup {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  isActive?: boolean;
+}
+
+export interface BrandGuidelinesContent {
+  header: {
+    badge: string;
+    title: string;
+    subtitle: string;
+    version: string;
+    primaryLogoLightUrl: string;
+    primaryLogoDarkUrl: string;
+  };
+  messaging: {
+    title: string;
+    body: string;
+    keyRules: string[];
+  };
+  typography: {
+    title: string;
+    fontName: string;
+    description: string;
+    downloadLabel: string;
+    downloadUrl: string;
+    stylesTitle: string;
+    styles: BrandTypographyStyle[];
+    showGlyphMap: boolean;
+  };
+  logos: {
+    title: string;
+    intro: string;
+    disclaimer: string;
+    variants: BrandLogoVariant[];
+    dontsTitle: string;
+    dontsIntro: string;
+    donts: BrandLogoDontItem[];
+  };
+  colors: {
+    title: string;
+    intro: string;
+    groups: BrandColorGroup[];
+  };
+  coBranding: {
+    title: string;
+    intro: string;
+    clearspaceTitle: string;
+    lockups: BrandCoBrandingLockup[];
+  };
+  legal: {
+    title: string;
+    paragraphs: string[];
+  };
+  contact: {
+    heading: string;
+    label: string;
+    email: string;
+    note: string;
+  };
+  updatedAt?: string;
+  updatedBy?: string;
+}

@@ -16,6 +16,9 @@ export function PublicFooter() {
           <Link href="/partnership" className="transition-colors hover:text-foreground">
             Partnership
           </Link>
+          <Link href="/brand-guidelines" className="transition-colors hover:text-foreground">
+            Brand Guidelines
+          </Link>
           <Link href="/faq" className="transition-colors hover:text-foreground">
             FAQ
           </Link>
