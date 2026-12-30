@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.31] - 2026-12-30
+
+### Improved
+- **Brand Guidelines Logos & Per-Surface Downloads (`/brand-guidelines`, `/dashboard/brand-guidelines`)**: Refreshed all 6 Primary, Secondary, and Tertiary Light/Dark SVG exports from Figma, placed a dedicated **Get current logo** download button on each Light and Dark surface card, auto-upgraded legacy bracket-mark paths for saved docs, and added separate Light/Dark Surface Download URL fields in the CMS.
+- **Brand Guidelines Sticky Document Outline & Mobile Jump Bar (`/brand-guidelines`)**: Added a Google Docs–style sticky left Document Outline sidebar on desktop (`lg+`) with `IntersectionObserver` scroll-spy and pinned the mobile/tablet chip bar at `top-16` directly below `PublicHeader`.
+
+---
+
 ## [1.1.30] - 2026-12-30
 
 ### Added

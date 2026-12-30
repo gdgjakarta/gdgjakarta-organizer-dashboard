@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.31",
+    releaseDate: "2026-12-30",
+    title: "Brand Guidelines Figma Logos, Per-Surface Downloads & Outline Sidebar",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Refreshed all 6 Primary, Secondary, and Tertiary Light/Dark SVG exports from Figma on /brand-guidelines, placed a dedicated Get current logo download button on each Light and Dark surface card, auto-upgraded legacy bracket-mark paths for saved docs, and added separate Light and Dark Surface Download URL fields in /dashboard/brand-guidelines.",
+      },
+      {
+        category: "Improved",
+        text: "Added a Google Docs-style sticky left Document Outline sidebar on desktop (lg+) with IntersectionObserver scroll-spy on /brand-guidelines and pinned the mobile/tablet chip bar at top-16 directly below the public header.",
+      },
+    ],
+  },
+  {
     version: "1.1.30",
     releaseDate: "2026-12-30",
     title: "AI Talk Proposal & Grounded Speaker Bio Generation",
-    badge: "Latest",
     items: [
       {
         category: "Added",
