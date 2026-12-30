@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.38",
+    releaseDate: "2026-12-31",
+    title: "Merchandise Delivery Configuration Dialog Sizing Fix",
+    badge: "Latest",
+    items: [
+      {
+        category: "Fixed",
+        text: "Constrained the Merchandise Delivery Configuration dialog to max-h-[90dvh] with sm:max-w-lg, pinned header/footer, and internal body scrolling so controls and Save/Cancel buttons never clip off-screen.",
+      },
+    ],
+  },
+  {
     version: "1.1.37",
     releaseDate: "2026-12-30",
     title: "Merchandise Refund & Delivery Policy Toggle and Registration Notice",
-    badge: "Latest",
     items: [
       {
         category: "Added",

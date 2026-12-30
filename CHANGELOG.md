@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.38] - 2026-12-31
+
+### Fixed
+- **Merchandise Delivery Configuration Dialog Sizing (`/dashboard/events/[eventId]`)**: Constrained `MerchandiseDeliveryConfigDialog` to `max-h-[90dvh]` with `sm:max-w-lg`, pinned the header and footer, and enabled internal vertical scrolling for the form body so controls and action buttons never clip off-screen.
+
+---
+
 ## [1.1.37] - 2026-12-30
 
 ### Added
