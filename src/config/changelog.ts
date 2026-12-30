@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.43",
+    releaseDate: "2026-12-31",
+    title: "Ticket Transfer FAQ, Payment Policy & Build Fixes",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added step-by-step Ticket Transfer with Signed Acknowledgement guidance to /faq and updated the commitment fee transfer FAQ and /payment-policy to reflect official in-app transfers.",
+      },
+      {
+        category: "Fixed",
+        text: "Resolved TypeScript and lint issues across the ticket transfer claim/verification pages, signature studio, and organizer event tabs.",
+      },
+    ],
+  },
+  {
     version: "1.1.42",
     releaseDate: "2026-12-31",
     title: "Custom Inventory Logo Presets & Header Action Alignment",
-    badge: "Latest",
     items: [
       {
         category: "Added",

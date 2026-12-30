@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.43] - 2026-12-31
+
+### Added
+- **Ticket Transfer FAQ & Payment Policy Guidance (`/faq`, `/payment-policy`)**: Added a step-by-step Registration FAQ explaining the Ticket Transfer with Signed Acknowledgement flow (eligibility, Giver initiation & e-signature, Receiver Google Sign-In & e-signature, optional organizer approval, QR rotation, and signed PDF verification) and updated the Commitment Fee transfer FAQ and Payment Policy to reflect official in-app transfers.
+
+### Fixed
+- **Ticket Transfer Claim & Verification Build Fixes (`/ticket-transfer/[transferId]`)**: Resolved TypeScript build and Biome lint issues in the ticket transfer claim and SHA-256 verification views, signature studio, and event dashboard transfer/registrant tabs.
+
+---
+
 ## [1.1.42] - 2026-12-31
 
 ### Added
