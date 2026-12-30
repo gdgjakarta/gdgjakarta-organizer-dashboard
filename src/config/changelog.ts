@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.32",
+    releaseDate: "2026-12-30",
+    title: "Media Bucket Detail Sheet Padding & Transparency Grid Preview",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Added consistent header, body, and footer padding to the R2 media bucket file detail sheet (/dashboard/media) and increased inner card spacing.",
+      },
+      {
+        category: "Improved",
+        text: "Updated the bucket image preview background to a neutral grey transparency checkerboard grid so light logos meant for dark surfaces remain clearly visible in light mode.",
+      },
+    ],
+  },
+  {
     version: "1.1.31",
     releaseDate: "2026-12-30",
     title: "Brand Guidelines Figma Logos, Per-Surface Downloads & Outline Sidebar",
-    badge: "Latest",
     items: [
       {
         category: "Improved",

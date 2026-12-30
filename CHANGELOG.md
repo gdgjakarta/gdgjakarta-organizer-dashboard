@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.32] - 2026-12-30
+
+### Improved
+- **Media Bucket Detail Sheet & Transparent Image Preview (`/dashboard/media`)**: Added consistent padding across the R2 file detail sheet header, body sections, and footer, and updated the image preview background to a neutral grey transparency checkerboard grid (`.bg-transparency-grid`) so light logos designed for dark surfaces stay visible in light mode.
+
+---
+
 ## [1.1.31] - 2026-12-30
 
 ### Improved
