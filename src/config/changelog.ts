@@ -16,10 +16,29 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.35",
+    releaseDate: "2026-12-30",
+    title: "Configurable Inventory Label Templates & Web BLE Logo Printing",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added an Inventory Labels tab at /dashboard/printers#inventory supporting Horizontal Dark, Horizontal Light, Vertical Light, and Vertical Dark 50mm x 30mm thermal templates with configurable Logo Layout, Logo Surface, Logo URL (with GDG Jakarta PNG and Brand Kit SVG presets), Label Tag chips, Item Name, Copies (1-20), Monaco HTML editor with click-to-insert tokens, sandboxed live preview, Save Current as Default, and inventory print queue support.",
+      },
+      {
+        category: "Improved",
+        text: "Added external image data-URI inlining for Web Bluetooth CT221B printing so inventory logos render reliably, multi-image load waiting in browser printing, job type preservation on reprint, and Inventory and Shipping badges in the Print Queue table.",
+      },
+      {
+        category: "Improved",
+        text: "Updated firestore.rules to allowlist inventory template and config fields with strict logo URL validation, bounded system_settings/printer fields, and inventory_label print jobs.",
+      },
+    ],
+  },
+  {
     version: "1.1.34",
     releaseDate: "2026-12-30",
     title: "Brand Guidelines Co-Branding & Don'ts SVG Refresh",
-    badge: "Latest",
     items: [
       {
         category: "Improved",

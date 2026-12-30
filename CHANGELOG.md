@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.35] - 2026-12-30
+
+### Added
+- **Inventory Label Templates & Configurator (`/dashboard/printers#inventory`)**: Added an Inventory Labels tab supporting Horizontal Dark, Horizontal Light, Vertical Light, and Vertical Dark `50mm × 30mm` thermal templates (`src/lib/printers/inventory-label.ts`) with configurable Logo Layout, Logo Surface, Logo URL (including 2 GDG Jakarta PNG and 6 Brand Kit SVG presets), Label Tag chips, Item Name, Copies (`1–20`), Monaco HTML editor with click-to-insert tokens, sandboxed live preview, Save Current as Default, and `inventory_label` print queue support (`event_id: ""`).
+- **Inventory Label Unit Tests & Docs (`tests/printers/inventory-label.test.mjs`)**: Added automated tests covering all 4 layout/surface renderings, dimension scaling, XSS/token escaping, logo URL sanitization/normalization, and `firestore.rules` printer/print job schema assertions.
+
+### Improved
+- **Web Bluetooth Logo Inlining & Thermal Print Queue (`src/lib/printers/web-bluetooth-ct221b.ts`, `printers-dashboard.tsx`)**: Added best-effort external image-to-data-URI inlining before SVG `<foreignObject>` rasterization for Web Bluetooth CT221B printing, multi-image load waiting (`2500ms` cap) in `printInBrowser`, `job_type` preservation on Reprint, and `Inventory`/`Shipping` badges in the Print Queue table.
+- **Printer & Print Job Firestore Rules (`firestore.rules`)**: Allowlisted `inventory_template_html`, `inventory_default_template_html`, and `inventory_label_config` (with `isValidInventoryLogoUrl` validation) plus bounded `system_settings/printer` fields and `job_type: "inventory_label"` on `print_jobs`.
+
+---
+
 ## [1.1.34] - 2026-12-30
 
 ### Improved
