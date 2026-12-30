@@ -402,6 +402,13 @@ These serve as the fallback; there is no separate default.css file. */
   [data-theme-mode="dark"] [data-slot="skeleton"]::after {
     background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.15) 50%, transparent 100%);
   }
+
+  .bg-transparency-grid {
+    --checker-a: color-mix(in oklab, var(--muted) 70%, var(--foreground) 30%);
+    --checker-b: color-mix(in oklab, var(--muted) 80%, var(--foreground) 20%);
+    background-image: repeating-conic-gradient(var(--checker-a) 0 25%, var(--checker-b) 0 50%);
+    background-size: 16px 16px;
+  }
 }
 
 html {
