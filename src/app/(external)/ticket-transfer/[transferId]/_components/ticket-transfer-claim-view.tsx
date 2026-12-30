@@ -44,7 +44,7 @@ import { auth, googleProvider } from "@/config/firebase";
 import { type AccessibilityFields, validateAccessibilityInput } from "@/lib/accessibility/schema";
 import { formatFirestoreDate } from "@/lib/date-utils";
 import { DEFAULT_TICKET_TRANSFER_TERMS } from "@/lib/events/ticket-transfer";
-import type { CustomQuestion, TicketTransferRecord, TicketTransferStatus } from "@/lib/firestore/types";
+import type { CustomQuestion, FirestoreEvent, TicketTransferRecord, TicketTransferStatus } from "@/lib/firestore/types";
 import { acceptTicketTransferAction, getTicketTransferForClaimAction } from "@/server/ticket-transfer-actions";
 
 interface ClaimEventInfo {
@@ -52,10 +52,10 @@ interface ClaimEventInfo {
   title: string;
   start_date?: string;
   end_date?: string;
-  venue?: string;
+  venue?: FirestoreEvent["venue"] | string;
   custom_questions?: CustomQuestion[];
-  ticket_transfer_terms?: string;
-  ticket_transfer_requires_approval?: boolean;
+  ticket_transfer_terms?: string | null;
+  ticket_transfer_requires_approval?: boolean | null;
 }
 
 interface TicketTransferClaimViewProps {
@@ -65,7 +65,7 @@ interface TicketTransferClaimViewProps {
 
 function ClaimLoadingSkeleton() {
   return (
-    <div className="mx-auto max-w-2xl space-y-6" aria-busy="true" aria-label="Loading ticket transfer">
+    <div className="mx-auto max-w-2xl space-y-6" role="status" aria-busy="true" aria-label="Loading ticket transfer">
       <Card>
         <CardHeader className="space-y-3">
           <div className="flex items-center gap-2">
@@ -246,7 +246,9 @@ export function TicketTransferClaimView({ transferId, token }: TicketTransferCla
             <div className="rounded-lg border border-border bg-muted/30 p-4 text-xs space-y-2">
               <div className="flex justify-between gap-2">
                 <span className="text-muted-foreground">Event</span>
-                <span className="font-medium text-foreground text-right">{eventInfo?.title || transfer.event_title}</span>
+                <span className="font-medium text-foreground text-right">
+                  {eventInfo?.title || transfer.event_title}
+                </span>
               </div>
               {transfer.ticket_name && (
                 <div className="flex justify-between gap-2">
@@ -350,7 +352,8 @@ export function TicketTransferClaimView({ transferId, token }: TicketTransferCla
   const isEmailMatched = Boolean(currentUser && signedInEmail === expectedEmail);
 
   const customQuestions = Array.isArray(eventInfo?.custom_questions) ? eventInfo.custom_questions : [];
-  const termsText = eventInfo?.ticket_transfer_terms?.trim() || transfer.terms_snapshot || DEFAULT_TICKET_TRANSFER_TERMS;
+  const termsText =
+    eventInfo?.ticket_transfer_terms?.trim() || transfer.terms_snapshot || DEFAULT_TICKET_TRANSFER_TERMS;
 
   const handleAnswerChange = (qId: string, val: unknown) => {
     setAnswers((prev) => ({ ...prev, [qId]: val }));
@@ -470,12 +473,19 @@ export function TicketTransferClaimView({ transferId, token }: TicketTransferCla
                 {formatFirestoreDate(eventInfo.start_date, "dd MMM yyyy • HH:mm", "—")}
               </span>
             )}
-            {(eventInfo?.venue || transfer.event_location) && (
-              <span className="flex items-center gap-1.5">
-                <MapPin className="size-3.5 shrink-0" />
-                {eventInfo?.venue || transfer.event_location}
-              </span>
-            )}
+            {(() => {
+              const venueLabel =
+                typeof eventInfo?.venue === "string"
+                  ? eventInfo.venue
+                  : [eventInfo?.venue?.name, eventInfo?.venue?.city].filter(Boolean).join(", ");
+              const displayLocation = venueLabel || transfer.event_location;
+              return displayLocation ? (
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="size-3.5 shrink-0" />
+                  {displayLocation}
+                </span>
+              ) : null;
+            })()}
             {transfer.ticket_name && (
               <span className="flex items-center gap-1.5">
                 <Ticket className="size-3.5 shrink-0" />

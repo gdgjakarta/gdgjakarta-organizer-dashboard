@@ -120,7 +120,9 @@ export function TicketTransferVerifyView({ verification: doc }: TicketTransferVe
                 </Badge>
                 {doc.ecert_status && (
                   <Badge className="h-auto max-w-full whitespace-normal bg-primary-foreground/15 py-0.5 text-primary-foreground border-primary-foreground/25 text-[11px]">
-                    {doc.ecert_status === "signed_p12" ? "X.509 PKCS#7 Certified" : "SHA-256 Tamper-Evident"}
+                    {doc.ecert_status === "signed_p12" || doc.ecert_status === "signed"
+                      ? "X.509 PKCS#7 Certified"
+                      : "SHA-256 Tamper-Evident"}
                   </Badge>
                 )}
               </div>

@@ -1,7 +1,7 @@
 "use server";
 
-import { randomBytes, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
+
 import { z } from "zod";
 
 import type { AccessibilityNeedOption, AccessibilityStatus } from "@/lib/accessibility/schema";
@@ -23,11 +23,7 @@ import type {
 import { generateSignedTicketTransferPdf } from "@/lib/pdf/ticket-transfer-pdf";
 import { getMediaObjectStream, uploadMediaObject } from "@/lib/r2/client";
 
-import {
-  getAuthenticatedSessionUser,
-  isAuthorizedOrganizerSession,
-  verifyFirebaseIdTokenInternal,
-} from "./auth-guard";
+import { getAuthenticatedSessionUser, isAuthorizedOrganizerSession, verifyFirebaseIdTokenInternal } from "./auth-guard";
 import { removeAttendeeFromBevyAction } from "./bevy-actions";
 import { sendEmailDirectInternal } from "./email-template-actions";
 import {
@@ -38,6 +34,7 @@ import {
   queryFirestoreDocs,
 } from "./firestore-admin";
 import { approveAttendeeWebhookAction } from "./registration-actions";
+import { randomBytes, randomUUID } from "node:crypto";
 
 const TRANSFER_COLLECTION = "ticket_transfers";
 const REGISTRATION_COLLECTION = "event_registrations";
@@ -168,8 +165,7 @@ export async function initiateTicketTransferAction(
   const registration = { id: parsed.data.sourceRegistrationId, ...rawReg } as unknown as FirestoreRegistration;
 
   const isOwner =
-    registration.member_id === caller.uid ||
-    registration.member_email?.toLowerCase().trim() === caller.email;
+    registration.member_id === caller.uid || registration.member_email?.toLowerCase().trim() === caller.email;
   if (!isOwner) {
     return { success: false, error: "Unauthorized: You can only transfer your own ticket." };
   }
@@ -355,7 +351,13 @@ export async function getTicketTransferForClaimAction(
     const nowIso = new Date().toISOString();
     stored.status = "expired";
     stored.updated_at = nowIso;
-    await patchFirestoreDoc(TRANSFER_COLLECTION, stored.id, { status: "expired", updated_at: nowIso }, true, serviceToken);
+    await patchFirestoreDoc(
+      TRANSFER_COLLECTION,
+      stored.id,
+      { status: "expired", updated_at: nowIso },
+      true,
+      serviceToken,
+    );
     await patchFirestoreDoc(
       REGISTRATION_COLLECTION,
       stored.source_registration_id,
@@ -563,8 +565,8 @@ async function completeTicketTransferInternal(params: {
     ticket_type: sourceRegistration.ticket_type ?? undefined,
     ticket_price: sourceRegistration.ticket_price ?? undefined,
     accessibility_status:
-      ((stored as unknown as { receiver_accessibility_status?: string }).receiver_accessibility_status as AccessibilityStatus) ||
-      "none",
+      ((stored as unknown as { receiver_accessibility_status?: string })
+        .receiver_accessibility_status as AccessibilityStatus) || "none",
     accessibility_needs: (stored as unknown as { receiver_accessibility_needs?: AccessibilityNeedOption[] })
       .receiver_accessibility_needs,
     accessibility_notes: (stored as unknown as { receiver_accessibility_notes?: string }).receiver_accessibility_notes,
@@ -631,10 +633,7 @@ async function completeTicketTransferInternal(params: {
     attendeeEmail: stored.giver_email,
   }).catch((err) => console.warn("[completeTicketTransferInternal] Bevy remove warning:", err));
 
-  const webhookPayload = buildApprovedAttendeePayload(
-    targetRegistration as unknown as FirestoreRegistration,
-    event,
-  );
+  const webhookPayload = buildApprovedAttendeePayload(targetRegistration as unknown as FirestoreRegistration, event);
   approveAttendeeWebhookAction(webhookPayload).catch((err) =>
     console.warn("[completeTicketTransferInternal] Bevy approve warning:", err),
   );
@@ -801,10 +800,7 @@ export async function cancelTicketTransferAction(
     return { success: false, error: "Transfer ID is required." };
   }
 
-  const [caller, isOrganizer] = await Promise.all([
-    resolveVerifiedMemberCaller(),
-    isAuthorizedOrganizerSession(),
-  ]);
+  const [caller, isOrganizer] = await Promise.all([resolveVerifiedMemberCaller(), isAuthorizedOrganizerSession()]);
   if (!caller && !isOrganizer) {
     return { success: false, error: "Unauthorized." };
   }
@@ -817,7 +813,10 @@ export async function cancelTicketTransferAction(
   const stored = { id: transferId.trim(), ...rawTransfer } as unknown as StoredTicketTransferDoc;
 
   if (!isOrganizer && caller?.uid !== stored.giver_member_id && caller?.email !== stored.giver_email.toLowerCase()) {
-    return { success: false, error: "Unauthorized: Only the transfer initiator or an organizer can cancel this transfer." };
+    return {
+      success: false,
+      error: "Unauthorized: Only the transfer initiator or an organizer can cancel this transfer.",
+    };
   }
 
   if (stored.status !== "awaiting_receiver" && stored.status !== "pending_approval") {
@@ -853,7 +852,13 @@ export async function reviewTicketTransferAction(
   transferId: string,
   decision: "approve" | "reject",
   notes?: string,
-): Promise<{ success: boolean; status?: TicketTransferStatus; targetRegistrationId?: string; pdfUrl?: string; error?: string }> {
+): Promise<{
+  success: boolean;
+  status?: TicketTransferStatus;
+  targetRegistrationId?: string;
+  pdfUrl?: string;
+  error?: string;
+}> {
   if (!(await isAuthorizedOrganizerSession())) {
     return { success: false, error: "Unauthorized: Organizer session required." };
   }
@@ -906,7 +911,9 @@ export async function reviewTicketTransferAction(
       email: stored.giver_email,
       subjectEmail: `Ticket Transfer Declined: ${stored.event_title} (${stored.document_number})`,
       bodyEmail: `<p>Hi ${escapeHtml(stored.giver_name)},</p><p>Your ticket transfer request (${escapeHtml(stored.document_number)}) for <strong>${escapeHtml(stored.event_title)}</strong> was not approved by the organizers.${notes?.trim() ? ` Reason: ${escapeHtml(notes.trim())}` : ""}</p><p>Your original ticket remains active.</p>`,
-    }).catch(() => {});
+    }).catch(() => {
+      /* non-fatal */
+    });
 
     return { success: true, status: "rejected" };
   }
@@ -1008,7 +1015,7 @@ export interface TicketTransferVerificationData {
   completed_at?: string;
   pdf_url?: string;
   pdf_sha256?: string;
-  ecert_status?: "signed" | "hash_only";
+  ecert_status?: "signed" | "signed_p12" | "hash_only";
   ecert_subject_cn?: string;
   ecert_serial?: string;
 }
@@ -1075,7 +1082,11 @@ export async function getMemberTicketTransfersAction(): Promise<{
     ),
     queryFirestoreDocs<StoredTicketTransferDoc>(
       TRANSFER_COLLECTION,
-      [{ fieldFilter: { field: { fieldPath: "receiver_member_id" }, op: "EQUAL", value: { stringValue: caller.uid } } }],
+      [
+        {
+          fieldFilter: { field: { fieldPath: "receiver_member_id" }, op: "EQUAL", value: { stringValue: caller.uid } },
+        },
+      ],
       100,
       serviceToken,
     ),
