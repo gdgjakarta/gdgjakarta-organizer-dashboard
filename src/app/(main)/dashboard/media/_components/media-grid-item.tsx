@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { FolderItem, MediaCategory, MediaItem } from "@/lib/r2/types";
 import { formatFileSize } from "@/lib/r2/utils";
+import { cn } from "@/lib/utils";
 
 interface FolderCardProps {
   folder: FolderItem;
@@ -206,7 +207,12 @@ export function MediaCard({ item, isSelected, onToggleSelect, onPreview, onRenam
       </div>
 
       {/* Visual Thumbnail Area */}
-      <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-muted/40">
+      <div
+        className={cn(
+          "relative flex aspect-square w-full items-center justify-center overflow-hidden",
+          item.category === "image" && !imageError ? "bg-transparency-grid" : "bg-muted/40",
+        )}
+      >
         {item.category === "image" && !imageError ? (
           // biome-ignore lint/performance/noImgElement: R2 storage asset preview
           <img
