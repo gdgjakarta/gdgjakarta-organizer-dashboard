@@ -464,6 +464,8 @@ export interface BrandLogoVariant {
   darkImageUrl: string;
   downloadLabel: string;
   downloadUrl: string;
+  lightDownloadUrl?: string;
+  darkDownloadUrl?: string;
   isActive?: boolean;
 }
 

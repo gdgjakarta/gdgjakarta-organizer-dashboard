@@ -741,7 +741,7 @@ export function BrandGuidelinesDashboard() {
                         value={variant.darkImageUrl}
                         onChange={(url) => updateVariant({ darkImageUrl: url })}
                       />
-                      <div className="space-y-1.5">
+                      <div className="space-y-1.5 sm:col-span-2">
                         <Label>Download Button Label</Label>
                         <Input
                           value={variant.downloadLabel}
@@ -749,10 +749,19 @@ export function BrandGuidelinesDashboard() {
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <Label>Download URL</Label>
+                        <Label>Light Surface Download URL</Label>
                         <Input
-                          value={variant.downloadUrl}
-                          onChange={(e) => updateVariant({ downloadUrl: e.target.value })}
+                          value={variant.lightDownloadUrl || ""}
+                          placeholder="Defaults to Light surface image URL"
+                          onChange={(e) => updateVariant({ lightDownloadUrl: e.target.value })}
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Dark Surface Download URL</Label>
+                        <Input
+                          value={variant.darkDownloadUrl || ""}
+                          placeholder="Defaults to Dark surface image URL"
+                          onChange={(e) => updateVariant({ darkDownloadUrl: e.target.value })}
                         />
                       </div>
                     </div>
