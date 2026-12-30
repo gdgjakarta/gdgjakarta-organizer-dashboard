@@ -11,6 +11,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Lock,
   Mail,
   Palette,
   Printer,
@@ -19,7 +20,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -495,11 +495,41 @@ export function BrandGuidelinesView() {
           </div>
 
           {content.logos.disclaimer && (
-            <Alert>
-              <AlertTriangle className="size-4" />
-              <AlertTitle>Logo Usage Rule</AlertTitle>
-              <AlertDescription>{content.logos.disclaimer}</AlertDescription>
-            </Alert>
+            <div
+              role="note"
+              aria-label="Logo Usage Rule"
+              className="rounded-2xl border border-amber-500/30 border-l-4 border-l-amber-500 bg-amber-50/60 p-5 sm:p-6 dark:border-amber-500/25 dark:border-l-amber-400 dark:bg-amber-950/20"
+            >
+              <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex items-start gap-4">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-400">
+                    <AlertTriangle className="size-5" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold text-foreground text-sm sm:text-base">Logo Usage Rule</p>
+                      <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 font-medium text-[11px] text-amber-800 dark:text-amber-300">
+                        Do Not Alter
+                      </span>
+                    </div>
+                    <p className="text-muted-foreground text-sm leading-relaxed sm:text-[15px]">
+                      {content.logos.disclaimer.replace(/^\*\s*/, "")}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                  {["Colors", "Shape", "Text", "Dimensions"].map((attr) => (
+                    <span
+                      key={attr}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/25 bg-background/80 px-3 py-1 font-medium text-foreground/85 text-xs"
+                    >
+                      <Lock className="size-3 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                      {attr}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
           )}
 
           <div className="space-y-10">

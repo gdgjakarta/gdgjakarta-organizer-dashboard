@@ -228,7 +228,10 @@ export function CfpProposalDetailSheet({
   return (
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="right" className="flex h-full w-full max-w-full flex-col gap-0 p-0 sm:max-w-xl lg:max-w-2xl">
+        <SheetContent
+          side="right"
+          className="flex h-full w-full max-w-full flex-col gap-0 p-0 sm:max-w-xl lg:max-w-2xl"
+        >
           {proposal ? (
             <>
               <SheetHeader className="shrink-0 space-y-2.5 border-border/60 border-b px-5 py-4 pr-12 sm:px-6">
@@ -391,7 +394,11 @@ export function CfpProposalDetailSheet({
                 {proposal.tags && proposal.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {proposal.tags.map((tag) => (
-                      <Badge key={tag} variant="secondary" className="max-w-full break-words whitespace-normal font-normal text-xs">
+                      <Badge
+                        key={tag}
+                        variant="secondary"
+                        className="max-w-full break-words whitespace-normal font-normal text-xs"
+                      >
                         #{tag}
                       </Badge>
                     ))}
@@ -415,7 +422,7 @@ export function CfpProposalDetailSheet({
                   <div className="space-y-3 rounded-xl border border-border/70 bg-card p-4">
                     <div className="flex items-start gap-3.5">
                       <Avatar size="lg" className="size-12 shrink-0">
-                        {speakerAvatar && <AvatarImage src={speakerAvatar} alt={proposal.speaker_name} />}
+                        {speakerAvatarUrl && <AvatarImage src={speakerAvatarUrl} alt={proposal.speaker_name} />}
                         <AvatarFallback className="bg-primary/10 font-semibold text-primary text-sm">
                           {getInitials(proposal.speaker_name)}
                         </AvatarFallback>
