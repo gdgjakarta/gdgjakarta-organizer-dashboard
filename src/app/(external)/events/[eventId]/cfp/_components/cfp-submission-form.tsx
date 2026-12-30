@@ -338,7 +338,8 @@ export function CfpSubmissionForm({
     return true;
   };
 
-  const handleNext = () => {
+  const handleNext = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
     if (step === 1 && validateStep1()) {
       setStep(2);
     } else if (step === 2 && validateStep2()) {
@@ -348,6 +349,7 @@ export function CfpSubmissionForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (step !== 3 || isSubmitting) return;
     if (!validateStep1() || !validateStep2() || !validateStep3()) return;
 
     const tags = tagsInput
@@ -526,6 +528,7 @@ export function CfpSubmissionForm({
               <button
                 key={s.id}
                 type="button"
+                aria-current={isActive ? "step" : undefined}
                 onClick={() => {
                   if (s.id < step) {
                     setStep(s.id);
@@ -985,13 +988,14 @@ export function CfpSubmissionForm({
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Distinct keys prevent React from reusing the DOM button and mutating type="button" to "submit" mid-click */}
             {step < 3 ? (
-              <Button type="button" onClick={handleNext} className="gap-1.5">
+              <Button key="next-step" type="button" onClick={handleNext} className="gap-1.5">
                 Next Step
                 <ArrowRight className="size-4" />
               </Button>
             ) : (
-              <Button type="submit" disabled={isSubmitting} className="gap-1.5">
+              <Button key="submit-proposal" type="submit" disabled={isSubmitting} className="gap-1.5">
                 {isSubmitting ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
                 {isSubmitting
                   ? isEditing
