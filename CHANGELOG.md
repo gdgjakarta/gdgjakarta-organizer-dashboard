@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.36] - 2026-12-30
+
+### Improved
+- **Brand Guidelines Co-Branding Copy & Clearspace SVGs (`/brand-guidelines`)**: Updated the default Co-Branding introduction copy in `src/lib/content/defaults.ts` and refreshed `cobranding-horizontal.svg` and `cobranding-vertical.svg` from Figma.
+
+---
+
 ## [1.1.35] - 2026-12-30
 
 ### Added

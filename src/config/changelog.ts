@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.36",
+    releaseDate: "2026-12-30",
+    title: "Brand Guidelines Co-Branding Copy & Clearspace Refresh",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Updated the default Co-Branding introduction copy and refreshed the horizontal and vertical Co-Branding clearspace SVGs on /brand-guidelines from Figma.",
+      },
+    ],
+  },
+  {
     version: "1.1.35",
     releaseDate: "2026-12-30",
     title: "Configurable Inventory Label Templates & Web BLE Logo Printing",
-    badge: "Latest",
     items: [
       {
         category: "Added",
