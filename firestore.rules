@@ -462,13 +462,17 @@ service cloud.firestore {
           'venue_ticket_file_id', 'venue_ticket_file_name', 'venue_ticket_url', 'venue_ticket_sequence',
           'venue_ticket_assigned_at', 'venue_ticket_shared_at', 'venue_ticket_sent_at',
           'accessibility_status', 'accessibility_needs', 'accessibility_notes',
+          'active_transfer_id', 'transferred_out_transfer_id',
+          'transferred_to_member_id', 'transferred_to_member_name', 'transferred_to_member_email', 'transferred_at',
+          'transferred_from_registration_id', 'transferred_from_transfer_id',
+          'transferred_from_member_name', 'transferred_from_member_email',
           'updated_at'
         ]) &&
         data.id is string && data.id.size() > 0 && data.id.size() <= 200 &&
         data.event_id is string && data.event_id.size() > 0 && data.event_id.size() <= 128 &&
         data.member_id is string && data.member_id.size() > 0 && data.member_id.size() <= 128 &&
         data.member_email is string && data.member_email.size() <= 150 &&
-        data.status is string && data.status.matches('^(pending|approved|registered|rejected|waitlisted|paid_waitlisted|attended|checked_in|waiting_for_payment|paid_and_registered|expired|failed|cancell?ed|refunded)$') &&
+        data.status is string && data.status.matches('^(pending|approved|registered|rejected|waitlisted|paid_waitlisted|attended|checked_in|waiting_for_payment|paid_and_registered|expired|failed|cancell?ed|refunded|transferred)$') &&
         optMap(data, 'answers', 100) &&
         optStr(data, 'session_id', 128) &&
         optStr(data, 'session_title', 200) &&
@@ -481,6 +485,16 @@ service cloud.firestore {
         (bp == null || (bp is number && bp >= 0 && bp <= 1000000000)) &&
         (vd == null || (vd is number && vd >= 0 && vd <= 1000000000)) &&
         optList(data, 'status_logs', 200) &&
+        optStr(data, 'active_transfer_id', 128) &&
+        optStr(data, 'transferred_out_transfer_id', 128) &&
+        optStr(data, 'transferred_to_member_id', 128) &&
+        optStr(data, 'transferred_to_member_name', 150) &&
+        optEmail(data, 'transferred_to_member_email') &&
+        optStr(data, 'transferred_at', 50) &&
+        optStr(data, 'transferred_from_registration_id', 200) &&
+        optStr(data, 'transferred_from_transfer_id', 128) &&
+        optStr(data, 'transferred_from_member_name', 150) &&
+        optEmail(data, 'transferred_from_member_email') &&
         isValidAccessibilityFields(data);
     }
 
@@ -561,6 +575,7 @@ service cloud.firestore {
           'registration_status', 'registration_start_date', 'registration_end_date',
           'registration_late_invite_token_hash',
           'refund_enabled', 'refund_include_fee', 'refund_cutoff_days_before', 'refund_cutoff_date', 'refund_policy_notes',
+          'ticket_transfer_enabled', 'ticket_transfer_requires_approval', 'ticket_transfer_deadline', 'ticket_transfer_terms',
           'video_url', 'highlight_video_url', 'highlight_video_title', 'photo_album_url', 'photo_album_title',
           'recap_description', 'presentation_slides', 'drive_workspace',
           'email_templates', 'speaker_config', 'cfp_config', 'volunteer_config',
@@ -583,7 +598,11 @@ service cloud.firestore {
         (ma == null || (ma is number && ma >= 0 && ma <= 1000000)) &&
         (data.get('tickets', null) == null || (data.tickets is list && data.tickets.size() <= 50)) &&
         (data.get('sessions', null) == null || (data.sessions is list && data.sessions.size() <= 30)) &&
-        optBool(data, 'merchandise_refund_delivery_enabled');
+        optBool(data, 'merchandise_refund_delivery_enabled') &&
+        optBool(data, 'ticket_transfer_enabled') &&
+        optBool(data, 'ticket_transfer_requires_approval') &&
+        optStr(data, 'ticket_transfer_deadline', 50) &&
+        optStr(data, 'ticket_transfer_terms', 5000);
     }
 
     function isValidSyncMetadata(data) {
@@ -2700,6 +2719,18 @@ service cloud.firestore {
     }
 
     match /email_suppressions/{emailHash} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------
+    // Ticket Transfers & Private Claim Tokens (Server-Mutated Only)
+    // -------------------------------------------------------------
+    match /ticket_transfers/{transferId} {
+      allow read: if isOrganizer();
+      allow write: if false;
+    }
+
+    match /ticket_transfer_private/{transferId} {
       allow read, write: if false;
     }
   }
