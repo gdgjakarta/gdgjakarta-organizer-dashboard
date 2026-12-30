@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.33] - 2026-12-30
+
+### Improved
+- **Media Bucket Grid Thumbnails Transparency Grid (`/dashboard/media`)**: Applied the `.bg-transparency-grid` neutral grey checkerboard background to image thumbnails in `MediaCard` (while keeping `bg-muted/40` for non-image items and broken-image fallbacks) so transparent light logos remain visible in the bucket grid view.
+
+---
+
 ## [1.1.32] - 2026-12-30
 
 ### Improved

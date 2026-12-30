@@ -16,10 +16,21 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.33",
+    releaseDate: "2026-12-30",
+    title: "Media Bucket Grid Transparency Checkerboard",
+    badge: "Latest",
+    items: [
+      {
+        category: "Improved",
+        text: "Applied the neutral grey transparency checkerboard background to image thumbnails in the R2 media bucket grid view (/dashboard/media) while keeping muted fallbacks for non-image and broken-image items.",
+      },
+    ],
+  },
+  {
     version: "1.1.32",
     releaseDate: "2026-12-30",
     title: "Media Bucket Detail Sheet Padding & Transparency Grid Preview",
-    badge: "Latest",
     items: [
       {
         category: "Improved",
