@@ -1376,7 +1376,7 @@ export const DEFAULT_BRAND_GUIDELINES_CONTENT: BrandGuidelinesContent = {
   coBranding: {
     title: "Co-Branding",
     intro:
-      "Co-branding is when collaborators looking for how to arrange their brand mark with GDG Jakarta. Follow below rules to achieve the most efficient output.",
+      "Co-branding is when sponsor or brand collaborator looking for how to arrange their identity mark with GDG Jakarta’s. Below is the recommended structure and layout from our team to achieve the most efficient output.",
     clearspaceTitle: "Co-Branding Clearspace",
     lockups: [
       {
