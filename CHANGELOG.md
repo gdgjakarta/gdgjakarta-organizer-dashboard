@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.28] - 2026-12-30
+
+### Fixed
+- **Speaker Confirmation & Handbook Mobile Overflow (`/dashboard/events/[eventId]#speakers`)**: Wrapped the card header title, status badge, and Copy Confirmation / Handbook Link action buttons, fixed `CardDescription` clipping inside `CardHeader`, ensured the Form URL row shrinks cleanly (`min-w-0`), and replaced the clipped sub-tabs wrapper with a bounded horizontal scroll bar.
+- **Systemic Card, Tab, Dialog & Popover Mobile Clipping (`globals.css`, Dashboard Shell)**: Constrained `CardHeader`, `DialogContent`, and `AlertDialogContent` grid tracks to `minmax(0, 1fr)`, added `<640px` mobile viewport width/height caps (preserving sticky-header `overflow-hidden` modals), enabled `body` `overflow-wrap: break-word`, and fixed `FloatingSaveBar` alignment (`md:left-64`), button wrapping, and bottom safe-area clearance.
+- **Dashboard & Public Routes Mobile Overflow Sweep (320px–390px)**: Fixed non-wrapping toolbars and action rows, overflowing fixed-height `flex-wrap` and cramped multi-column `TabsList` bars, uncapped popovers/dropdowns, unwrapped tables, oversized mobile hero/avatar/clock elements, and mobile sticky RSVP / floating button clearance across event management, organizer/member dashboards, content/ops screens, auth, and public pages.
+
+### Improved
+- **Scrollable Mobile Tab Strips (`.scrollbar-none`, `.tabs-scroll-fade`)**: Added hidden-scrollbar and scroll-driven edge-fade utilities for single-row horizontally scrollable tab lists across dashboard and public views.
+
+---
+
 ## [1.1.27] - 2026-12-30
 
 ### Added

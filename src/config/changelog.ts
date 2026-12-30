@@ -16,10 +16,33 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.28",
+    releaseDate: "2026-12-30",
+    title: "Mobile UI Overflow & Responsive Layout Fixes",
+    badge: "Latest",
+    items: [
+      {
+        category: "Fixed",
+        text: "Fixed Speaker Confirmation & Handbook mobile clipping by wrapping header title, badge, and Copy Confirmation and Handbook Link buttons, allowing descriptions and Form URLs to wrap cleanly, and making sub-tabs horizontally scrollable.",
+      },
+      {
+        category: "Fixed",
+        text: "Hardened CardHeader, Dialog, AlertDialog, and Popover mobile constraints globally so wide children never clip sibling content or overflow narrow screens, and aligned FloatingSaveBar to md:left-64 with wrapping actions and safe-area bottom spacing.",
+      },
+      {
+        category: "Fixed",
+        text: "Resolved text, button, table, dialog, popover, and tab overflow across dashboard, organizer, member, auth, and public event and site routes down to 320px-390px viewports.",
+      },
+      {
+        category: "Improved",
+        text: "Standardized multi-tab bars on mobile into single-row horizontally scrollable strips with hidden scrollbars and subtle edge-fade scroll cues.",
+      },
+    ],
+  },
+  {
     version: "1.1.27",
     releaseDate: "2026-12-30",
     title: "GDG Jakarta Brand Guidelines Live Page & CMS",
-    badge: "Latest",
     items: [
       {
         category: "Added",
