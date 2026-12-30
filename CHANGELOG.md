@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.27] - 2026-12-30
+
+### Added
+- **Brand Guidelines Live Public Page (`/brand-guidelines`)**: Added a public External Brand Guidelines page following the GDG Jakarta Figma deck (v1.0) with shimmer loading, Print/Save PDF, sticky jump navigation, Brand Messaging, Google Sans Flex specimen with interactive weight-switching glyph map, Primary/Secondary/Tertiary logo previews on light (`#FEFEFE`) and dark (`#121212`) surfaces, logo misuse don'ts, 1-click copy hex color palette (Core, Halftones, Pastels, Primary Neutrals), co-branding clearspace diagrams, legal notice, and contact CTA. Linked from `PublicFooter`.
+- **Brand Guidelines Organizer CMS (`/dashboard/brand-guidelines`)**: Added an Executive-Organizer-only CMS under `Content Management` (restricted via `EXECUTIVE_ORGANIZER_ONLY_PREFIXES` in `src/middleware.ts`) with 5 hash-synced tabs (`overview`, `typography`, `logos`, `colors`, `cobranding`), Cloudflare R2 asset uploads (`community-dashboard/brand-guidelines`), `FloatingSaveBar`, `UnsavedChangesDialog`, and Reset to Defaults.
+- **Local Figma SVG Assets & Firestore Rules**: Saved 9 Figma SVG exports locally under `public/brand-guidelines/`, added `content_settings/brand_guidelines` client helpers and `useBrandGuidelinesContent()` hook, and allowlisted public read and strict-organizer write access in `firestore.rules`.
+
+---
+
 ## [1.1.26] - 2026-12-30
 
 ### Fixed

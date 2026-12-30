@@ -16,10 +16,29 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.27",
+    releaseDate: "2026-12-30",
+    title: "GDG Jakarta Brand Guidelines Live Page & CMS",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added the public External Brand Guidelines page at /brand-guidelines following the Figma v1.0 deck, featuring Brand Messaging, Google Sans Flex specimen with an interactive weight-switching glyph map, light/dark logo previews, misuse don'ts, 1-click copy hex swatches, co-branding clearspace diagrams, legal notice, Print/Save PDF, and a contact CTA.",
+      },
+      {
+        category: "Added",
+        text: "Added an Executive Organizer CMS at /dashboard/brand-guidelines under Content Management with 5 hash-synced tabs (overview, typography, logos, colors, cobranding), Cloudflare R2 asset uploads, FloatingSaveBar, UnsavedChangesDialog, and Reset to Defaults.",
+      },
+      {
+        category: "Added",
+        text: "Added local Figma SVG exports under public/brand-guidelines/, Firestore helpers and useBrandGuidelinesContent() hook for content_settings/brand_guidelines, a footer link, and corresponding firestore.rules access rules.",
+      },
+    ],
+  },
+  {
     version: "1.1.26",
     releaseDate: "2026-12-30",
     title: "CFP Form Step Transition & Accessibility Fix",
-    badge: "Latest",
     items: [
       {
         category: "Fixed",
@@ -27,7 +46,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       },
       {
         category: "Improved",
-        text: "Added aria-current=\"step\" to the active step indicator in the 3-step CFP submission form for better accessibility.",
+        text: 'Added aria-current="step" to the active step indicator in the 3-step CFP submission form for better accessibility.',
       },
     ],
   },
