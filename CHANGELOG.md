@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.30] - 2026-12-30
+
+### Added
+- **AI Talk Title & Abstract Generation for CFP (`/events/[eventId]/cfp`)**: Added AI generation dialogs and quick-regenerate actions for both **Talk Title** and **Talk Abstract** on the Call for Speakers submission form, gated by `verifyCfpAiAccess()` and using fresh-phrasing rules on single-field regeneration.
+- **Grounded AI Speaker Bio Generation (`/events/[eventId]/cfp`, `/events/[eventId]/speaker-confirmation`)**: Added a shared `SpeakerBioAiDialog` that combines **Personal Website + LinkedIn + Google Search** when a personal website URL is provided (via an SSRF-guarded crawl with per-hop redirect validation and a 256 KB limit), or **Google Search + LinkedIn** by full name when none is provided.
+- **Personal Website / Portfolio Field on Speaker Confirmation (`/events/[eventId]/speaker-confirmation`)**: Exposed the optional `portfolio_url` field (`Personal Website / Portfolio (Optional)`) alongside Biography AI generation and toast warning feedback when search grounding is unavailable.
+
+### Improved
+- **Gemini Multi-Part Parsing & Graceful Search Quota Fallback (`src/server/gemini.ts`, `src/server/speaker-ai-service.ts`)**: Joined all non-thought response parts so grounded outputs are not truncated, updated default fallback models with 404/429/5xx fallthrough, and added a graceful fallback ladder when `google_search` returns HTTP 429 with transparent source reporting.
+- **Speaker Confirmation Accessibility**: Converted the clickable merchandise thumbnail into an accessible `<button type="button">` with `aria-label` and explicitly marked the lookup promise as `void`.
+
+---
+
 ## [1.1.29] - 2026-12-30
 
 ### Fixed

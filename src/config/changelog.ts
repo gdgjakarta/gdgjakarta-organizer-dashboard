@@ -16,10 +16,37 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.30",
+    releaseDate: "2026-12-30",
+    title: "AI Talk Proposal & Grounded Speaker Bio Generation",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added AI generation for CFP Talk Title and Talk Abstract on /events/[eventId]/cfp with fresh-phrasing single-field regeneration and access gating via verifyCfpAiAccess().",
+      },
+      {
+        category: "Added",
+        text: "Added grounded AI Speaker Bio generation on both CFP and Speaker Confirmation forms via a shared SpeakerBioAiDialog that combines Personal Website, LinkedIn, and Google Search (SSRF-guarded website crawl capped at 256 KB), or Google Search and LinkedIn by full name when no website is provided.",
+      },
+      {
+        category: "Added",
+        text: "Exposed the optional Personal Website / Portfolio field (portfolio_url) on the Speaker Confirmation form alongside Biography AI generation and warning toasts when search grounding is unavailable.",
+      },
+      {
+        category: "Improved",
+        text: "Updated Gemini integration to join all non-thought response parts, use current fallback models with 404/429/5xx fallthrough, and degrade gracefully when google_search grounding quota returns HTTP 429.",
+      },
+      {
+        category: "Improved",
+        text: "Converted the clickable merchandise thumbnail in the Speaker Confirmation form to an accessible button element with aria-label.",
+      },
+    ],
+  },
+  {
     version: "1.1.29",
     releaseDate: "2026-12-30",
     title: "CFP Build Fix & Brand Guidelines Callout Redesign",
-    badge: "Latest",
     items: [
       {
         category: "Fixed",
