@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 
 import {
+  ArrowLeftRight,
   Award,
   Building2,
   Calendar,
@@ -59,6 +60,7 @@ import type { NavMainLinkItem } from "@/navigation/sidebar/sidebar-items";
 import { useEventSidebarStore } from "@/stores/event-sidebar-store";
 
 const EVENT_TAB_ICON_MAP: Record<EventTabIconName, LucideIcon> = {
+  ArrowLeftRight,
   Award,
   Building2,
   Calendar,

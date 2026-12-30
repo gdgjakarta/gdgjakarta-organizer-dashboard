@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 
 import {
   AlertCircle,
+  ArrowLeftRight,
   Banknote,
   Bookmark,
   BookmarkPlus,
@@ -15,8 +16,10 @@ import {
   Eye,
   EyeOff,
   Layers,
+  Loader2,
   Plus,
   Receipt,
+  Save,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -42,6 +45,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { calculateTicketRevenueMetrics } from "@/lib/events/revenue-utils";
 import {
   deleteCustomTicketTemplate,
@@ -54,6 +59,7 @@ import {
 import { updateEventTicketsAction } from "@/lib/firestore/actions";
 import type { EventTicketTier, FirestoreEvent, FirestoreRegistration, TicketType } from "@/lib/firestore/types";
 import { cn } from "@/lib/utils";
+import { updateEventTransferConfigAction } from "@/server/ticket-transfer-actions";
 
 import { TicketTierDialog } from "./ticket-tier-dialog";
 
@@ -96,6 +102,17 @@ function getStatusLabel(status?: "active" | "sold_out" | "hidden"): string {
   return "Hidden";
 }
 
+function toDatetimeLocalValue(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+const DEFAULT_TRANSFER_TERMS_PLACEHOLDER =
+  "By signing this acknowledgement, the original ticket holder permanently surrenders their ticket and QR pass for this Google Developer Group Jakarta (GDG Jakarta) event. The recipient agrees to abide by the GDG Jakarta Code of Conduct and event policies. Once completed, the original ticket cannot be reinstated.";
+
 export function TicketsTab({ event }: TicketsTabProps) {
   const [tickets, setTickets] = useState<EventTicketTier[]>(() => ensureEventTickets(event.tickets));
   const [isLoadingTickets, setIsLoadingTickets] = useState<boolean>(() => !event.tickets || event.tickets.length === 0);
@@ -107,6 +124,18 @@ export function TicketsTab({ event }: TicketsTabProps) {
   const [isDirty, setIsDirty] = useState(false);
   const [templatesData, setTemplatesData] = useState(() => getAllTicketTemplates());
   const [registrations, setRegistrations] = useState<FirestoreRegistration[]>([]);
+
+  // Ticket Transfer Settings state
+  const [transferEnabled, setTransferEnabled] = useState<boolean>(Boolean(event.ticket_transfer_enabled));
+  const [transferRequiresApproval, setTransferRequiresApproval] = useState<boolean>(
+    Boolean(event.ticket_transfer_requires_approval),
+  );
+  const [transferDeadline, setTransferDeadline] = useState<string>(() =>
+    toDatetimeLocalValue(event.ticket_transfer_deadline),
+  );
+  const [transferTerms, setTransferTerms] = useState<string>(event.ticket_transfer_terms ?? "");
+  const [isTransferDirty, setIsTransferDirty] = useState(false);
+  const [isSavingTransfer, startTransferTransition] = useTransition();
 
   // Refresh templates from localStorage
   const refreshTemplates = () => {
@@ -258,6 +287,13 @@ export function TicketsTab({ event }: TicketsTabProps) {
         if (docData?.payment_environment) {
           setCurrentPaymentEnv(docData.payment_environment);
         }
+        if (docData) {
+          setTransferEnabled(Boolean(docData.ticket_transfer_enabled));
+          setTransferRequiresApproval(Boolean(docData.ticket_transfer_requires_approval));
+          setTransferDeadline(toDatetimeLocalValue(docData.ticket_transfer_deadline));
+          setTransferTerms(docData.ticket_transfer_terms ?? "");
+          setIsTransferDirty(false);
+        }
       } catch (err) {
         console.warn("[TicketsTab] Failed to fetch latest event tickets:", err);
       } finally {
@@ -397,6 +433,44 @@ export function TicketsTab({ event }: TicketsTabProps) {
     setMaxTicketsPerPerson(event.max_tickets_per_person ?? 1);
     setIsDirty(false);
     toast.info("Unsaved ticket changes discarded.");
+  };
+
+  const handleSaveTransferConfig = () => {
+    if (!event.id) {
+      toast.error("Event ID is missing.");
+      return;
+    }
+
+    let deadlineIso: string | null = null;
+    if (transferDeadline.trim()) {
+      const parsed = new Date(transferDeadline);
+      if (Number.isNaN(parsed.getTime())) {
+        toast.error("Please enter a valid transfer cutoff deadline.");
+        return;
+      }
+      deadlineIso = parsed.toISOString();
+    }
+
+    const trimmedTerms = transferTerms.trim() || null;
+
+    startTransferTransition(async () => {
+      try {
+        const res = await updateEventTransferConfigAction(String(event.id), {
+          ticket_transfer_enabled: transferEnabled,
+          ticket_transfer_requires_approval: transferRequiresApproval,
+          ticket_transfer_deadline: deadlineIso,
+          ticket_transfer_terms: trimmedTerms,
+        });
+        if (res.success) {
+          setIsTransferDirty(false);
+          toast.success("Ticket transfer settings saved.");
+        } else {
+          toast.error(res.error || "Failed to save ticket transfer settings.");
+        }
+      } catch {
+        toast.error("An error occurred while saving ticket transfer settings.");
+      }
+    });
   };
 
   return (
@@ -1177,6 +1251,138 @@ export function TicketsTab({ event }: TicketsTabProps) {
               </Button>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Ticket Transfer Settings Card */}
+      <Card>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <ArrowLeftRight className="size-4 text-primary" />
+              <CardTitle className="text-base sm:text-lg">Ticket Transfer Settings</CardTitle>
+              <Badge
+                variant="outline"
+                className={cn(
+                  "text-xs",
+                  transferEnabled
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                    : "border-border bg-muted text-muted-foreground",
+                )}
+              >
+                {transferEnabled ? "Enabled" : "Disabled"}
+              </Badge>
+              {isTransferDirty && (
+                <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-600 text-xs">
+                  Unsaved
+                </Badge>
+              )}
+            </div>
+            <CardDescription className="mt-1">
+              Allow confirmed attendees to transfer their ticket to another person with a dual-signed digital
+              acknowledgement PDF.
+            </CardDescription>
+          </div>
+
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleSaveTransferConfig}
+            disabled={isSavingTransfer || !isTransferDirty}
+            className="gap-1.5 self-start"
+          >
+            {isSavingTransfer ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />}
+            {isSavingTransfer ? "Saving..." : "Save Transfer Settings"}
+          </Button>
+        </CardHeader>
+
+        <CardContent className="space-y-5">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="flex items-start justify-between gap-4 rounded-xl border bg-muted/20 p-4">
+              <div className="space-y-1">
+                <Label htmlFor="ticket-transfer-enabled" className="text-xs font-semibold">
+                  Enable Ticket Transfer
+                </Label>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Let eligible ticket holders initiate a transfer from their My Events page.
+                </p>
+              </div>
+              <Switch
+                id="ticket-transfer-enabled"
+                checked={transferEnabled}
+                onCheckedChange={(checked) => {
+                  setTransferEnabled(checked);
+                  setIsTransferDirty(true);
+                }}
+              />
+            </div>
+
+            <div className="flex items-start justify-between gap-4 rounded-xl border bg-muted/20 p-4">
+              <div className="space-y-1">
+                <Label htmlFor="ticket-transfer-approval" className="text-xs font-semibold">
+                  Require Organizer Approval
+                </Label>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Hold claimed transfers in Pending Approval until an organizer reviews them in the Ticket Transfers
+                  tab.
+                </p>
+              </div>
+              <Switch
+                id="ticket-transfer-approval"
+                checked={transferRequiresApproval}
+                disabled={!transferEnabled}
+                onCheckedChange={(checked) => {
+                  setTransferRequiresApproval(checked);
+                  setIsTransferDirty(true);
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="ticket-transfer-deadline" className="text-xs font-semibold">
+                Transfer Cutoff Deadline
+              </Label>
+              <Input
+                id="ticket-transfer-deadline"
+                type="datetime-local"
+                value={transferDeadline}
+                disabled={!transferEnabled}
+                onChange={(e) => {
+                  setTransferDeadline(e.target.value);
+                  setIsTransferDirty(true);
+                }}
+                className="h-9 text-xs"
+              />
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                Optional cutoff date &amp; time after which new transfers are blocked. Leave blank to allow until event
+                start.
+              </p>
+            </div>
+
+            <div className="space-y-1.5 md:col-span-2">
+              <Label htmlFor="ticket-transfer-terms" className="text-xs font-semibold">
+                Custom Acknowledgement Terms
+              </Label>
+              <Textarea
+                id="ticket-transfer-terms"
+                value={transferTerms}
+                disabled={!transferEnabled}
+                onChange={(e) => {
+                  setTransferTerms(e.target.value);
+                  setIsTransferDirty(true);
+                }}
+                placeholder={DEFAULT_TRANSFER_TERMS_PLACEHOLDER}
+                rows={4}
+                className="text-xs"
+              />
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                Displayed to both giver and receiver before signing. Leave blank to use the default GDG Jakarta
+                acknowledgement terms.
+              </p>
+            </div>
+          </div>
         </CardContent>
       </Card>
 

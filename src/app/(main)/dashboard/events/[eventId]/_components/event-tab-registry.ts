@@ -1,4 +1,5 @@
 export type EventTabIconName =
+  | "ArrowLeftRight"
   | "Award"
   | "Building2"
   | "Calendar"
@@ -83,6 +84,7 @@ export const EVENT_TAB_GROUPS: readonly EventTabGroupDefinition[] = [
     items: [
       { id: "form", hash: "custom-form", label: "Registration Form", icon: "FileSpreadsheet" },
       { id: "tickets", hash: "tickets", label: "Tickets", icon: "Ticket" },
+      { id: "transfers", hash: "transfers", label: "Ticket Transfers", icon: "ArrowLeftRight" },
       { id: "vouchers", hash: "vouchers", label: "Vouchers", icon: "TicketPercent" },
     ],
   },

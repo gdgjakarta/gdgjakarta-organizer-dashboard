@@ -138,6 +138,11 @@ const STATUS_VARIANTS: Record<RegistrationStatus, { label: string; badgeClass: s
     badgeClass: "border-purple-500/20 bg-purple-500/10 text-purple-600 dark:text-purple-400",
     dotClass: "bg-purple-500",
   },
+  transferred: {
+    label: "Transferred",
+    badgeClass: "border-orange-500/20 bg-orange-500/10 text-orange-600 dark:text-orange-400",
+    dotClass: "bg-orange-500",
+  },
 };
 
 function getStatusMeta(status?: string) {
@@ -915,6 +920,13 @@ export function QrCheckInScannerDialog({
   // Execute action for a resolved registration
   const executeModeAction = React.useCallback(
     async (reg: FirestoreRegistration, resolvedAttendeeId: number | null, rawQr: string, targetStatus = true) => {
+      if (reg.status === "transferred") {
+        const receiverLabel =
+          reg.transferred_to_member_name || reg.transferred_to_member_email || "another attendee";
+        toast.error(`This ticket was transferred to ${receiverLabel} and is no longer valid.`);
+        return;
+      }
+
       setIsProcessing(true);
       try {
         const attendeeIdToUse = resolvedAttendeeId ?? (reg.bevy_attendee_id ? Number(reg.bevy_attendee_id) : null);
@@ -1318,6 +1330,15 @@ export function QrCheckInScannerDialog({
         }
 
         setActiveReg(registration);
+
+        if (registration.status === "transferred") {
+          const receiverLabel =
+            registration.transferred_to_member_name ||
+            registration.transferred_to_member_email ||
+            "another attendee";
+          toast.error(`This ticket was transferred to ${receiverLabel} and is no longer valid.`);
+          return;
+        }
 
         if (otsModeOnly && onSelectForOtsSale) {
           toast.success(`Attendee identified: ${registration.member_name || registration.member_email}`);
@@ -2235,6 +2256,21 @@ export function QrCheckInScannerDialog({
                       </div>
                     </div>
 
+                    {activeReg.status === "transferred" && (
+                      <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-destructive text-xs">
+                        <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                        <span>
+                          This ticket was transferred to{" "}
+                          <strong>
+                            {activeReg.transferred_to_member_name ||
+                              activeReg.transferred_to_member_email ||
+                              "another attendee"}
+                          </strong>{" "}
+                          and is no longer valid for check-in.
+                        </span>
+                      </div>
+                    )}
+
                     {/* Status Banner for Current Mode */}
                     <div
                       className={`flex items-center justify-between gap-2 rounded-lg border p-3 ${
@@ -2337,7 +2373,7 @@ export function QrCheckInScannerDialog({
                               <Button
                                 type="button"
                                 size="sm"
-                                disabled={isProcessing}
+                                disabled={isProcessing || activeReg.status === "transferred"}
                                 onClick={() => executeModeAction(activeReg, lastScannedAttendeeId, qrInput, true)}
                                 className="h-8 gap-1.5 text-xs"
                               >

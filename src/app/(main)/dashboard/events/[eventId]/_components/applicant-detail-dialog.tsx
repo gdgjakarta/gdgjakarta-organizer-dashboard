@@ -7,6 +7,7 @@ import Image from "next/image";
 import { AccessibilityDetailBlock } from "@/components/accessibility-badge";
 
 import {
+  ArrowLeftRight,
   Banknote,
   Briefcase,
   Building2,
@@ -193,6 +194,11 @@ const STATUS_VARIANTS: Record<RegistrationAuditActionStatus, { label: string; ba
       label: "Attended",
       badgeClass: "border-purple-500/20 bg-purple-500/10 text-purple-600 dark:text-purple-400",
       dotClass: "bg-purple-500",
+    },
+    transferred: {
+      label: "Transferred",
+      badgeClass: "border-orange-500/20 bg-orange-500/10 text-orange-600 dark:text-orange-400",
+      dotClass: "bg-orange-500",
     },
     merchandise_collected: {
       label: "Merchandise Collected",
@@ -1911,6 +1917,70 @@ export function ApplicantDetailDialog({
                         <Badge variant="secondary" className="shrink-0 px-1.5 py-0 text-[9px] capitalize">
                           {referrerInfo.role.replace(/_/g, " ")}
                         </Badge>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Ticket Transfer Provenance Banner (Transferred Out or Received) */}
+                {(registration.status === "transferred" ||
+                  Boolean(registration.transferred_to_member_email) ||
+                  Boolean(registration.transferred_from_member_email) ||
+                  Boolean(registration.active_transfer_id)) && (
+                  <div className="sm:col-span-2 flex flex-col gap-2 rounded-lg border border-orange-500/30 bg-orange-500/5 p-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 font-semibold text-orange-700 dark:text-orange-300">
+                        <ArrowLeftRight className="size-3.5 shrink-0" />
+                        <span>
+                          {registration.status === "transferred" || registration.transferred_to_member_email
+                            ? "Ticket Transferred Out"
+                            : registration.transferred_from_member_email
+                              ? "Ticket Received via Transfer"
+                              : "Ticket Transfer In Progress"}
+                        </span>
+                      </div>
+
+                      {(registration.transferred_out_transfer_id ||
+                        registration.transferred_from_transfer_id ||
+                        registration.active_transfer_id) && (
+                        <Button asChild size="xs" variant="outline" className="h-6 gap-1 text-[11px]">
+                          <a
+                            href={`/ticket-transfer/${
+                              registration.transferred_out_transfer_id ||
+                              registration.transferred_from_transfer_id ||
+                              registration.active_transfer_id
+                            }/verify`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <ExternalLink className="size-3" />
+                            Verify Transfer
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                      {registration.transferred_to_member_email && (
+                        <span>
+                          Transferred to:{" "}
+                          <strong className="text-foreground">
+                            {registration.transferred_to_member_name || registration.transferred_to_member_email}
+                          </strong>{" "}
+                          ({registration.transferred_to_member_email})
+                        </span>
+                      )}
+                      {registration.transferred_from_member_email && (
+                        <span>
+                          Transferred from:{" "}
+                          <strong className="text-foreground">
+                            {registration.transferred_from_member_name || registration.transferred_from_member_email}
+                          </strong>{" "}
+                          ({registration.transferred_from_member_email})
+                        </span>
+                      )}
+                      {registration.transferred_at && (
+                        <span>{formatFirestoreDate(registration.transferred_at, "dd MMM yyyy, HH:mm")}</span>
                       )}
                     </div>
                   </div>

@@ -259,6 +259,11 @@ const STATUS_VARIANTS: Record<RegistrationStatus, { label: string; badgeClass: s
     badgeClass: "border-purple-500/20 bg-purple-500/10 text-purple-600 dark:text-purple-400",
     dotClass: "bg-purple-500",
   },
+  transferred: {
+    label: "Transferred",
+    badgeClass: "border-orange-500/20 bg-orange-500/10 text-orange-600 dark:text-orange-400",
+    dotClass: "bg-orange-500",
+  },
 };
 
 function getTicketBadgeText(
@@ -2360,6 +2365,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
     let waitlisted = 0;
     let paidWaitlisted = 0;
     let rejected = 0;
+    let transferred = 0;
 
     for (const reg of preStatusFiltered) {
       const eff = getEffectiveRegistrationStatus(reg, currentEvent);
@@ -2382,6 +2388,8 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
         paidWaitlisted++;
       } else if (s === "rejected") {
         rejected++;
+      } else if (s === "transferred") {
+        transferred++;
       }
 
       if (
@@ -2422,6 +2430,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
       not_checked_in: notCheckedIn,
       waitlisted,
       rejected,
+      transferred,
     };
   }, [preStatusFiltered, currentEvent]);
 
@@ -5303,6 +5312,7 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
                       { value: "expired", label: `Expired (${isLoading ? "..." : statusCounts.expired})` },
                       { value: "failed", label: `Failed (${isLoading ? "..." : statusCounts.failed})` },
                       { value: "canceled", label: `Canceled (${isLoading ? "..." : statusCounts.canceled})` },
+                      { value: "transferred", label: `Transferred (${isLoading ? "..." : statusCounts.transferred})` },
                       ...(isCurationMode
                         ? [{ value: "approved", label: `Approved (${isLoading ? "..." : statusCounts.approved})` }]
                         : []),
@@ -5783,6 +5793,12 @@ export function RegistrantsTab({ eventId, registrations, event, onSwitchTab }: R
                 label: "Canceled",
                 count: statusCounts.canceled,
                 activeClass: "border-slate-500/50 bg-slate-500/10 text-slate-700 dark:text-slate-300 font-medium",
+              },
+              {
+                key: "transferred",
+                label: "Transferred",
+                count: statusCounts.transferred,
+                activeClass: "border-orange-500/50 bg-orange-500/10 text-orange-600 dark:text-orange-400 font-medium",
               },
               ...(isCurationMode
                 ? [

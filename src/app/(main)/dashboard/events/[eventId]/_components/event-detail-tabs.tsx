@@ -39,6 +39,7 @@ import { SpeakersTab } from "./speakers-tab";
 import { SponsorsTab } from "./sponsors-tab";
 import { StreamAccessTab } from "./stream-access-tab";
 import { TicketsTab } from "./tickets-tab";
+import { TransfersTab } from "./transfers-tab";
 import { VolunteersTab } from "./volunteers/volunteers-tab";
 import { VouchersTab } from "./vouchers-tab";
 
@@ -299,6 +300,7 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
       allowed.add("volunteers");
       allowed.add("form");
       allowed.add("tickets");
+      allowed.add("transfers");
       allowed.add("speakers");
       allowed.add("sponsors");
       allowed.add("merch");
@@ -438,6 +440,10 @@ export function EventDetailTabs({ eventId, event, registrations, initialRole }: 
 
           <TabsContent value="tickets" className="min-w-0 space-y-4">
             <TicketsTab event={activeEvent} />
+          </TabsContent>
+
+          <TabsContent value="transfers" className="min-w-0 space-y-4">
+            <TransfersTab eventId={eventId} event={activeEvent} />
           </TabsContent>
 
           <TabsContent value="speakers" className="min-w-0 space-y-4">

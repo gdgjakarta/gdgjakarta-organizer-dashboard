@@ -258,6 +258,11 @@ const REGISTRANT_STATUS_VARIANTS: Record<RegistrationStatus, { label: string; ba
       badgeClass: "border-purple-500/20 bg-purple-500/10 text-purple-600 dark:text-purple-400",
       dotClass: "bg-purple-500",
     },
+    transferred: {
+      label: "Transferred",
+      badgeClass: "border-orange-500/20 bg-orange-500/10 text-orange-600 dark:text-orange-400",
+      dotClass: "bg-orange-500",
+    },
   };
 
 function getRegistrantStatusMeta(status?: string) {
