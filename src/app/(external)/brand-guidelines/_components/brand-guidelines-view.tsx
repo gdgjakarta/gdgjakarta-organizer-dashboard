@@ -144,26 +144,12 @@ function DontExampleCard({ item }: { item: BrandLogoDontItem }) {
     <Card className="overflow-hidden border-destructive/30">
       <div className="relative flex min-h-[210px] items-center justify-center bg-muted/60 p-8">
         {item.exampleType === "layout" && !customImg ? (
-          <div className="relative flex flex-col items-start gap-4">
-            <img
-              src="/brand-guidelines/dont-layout-mark.svg"
-              alt="Incorrect stacked bracket mark"
-              className="h-14 w-auto"
-              draggable={false}
-            />
-            <img
-              src="/brand-guidelines/dont-layout-wordmark.svg"
-              alt="Incorrect wordmark placement"
-              className="h-9 w-auto sm:h-10"
-              draggable={false}
-            />
-            <img
-              src="/brand-guidelines/dont-prohibit-icon.svg"
-              alt="Prohibited"
-              className="-translate-x-1/2 -translate-y-1/2 pointer-events-none absolute top-1/2 left-1/2 size-16 sm:size-20"
-              draggable={false}
-            />
-          </div>
+          <img
+            src="/brand-guidelines/dont-change-layout.svg"
+            alt={item.label}
+            className="max-h-48 w-auto max-w-full object-contain"
+            draggable={false}
+          />
         ) : customImg ? (
           <div className="relative flex w-full items-center justify-center">
             <img

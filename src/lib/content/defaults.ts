@@ -1312,6 +1312,7 @@ export const DEFAULT_BRAND_GUIDELINES_CONTENT: BrandGuidelinesContent = {
         id: "dont-layout",
         label: "Don’t change the layout from the original",
         exampleType: "layout",
+        imageUrl: "/brand-guidelines/dont-change-layout.svg",
         isActive: true,
       },
       {
