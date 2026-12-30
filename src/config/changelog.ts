@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.26",
+    releaseDate: "2026-12-30",
+    title: "CFP Form Step Transition & Accessibility Fix",
+    badge: "Latest",
+    items: [
+      {
+        category: "Fixed",
+        text: "Fixed the CFP proposal form prematurely submitting when clicking Next Step on Step 2 by giving the Next Step and Submit Proposal buttons distinct keys, preventing default click activation, and guarding form submission to Step 3 only.",
+      },
+      {
+        category: "Improved",
+        text: "Added aria-current=\"step\" to the active step indicator in the 3-step CFP submission form for better accessibility.",
+      },
+    ],
+  },
+  {
     version: "1.1.25",
     releaseDate: "2026-12-30",
     title: "Conditional Chapter & Official GDE Expertise Fields on Speaker Forms",
-    badge: "Latest",
     items: [
       {
         category: "Added",

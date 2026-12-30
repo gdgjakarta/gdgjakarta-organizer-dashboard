@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.26] - 2026-12-30
+
+### Fixed
+- **CFP Form Premature Submission on Step 2 (`/events/[eventId]/cfp`)**: Added distinct `key` props to the **Next Step** and **Submit Proposal** footer buttons, prevented default click activation in `handleNext`, and guarded `handleSubmit` with `step !== 3 || isSubmitting` so clicking **Next Step** on Step 2 advances to Step 3 instead of immediately submitting the proposal.
+
+### Improved
+- **CFP Stepper Accessibility (`/events/[eventId]/cfp`)**: Added `aria-current="step"` to the active step button in the 3-step proposal submission stepper.
+
+---
+
 ## [1.1.25] - 2026-12-30
 
 ### Added
