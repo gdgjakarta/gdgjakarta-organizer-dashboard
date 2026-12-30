@@ -179,8 +179,8 @@ describe("Inventory label rendering across all 4 layout × surface combinations"
     assert.equal(/<img\b/i.test(withoutLogo), false);
   });
 
-  test("exposes all 8 logo presets with valid URLs", () => {
-    assert.equal(INVENTORY_LOGO_PRESETS.length, 8);
+  test("exposes all 6 Brand Kit logo presets with valid URLs", () => {
+    assert.equal(INVENTORY_LOGO_PRESETS.length, 6);
     for (const preset of INVENTORY_LOGO_PRESETS) {
       assert.equal(isValidInventoryLogoUrl(preset.url), true, `Preset ${preset.id} URL invalid: ${preset.url}`);
     }

@@ -1,11 +1,9 @@
 import { escapeHtml } from "./name-fit";
-import { buildPrintDocument } from "./templates";
+import { ensureFullLabelHtml } from "./templates";
 import type { InventoryLabelConfig, InventoryLogoLayout, InventoryLogoSurface } from "./types";
 
-export const DEFAULT_INVENTORY_HORIZONTAL_LOGO_URL =
-  "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-horizontal.png";
-export const DEFAULT_INVENTORY_VERTICAL_LOGO_URL =
-  "https://assets.gdgjakarta.org/gdg-jakarta/gdg-jakarta-vertical.png";
+export const DEFAULT_INVENTORY_HORIZONTAL_LOGO_URL = "/brand-guidelines/primary-logo-dark.svg";
+export const DEFAULT_INVENTORY_VERTICAL_LOGO_URL = "/brand-guidelines/tertiary-logo-light.svg";
 
 export const INVENTORY_TAG_PRESETS = ["X-Banner", "Roll-Up", "Backdrop", "Equipment", "Merch Box"] as const;
 
@@ -18,20 +16,6 @@ export interface InventoryLogoPreset {
 }
 
 export const INVENTORY_LOGO_PRESETS: InventoryLogoPreset[] = [
-  {
-    id: "gdg-horizontal-png",
-    label: "GDG Jakarta Horizontal (PNG)",
-    url: DEFAULT_INVENTORY_HORIZONTAL_LOGO_URL,
-    layout: "horizontal",
-    surface: "dark",
-  },
-  {
-    id: "gdg-vertical-png",
-    label: "GDG Jakarta Vertical (PNG)",
-    url: DEFAULT_INVENTORY_VERTICAL_LOGO_URL,
-    layout: "vertical",
-    surface: "light",
-  },
   {
     id: "brand-primary-light",
     label: "Brand Kit — Primary Light SVG",
@@ -363,9 +347,7 @@ export function renderInventoryLabelTemplate(
   const escapedLogoUrl = escapeHtml(safeLogoUrl);
   const logoLayoutClass = config.logoLayout === "vertical" ? "layout-vertical" : "";
   const logoSurfaceClass = config.logoSurface === "dark" ? "dark-bg" : "";
-  const logoImgHtml = safeLogoUrl
-    ? `<img src="${escapedLogoUrl}" alt="${escapedName || "Inventory Logo"}" />`
-    : "";
+  const logoImgHtml = safeLogoUrl ? `<img src="${escapedLogoUrl}" alt="${escapedName || "Inventory Logo"}" />` : "";
 
   const replacements: Array<[string, string]> = [
     ["[[labelTag]]", escapedTag],
@@ -382,7 +364,8 @@ export function renderInventoryLabelTemplate(
   // Replace [[logoImg]] after text tokens so escaped user text can never double-interpolate.
   rendered = rendered.replace(/\[\[\s*logoImg\s*\]\]/gi, () => logoImgHtml);
 
-  return buildPrintDocument(rendered, widthMm, heightMm, orientation);
+  // Return script-free HTML so stored print_jobs.rendered_html passes Firestore isSafePrinterHtml.
+  return ensureFullLabelHtml(rendered, widthMm, heightMm, orientation);
 }
 
 export function buildInventoryLabelHtml(

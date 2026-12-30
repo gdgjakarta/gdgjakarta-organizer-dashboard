@@ -4,7 +4,7 @@ import type { FirestoreEvent, FirestoreRegistration } from "@/lib/firestore/type
 import { printViaWorker } from "@/lib/printers/local-worker";
 import { escapeHtml } from "@/lib/printers/name-fit";
 import { generateQrSvgDataUrl } from "@/lib/printers/qr-svg";
-import { buildPrintDocument } from "@/lib/printers/templates";
+import { ensureFullLabelHtml } from "@/lib/printers/templates";
 
 export interface ShippingLabelData {
   eventId: string;
@@ -402,47 +402,8 @@ export function renderShippingLabelTemplate(
   }
   rendered = rendered.replace(/\[\[\s*mapsQr\s*\]\]/gi, () => mapsQrHtml);
 
-  const fitScript = `<script>
-      (function () {
-        function fitShippingLabel() {
-          // Shrink single-line contact (WA • email) font size if it overflows horizontally
-          var contacts = document.querySelectorAll(".shipping-contact");
-          for (var i = 0; i < contacts.length; i++) {
-            var el = contacts[i];
-            if (!el.textContent || !el.textContent.trim()) continue;
-            el.style.fontSize = "";
-            var pt = parseFloat(getComputedStyle(el).fontSize) * 0.75 || 5.5;
-            while (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && pt > 3.2) {
-              pt = Math.round((pt - 0.25) * 100) / 100;
-              el.style.fontSize = pt + "pt";
-            }
-          }
-          var col = document.querySelector(".shipping-info-col");
-          if (!col) return;
-          var dest = col.querySelector(".shipping-dest-block");
-          var scale = 1.0;
-          col.style.zoom = "1";
-          while (
-            (col.scrollHeight > col.clientHeight + 1 || (dest && dest.scrollHeight > dest.clientHeight + 1)) &&
-            scale > 0.55
-          ) {
-            scale = Math.round((scale - 0.03) * 100) / 100;
-            col.style.zoom = String(scale);
-          }
-        }
-        if (document.fonts && document.fonts.ready) {
-          document.fonts.ready.then(fitShippingLabel);
-        } else {
-          window.addEventListener("load", fitShippingLabel);
-        }
-        setTimeout(fitShippingLabel, 120);
-      })();
-    </script>`;
-
-  if (rendered.includes("</body>")) {
-    rendered = rendered.replace("</body>", `${fitScript}\n  </body>`);
-  }
-  return buildPrintDocument(rendered, widthMm, heightMm, orientation);
+  // Return script-free HTML so stored print_jobs.rendered_html passes Firestore isSafePrinterHtml.
+  return ensureFullLabelHtml(rendered, widthMm, heightMm, orientation);
 }
 
 export function buildShippingLabelHtml(

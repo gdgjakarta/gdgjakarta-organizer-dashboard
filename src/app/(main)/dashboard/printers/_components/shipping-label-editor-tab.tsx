@@ -270,6 +270,7 @@ export function ShippingLabelEditorTab({
                 <iframe
                   title="Shipping Label Live Preview"
                   srcDoc={renderedPreviewHtml}
+                  sandbox=""
                   style={{
                     width: `${rawW}px`,
                     height: `${rawH}px`,

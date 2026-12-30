@@ -549,6 +549,7 @@ export function LabelHtmlEditorPreview({
               >
                 <iframe
                   srcDoc={renderedHtml}
+                  sandbox=""
                   className="block border-0 bg-white"
                   style={{
                     width: `${widthMm}mm`,

@@ -542,6 +542,27 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
             config.orientation,
           );
 
+          // Defense-in-depth: strip scripts, active embeds, and inline event handlers before writing to print iframe.
+          const parsedDoc = new DOMParser().parseFromString(fullHtml, "text/html");
+          for (const el of parsedDoc.querySelectorAll("script, iframe, object, embed, base, meta[http-equiv]")) {
+            el.remove();
+          }
+          for (const el of parsedDoc.querySelectorAll("*")) {
+            for (const attr of Array.from(el.attributes)) {
+              const name = attr.name.toLowerCase();
+              const val = attr.value.trim().toLowerCase();
+              if (
+                name.startsWith("on") ||
+                name === "srcdoc" ||
+                ((name === "href" || name === "src" || name === "action" || name === "formaction") &&
+                  (val.startsWith("javascript:") || val.startsWith("vbscript:") || val.startsWith("data:text/html")))
+              ) {
+                el.removeAttribute(attr.name);
+              }
+            }
+          }
+          const safeFullHtml = `<!DOCTYPE html>${parsedDoc.documentElement.outerHTML}`;
+
           const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
           if (!iframeDoc) {
             reject(new Error("Cannot access iframe document."));
@@ -549,7 +570,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
           }
 
           iframeDoc.open();
-          iframeDoc.write(fullHtml);
+          iframeDoc.write(safeFullHtml);
           iframeDoc.close();
 
           const images = Array.from(iframeDoc.querySelectorAll("img"));
@@ -1167,6 +1188,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
       <iframe
         ref={printIframeRef}
         title="Silent Print Frame"
+        sandbox="allow-same-origin allow-modals"
         style={{
           position: "fixed",
           right: "-9999px",

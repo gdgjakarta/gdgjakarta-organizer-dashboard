@@ -6103,9 +6103,14 @@ export async function fetchRecentPrintQueue(limitCount = 200): Promise<PrintJob[
 export async function upsertPrintStation(station: Omit<PrintStation, "last_seen_at">): Promise<void> {
   if (typeof window === "undefined") return;
   await waitForAuthReady();
+  const normalizedEmail = station.user_email?.trim().toLowerCase() || auth.currentUser?.email?.toLowerCase();
   await setDoc(
     doc(db, PRINT_WORKERS_COLLECTION, station.id),
-    sanitizeFirestoreData({ ...station, last_seen_at: new Date().toISOString() }),
+    sanitizeFirestoreData({
+      ...station,
+      ...(normalizedEmail ? { user_email: normalizedEmail } : {}),
+      last_seen_at: new Date().toISOString(),
+    }),
   );
 }
 

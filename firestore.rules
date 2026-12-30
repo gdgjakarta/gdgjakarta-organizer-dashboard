@@ -116,8 +116,7 @@ service cloud.firestore {
     }
 
     function isStaffOrCoreRole(r) {
-      return r != 'google staff' &&
-        r.matches('^core[_ -]team$|.*(check[ _-]?in|team[ _-]?member|(^|[^a-z])staff([^a-z]|$)).*');
+      return isCoreRole(r) || isNonOrgTeamRole(r);
     }
 
     // Rejects Inactive/inactive/suspended/banned/empty/null; omitted status on legacy docs defaults to Active.
@@ -135,7 +134,7 @@ service cloud.firestore {
 
     function isNonOrgTeamRole(r) {
       return r != 'google staff' &&
-        r.matches('.*(check[ _-]?in|team[ _-]?member|(^|[^a-z])staff([^a-z]|$)).*');
+        r.matches('^(check[ _-]?in([ _-]?staff)?|team[ _-]?member|(event[ _-])?staff)$');
     }
 
     function isOrganizerData(data) {
@@ -155,34 +154,47 @@ service cloud.firestore {
         (isExecRole(r) || isStaffOrCoreRole(r) || isExecRole(cr) || isStaffOrCoreRole(cr) || isCoreRole(t));
     }
 
-    // Single-read member lookup helpers (get() returns null when missing).
-    function isSelfStrictOrganizer() {
-      let d = get(/databases/$(database)/documents/members/$(request.auth.uid));
-      return d != null && isStrictOrganizerData(d.data);
+    // Single-read member lookup helper (get() returns null when missing).
+    function getSelfMember() {
+      return get(/databases/$(database)/documents/members/$(request.auth.uid));
     }
 
-    function isSelfOrganizer() {
-      let d = get(/databases/$(database)/documents/members/$(request.auth.uid));
-      return d != null && isOrganizerData(d.data);
-    }
-
-    function isSelfTeam() {
-      let d = get(/databases/$(database)/documents/members/$(request.auth.uid));
-      return d != null && isTeamData(d.data);
+    // Token-claim grants require that if /members/{uid} exists, it is still active (blocks stale-claim bypass).
+    function isSelfDocActiveOrAbsent(d) {
+      return d == null || isMemberDataActive(d.data);
     }
 
     function isStrictOrganizer() {
-      return isVerifiedAuth() && (isExecRole(tokenRole()) || isSelfStrictOrganizer());
+      let d = isVerifiedAuth() ? getSelfMember() : null;
+      return isVerifiedAuth() && (
+        (isExecRole(tokenRole()) && isSelfDocActiveOrAbsent(d)) ||
+        (d != null && isStrictOrganizerData(d.data))
+      );
     }
 
     function isOrganizer() {
       let tr = tokenRole();
-      return isVerifiedAuth() && (isExecRole(tr) || isCoreRole(tr) || isSelfOrganizer());
+      let d = isVerifiedAuth() ? getSelfMember() : null;
+      return isVerifiedAuth() && (
+        ((isExecRole(tr) || isCoreRole(tr)) && isSelfDocActiveOrAbsent(d)) ||
+        (d != null && isOrganizerData(d.data))
+      );
     }
 
     function hasTeamAccess() {
       let tr = tokenRole();
-      return isVerifiedAuth() && (isExecRole(tr) || isStaffOrCoreRole(tr) || isSelfTeam());
+      let d = isVerifiedAuth() ? getSelfMember() : null;
+      return isVerifiedAuth() && (
+        ((isExecRole(tr) || isStaffOrCoreRole(tr)) && isSelfDocActiveOrAbsent(d)) ||
+        (d != null && isTeamData(d.data))
+      );
+    }
+
+    function isCallerEmail(val) {
+      return 'email' in request.auth.token &&
+        request.auth.token.email is string &&
+        val is string &&
+        val.lower() == request.auth.token.email.lower();
     }
 
     // UID-only ownership check on /members/{memberId} (no email or Bevy ID matching).
@@ -826,6 +838,18 @@ service cloud.firestore {
       );
     }
 
+    // Rejects active/dangerous HTML payloads in printer templates and rendered print jobs (RE2-safe, case-insensitive, dotall).
+    function isSafePrinterHtml(val, maxLen) {
+      return val is string &&
+        val.size() <= maxLen &&
+        !val.matches('(?is).*(<\\s*/?\\s*(script|iframe|object|embed|base)([\\s/>]|$)|(javascript|vbscript)\\s*:|data\\s*:\\s*(text/html|application/xhtml\\+xml)|[\\s/"\'](on[a-z]{2,30}|srcdoc)\\s*=).*');
+    }
+
+    function optSafePrinterHtml(data, field, maxLen) {
+      let v = data.get(field, null);
+      return v == null || isSafePrinterHtml(v, maxLen);
+    }
+
     function isValidPrinterSetting(data) {
       return hasOnlyAllowedFields(data, [
         'id', 'enabled', 'paper_width_mm', 'paper_height_mm', 'orientation',
@@ -840,11 +864,11 @@ service cloud.firestore {
         optNum(data, 'paper_width_mm', 1, 500) &&
         optNum(data, 'paper_height_mm', 1, 500) &&
         optEnum(data, 'orientation', ['portrait', 'landscape']) &&
-        optStr(data, 'template_html', 100000) &&
-        optStr(data, 'shipping_template_html', 100000) &&
-        optStr(data, 'shipping_default_template_html', 100000) &&
-        optStr(data, 'inventory_template_html', 100000) &&
-        optStr(data, 'inventory_default_template_html', 100000) &&
+        optSafePrinterHtml(data, 'template_html', 100000) &&
+        optSafePrinterHtml(data, 'shipping_template_html', 100000) &&
+        optSafePrinterHtml(data, 'shipping_default_template_html', 100000) &&
+        optSafePrinterHtml(data, 'inventory_template_html', 100000) &&
+        optSafePrinterHtml(data, 'inventory_default_template_html', 100000) &&
         optNum(data, 'bluetooth_density', 1, 15) &&
         optNum(data, 'bluetooth_gap_mm', 0, 50) &&
         optStr(data, 'selected_event_id', 128) &&
@@ -1639,13 +1663,21 @@ service cloud.firestore {
         ]) &&
         data.id is string && data.id.size() > 0 && data.id.size() <= 200 &&
         data.status in ['pending', 'printing', 'completed', 'failed'] &&
-        optStr(data, 'rendered_html', 100000) &&
+        optSafePrinterHtml(data, 'rendered_html', 100000) &&
         optNum(data, 'paper_width_mm', 1, 500) &&
         optNum(data, 'paper_height_mm', 1, 500) &&
         optEnum(data, 'orientation', ['portrait', 'landscape']) &&
         optEnum(data, 'job_type', ['badge', 'shipping_label', 'inventory_label']) &&
+        optEmail(data, 'triggered_by_email') &&
         optList(data, 'attempts', 20) &&
+        optList(data, 'excluded_printers', 50) &&
         optNum(data, 'retry_from_attempt', 0, 50);
+    }
+
+    function isValidPrintJobStatusTransition(prevStatus, nextStatus) {
+      return (prevStatus == 'pending' && nextStatus == 'printing') ||
+        (prevStatus == 'printing' && nextStatus in ['pending', 'completed', 'failed']) ||
+        (prevStatus == 'failed' && nextStatus == 'pending');
     }
 
     function isValidPrintWorker(data) {
@@ -2044,13 +2076,21 @@ service cloud.firestore {
         isValidPrintJob(request.resource.data) &&
         request.resource.data.id == jobId &&
         request.resource.data.status in ['pending', 'completed'] &&
-        isValidOptionalEventRef(request.resource.data);
+        isValidOptionalEventRef(request.resource.data) && (
+          isStrictOrganizer() ||
+          !('triggered_by_email' in request.resource.data) ||
+          request.resource.data.triggered_by_email == null ||
+          request.resource.data.triggered_by_email == '' ||
+          isCallerEmail(request.resource.data.triggered_by_email)
+        );
       allow update: if hasTeamAccess() &&
         isValidPrintJob(request.resource.data) &&
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
-          'id', 'event_id', 'created_at', 'triggered_by_name', 'triggered_by_email'
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'error_message', 'printed_at', 'failed_at',
+          'assigned_station_id', 'assigned_station_name', 'assigned_printer', 'assigned_at',
+          'attempts', 'excluded_printers', 'retry_from_attempt'
         ]) &&
-        request.resource.data.status in ['pending', 'printing', 'completed', 'failed'];
+        isValidPrintJobStatusTransition(resource.data.status, request.resource.data.status);
       allow delete: if isStrictOrganizer() || (
         hasTeamAccess() && resource != null && resource.data.status == 'pending'
       );
@@ -2058,10 +2098,23 @@ service cloud.firestore {
 
     match /print_workers/{stationId} {
       allow read: if hasTeamAccess();
-      allow create, update: if hasTeamAccess() &&
+      allow create: if hasTeamAccess() &&
         isValidPrintWorker(request.resource.data) &&
-        request.resource.data.id == stationId;
-      allow delete: if hasTeamAccess();
+        request.resource.data.id == stationId &&
+        (isStrictOrganizer() || isCallerEmail(request.resource.data.get('user_email', null)));
+      allow update: if hasTeamAccess() &&
+        isValidPrintWorker(request.resource.data) &&
+        request.resource.data.id == stationId && (
+          isStrictOrganizer() || (
+            isCallerEmail(resource.data.get('user_email', null)) &&
+            isCallerEmail(request.resource.data.get('user_email', null))
+          )
+        );
+      allow delete: if isStrictOrganizer() || (
+        hasTeamAccess() &&
+        resource != null &&
+        isCallerEmail(resource.data.get('user_email', null))
+      );
     }
 
     // -------------------------------------------------------------
