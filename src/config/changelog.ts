@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.29",
+    releaseDate: "2026-12-30",
+    title: "CFP Build Fix & Brand Guidelines Callout Redesign",
+    badge: "Latest",
+    items: [
+      {
+        category: "Fixed",
+        text: "Fixed the speakerAvatar to speakerAvatarUrl typo in the CFP proposal detail sheet (/events/[eventId]/cfp/vote) introduced in v1.1.28 that broke Cloudflare Workers TypeScript compilation.",
+      },
+      {
+        category: "Improved",
+        text: "Redesigned the Brand Guidelines Logo Usage Rule callout (/brand-guidelines) from a default alert box into an amber-accented banner with a Do Not Alter pill, warning icon badge, and four locked-attribute chips (Colors, Shape, Text, Dimensions).",
+      },
+    ],
+  },
+  {
     version: "1.1.28",
     releaseDate: "2026-12-30",
     title: "Mobile UI Overflow & Responsive Layout Fixes",
-    badge: "Latest",
     items: [
       {
         category: "Fixed",

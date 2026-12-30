@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.29] - 2026-12-30
+
+### Fixed
+- **CFP Proposal Detail Sheet Build Error (`/events/[eventId]/cfp/vote`)**: Fixed the `speakerAvatar` → `speakerAvatarUrl` typo introduced in `v1.1.28` that broke Cloudflare Workers TypeScript compilation.
+
+### Improved
+- **Brand Guidelines Logo Usage Rule Callout (`/brand-guidelines`)**: Replaced the default alert box with an amber-accented callout banner featuring a Do Not Alter pill, warning icon badge, and 4 locked-attribute chips (Colors, Shape, Text, Dimensions).
+
+---
+
 ## [1.1.28] - 2026-12-30
 
 ### Fixed
