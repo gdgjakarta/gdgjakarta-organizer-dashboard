@@ -66,6 +66,7 @@ const {
   normalizeInventoryTagPresets,
   normalizeInventoryLogoPresets,
   resolveInventoryLogoPresets,
+  computeInventoryDescriptionFontPt,
   buildInventoryLabelCoreCss,
   buildDefaultInventoryLabelTemplate,
   syncInventoryTemplateDimensions,
@@ -183,6 +184,37 @@ describe("Inventory label rendering across all 4 layout × surface combinations"
       logoSurface: "light",
     });
     assert.equal(/<img\b/i.test(withoutLogo), false);
+  });
+
+  test("renders multiline Item Description with auto-fit font size when includeLogo is false", () => {
+    const shortHtml = buildInventoryLabelHtml({
+      labelTag: "e-Money",
+      itemName: "Combo - Flazz BCA",
+      includeLogo: false,
+      itemDescription: "Qty: 10 pcs",
+      logoUrl: DEFAULT_INVENTORY_HORIZONTAL_LOGO_URL,
+      logoLayout: "horizontal",
+      logoSurface: "light",
+    });
+    const longText = "Line 1: GDG Jakarta DevFest\nLine 2: Limited edition cards\nLine 3: Keep dry & sealed in box\nLine 4: Handle with care";
+    const longHtml = buildInventoryLabelHtml({
+      labelTag: "e-Money",
+      itemName: "Combo - Flazz BCA",
+      includeLogo: false,
+      itemDescription: longText,
+      logoUrl: DEFAULT_INVENTORY_HORIZONTAL_LOGO_URL,
+      logoLayout: "horizontal",
+      logoSurface: "dark",
+    });
+
+    assert.equal(/<img\b/i.test(shortHtml), false);
+    assert.ok(shortHtml.includes('class="item-description"'));
+    assert.ok(shortHtml.includes("Qty: 10 pcs"));
+    assert.ok(longHtml.includes("Line 1: GDG Jakarta DevFest\nLine 2: Limited edition cards"));
+
+    const shortPt = computeInventoryDescriptionFontPt("Qty: 10 pcs", 50, 30, "landscape", "horizontal");
+    const longPt = computeInventoryDescriptionFontPt(longText, 50, 30, "landscape", "horizontal");
+    assert.ok(shortPt > longPt, `Expected short description (${shortPt}pt) > long description (${longPt}pt)`);
   });
 
   test("exposes all 6 Brand Kit logo presets with GDG Jakarta default names and valid URLs", () => {
@@ -498,6 +530,9 @@ describe("Static firestore.rules invariants for inventory labels", () => {
       "isValidInventoryLabelConfig",
     );
     assert.match(labelConfigBlock, /isValidInventoryLogoUrl\(/);
+
+    assert.ok(labelConfigBlock.includes("optBool(v, 'includeLogo')"));
+    assert.ok(labelConfigBlock.includes("optStr(v, 'itemDescription', 1000)"));
 
     const printerSettingBlock = extractRuleBlock(
       rules,

@@ -46,6 +46,8 @@ export interface InventoryLogoPreset {
 export interface InventoryLabelConfig {
   labelTag: string;
   itemName: string;
+  includeLogo?: boolean;
+  itemDescription?: string;
   logoUrl: string;
   logoSurface: InventoryLogoSurface;
   logoLayout: InventoryLogoLayout;

@@ -22,6 +22,7 @@ import { useTheme } from "next-themes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -42,6 +43,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   buildDefaultInventoryLabelTemplate,
@@ -143,6 +145,8 @@ export function InventoryLabelEditorTab({
   const logoUrlErrorId = React.useId();
   const labelTagId = React.useId();
   const itemNameId = React.useId();
+  const includeLogoId = React.useId();
+  const itemDescriptionId = React.useId();
   const newPresetLabelId = React.useId();
   const newPresetUrlId = React.useId();
 
@@ -192,8 +196,9 @@ export function InventoryLabelEditorTab({
     [builtinPresets, normalizedCustomPresets],
   );
 
+  const includeLogo = labelConfig.includeLogo !== false;
   const logoUrlTrimmed = labelConfig.logoUrl.trim();
-  const isLogoUrlInvalid = logoUrlTrimmed.length > 0 && !isValidInventoryLogoUrl(labelConfig.logoUrl);
+  const isLogoUrlInvalid = includeLogo && logoUrlTrimmed.length > 0 && !isValidInventoryLogoUrl(labelConfig.logoUrl);
 
   const matchedPreset = React.useMemo(
     () =>
@@ -755,6 +760,38 @@ export function InventoryLabelEditorTab({
                 );
               })}
             </div>
+          </div>
+
+          <div className="space-y-1.5 md:col-span-2 lg:col-span-12">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id={includeLogoId}
+                checked={includeLogo}
+                onCheckedChange={(checked) => onChangeConfig({ ...labelConfig, includeLogo: checked === true })}
+              />
+              <Label htmlFor={includeLogoId} className="cursor-pointer text-xs font-medium">
+                Include Logo
+              </Label>
+            </div>
+            {!includeLogo && (
+              <div className="space-y-1.5 pt-1">
+                <Label htmlFor={itemDescriptionId} className="text-xs font-medium">
+                  Item Description
+                </Label>
+                <Textarea
+                  id={itemDescriptionId}
+                  maxLength={1000}
+                  rows={3}
+                  value={labelConfig.itemDescription ?? ""}
+                  onChange={(e) => onChangeConfig({ ...labelConfig, itemDescription: e.target.value })}
+                  placeholder="Enter one or more lines — font size auto-fits the label box"
+                  className="text-xs"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Shown in place of the logo with automatic font sizing to fit the available space.
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="space-y-1.5 md:col-span-2 lg:col-span-7">

@@ -70,6 +70,8 @@ export const INVENTORY_LOGO_PRESETS: InventoryLogoPreset[] = [
 export const DEFAULT_INVENTORY_LABEL_CONFIG: InventoryLabelConfig = {
   labelTag: "X-Banner",
   itemName: "GDG Jakarta - Primary Dark",
+  includeLogo: true,
+  itemDescription: "",
   logoUrl: DEFAULT_INVENTORY_HORIZONTAL_LOGO_URL,
   logoSurface: "dark",
   logoLayout: "horizontal",
@@ -125,6 +127,8 @@ export function normalizeInventoryLabelConfig(raw?: Partial<InventoryLabelConfig
       0,
       200,
     ),
+    includeLogo: typeof raw?.includeLogo === "boolean" ? raw.includeLogo : true,
+    itemDescription: (typeof raw?.itemDescription === "string" ? raw.itemDescription : "").slice(0, 1000),
     logoUrl,
     logoSurface,
     logoLayout,
@@ -205,6 +209,42 @@ export function resolveInventoryLogoPresets(saved?: unknown): {
   }
   const builtinPresets = INVENTORY_LOGO_PRESETS.map((preset) => overrideMap.get(preset.id) ?? preset);
   return { builtinPresets, customPresets, hasBuiltinOverrides: overrideMap.size > 0 };
+}
+
+/**
+ * Computes the largest font size (pt) that fits multiline description text inside the logo box without JS.
+ */
+export function computeInventoryDescriptionFontPt(
+  text: string,
+  widthMm = 50,
+  heightMm = 30,
+  orientation: "portrait" | "landscape" = "landscape",
+  layout: InventoryLogoLayout = "horizontal",
+): number {
+  const isPortrait = orientation === "portrait" || heightMm > widthMm;
+  const baseW = isPortrait ? 30 : 50;
+  const baseH = isPortrait ? 50 : 30;
+  const scale = Math.max(0.7, Math.min(2.0, Math.min(widthMm / baseW, heightMm / baseH)));
+  const boxW = layout === "vertical" ? Math.max(8, 18 * scale - 2.4 * scale) : Math.max(12, widthMm - 9 * scale);
+  const boxH = layout === "vertical" ? Math.max(8, heightMm - 6.4 * scale) : Math.max(6, heightMm * 0.42);
+  const lines = text.split(/\r?\n/);
+  const maxPt = Math.round(9.5 * scale * 10) / 10;
+  const minPt = Math.round(3.2 * scale * 10) / 10;
+  const ptToMm = 0.352778;
+
+  for (let pt = maxPt; pt >= minPt; pt = Math.round((pt - 0.2) * 10) / 10) {
+    const charW = pt * ptToMm * 0.52;
+    const lineH = pt * ptToMm * 1.22;
+    const charsPerLine = Math.max(1, Math.floor(boxW / charW));
+    let totalLines = 0;
+    for (const line of lines) {
+      totalLines += Math.max(1, Math.ceil(line.length / charsPerLine));
+    }
+    if (totalLines * lineH <= boxH) {
+      return pt;
+    }
+  }
+  return minPt;
 }
 
 /**
@@ -342,6 +382,21 @@ export function buildInventoryLabelCoreCss(
         height: auto;
         object-fit: contain;
         display: block;
+      }
+      .item-description {
+        width: 100%;
+        max-height: 100%;
+        overflow: hidden;
+        text-align: center;
+        white-space: pre-wrap;
+        overflow-wrap: break-word;
+        word-break: break-word;
+        line-height: 1.22;
+        font-weight: 400;
+        color: #000000;
+      }
+      .logo-section.dark-bg .item-description {
+        color: #ffffff;
       }`;
 }
 
@@ -426,7 +481,23 @@ export function renderInventoryLabelTemplate(
   const escapedLogoUrl = escapeHtml(safeLogoUrl);
   const logoLayoutClass = config.logoLayout === "vertical" ? "layout-vertical" : "";
   const logoSurfaceClass = config.logoSurface === "dark" ? "dark-bg" : "";
-  const logoImgHtml = safeLogoUrl ? `<img src="${escapedLogoUrl}" alt="${escapedName || "Inventory Logo"}" />` : "";
+  const includeLogo = config.includeLogo !== false;
+  const rawDescription = (config.itemDescription ?? "").trim();
+  const escapedDescription = escapeHtml(rawDescription);
+  const descFontPt = computeInventoryDescriptionFontPt(
+    rawDescription,
+    widthMm,
+    heightMm,
+    orientation,
+    config.logoLayout,
+  );
+  const logoImgHtml = includeLogo
+    ? safeLogoUrl
+      ? `<img src="${escapedLogoUrl}" alt="${escapedName || "Inventory Logo"}" />`
+      : ""
+    : rawDescription
+      ? `<div class="item-description" style="font-size:${descFontPt}pt;">${escapedDescription}</div>`
+      : "";
 
   const replacements: Array<[string, string]> = [
     ["[[labelTag]]", escapedTag],
