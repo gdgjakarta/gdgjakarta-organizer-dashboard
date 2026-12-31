@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.44] - 2026-12-31
+
+### Added
+- **Editable Inventory Logo Presets & Item Name Sync (`/dashboard/printers#inventory`)**: Added an **Edit** button to update both built-in Brand Kit presets (stored as overrides in `inventory_logo_presets`) and custom presets, and automatically save the selected, added, or edited preset name as **Item Name**. **Restore Built-In** resets the template and built-in preset overrides while keeping custom presets.
+- **Custom Inventory Label Tag Presets (`/dashboard/printers#inventory`)**: Added **Save as Preset** and inline `×` removal for organizer-saved label tag presets (`system_settings/printer.inventory_tag_presets`, capped at 30), plus the `inventory_tag_presets` allowlist rule in `firestore.rules`.
+
+### Changed
+- **Inventory Label Tag & Brand Kit Preset Defaults (`/dashboard/printers#inventory`)**: Renamed `Roll-Up` to `Roll-Up Banner`, added `e-Money`, `Stickers`, `Enamel Pin`, and `Pin` default label tag chips, and renamed the 6 Brand Kit logo presets to `GDG Jakarta - Primary Light/Dark`, `GDG Jakarta - Secondary Light/Dark`, and `GDG Jakarta - Tertiary Light/Dark`.
+
+---
+
 ## [1.1.43] - 2026-12-31
 
 ### Added

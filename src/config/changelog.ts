@@ -16,10 +16,29 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.44",
+    releaseDate: "2026-12-31",
+    title: "Editable Inventory Logo & Label Tag Presets",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added editing for both built-in Brand Kit and custom inventory logo presets, syncing the preset name to Item Name automatically while keeping custom presets on Restore Built-In.",
+      },
+      {
+        category: "Added",
+        text: "Added custom Label Tag presets with Save as Preset and inline removal backed by system_settings/printer.inventory_tag_presets (capped at 30) and firestore.rules.",
+      },
+      {
+        category: "Changed",
+        text: "Renamed Roll-Up to Roll-Up Banner, added e-Money, Stickers, Enamel Pin, and Pin default label tag chips, and standardized the 6 Brand Kit logo preset names to GDG Jakarta - Primary/Secondary/Tertiary Light/Dark.",
+      },
+    ],
+  },
+  {
     version: "1.1.43",
     releaseDate: "2026-12-31",
     title: "Ticket Transfer FAQ, Payment Policy & Build Fixes",
-    badge: "Latest",
     items: [
       {
         category: "Added",
