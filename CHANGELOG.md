@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.45] - 2026-12-31
+
+### Added
+- **Inventory Label Optional Logo & Auto-Sizing Item Description (`/dashboard/printers#inventory`)**: Added an **Include Logo** checkbox (default checked). When unchecked, hides logo URL validation and shows a multiline **Item Description** textarea that replaces the logo box with script-free auto-fitted font sizing for both Horizontal/Vertical layouts and Light/Dark surfaces, plus `includeLogo` and `itemDescription` allowlist validation in `firestore.rules`.
+
+---
+
 ## [1.1.44] - 2026-12-31
 
 ### Added

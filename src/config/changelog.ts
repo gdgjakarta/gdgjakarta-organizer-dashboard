@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.45",
+    releaseDate: "2026-12-31",
+    title: "Optional Logo & Auto-Sizing Item Description",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added an Include Logo checkbox on Inventory Labels; when unchecked, a multiline Item Description replaces the logo box with auto-fitted font sizing across Horizontal/Vertical layouts and Light/Dark surfaces.",
+      },
+      {
+        category: "Added",
+        text: "Allowed optional includeLogo and itemDescription (up to 1,000 chars) fields in firestore.rules under isValidInventoryLabelConfig.",
+      },
+    ],
+  },
+  {
     version: "1.1.44",
     releaseDate: "2026-12-31",
     title: "Editable Inventory Logo & Label Tag Presets",
-    badge: "Latest",
     items: [
       {
         category: "Added",
