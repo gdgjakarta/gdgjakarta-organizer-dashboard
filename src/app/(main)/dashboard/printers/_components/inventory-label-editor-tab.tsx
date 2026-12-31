@@ -4,6 +4,9 @@ import * as React from "react";
 
 import Editor, { type OnMount } from "@monaco-editor/react";
 import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   BookmarkCheck,
   Code,
   Columns2,
@@ -63,6 +66,7 @@ import {
   sanitizeInventoryLogoUrl,
 } from "@/lib/printers/inventory-label";
 import type {
+  InventoryDescriptionAlign,
   InventoryLabelConfig,
   InventoryLogoLayout,
   InventoryLogoPreset,
@@ -775,9 +779,49 @@ export function InventoryLabelEditorTab({
             </div>
             {!includeLogo && (
               <div className="space-y-1.5 pt-1">
-                <Label htmlFor={itemDescriptionId} className="text-xs font-medium">
-                  Item Description
-                </Label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label htmlFor={itemDescriptionId} className="text-xs font-medium">
+                    Item Description
+                  </Label>
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    spacing={0}
+                    size="sm"
+                    value={labelConfig.itemDescriptionAlign ?? "center"}
+                    onValueChange={(val) => {
+                      if (val === "left" || val === "center" || val === "right") {
+                        onChangeConfig({ ...labelConfig, itemDescriptionAlign: val as InventoryDescriptionAlign });
+                      }
+                    }}
+                    aria-label="Item description alignment"
+                  >
+                    <ToggleGroupItem
+                      value="left"
+                      className="h-7 px-2 data-[state=on]:bg-primary/10 data-[state=on]:text-primary"
+                      aria-label="Align left"
+                      title="Align left"
+                    >
+                      <AlignLeft className="size-3.5" />
+                    </ToggleGroupItem>
+                    <ToggleGroupItem
+                      value="center"
+                      className="h-7 px-2 data-[state=on]:bg-primary/10 data-[state=on]:text-primary"
+                      aria-label="Align center"
+                      title="Align center"
+                    >
+                      <AlignCenter className="size-3.5" />
+                    </ToggleGroupItem>
+                    <ToggleGroupItem
+                      value="right"
+                      className="h-7 px-2 data-[state=on]:bg-primary/10 data-[state=on]:text-primary"
+                      aria-label="Align right"
+                      title="Align right"
+                    >
+                      <AlignRight className="size-3.5" />
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                </div>
                 <Textarea
                   id={itemDescriptionId}
                   maxLength={1000}
@@ -788,7 +832,7 @@ export function InventoryLabelEditorTab({
                   className="text-xs"
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  Shown in place of the logo with automatic font sizing to fit the available space.
+                  Shown in place of the logo with preserved line breaks, alignment, and automatic font sizing.
                 </p>
               </div>
             )}

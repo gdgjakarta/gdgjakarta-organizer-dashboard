@@ -202,6 +202,7 @@ describe("Inventory label rendering across all 4 layout × surface combinations"
       itemName: "Combo - Flazz BCA",
       includeLogo: false,
       itemDescription: longText,
+      itemDescriptionAlign: "left",
       logoUrl: DEFAULT_INVENTORY_HORIZONTAL_LOGO_URL,
       logoLayout: "horizontal",
       logoSurface: "dark",
@@ -209,8 +210,10 @@ describe("Inventory label rendering across all 4 layout × surface combinations"
 
     assert.equal(/<img\b/i.test(shortHtml), false);
     assert.ok(shortHtml.includes('class="item-description"'));
+    assert.ok(shortHtml.includes("text-align:center"));
     assert.ok(shortHtml.includes("Qty: 10 pcs"));
-    assert.ok(longHtml.includes("Line 1: GDG Jakarta DevFest\nLine 2: Limited edition cards"));
+    assert.ok(longHtml.includes("text-align:left"));
+    assert.ok(longHtml.includes("Line 1: GDG Jakarta DevFest<br />Line 2: Limited edition cards"));
 
     const shortPt = computeInventoryDescriptionFontPt("Qty: 10 pcs", 50, 30, "landscape", "horizontal");
     const longPt = computeInventoryDescriptionFontPt(longText, 50, 30, "landscape", "horizontal");
@@ -533,6 +536,7 @@ describe("Static firestore.rules invariants for inventory labels", () => {
 
     assert.ok(labelConfigBlock.includes("optBool(v, 'includeLogo')"));
     assert.ok(labelConfigBlock.includes("optStr(v, 'itemDescription', 1000)"));
+    assert.ok(labelConfigBlock.includes("optEnum(v, 'itemDescriptionAlign', ['left', 'center', 'right'])"));
 
     const printerSettingBlock = extractRuleBlock(
       rules,

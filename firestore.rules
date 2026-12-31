@@ -848,10 +848,11 @@ service cloud.firestore {
     function isValidInventoryLabelConfig(v) {
       return v == null || (
         v is map &&
-        hasOnlyAllowedFields(v, ['labelTag', 'itemName', 'itemDescription', 'includeLogo', 'logoUrl', 'logoSurface', 'logoLayout']) &&
+        hasOnlyAllowedFields(v, ['labelTag', 'itemName', 'itemDescription', 'itemDescriptionAlign', 'includeLogo', 'logoUrl', 'logoSurface', 'logoLayout']) &&
         optStr(v, 'labelTag', 60) &&
         optStr(v, 'itemName', 200) &&
         optStr(v, 'itemDescription', 1000) &&
+        optEnum(v, 'itemDescriptionAlign', ['left', 'center', 'right']) &&
         optBool(v, 'includeLogo') &&
         isValidInventoryLogoUrl(v.get('logoUrl', '')) &&
         optEnum(v, 'logoSurface', ['dark', 'light']) &&

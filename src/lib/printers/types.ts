@@ -43,11 +43,14 @@ export interface InventoryLogoPreset {
   surface: InventoryLogoSurface;
 }
 
+export type InventoryDescriptionAlign = "left" | "center" | "right";
+
 export interface InventoryLabelConfig {
   labelTag: string;
   itemName: string;
   includeLogo?: boolean;
   itemDescription?: string;
+  itemDescriptionAlign?: InventoryDescriptionAlign;
   logoUrl: string;
   logoSurface: InventoryLogoSurface;
   logoLayout: InventoryLogoLayout;

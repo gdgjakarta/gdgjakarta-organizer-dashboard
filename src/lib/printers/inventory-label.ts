@@ -1,6 +1,12 @@
 import { escapeHtml } from "./name-fit";
 import { ensureFullLabelHtml } from "./templates";
-import type { InventoryLabelConfig, InventoryLogoLayout, InventoryLogoPreset, InventoryLogoSurface } from "./types";
+import type {
+  InventoryDescriptionAlign,
+  InventoryLabelConfig,
+  InventoryLogoLayout,
+  InventoryLogoPreset,
+  InventoryLogoSurface,
+} from "./types";
 
 export type { InventoryLogoPreset };
 
@@ -72,6 +78,7 @@ export const DEFAULT_INVENTORY_LABEL_CONFIG: InventoryLabelConfig = {
   itemName: "GDG Jakarta - Primary Dark",
   includeLogo: true,
   itemDescription: "",
+  itemDescriptionAlign: "center",
   logoUrl: DEFAULT_INVENTORY_HORIZONTAL_LOGO_URL,
   logoSurface: "dark",
   logoLayout: "horizontal",
@@ -121,6 +128,9 @@ export function normalizeInventoryLabelConfig(raw?: Partial<InventoryLabelConfig
       ? sanitizeInventoryLogoUrl(raw.logoUrl)
       : DEFAULT_INVENTORY_LABEL_CONFIG.logoUrl;
 
+  const itemDescriptionAlign: InventoryDescriptionAlign =
+    raw?.itemDescriptionAlign === "left" || raw?.itemDescriptionAlign === "right" ? raw.itemDescriptionAlign : "center";
+
   return {
     labelTag: (typeof raw?.labelTag === "string" ? raw.labelTag : DEFAULT_INVENTORY_LABEL_CONFIG.labelTag).slice(0, 60),
     itemName: (typeof raw?.itemName === "string" ? raw.itemName : DEFAULT_INVENTORY_LABEL_CONFIG.itemName).slice(
@@ -129,6 +139,7 @@ export function normalizeInventoryLabelConfig(raw?: Partial<InventoryLabelConfig
     ),
     includeLogo: typeof raw?.includeLogo === "boolean" ? raw.includeLogo : true,
     itemDescription: (typeof raw?.itemDescription === "string" ? raw.itemDescription : "").slice(0, 1000),
+    itemDescriptionAlign,
     logoUrl,
     logoSurface,
     logoLayout,
@@ -483,7 +494,12 @@ export function renderInventoryLabelTemplate(
   const logoSurfaceClass = config.logoSurface === "dark" ? "dark-bg" : "";
   const includeLogo = config.includeLogo !== false;
   const rawDescription = (config.itemDescription ?? "").trim();
-  const escapedDescription = escapeHtml(rawDescription);
+  const escapedDescription = escapeHtml(rawDescription).replace(/\r?\n/g, "<br />");
+  const descriptionAlign: InventoryDescriptionAlign =
+    config.itemDescriptionAlign === "left" || config.itemDescriptionAlign === "right"
+      ? config.itemDescriptionAlign
+      : "center";
+  const descriptionColor = config.logoSurface === "dark" ? "#ffffff" : "#000000";
   const descFontPt = computeInventoryDescriptionFontPt(
     rawDescription,
     widthMm,
@@ -496,7 +512,7 @@ export function renderInventoryLabelTemplate(
       ? `<img src="${escapedLogoUrl}" alt="${escapedName || "Inventory Logo"}" />`
       : ""
     : rawDescription
-      ? `<div class="item-description" style="font-size:${descFontPt}pt;">${escapedDescription}</div>`
+      ? `<div class="item-description" style="width:100%;max-height:100%;overflow:hidden;font-size:${descFontPt}pt;line-height:1.22;text-align:${descriptionAlign};white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word;color:${descriptionColor};">${escapedDescription}</div>`
       : "";
 
   const replacements: Array<[string, string]> = [
