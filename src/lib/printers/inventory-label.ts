@@ -7,49 +7,60 @@ export type { InventoryLogoPreset };
 export const DEFAULT_INVENTORY_HORIZONTAL_LOGO_URL = "/brand-guidelines/primary-logo-dark.svg";
 export const DEFAULT_INVENTORY_VERTICAL_LOGO_URL = "/brand-guidelines/tertiary-logo-light.svg";
 
-export const INVENTORY_TAG_PRESETS = ["X-Banner", "Roll-Up", "Backdrop", "Equipment", "Merch Box"] as const;
+export const INVENTORY_TAG_PRESETS = [
+  "X-Banner",
+  "Roll-Up Banner",
+  "Backdrop",
+  "Equipment",
+  "Merch Box",
+  "e-Money",
+  "Stickers",
+  "Enamel Pin",
+  "Pin",
+] as const;
 
+export const MAX_CUSTOM_INVENTORY_TAG_PRESETS = 30;
 export const MAX_CUSTOM_INVENTORY_LOGO_PRESETS = 30;
 
 export const INVENTORY_LOGO_PRESETS: InventoryLogoPreset[] = [
   {
     id: "brand-primary-light",
-    label: "Brand Kit — Primary Light SVG",
+    label: "GDG Jakarta - Primary Light",
     url: "/brand-guidelines/primary-logo-light.svg",
     layout: "horizontal",
     surface: "light",
   },
   {
     id: "brand-primary-dark",
-    label: "Brand Kit — Primary Dark SVG",
+    label: "GDG Jakarta - Primary Dark",
     url: "/brand-guidelines/primary-logo-dark.svg",
     layout: "horizontal",
     surface: "dark",
   },
   {
     id: "brand-secondary-light",
-    label: "Brand Kit — Secondary Light SVG",
+    label: "GDG Jakarta - Secondary Light",
     url: "/brand-guidelines/secondary-logo-light.svg",
     layout: "horizontal",
     surface: "light",
   },
   {
     id: "brand-secondary-dark",
-    label: "Brand Kit — Secondary Dark SVG",
+    label: "GDG Jakarta - Secondary Dark",
     url: "/brand-guidelines/secondary-logo-dark.svg",
     layout: "horizontal",
     surface: "dark",
   },
   {
     id: "brand-tertiary-light",
-    label: "Brand Kit — Tertiary Vertical Light SVG",
+    label: "GDG Jakarta - Tertiary Light",
     url: "/brand-guidelines/tertiary-logo-light.svg",
     layout: "vertical",
     surface: "light",
   },
   {
     id: "brand-tertiary-dark",
-    label: "Brand Kit — Tertiary Vertical Dark SVG",
+    label: "GDG Jakarta - Tertiary Dark",
     url: "/brand-guidelines/tertiary-logo-dark.svg",
     layout: "vertical",
     surface: "dark",
@@ -58,7 +69,7 @@ export const INVENTORY_LOGO_PRESETS: InventoryLogoPreset[] = [
 
 export const DEFAULT_INVENTORY_LABEL_CONFIG: InventoryLabelConfig = {
   labelTag: "X-Banner",
-  itemName: "GDG Jakarta - Horizontal Light Secondary",
+  itemName: "GDG Jakarta - Primary Dark",
   logoUrl: DEFAULT_INVENTORY_HORIZONTAL_LOGO_URL,
   logoSurface: "dark",
   logoLayout: "horizontal",
@@ -124,14 +135,39 @@ export function getDefaultLogoUrlForLayout(layout: InventoryLogoLayout): string 
   return layout === "vertical" ? DEFAULT_INVENTORY_VERTICAL_LOGO_URL : DEFAULT_INVENTORY_HORIZONTAL_LOGO_URL;
 }
 
-const BUILTIN_PRESET_IDS = new Set(INVENTORY_LOGO_PRESETS.map((p) => p.id));
+const BUILTIN_TAG_PRESET_KEYS = new Set(INVENTORY_TAG_PRESETS.map((tag) => tag.toLowerCase()));
 
 /**
- * Sanitizes and bounds custom organizer logo presets (max 30, valid non-empty URLs, unique non-built-in IDs).
+ * Sanitizes and bounds custom organizer label tag presets (max 30, max 60 chars, deduplicated case-insensitively).
+ */
+export function normalizeInventoryTagPresets(raw?: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>(BUILTIN_TAG_PRESET_KEYS);
+  const result: string[] = [];
+  for (const item of raw) {
+    if (result.length >= MAX_CUSTOM_INVENTORY_TAG_PRESETS) break;
+    if (typeof item !== "string") continue;
+    const trimmed = item.trim().slice(0, 60);
+    const key = trimmed.toLowerCase();
+    if (!trimmed || seen.has(key)) continue;
+    seen.add(key);
+    result.push(trimmed);
+  }
+  return result;
+}
+
+const BUILTIN_PRESET_IDS = new Set(INVENTORY_LOGO_PRESETS.map((p) => p.id));
+
+export function isBuiltinInventoryLogoPresetId(id: string): boolean {
+  return BUILTIN_PRESET_IDS.has(id);
+}
+
+/**
+ * Sanitizes and bounds saved organizer logo presets (custom presets + built-in overrides, max 30, valid non-empty URLs, unique IDs).
  */
 export function normalizeInventoryLogoPresets(raw?: unknown): InventoryLogoPreset[] {
   if (!Array.isArray(raw)) return [];
-  const seen = new Set<string>(BUILTIN_PRESET_IDS);
+  const seen = new Set<string>();
   const result: InventoryLogoPreset[] = [];
   for (const item of raw) {
     if (result.length >= MAX_CUSTOM_INVENTORY_LOGO_PRESETS) break;
@@ -147,6 +183,28 @@ export function normalizeInventoryLogoPresets(raw?: unknown): InventoryLogoPrese
     result.push({ id, label, url, layout, surface });
   }
   return result;
+}
+
+/**
+ * Merges saved built-in overrides onto the default Brand Kit presets and separates custom presets.
+ */
+export function resolveInventoryLogoPresets(saved?: unknown): {
+  builtinPresets: InventoryLogoPreset[];
+  customPresets: InventoryLogoPreset[];
+  hasBuiltinOverrides: boolean;
+} {
+  const normalized = normalizeInventoryLogoPresets(saved);
+  const overrideMap = new Map<string, InventoryLogoPreset>();
+  const customPresets: InventoryLogoPreset[] = [];
+  for (const preset of normalized) {
+    if (BUILTIN_PRESET_IDS.has(preset.id)) {
+      overrideMap.set(preset.id, preset);
+    } else {
+      customPresets.push(preset);
+    }
+  }
+  const builtinPresets = INVENTORY_LOGO_PRESETS.map((preset) => overrideMap.get(preset.id) ?? preset);
+  return { builtinPresets, customPresets, hasBuiltinOverrides: overrideMap.size > 0 };
 }
 
 /**

@@ -3,7 +3,20 @@
 import * as React from "react";
 
 import Editor, { type OnMount } from "@monaco-editor/react";
-import { BookmarkCheck, Code, Columns2, Eye, Loader2, Plus, Printer, RotateCcw, Rows2, Trash2 } from "lucide-react";
+import {
+  BookmarkCheck,
+  Code,
+  Columns2,
+  Eye,
+  Loader2,
+  Pencil,
+  Plus,
+  Printer,
+  RotateCcw,
+  Rows2,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { Badge } from "@/components/ui/badge";
@@ -38,9 +51,13 @@ import {
   getDefaultLogoUrlForLayout,
   INVENTORY_LOGO_PRESETS,
   INVENTORY_TAG_PRESETS,
+  isBuiltinInventoryLogoPresetId,
   isValidInventoryLogoUrl,
   MAX_CUSTOM_INVENTORY_LOGO_PRESETS,
+  MAX_CUSTOM_INVENTORY_TAG_PRESETS,
   normalizeInventoryLogoPresets,
+  normalizeInventoryTagPresets,
+  resolveInventoryLogoPresets,
   sanitizeInventoryLogoUrl,
 } from "@/lib/printers/inventory-label";
 import type {
@@ -68,7 +85,12 @@ export interface InventoryLabelEditorTabProps {
   customDefaultHtml?: string;
   labelConfig: InventoryLabelConfig;
   customPresets?: InventoryLogoPreset[];
-  onSaveCustomPresets?: (nextPresets: InventoryLogoPreset[]) => Promise<boolean>;
+  customTagPresets?: string[];
+  onSaveCustomTagPresets?: (nextTags: string[]) => Promise<boolean>;
+  onSaveCustomPresets?: (
+    nextPresets: InventoryLogoPreset[],
+    nextLabelConfig?: InventoryLabelConfig,
+  ) => Promise<boolean>;
   onChangeHtml: (nextHtml: string) => void;
   onChangeConfig: (nextConfig: InventoryLabelConfig) => void;
   onSaveAsDefault: () => Promise<void>;
@@ -84,6 +106,8 @@ export function InventoryLabelEditorTab({
   customDefaultHtml,
   labelConfig,
   customPresets,
+  customTagPresets,
+  onSaveCustomTagPresets,
   onSaveCustomPresets,
   onChangeHtml,
   onChangeConfig,
@@ -98,12 +122,14 @@ export function InventoryLabelEditorTab({
   const editorRef = React.useRef<EditorInstance | null>(null);
   const [copies, setCopies] = React.useState(1);
   const [isPrinting, setIsPrinting] = React.useState(false);
-  const [addPresetOpen, setAddPresetOpen] = React.useState(false);
+  const [presetDialogOpen, setPresetDialogOpen] = React.useState(false);
+  const [editingPreset, setEditingPreset] = React.useState<InventoryLogoPreset | null>(null);
   const [isSavingPreset, setIsSavingPreset] = React.useState(false);
-  const [newPresetLabel, setNewPresetLabel] = React.useState("");
-  const [newPresetUrl, setNewPresetUrl] = React.useState("");
-  const [newPresetLayout, setNewPresetLayout] = React.useState<InventoryLogoLayout>("horizontal");
-  const [newPresetSurface, setNewPresetSurface] = React.useState<InventoryLogoSurface>("light");
+  const [isSavingTagPreset, setIsSavingTagPreset] = React.useState(false);
+  const [presetLabel, setPresetLabel] = React.useState("");
+  const [presetUrl, setPresetUrl] = React.useState("");
+  const [presetLayout, setPresetLayout] = React.useState<InventoryLogoLayout>("horizontal");
+  const [presetSurface, setPresetSurface] = React.useState<InventoryLogoSurface>("light");
   // Defer reading window.location.origin until mount to avoid SSR hydration mismatches on srcDoc.
   const [previewOrigin, setPreviewOrigin] = React.useState<string | undefined>(undefined);
 
@@ -122,23 +148,64 @@ export function InventoryLabelEditorTab({
 
   const effectiveHtml = value.trim() ? value : buildDefaultInventoryLabelTemplate(widthMm, heightMm, orientation);
 
-  const normalizedCustomPresets = React.useMemo(() => normalizeInventoryLogoPresets(customPresets), [customPresets]);
+  const normalizedCustomTagPresets = React.useMemo(
+    () => normalizeInventoryTagPresets(customTagPresets),
+    [customTagPresets],
+  );
+  const labelTagTrimmed = labelConfig.labelTag.trim();
+  const canAddTagPreset =
+    labelTagTrimmed.length > 0 &&
+    normalizedCustomTagPresets.length < MAX_CUSTOM_INVENTORY_TAG_PRESETS &&
+    !INVENTORY_TAG_PRESETS.some((t) => t.toLowerCase() === labelTagTrimmed.toLowerCase()) &&
+    !normalizedCustomTagPresets.some((t) => t.toLowerCase() === labelTagTrimmed.toLowerCase());
+
+  const handleAddTagPreset = async () => {
+    if (!onSaveCustomTagPresets || !canAddTagPreset) return;
+    setIsSavingTagPreset(true);
+    try {
+      await onSaveCustomTagPresets([...normalizedCustomTagPresets, labelTagTrimmed.slice(0, 60)]);
+    } finally {
+      setIsSavingTagPreset(false);
+    }
+  };
+
+  const handleRemoveTagPreset = async (tagToRemove: string) => {
+    if (!onSaveCustomTagPresets) return;
+    setIsSavingTagPreset(true);
+    try {
+      await onSaveCustomTagPresets(
+        normalizedCustomTagPresets.filter((tag) => tag.toLowerCase() !== tagToRemove.toLowerCase()),
+      );
+    } finally {
+      setIsSavingTagPreset(false);
+    }
+  };
+
+  const normalizedSavedPresets = React.useMemo(() => normalizeInventoryLogoPresets(customPresets), [customPresets]);
+  const {
+    builtinPresets,
+    customPresets: normalizedCustomPresets,
+    hasBuiltinOverrides,
+  } = React.useMemo(() => resolveInventoryLogoPresets(normalizedSavedPresets), [normalizedSavedPresets]);
   const allPresets = React.useMemo(
-    () => [...INVENTORY_LOGO_PRESETS, ...normalizedCustomPresets],
-    [normalizedCustomPresets],
+    () => [...builtinPresets, ...normalizedCustomPresets],
+    [builtinPresets, normalizedCustomPresets],
   );
 
   const logoUrlTrimmed = labelConfig.logoUrl.trim();
   const isLogoUrlInvalid = logoUrlTrimmed.length > 0 && !isValidInventoryLogoUrl(labelConfig.logoUrl);
 
   const matchedPreset = React.useMemo(
-    () => allPresets.find((preset) => preset.url === logoUrlTrimmed) ?? null,
-    [allPresets, logoUrlTrimmed],
+    () =>
+      allPresets.find((preset) => preset.url === logoUrlTrimmed && preset.label === labelConfig.itemName.trim()) ??
+      allPresets.find((preset) => preset.url === logoUrlTrimmed) ??
+      null,
+    [allPresets, logoUrlTrimmed, labelConfig.itemName],
   );
   const matchedPresetId = matchedPreset?.id ?? "";
   const isMatchedCustomPreset = React.useMemo(
-    () => Boolean(matchedPreset && normalizedCustomPresets.some((p) => p.id === matchedPreset.id)),
-    [matchedPreset, normalizedCustomPresets],
+    () => Boolean(matchedPreset && !isBuiltinInventoryLogoPresetId(matchedPreset.id)),
+    [matchedPreset],
   );
 
   const renderedPreviewHtml = React.useMemo(
@@ -180,6 +247,7 @@ export function InventoryLabelEditorTab({
     if (!preset) return;
     onChangeConfig({
       ...labelConfig,
+      itemName: preset.label,
       logoUrl: preset.url,
       logoLayout: preset.layout,
       logoSurface: preset.surface,
@@ -187,51 +255,85 @@ export function InventoryLabelEditorTab({
   };
 
   const handleOpenAddPreset = () => {
-    setNewPresetLabel("");
-    setNewPresetUrl(logoUrlTrimmed && !isLogoUrlInvalid ? logoUrlTrimmed : "");
-    setNewPresetLayout(labelConfig.logoLayout);
-    setNewPresetSurface(labelConfig.logoSurface);
-    setAddPresetOpen(true);
+    setEditingPreset(null);
+    setPresetLabel("");
+    setPresetUrl(logoUrlTrimmed && !isLogoUrlInvalid ? logoUrlTrimmed : "");
+    setPresetLayout(labelConfig.logoLayout);
+    setPresetSurface(labelConfig.logoSurface);
+    setPresetDialogOpen(true);
   };
 
-  const newPresetUrlTrimmed = newPresetUrl.trim();
-  const isNewPresetUrlInvalid = newPresetUrlTrimmed.length > 0 && !isValidInventoryLogoUrl(newPresetUrl);
-  const canSaveNewPreset =
-    newPresetLabel.trim().length > 0 &&
-    newPresetUrlTrimmed.length > 0 &&
-    !isNewPresetUrlInvalid &&
-    normalizedCustomPresets.length < MAX_CUSTOM_INVENTORY_LOGO_PRESETS;
+  const handleOpenEditPreset = () => {
+    if (!matchedPreset) return;
+    setEditingPreset(matchedPreset);
+    setPresetLabel(matchedPreset.label);
+    setPresetUrl(matchedPreset.url);
+    setPresetLayout(matchedPreset.layout);
+    setPresetSurface(matchedPreset.surface);
+    setPresetDialogOpen(true);
+  };
 
-  const handleConfirmAddPreset = async (e: React.FormEvent) => {
+  const presetUrlTrimmed = presetUrl.trim();
+  const isPresetUrlInvalid = presetUrlTrimmed.length > 0 && !isValidInventoryLogoUrl(presetUrl);
+  const isUpdatingExistingEntry =
+    editingPreset !== null && normalizedSavedPresets.some((p) => p.id === editingPreset.id);
+  const canSavePreset =
+    presetLabel.trim().length > 0 &&
+    presetUrlTrimmed.length > 0 &&
+    !isPresetUrlInvalid &&
+    (isUpdatingExistingEntry || normalizedSavedPresets.length < MAX_CUSTOM_INVENTORY_LOGO_PRESETS);
+
+  const handleConfirmSavePreset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!onSaveCustomPresets || !canSaveNewPreset) return;
-    const cleanUrl = sanitizeInventoryLogoUrl(newPresetUrlTrimmed);
+    if (!onSaveCustomPresets || !canSavePreset) return;
+    const cleanUrl = sanitizeInventoryLogoUrl(presetUrlTrimmed);
     if (!cleanUrl) return;
-    const slug = newPresetLabel
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "")
-      .slice(0, 32);
-    const id = `custom-${slug || "logo"}-${Date.now().toString(36)}`;
-    const newPreset: InventoryLogoPreset = {
-      id,
-      label: newPresetLabel.trim().slice(0, 80),
-      url: cleanUrl,
-      layout: newPresetLayout,
-      surface: newPresetSurface,
+    const cleanLabel = presetLabel.trim().slice(0, 80);
+
+    let nextPreset: InventoryLogoPreset;
+    let nextSavedPresets: InventoryLogoPreset[];
+
+    if (editingPreset) {
+      nextPreset = {
+        id: editingPreset.id,
+        label: cleanLabel,
+        url: cleanUrl,
+        layout: presetLayout,
+        surface: presetSurface,
+      };
+      nextSavedPresets = isUpdatingExistingEntry
+        ? normalizedSavedPresets.map((p) => (p.id === editingPreset.id ? nextPreset : p))
+        : [...normalizedSavedPresets, nextPreset];
+    } else {
+      const slug = cleanLabel
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 32);
+      nextPreset = {
+        id: `custom-${slug || "logo"}-${Date.now().toString(36)}`,
+        label: cleanLabel,
+        url: cleanUrl,
+        layout: presetLayout,
+        surface: presetSurface,
+      };
+      nextSavedPresets = [...normalizedSavedPresets, nextPreset];
+    }
+
+    const nextConfig: InventoryLabelConfig = {
+      ...labelConfig,
+      itemName: nextPreset.label,
+      logoUrl: nextPreset.url,
+      logoLayout: nextPreset.layout,
+      logoSurface: nextPreset.surface,
     };
+
     setIsSavingPreset(true);
     try {
-      const ok = await onSaveCustomPresets([...normalizedCustomPresets, newPreset]);
+      const ok = await onSaveCustomPresets(nextSavedPresets, nextConfig);
       if (ok) {
-        onChangeConfig({
-          ...labelConfig,
-          logoUrl: newPreset.url,
-          logoLayout: newPreset.layout,
-          logoSurface: newPreset.surface,
-        });
-        setAddPresetOpen(false);
+        setPresetDialogOpen(false);
+        setEditingPreset(null);
       }
     } finally {
       setIsSavingPreset(false);
@@ -242,7 +344,7 @@ export function InventoryLabelEditorTab({
     if (!onSaveCustomPresets || !matchedPreset || !isMatchedCustomPreset) return;
     setIsSavingPreset(true);
     try {
-      await onSaveCustomPresets(normalizedCustomPresets.filter((p) => p.id !== matchedPreset.id));
+      await onSaveCustomPresets(normalizedSavedPresets.filter((p) => p.id !== matchedPreset.id));
     } finally {
       setIsSavingPreset(false);
     }
@@ -266,8 +368,32 @@ export function InventoryLabelEditorTab({
     onChangeHtml(target);
   };
 
-  const handleResetBuiltIn = () => {
-    onChangeHtml(buildDefaultInventoryLabelTemplate(widthMm, heightMm, orientation));
+  const handleResetBuiltIn = async () => {
+    const builtInHtml = buildDefaultInventoryLabelTemplate(widthMm, heightMm, orientation);
+    if (hasBuiltinOverrides && onSaveCustomPresets) {
+      const defaultMatchedBuiltin =
+        matchedPreset && isBuiltinInventoryLogoPresetId(matchedPreset.id)
+          ? (INVENTORY_LOGO_PRESETS.find((p) => p.id === matchedPreset.id) ?? null)
+          : null;
+      const restoredConfig: InventoryLabelConfig | undefined = defaultMatchedBuiltin
+        ? {
+            ...labelConfig,
+            itemName: defaultMatchedBuiltin.label,
+            logoUrl: defaultMatchedBuiltin.url,
+            logoLayout: defaultMatchedBuiltin.layout,
+            logoSurface: defaultMatchedBuiltin.surface,
+          }
+        : undefined;
+      setIsSavingPreset(true);
+      try {
+        // Keep custom presets; only strip built-in Brand Kit overrides.
+        const ok = await onSaveCustomPresets(normalizedCustomPresets, restoredConfig);
+        if (!ok) return;
+      } finally {
+        setIsSavingPreset(false);
+      }
+    }
+    onChangeHtml(builtInHtml);
   };
 
   const handlePrint = async () => {
@@ -325,13 +451,14 @@ export function InventoryLabelEditorTab({
             {customDefaultHtml?.trim() ? "Reset to Saved Default" : "Reset Default"}
           </Button>
 
-          {customDefaultHtml?.trim() && (
+          {(customDefaultHtml?.trim() || hasBuiltinOverrides) && (
             <Button
               type="button"
               size="sm"
               variant="ghost"
               className="h-8 text-muted-foreground text-xs"
-              onClick={handleResetBuiltIn}
+              onClick={() => void handleResetBuiltIn()}
+              disabled={isSavingPreset}
             >
               Restore Built-In
             </Button>
@@ -448,6 +575,20 @@ export function InventoryLabelEditorTab({
               </Label>
               {onSaveCustomPresets && (
                 <div className="flex items-center gap-1">
+                  {matchedPreset && (
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="size-6 text-muted-foreground hover:text-foreground"
+                      onClick={handleOpenEditPreset}
+                      disabled={isSavingPreset}
+                      title="Edit selected preset"
+                      aria-label="Edit selected preset"
+                    >
+                      <Pencil className="size-3.5" />
+                    </Button>
+                  )}
                   {isMatchedCustomPreset && (
                     <Button
                       type="button"
@@ -468,7 +609,7 @@ export function InventoryLabelEditorTab({
                     variant="ghost"
                     className="h-6 gap-1 px-1.5 text-[11px] text-primary hover:text-primary"
                     onClick={handleOpenAddPreset}
-                    disabled={isSavingPreset || normalizedCustomPresets.length >= MAX_CUSTOM_INVENTORY_LOGO_PRESETS}
+                    disabled={isSavingPreset || normalizedSavedPresets.length >= MAX_CUSTOM_INVENTORY_LOGO_PRESETS}
                   >
                     <Plus className="size-3" />
                     Add Preset
@@ -483,7 +624,7 @@ export function InventoryLabelEditorTab({
               <SelectContent>
                 <SelectGroup>
                   <SelectLabel className="text-[11px]">Brand Kit</SelectLabel>
-                  {INVENTORY_LOGO_PRESETS.map((preset) => (
+                  {builtinPresets.map((preset) => (
                     <SelectItem key={preset.id} value={preset.id} className="text-xs">
                       {preset.label}
                     </SelectItem>
@@ -528,9 +669,29 @@ export function InventoryLabelEditorTab({
           </div>
 
           <div className="space-y-1.5 md:col-span-2 lg:col-span-5">
-            <Label htmlFor={labelTagId} className="text-xs font-medium">
-              Label Tag
-            </Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor={labelTagId} className="text-xs font-medium">
+                Label Tag
+              </Label>
+              {onSaveCustomTagPresets && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-6 gap-1 px-1.5 text-[11px] text-primary hover:text-primary"
+                  onClick={() => void handleAddTagPreset()}
+                  disabled={isSavingTagPreset || !canAddTagPreset}
+                  title={
+                    canAddTagPreset
+                      ? `Save "${labelTagTrimmed}" as a preset label`
+                      : "Type a new label tag to save it as a preset"
+                  }
+                >
+                  {isSavingTagPreset ? <Loader2 className="size-3 animate-spin" /> : <Plus className="size-3" />}
+                  Save as Preset
+                </Button>
+              )}
+            </div>
             <Input
               id={labelTagId}
               type="text"
@@ -542,7 +703,7 @@ export function InventoryLabelEditorTab({
             />
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
               {INVENTORY_TAG_PRESETS.map((preset) => {
-                const isSelected = labelConfig.labelTag.trim().toLowerCase() === preset.toLowerCase();
+                const isSelected = labelTagTrimmed.toLowerCase() === preset.toLowerCase();
                 return (
                   <button
                     key={preset}
@@ -559,6 +720,40 @@ export function InventoryLabelEditorTab({
                   </button>
                 );
               })}
+              {normalizedCustomTagPresets.map((preset) => {
+                const isSelected = labelTagTrimmed.toLowerCase() === preset.toLowerCase();
+                return (
+                  <span
+                    key={preset}
+                    className={`inline-flex items-center overflow-hidden rounded-md border text-[11px] transition-colors ${
+                      isSelected
+                        ? "border-primary bg-primary/10 font-medium text-primary"
+                        : "bg-background text-muted-foreground hover:border-primary/60 hover:text-foreground"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onChangeConfig({ ...labelConfig, labelTag: preset })}
+                      aria-pressed={isSelected}
+                      className="px-2 py-0.5"
+                    >
+                      {preset}
+                    </button>
+                    {onSaveCustomTagPresets && (
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveTagPreset(preset)}
+                        disabled={isSavingTagPreset}
+                        title={`Remove "${preset}" preset`}
+                        aria-label={`Remove ${preset} preset`}
+                        className="border-l px-1 py-0.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                      >
+                        <X className="size-2.5" />
+                      </button>
+                    )}
+                  </span>
+                );
+              })}
             </div>
           </div>
 
@@ -572,7 +767,7 @@ export function InventoryLabelEditorTab({
               maxLength={200}
               value={labelConfig.itemName}
               onChange={(e) => onChangeConfig({ ...labelConfig, itemName: e.target.value })}
-              placeholder="e.g. GDG Jakarta - Horizontal Light Secondary"
+              placeholder="e.g. GDG Jakarta - Primary Dark"
               className="text-xs"
             />
             <p className="text-[11px] text-muted-foreground">
@@ -682,15 +877,23 @@ export function InventoryLabelEditorTab({
         </div>
       </CardContent>
 
-      <Dialog open={addPresetOpen} onOpenChange={setAddPresetOpen}>
+      <Dialog
+        open={presetDialogOpen}
+        onOpenChange={(open) => {
+          setPresetDialogOpen(open);
+          if (!open) setEditingPreset(null);
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Add Logo Preset</DialogTitle>
+            <DialogTitle>{editingPreset ? "Edit Logo Preset" : "Add Logo Preset"}</DialogTitle>
             <DialogDescription className="text-xs">
-              Save a reusable logo URL, layout, and surface combination for all organizers.
+              {editingPreset
+                ? "Update this logo preset name, URL, layout, and surface for all organizers. The preset name is saved as Item Name."
+                : "Save a reusable logo URL, layout, and surface combination for all organizers. The preset name is saved as Item Name."}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={(e) => void handleConfirmAddPreset(e)} className="space-y-4">
+          <form onSubmit={(e) => void handleConfirmSavePreset(e)} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor={newPresetLabelId} className="text-xs font-medium">
                 Preset Name
@@ -700,8 +903,8 @@ export function InventoryLabelEditorTab({
                 type="text"
                 maxLength={80}
                 required
-                value={newPresetLabel}
-                onChange={(e) => setNewPresetLabel(e.target.value)}
+                value={presetLabel}
+                onChange={(e) => setPresetLabel(e.target.value)}
                 placeholder="e.g. DevFest Jakarta 2026 Light"
                 className="text-xs"
               />
@@ -715,13 +918,13 @@ export function InventoryLabelEditorTab({
                 id={newPresetUrlId}
                 type="url"
                 required
-                value={newPresetUrl}
-                onChange={(e) => setNewPresetUrl(e.target.value)}
+                value={presetUrl}
+                onChange={(e) => setPresetUrl(e.target.value)}
                 placeholder="https://... or /brand-guidelines/..."
-                aria-invalid={isNewPresetUrlInvalid}
+                aria-invalid={isPresetUrlInvalid}
                 className="text-xs"
               />
-              {isNewPresetUrlInvalid && (
+              {isPresetUrlInvalid && (
                 <p className="text-destructive text-xs">
                   Enter a valid http(s):// URL or a relative /path with no spaces or quotes.
                 </p>
@@ -736,11 +939,11 @@ export function InventoryLabelEditorTab({
                   variant="outline"
                   spacing={0}
                   size="sm"
-                  value={newPresetLayout}
+                  value={presetLayout}
                   onValueChange={(val) => {
-                    if (val === "horizontal" || val === "vertical") setNewPresetLayout(val);
+                    if (val === "horizontal" || val === "vertical") setPresetLayout(val);
                   }}
-                  aria-label="New preset logo layout"
+                  aria-label="Preset logo layout"
                   className="w-full"
                 >
                   <ToggleGroupItem
@@ -767,11 +970,11 @@ export function InventoryLabelEditorTab({
                   variant="outline"
                   spacing={0}
                   size="sm"
-                  value={newPresetSurface}
+                  value={presetSurface}
                   onValueChange={(val) => {
-                    if (val === "dark" || val === "light") setNewPresetSurface(val);
+                    if (val === "dark" || val === "light") setPresetSurface(val);
                   }}
-                  aria-label="New preset logo surface"
+                  aria-label="Preset logo surface"
                   className="w-full"
                 >
                   <ToggleGroupItem
@@ -793,12 +996,20 @@ export function InventoryLabelEditorTab({
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" size="sm" onClick={() => setAddPresetOpen(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setPresetDialogOpen(false);
+                  setEditingPreset(null);
+                }}
+              >
                 Cancel
               </Button>
-              <Button type="submit" size="sm" disabled={!canSaveNewPreset || isSavingPreset}>
+              <Button type="submit" size="sm" disabled={!canSavePreset || isSavingPreset}>
                 {isSavingPreset && <Loader2 className="mr-1.5 size-3.5 animate-spin" />}
-                Save Preset
+                {editingPreset ? "Save Changes" : "Save Preset"}
               </Button>
             </DialogFooter>
           </form>

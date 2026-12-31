@@ -57,11 +57,15 @@ const {
   DEFAULT_INVENTORY_LABEL_CONFIG,
   DEFAULT_INVENTORY_LABEL_TEMPLATE,
   INVENTORY_LOGO_PRESETS,
+  INVENTORY_TAG_PRESETS,
+  MAX_CUSTOM_INVENTORY_TAG_PRESETS,
   MAX_CUSTOM_INVENTORY_LOGO_PRESETS,
   isValidInventoryLogoUrl,
   sanitizeInventoryLogoUrl,
   normalizeInventoryLabelConfig,
+  normalizeInventoryTagPresets,
   normalizeInventoryLogoPresets,
+  resolveInventoryLogoPresets,
   buildInventoryLabelCoreCss,
   buildDefaultInventoryLabelTemplate,
   syncInventoryTemplateDimensions,
@@ -181,8 +185,30 @@ describe("Inventory label rendering across all 4 layout × surface combinations"
     assert.equal(/<img\b/i.test(withoutLogo), false);
   });
 
-  test("exposes all 6 Brand Kit logo presets with valid URLs", () => {
-    assert.equal(INVENTORY_LOGO_PRESETS.length, 6);
+  test("exposes all 6 Brand Kit logo presets with GDG Jakarta default names and valid URLs", () => {
+    assert.deepEqual(
+      INVENTORY_LOGO_PRESETS.map((p) => p.label),
+      [
+        "GDG Jakarta - Primary Light",
+        "GDG Jakarta - Primary Dark",
+        "GDG Jakarta - Secondary Light",
+        "GDG Jakarta - Secondary Dark",
+        "GDG Jakarta - Tertiary Light",
+        "GDG Jakarta - Tertiary Dark",
+      ],
+    );
+    assert.equal(DEFAULT_INVENTORY_LABEL_CONFIG.itemName, "GDG Jakarta - Primary Dark");
+    assert.deepEqual([...INVENTORY_TAG_PRESETS], [
+      "X-Banner",
+      "Roll-Up Banner",
+      "Backdrop",
+      "Equipment",
+      "Merch Box",
+      "e-Money",
+      "Stickers",
+      "Enamel Pin",
+      "Pin",
+    ]);
     for (const preset of INVENTORY_LOGO_PRESETS) {
       assert.equal(isValidInventoryLogoUrl(preset.url), true, `Preset ${preset.id} URL invalid: ${preset.url}`);
     }
@@ -354,8 +380,29 @@ describe("normalizeInventoryLabelConfig", () => {
   });
 });
 
-describe("normalizeInventoryLogoPresets", () => {
-  test("sanitizes valid custom presets, drops invalid URLs and built-in ID collisions, and enforces max cap", () => {
+describe("normalizeInventoryTagPresets", () => {
+  test("trims, clamps to 60 chars, deduplicates case-insensitively against built-ins and custom tags, and caps at 30", () => {
+    const raw = [
+      "  Lanyard  ",
+      "lanyard",
+      "e-money", // collides with built-in
+      "Stickers", // collides with built-in
+      "",
+      "   ",
+      123,
+      "T".repeat(80),
+    ];
+
+    const normalized = normalizeInventoryTagPresets(raw);
+    assert.deepEqual(normalized, ["Lanyard", "T".repeat(60)]);
+
+    const overCap = Array.from({ length: MAX_CUSTOM_INVENTORY_TAG_PRESETS + 5 }, (_, i) => `Tag ${i}`);
+    assert.equal(normalizeInventoryTagPresets(overCap).length, MAX_CUSTOM_INVENTORY_TAG_PRESETS);
+  });
+});
+
+describe("normalizeInventoryLogoPresets and resolveInventoryLogoPresets", () => {
+  test("sanitizes valid custom presets and built-in overrides, drops duplicates/invalid URLs, and enforces max cap", () => {
     const raw = [
       {
         id: "custom-devfest",
@@ -372,11 +419,11 @@ describe("normalizeInventoryLogoPresets", () => {
         layout: "horizontal",
         surface: "light",
       },
-      // Built-in ID collision
+      // Built-in preset override
       {
         id: "brand-primary-light",
-        label: "Shadow Builtin",
-        url: "https://assets.gdgjakarta.org/x.png",
+        label: "GDG Jakarta - Primary Light Custom",
+        url: "https://assets.gdgjakarta.org/primary-custom.png",
         layout: "horizontal",
         surface: "light",
       },
@@ -399,7 +446,7 @@ describe("normalizeInventoryLogoPresets", () => {
     ];
 
     const normalized = normalizeInventoryLogoPresets(raw);
-    assert.equal(normalized.length, 1);
+    assert.equal(normalized.length, 2);
     assert.deepEqual(normalized[0], {
       id: "custom-devfest",
       label: "DevFest 2026",
@@ -407,6 +454,26 @@ describe("normalizeInventoryLogoPresets", () => {
       layout: "vertical",
       surface: "dark",
     });
+    assert.deepEqual(normalized[1], {
+      id: "brand-primary-light",
+      label: "GDG Jakarta - Primary Light Custom",
+      url: "https://assets.gdgjakarta.org/primary-custom.png",
+      layout: "horizontal",
+      surface: "light",
+    });
+
+    const resolved = resolveInventoryLogoPresets(normalized);
+    assert.equal(resolved.hasBuiltinOverrides, true);
+    assert.equal(resolved.builtinPresets[0].label, "GDG Jakarta - Primary Light Custom");
+    assert.equal(resolved.builtinPresets[1].label, "GDG Jakarta - Primary Dark");
+    assert.equal(resolved.customPresets.length, 1);
+    assert.equal(resolved.customPresets[0].id, "custom-devfest");
+
+    // Resetting built-in overrides keeps custom presets intact
+    const afterRestore = resolveInventoryLogoPresets(resolved.customPresets);
+    assert.equal(afterRestore.hasBuiltinOverrides, false);
+    assert.equal(afterRestore.builtinPresets[0].label, "GDG Jakarta - Primary Light");
+    assert.equal(afterRestore.customPresets.length, 1);
 
     const overCap = Array.from({ length: MAX_CUSTOM_INVENTORY_LOGO_PRESETS + 5 }, (_, i) => ({
       id: `custom-${i}`,
@@ -441,6 +508,7 @@ describe("Static firestore.rules invariants for inventory labels", () => {
     assert.ok(printerSettingBlock.includes("'inventory_default_template_html'"));
     assert.ok(printerSettingBlock.includes("'inventory_label_config'"));
     assert.ok(printerSettingBlock.includes("'inventory_logo_presets'"));
+    assert.ok(printerSettingBlock.includes("'inventory_tag_presets'"));
     assert.match(printerSettingBlock, /isValidInventoryLabelConfig\(/);
     assert.match(printerSettingBlock, /data\.id\s*==\s*'printer'/);
     assert.ok(printerSettingBlock.includes("optBool(data, 'auto_print_on_checkin')"));

@@ -66,6 +66,7 @@ import {
   isValidInventoryLogoUrl,
   normalizeInventoryLabelConfig,
   normalizeInventoryLogoPresets,
+  normalizeInventoryTagPresets,
   syncInventoryTemplateDimensions,
 } from "@/lib/printers/inventory-label";
 import { PRINT_STATION_APP_NAME, printViaWorker } from "@/lib/printers/local-worker";
@@ -80,6 +81,7 @@ import {
 import {
   BROWSER_PRINTER_NAME,
   CLABEL_PAPER_PRESETS,
+  type InventoryLabelConfig,
   type InventoryLogoPreset,
   isPrintStationOnline,
   isWorkerVersionOutdated,
@@ -207,6 +209,7 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
         raw.inventory_default_template_html?.trim() ||
         buildDefaultInventoryLabelTemplate(raw.paper_width_mm, raw.paper_height_mm, raw.orientation),
       inventory_label_config: normalizeInventoryLabelConfig(raw.inventory_label_config),
+      inventory_tag_presets: normalizeInventoryTagPresets(raw.inventory_tag_presets),
     }),
     [],
   );
@@ -976,11 +979,34 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
     }
   };
 
-  const handleSaveInventoryCustomPresets = async (nextPresets: InventoryLogoPreset[]): Promise<boolean> => {
+  const handleSaveInventoryCustomTagPresets = async (nextTags: string[]): Promise<boolean> => {
+    const normalized = normalizeInventoryTagPresets(nextTags);
+    const nextToSave: PrinterConfig = {
+      ...config,
+      inventory_tag_presets: normalized,
+      selected_event_id: selectedEvent?.id || config.selected_event_id,
+      updated_by: user?.email || user?.name || "Organizer",
+    };
+    const res = await savePrinterConfigAction(nextToSave);
+    if (res.success) {
+      setConfig(nextToSave);
+      setSavedConfig(nextToSave);
+      toast.success("Updated Inventory Label presets.");
+      return true;
+    }
+    toast.error(res.error || "Failed to save Inventory Label presets.");
+    return false;
+  };
+
+  const handleSaveInventoryCustomPresets = async (
+    nextPresets: InventoryLogoPreset[],
+    nextLabelConfig?: InventoryLabelConfig,
+  ): Promise<boolean> => {
     const normalized = normalizeInventoryLogoPresets(nextPresets);
     const nextToSave: PrinterConfig = {
       ...config,
       inventory_logo_presets: normalized,
+      ...(nextLabelConfig ? { inventory_label_config: normalizeInventoryLabelConfig(nextLabelConfig) } : {}),
       selected_event_id: selectedEvent?.id || config.selected_event_id,
       updated_by: user?.email || user?.name || "Organizer",
     };
@@ -1670,6 +1696,8 @@ export function PrintersDashboard({ initialConfig }: PrintersDashboardProps) {
             customDefaultHtml={config.inventory_default_template_html}
             labelConfig={config.inventory_label_config ?? DEFAULT_INVENTORY_LABEL_CONFIG}
             customPresets={config.inventory_logo_presets}
+            customTagPresets={config.inventory_tag_presets}
+            onSaveCustomTagPresets={handleSaveInventoryCustomTagPresets}
             onSaveCustomPresets={handleSaveInventoryCustomPresets}
             onChangeHtml={(nextHtml) => setConfig((prev) => ({ ...prev, inventory_template_html: nextHtml }))}
             onChangeConfig={(nextConfig) => setConfig((prev) => ({ ...prev, inventory_label_config: nextConfig }))}

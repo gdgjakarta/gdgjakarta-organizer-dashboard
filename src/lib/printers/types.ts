@@ -69,6 +69,8 @@ export interface PrinterConfig {
   inventory_label_config?: InventoryLabelConfig;
   /** Organizer-saved custom Inventory Logo presets (appended to built-in Brand Kit SVG presets). */
   inventory_logo_presets?: InventoryLogoPreset[];
+  /** Organizer-saved custom Inventory Label Tag presets (appended to built-in tag chips). */
+  inventory_tag_presets?: string[];
   auto_print_on_checkin: boolean;
   /** Thermal print darkness for Bluetooth TSPL printing (1–15, default 8). */
   bluetooth_density?: number;
