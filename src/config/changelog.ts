@@ -16,10 +16,25 @@ export interface ChangelogRelease {
  */
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: "1.1.46",
+    releaseDate: "2026-12-31",
+    title: "Item Description Alignment & Newline Fix",
+    badge: "Latest",
+    items: [
+      {
+        category: "Added",
+        text: "Added Left, Center, and Right alignment controls for Inventory Label Item Description and allowed itemDescriptionAlign in firestore.rules.",
+      },
+      {
+        category: "Fixed",
+        text: "Preserved multiline Item Description line breaks and inline text alignment even when using older saved custom templates.",
+      },
+    ],
+  },
+  {
     version: "1.1.45",
     releaseDate: "2026-12-31",
     title: "Optional Logo & Auto-Sizing Item Description",
-    badge: "Latest",
     items: [
       {
         category: "Added",

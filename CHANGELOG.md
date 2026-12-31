@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.46] - 2026-12-31
+
+### Added
+- **Inventory Label Item Description Alignment (`/dashboard/printers#inventory`)**: Added **Left / Center / Right** alignment controls (`itemDescriptionAlign`) for the multiline **Item Description** field, plus `optEnum` validation in `firestore.rules` (`isValidInventoryLabelConfig`).
+
+### Fixed
+- **Item Description Line Breaks on Saved Templates (`/dashboard/printers#inventory`)**: Converted newlines to `<br />` (after HTML escaping) with inline `white-space:pre-wrap`, alignment, and contrast styles so line breaks and text alignment render consistently even on previously saved custom templates.
+
+---
+
 ## [1.1.45] - 2026-12-31
 
 ### Added
